@@ -1,0 +1,212 @@
+# Garud: project brief
+
+Handover for continuing this project in a new chat. Written 2 December 2026.
+Everything below reflects decisions and work up to that date.
+
+## 1. Who and what
+
+- **Owner:** Aninder Singh, host of Paragliding Atlas (podcast, YouTube channel,
+  paraglidingatlas.com, guided tours). Based in Oslo. Works alone. Has a Norwegian
+  sole proprietorship (ENK).
+- **Project:** Garud, a flight companion app for paraglider pilots. It measures the
+  pilot's body alongside the flight and turns the two into advice for flying better.
+- **Repository:** https://github.com/paraglidingatlas-maker/Garud (branch `main`).
+- **Test device:** Samsung Galaxy S26 Ultra. He owns no smartwatch and no chest strap yet.
+
+## 2. How he wants to work
+
+- Short text replies. Lead with what changed and what to check.
+- No narration of steps mid-task. Run multi-step work through; stop only at real
+  decision points. Never ask permission to use a tool.
+- No downloadable files or screenshots unless asked.
+- Illustrations and generated images go to a dedicated image tool, not hand-drawn.
+- Anything written as him: first person singular, British spelling, no em-dashes.
+- vidIQ credits (150 a month) are for channel work. Do not spend them on this project.
+  Canva is the image generator to use.
+
+## 3. How the idea developed
+
+1. He asked what makes Paragliding Atlas competitive. Answer: the podcast guests build
+   trust that later sells tours; he is the guide and the brand; the guest archive is hard
+   to copy; uncrowded destinations; a 1:3 guide ratio; media access; speed. Gaps: no client
+   testimonials, weak search visibility, everything depends on him.
+2. He widened it to what makes humans competitive against AI: having something at stake,
+   wanting things, lived experience, trust and relationships, judgement under novelty,
+   cooperation.
+3. He asked which brain systems do that. Summary given: prefrontal cortex (judgement),
+   dopamine pathway (wanting), amygdala and hippocampus (emotional weight and memory),
+   insula and anterior cingulate (stakes), cerebellum and basal ganglia (skill), social
+   network (trust), language areas (cooperation).
+4. He asked what drives high-adrenaline racing: the reward system outvoting the fear
+   system, adrenaline from the adrenal glands, the prefrontal cortex as the brake, and the
+   trait called sensation seeking.
+5. From there came the product idea: a wearable for paragliding that reads vitals like a
+   sports watch and turns them into performance analytics.
+
+## 4. Decisions he has made
+
+| Decision | Detail |
+|---|---|
+| Form | A smartwatch app that logs flights, with an optional extra band or sensor |
+| Platform | Google Play Store: a Wear OS watch app plus an Android phone app |
+| Purpose | Scientifically help pilots understand their flight, body and brain; a training companion and personal AI for better flying |
+| Look | Sci-fi and futuristic, up to modern standards, not AI-looking |
+| Design method | Real screens built in the design canvas, with generated renders setting the visual direction |
+| Starting point | Phone app first, since he has only the phone; watch and strap later |
+| Name | The repo is called Garud and the app uses that name. He has not confirmed it as the final product name |
+
+## 5. Research findings to keep
+
+- **Flying is mentally demanding, not physically.** A physiology study of paraglider
+  pilots (Wilkes et al., High Altitude Medicine and Biology, 2017) measured about
+  1.7 metabolic equivalents at moderate altitude and attributes fatigue to cognitive or
+  environmental causes. Heart rate was higher at extreme altitude than moderate. So the
+  useful signals are stress, attention and altitude effects.
+- **Raw vitals have been tried.** Flymaster's HEART-G chest strap (2012) sends pulse and
+  G-force to Flymaster instruments but offers no interpretation.
+- **Market is small.** The same study cites an estimate of 127,000 active pilots worldwide.
+- **Flight logging on watches is crowded:** Wingman and Vario One (standalone Apple Watch),
+  Gaggle (Apple Watch and Wear OS companion), My Vario (open source, Garmin). None found
+  that combine the track with body data. That combination is the gap.
+- **Garmin risk:** one developer reported Garmin pulling his paragliding apps as a
+  "high risk" sport. Single forum post, unverified.
+- **Wear OS:** the standard health feed gives heart rate once a second during an exercise.
+  Heart rate variability was not found in the standard data types, so a Bluetooth chest
+  strap is needed for it. Whether blood oxygen and skin temperature are available to apps
+  is unverified.
+- **Play Store:** new personal developer accounts must run a closed test with at least
+  12 testers opted in for 14 continuous days before public release. Organisation accounts
+  are exempt but need a D-U-N-S number. Developer registration costs about $25 once.
+- **Regulation:** health claims can bring medical-device rules. Position the app as
+  performance analytics.
+
+## 6. What the app should measure
+
+Full list is in the parameters spreadsheet (link in section 8). Three groups:
+
+- **Flight skill (7):** thermal centring efficiency, climb versus nearby pilots, glide
+  efficiency and line choice, speed-to-fly adherence, time split, control input smoothness
+  (wrist motion, needs validating), launch and landing quality.
+- **Body (6):** heart rate and variability, breathing rate, blood oxygen, skin
+  temperature, G exposure, sleep and readiness.
+- **Brain, inferred (6):** decision latency, decision quality under stress, mental fatigue
+  onset, alertness (a 60-second reaction test), risk pattern, self-awareness gap (own
+  rating versus the data).
+
+**Companion functions:** before flight, a readiness check and one focus point; after
+flight, three findings each tied to a moment in the track; over months, trends, a personal
+profile and ground drills.
+
+**Rules that keep it scientific:**
+
+1. Compare each pilot to their own baseline, never to an average.
+2. Correct for confounders: heart rate rises with altitude and cold as well as stress.
+3. Tie body data to objective flight outcomes.
+4. Report signal quality and a confidence level on every insight.
+5. Coach on the ground, never mid-flight (a few simple alerts excepted).
+
+## 7. What is built in code
+
+The repository holds the first test version of the **phone app** (Kotlin, Jetpack
+Compose, no Play Services dependency). Package `com.paraglidingatlas.garud`, minimum
+Android 8, target Android 15.
+
+It does:
+
+- Record a flight in a foreground service: GPS once a second, climb rate from the
+  barometer through a two-stage filter (GPS fallback), ground speed.
+- Find and connect to any standard Bluetooth heart rate strap; record beats per minute and
+  beat-to-beat intervals; reconnect if the link drops.
+- Live screen: climb, altitude, speed, pulse, timer. Screen stays on.
+- Save each flight (summary, IGC, per-second CSV, intervals CSV) to a logbook.
+- Debrief: airtime, distance, max altitude, best climb, altitude and heart rate charts,
+  average and max pulse, whole-flight RMSSD.
+- Share the IGC or the CSV. Delete a flight.
+
+It does not yet do: vario sound, map, airspace, live tracking, findings, coaching, the
+watch app. The IGC has no security record. A flight is held in memory until saved, so it
+is lost if Android kills the app mid-flight.
+
+**Verified:** it compiles, 13 unit tests pass (IGC writer, strap decoder, climb filter,
+RMSSD, distance), and Android lint reports no errors. **Not verified:** it has never run
+on a real phone. GPS, barometer, Bluetooth, background recording and every screen are
+untested on a device.
+
+**Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
+and publishes the app file as a pre-release under Releases. Whether that workflow ran
+successfully has not been checked. Test builds are signed with `keys/test.keystore`
+(password `android`) so each installs over the last. That key is not for the Play Store.
+
+**Build environment notes for a cloud session:** the Android SDK installs from
+dl.google.com (`sdkmanager "platforms;android-35" "build-tools;35.0.0"`). Maven Central
+returned HTTP 429 repeatedly; a local Gradle init script pointing at
+`https://maven-central.storage-download.googleapis.com/maven2/` fixed it. There is no
+Gradle wrapper in the repo; use Gradle 8.9 or later. The `gh` CLI token was invalid, so
+GitHub Actions results could not be read; `git push` worked.
+
+## 8. Other things made
+
+- **Parameters spreadsheet:** https://claude.ai/artifact/R8TcYcv8jhBAWcVQsKmjFF
+  (three tabs: Parameters, Companion, Rules). The "How it's measured" and "What it tells
+  the pilot" columns were partly filled in by Claude and need his review.
+- **Design canvas:** https://claude.ai/artifact/TAWoAtnXUmzebumYc3Wjz3
+  Three watch screens (ready, in flight, landed) and two phone screens (debrief,
+  companion). Near-black ground, hairline panels with corner brackets, monospace readouts,
+  orange accent, green for good, blue for altitude; Chakra Petch and IBM Plex Mono. Sample
+  data only. Never checked rendered. The code's styling follows this palette.
+- **Project map (whiteboard mind map):** https://claude.ai/artifact/DTYAXAFbzytN2ThLsxSPgg
+  Eight branches: Purpose, Measures, Product, AI companion, Science rules, Design, Build
+  path, Open questions. This is his working reference; keep it updated.
+- **Three concept renders (Canva):**
+  - Watch in flight on a gloved wrist: https://www.canva.com/M/MAHbgK7SqXs
+  - Phone debrief: https://www.canva.com/M/MAHbgIxTKCQ
+  - Watch and phone together: https://www.canva.com/M/MAHbgH5A9hA
+  Expect garbled small text. He has not yet said which he prefers.
+- **Sample charts** of the measurables were shown inline in the chat (altitude and heart
+  rate with events, blood oxygen against altitude, variability drift). Invented data.
+
+## 9. Related earlier chats
+
+- **Paragliding app UI design (30 Oct 2026):**
+  https://claude.ai/chat/6212b52f-8ad4-4941-b721-f4f6c59a258f
+  He designed an in-flight display there: the "Ring" layout with colour-block cards, the
+  "Glacier" palette (near-black, cyan lift, orange sink), a segmented-arc speed dial, a
+  goal-horizon glide page and a Record tab idea for speed-record attempts. Those choices
+  differ from the orange sci-fi look here and have not been reconciled.
+- **Flight tracklogs and heatmaps (22 Oct):** where open tracklogs live and their licences.
+- **Task visualisation with pilot tracks, and Task Animation Google Earth (4 Sep):** IGC
+  parsing and multi-pilot replay.
+- Chats inside Projects were not searchable and may hold more.
+
+## 10. Plan from here
+
+1. **Prove the idea on one flight.** Record a real flight with a strap, then judge whether
+   the overlay tells him anything new. If not, rethink before building more.
+2. **Lock the design.** Pick a render, settle Ring and Glacier versus orange sci-fi,
+   rebuild the real screens and add the missing ones (logbook, strap pairing, single
+   finding).
+3. **Harden the phone app** from his test reports, then add the watch app.
+4. **Closed test** with 12 or more pilots from his newsletter for 14 days. Their flights
+   are also the data the insight engine needs.
+5. **Public release**, then the coaching layer once measurements have been checked against
+   real flights.
+
+His Kenya tours (18 to 29 January and 1 to 12 February 2027) are a natural source of test
+flights.
+
+## 11. Immediate next steps
+
+- He installs the first build on the S26 Ultra and reports what works and what breaks.
+  First check on the ground: GPS fix, climb rate reacting when the phone is lifted,
+  recording with the screen off for ten minutes, save and debrief, share IGC.
+- He needs a Bluetooth heart rate chest strap to test the body side.
+- Confirm the GitHub Actions build ran and published a release.
+
+## 12. Open questions for him
+
+- Which concept render is closest, and what to change.
+- Adopt the October in-flight designs, or keep the new direction.
+- Final app name and whether it sits under the Paragliding Atlas brand.
+- Play developer account: personal, or organisation through the ENK.
+- Which watch he will buy (decides the Wear OS target).
+- Whether blood oxygen and skin temperature are worth pursuing given the uncertainty.
