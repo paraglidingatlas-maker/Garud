@@ -100,3 +100,23 @@ fun GarudButton(
         )
     }
 }
+
+/** A small trend line with no axes, for live readouts. */
+@Composable
+fun Sparkline(values: List<Float>, color: Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        if (values.size < 2) return@Canvas
+        val lo = values.min()
+        val hi = values.max()
+        val span = (hi - lo).takeIf { it > 0.001f } ?: 1f
+        val path = androidx.compose.ui.graphics.Path()
+        values.forEachIndexed { i, v ->
+            val x = size.width * i / (values.size - 1)
+            val y = size.height - (v - lo) / span * size.height
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+        val last = values.last()
+        drawCircle(color, 2.5.dp.toPx(), Offset(size.width, size.height - (last - lo) / span * size.height))
+    }
+}

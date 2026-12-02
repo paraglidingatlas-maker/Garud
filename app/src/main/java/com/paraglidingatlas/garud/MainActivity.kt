@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.DemoMode
 import com.paraglidingatlas.garud.record.FlightRecorder
 import com.paraglidingatlas.garud.record.HeartRateMonitor
 import com.paraglidingatlas.garud.ui.DebriefScreen
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        DemoMode.load(this)
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()

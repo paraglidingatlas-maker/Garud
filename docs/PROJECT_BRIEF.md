@@ -127,6 +127,13 @@ It does:
   screen plays an invented flight live through the real recorder; ending it saves it as a
   sample flight and opens its debrief. "Remove sample flights" clears them. Sample ids
   start with `demo-` (`data/DemoFlights.kt`, `record/DemoFlight.kt`).
+- Demo mode (build 0.1.5, on by default, switch at the bottom of the home screen): invented
+  readiness check with a focus point, a live "Sensors" panel (demo strap pulse with trend,
+  GPS, altitude, pressure, climb) updating every second, and "Start simulated flight".
+  Turned off, the app uses the real sensors and strap. Not demo-only: a 30-day totals panel,
+  climb and pulse trend lines on the live screen, and three findings on every debrief (best
+  climb, pulse peak, longest glide) marked on the charts with a low-confidence note
+  (`data/Findings.kt`).
 
 It does not yet do: vario sound, map, airspace, live tracking, findings, coaching, the
 watch app. The IGC has no security record. A flight is held in memory until saved, so it

@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,17 @@ fun LiveScreen(live: LiveState) {
     val view = LocalView.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var confirmStop by remember { mutableStateOf(false) }
+    val climbTrend = remember { mutableStateListOf<Float>() }
+    val pulseTrend = remember { mutableStateListOf<Float>() }
+    LaunchedEffect(live.samples) {
+        if (live.samples == 0) return@LaunchedEffect
+        climbTrend.add(live.vario)
+        if (climbTrend.size > 120) climbTrend.removeAt(0)
+        live.hr?.let {
+            pulseTrend.add(it.toFloat())
+            if (pulseTrend.size > 120) pulseTrend.removeAt(0)
+        }
+    }
 
     // The display stays on while this screen is showing.
     DisposableEffect(view) {
@@ -101,6 +113,23 @@ fun LiveScreen(live: LiveState) {
                 if (!live.hasBarometer) {
                     Spacer(Modifier.height(8.dp))
                     Text("No barometer: climb rate from GPS", color = TextDim, fontSize = 12.sp)
+                }
+            }
+        }
+
+        if (climbTrend.size >= 2) {
+            Panel {
+                Label("Last two minutes")
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Climb", color = TextDim, fontSize = 12.sp)
+                        Sparkline(climbTrend.toList(), Good, Modifier.fillMaxWidth().height(36.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Pulse", color = TextDim, fontSize = 12.sp)
+                        Sparkline(pulseTrend.toList(), Accent, Modifier.fillMaxWidth().height(36.dp))
+                    }
                 }
             }
         }

@@ -124,4 +124,13 @@ class CoreTest {
         assertNotNull(s.avgHr)
         assertTrue("variability in a human range", (s.rmssdMs ?: 0) in 10..80)
     }
+
+    @Test
+    fun sampleFlightHasFindings() {
+        val (samples, rr) = com.paraglidingatlas.garud.data.DemoFlights.build(23L, 0L, 3300)
+        val flight = com.paraglidingatlas.garud.data.Flight(Stats.summarise("demo-t", samples, rr), samples, rr)
+        val found = com.paraglidingatlas.garud.data.Findings.of(flight)
+        assertEquals(listOf("Best climb", "Longest glide", "Pulse peak").sorted(), found.map { it.title }.sorted())
+        found.forEach { println("${it.title}: ${it.detail} @${it.atS}") }
+    }
 }

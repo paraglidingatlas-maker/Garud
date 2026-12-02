@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.paraglidingatlas.garud.data.DemoFlights
+import com.paraglidingatlas.garud.data.Findings
 import com.paraglidingatlas.garud.data.Flight
 import com.paraglidingatlas.garud.data.FlightStore
 import kotlinx.coroutines.Dispatchers
@@ -91,11 +92,34 @@ fun DebriefScreen(id: String, onBack: () -> Unit) {
             Stat("Best climb", "${formatVario(s.maxClimb)} m/s", Modifier.weight(1f))
         }
 
+        val findings = remember(f) { Findings.of(f) }
+        val marks = findings.map { it.atS.toFloat() / s.durationS.coerceAtLeast(1) }
+        if (findings.isNotEmpty()) {
+            Panel(brackets = true) {
+                Label("Findings", color = Accent)
+                findings.forEachIndexed { n, it ->
+                    Row(Modifier.padding(top = 10.dp)) {
+                        Text("${n + 1}", color = Accent, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(end = 12.dp))
+                        Column {
+                            Text(it.title, color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                            Text(it.detail, color = TextDim, fontSize = 13.sp)
+                            Text("at ${formatDuration(it.atS)}", color = Sky, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        }
+                    }
+                }
+                Text(
+                    "Confidence: low. One flight and no personal baseline yet.",
+                    color = TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+        }
+
         val alt = f.samples.map { it.gpsAlt.toFloat() }
         Panel(brackets = true) {
             Label("Altitude")
             RangeLine(alt.min().roundToInt(), alt.max().roundToInt(), "m")
-            LineChart(alt, Sky, "Altitude through the flight")
+            LineChart(alt, Sky, "Altitude through the flight", marks)
             val hr = f.samples.map { it.hr?.toFloat() }
             val seen = hr.filterNotNull()
             Label("Heart rate", modifier = Modifier.padding(top = 10.dp))
@@ -106,7 +130,7 @@ fun DebriefScreen(id: String, onBack: () -> Unit) {
                 )
             } else {
                 RangeLine(seen.min().roundToInt(), seen.max().roundToInt(), "bpm")
-                LineChart(hr, Accent, "Heart rate through the flight")
+                LineChart(hr, Accent, "Heart rate through the flight", marks)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Take-off", color = TextDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
@@ -183,7 +207,7 @@ private fun RangeLine(min: Int, max: Int, unit: String) {
 
 /** A plain line chart. Gaps (nulls) break the line. */
 @Composable
-private fun LineChart(values: List<Float?>, color: Color, description: String) {
+private fun LineChart(values: List<Float?>, color: Color, description: String, marks: List<Float> = emptyList()) {
     val step = (values.size / 600).coerceAtLeast(1)
     val pts = values.filterIndexed { i, _ -> i % step == 0 }
     val present = pts.filterNotNull()
@@ -199,6 +223,11 @@ private fun LineChart(values: List<Float?>, color: Color, description: String) {
             .semantics { contentDescription = description }
     ) {
         drawLine(Line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        // Moments the findings refer to.
+        for (m in marks) {
+            val x = size.width * m.coerceIn(0f, 1f)
+            drawLine(TextDim.copy(alpha = 0.5f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+        }
         val path = Path()
         var penDown = false
         pts.forEachIndexed { i, v ->
