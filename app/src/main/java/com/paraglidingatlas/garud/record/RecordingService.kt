@@ -1,0 +1,168 @@
+package com.paraglidingatlas.garud.record
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
+import com.paraglidingatlas.garud.MainActivity
+import com.paraglidingatlas.garud.R
+import com.paraglidingatlas.garud.data.FlightStore
+
+/**
+ * Keeps GPS and the barometer running with the screen off for the length of a flight.
+ */
+class RecordingService : Service() {
+
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val baroFilter = VarioFilter()
+
+    private val locationListener = LocationListener { loc: Location ->
+        FlightRecorder.onLocation(
+            tMs = loc.time,
+            lat = loc.latitude,
+            lon = loc.longitude,
+            gpsAlt = if (loc.hasAltitude()) loc.altitude else 0.0,
+            speed = if (loc.hasSpeed()) loc.speed else 0f
+        )
+    }
+
+    private val pressureListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val alt = SensorManager.getAltitude(
+                SensorManager.PRESSURE_STANDARD_ATMOSPHERE, e.values[0]
+            ).toDouble()
+            val v = baroFilter.update(alt, e.timestamp / 1e9)
+            FlightRecorder.onBaro(baroFilter.altitude, v)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> finish()
+            else -> begin()
+        }
+        return START_NOT_STICKY
+    }
+
+    @SuppressLint("MissingPermission", "WakelockTimeout")
+    private fun begin() {
+        if (FlightRecorder.state.value.recording) return
+
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Flight recording", NotificationManager.IMPORTANCE_LOW)
+        )
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification: Notification = Notification.Builder(this, CHANNEL)
+            .setContentTitle("Garud is recording your flight")
+            .setContentText("Open the app to stop and save.")
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setOngoing(true)
+            .setContentIntent(open)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            // Location permission missing or the app was not in the foreground.
+            stopSelf()
+            return
+        }
+
+        val sm = getSystemService(SensorManager::class.java)
+        val pressure = sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
+        baroFilter.reset()
+        FlightRecorder.start(hasBarometer = pressure != null)
+        if (pressure != null) {
+            sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
+        }
+
+        val lm = getSystemService(LocationManager::class.java)
+        try {
+            lm.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper()
+            )
+        } catch (e: Exception) {
+            finish()
+            return
+        }
+
+        val pm = getSystemService(PowerManager::class.java)
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "garud:recording").also { it.acquire() }
+    }
+
+    private fun finish() {
+        release()
+        val (samples, rr) = FlightRecorder.stop()
+        if (samples.size >= MIN_SAMPLES) {
+            val id = FlightStore.save(this, samples, rr)
+            FlightRecorder.lastSavedId.value = id
+        }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun release() {
+        try {
+            getSystemService(LocationManager::class.java).removeUpdates(locationListener)
+        } catch (_: Exception) {
+        }
+        try {
+            getSystemService(SensorManager::class.java).unregisterListener(pressureListener)
+        } catch (_: Exception) {
+        }
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+    }
+
+    override fun onDestroy() {
+        release()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL = "recording"
+        private const val NOTIFICATION_ID = 1
+        private const val ACTION_STOP = "com.paraglidingatlas.garud.STOP"
+
+        /** Fewer fixes than this is treated as an accidental start and thrown away. */
+        const val MIN_SAMPLES = 10
+
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, RecordingService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.startService(
+                Intent(context, RecordingService::class.java).setAction(ACTION_STOP)
+            )
+        }
+    }
+}
