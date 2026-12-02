@@ -19,10 +19,10 @@ object FlightStore {
 
     private fun root(context: Context) = File(context.filesDir, "flights").apply { mkdirs() }
 
-    fun save(context: Context, samples: List<Sample>, rr: List<RrInterval>): String {
+    fun save(context: Context, samples: List<Sample>, rr: List<RrInterval>, demo: Boolean = false): String {
         val f = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
         f.timeZone = TimeZone.getTimeZone("UTC")
-        val id = f.format(Date(samples.first().t))
+        val id = (if (demo) DemoFlights.PREFIX else "") + f.format(Date(samples.first().t))
         val dir = File(root(context), id).apply { mkdirs() }
 
         val summary = Stats.summarise(id, samples, rr)
@@ -91,6 +91,11 @@ object FlightStore {
 
     fun delete(context: Context, id: String) {
         File(root(context), id).deleteRecursively()
+    }
+
+    /** Removes every sample (fictional) flight, leaving real ones alone. */
+    fun deleteDemos(context: Context) {
+        root(context).listFiles()?.filter { DemoFlights.isDemo(it.name) }?.forEach { it.deleteRecursively() }
     }
 
     fun file(context: Context, id: String, name: String) = File(File(root(context), id), name)

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.paraglidingatlas.garud.record.DemoFlight
 import com.paraglidingatlas.garud.record.LiveState
 import com.paraglidingatlas.garud.record.RecordingService
 import kotlinx.coroutines.delay
@@ -74,6 +75,10 @@ fun LiveScreen(live: LiveState) {
                 else "Waiting for GPS",
                 color = TextMain
             )
+            if (live.demo) {
+                Spacer(Modifier.weight(1f))
+                Label("Simulated flight", color = Accent)
+            }
         }
 
         Panel(brackets = true, modifier = Modifier.weight(1f)) {
@@ -123,7 +128,7 @@ fun LiveScreen(live: LiveState) {
             confirmButton = {
                 TextButton(onClick = {
                     confirmStop = false
-                    RecordingService.stop(context)
+                    if (live.demo) DemoFlight.stop(context) else RecordingService.stop(context)
                 }) { Text("End flight", color = Accent) }
             },
             dismissButton = {

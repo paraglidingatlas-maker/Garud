@@ -113,4 +113,15 @@ class CoreTest {
     fun haversineOneDegreeOfLatitude() {
         assertEquals(111_195.0, Stats.haversine(0.0, 0.0, 1.0, 0.0), 50.0)
     }
+
+    @Test
+    fun sampleFlightIsPlausible() {
+        val (samples, rr) = com.paraglidingatlas.garud.data.DemoFlights.build(11L, 0L, 3600)
+        val s = Stats.summarise("demo-test", samples, rr)
+        assertTrue("lands after the planned time", s.durationS in 3600..7200)
+        assertTrue("climbs above launch", s.maxAltM > 2600)
+        assertTrue("covers ground", s.distanceKm > 5f)
+        assertNotNull(s.avgHr)
+        assertTrue("variability in a human range", (s.rmssdMs ?: 0) in 10..80)
+    }
 }

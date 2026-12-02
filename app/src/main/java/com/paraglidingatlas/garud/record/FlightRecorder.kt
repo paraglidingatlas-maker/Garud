@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 /** What the live screen shows. */
 data class LiveState(
     val recording: Boolean = false,
+    val demo: Boolean = false,         // a simulated flight, not a real recording
     val startMs: Long = 0,
     val hasFix: Boolean = false,
     val hasBarometer: Boolean = false,
@@ -42,7 +43,7 @@ object FlightRecorder {
     private val gpsVario = VarioFilter(altitudeTauS = 1.5, varioTauS = 3.0)
 
     @Synchronized
-    fun start(hasBarometer: Boolean) {
+    fun start(hasBarometer: Boolean, demo: Boolean = false) {
         samples.clear()
         rr.clear()
         latestBaroAlt = null
@@ -50,6 +51,7 @@ object FlightRecorder {
         gpsVario.reset()
         _state.value = LiveState(
             recording = true,
+            demo = demo,
             startMs = System.currentTimeMillis(),
             hasBarometer = hasBarometer,
             hr = currentHr()

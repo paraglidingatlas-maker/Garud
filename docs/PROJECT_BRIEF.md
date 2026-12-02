@@ -122,6 +122,11 @@ It does:
 - Debrief: airtime, distance, max altitude, best climb, altitude and heart rate charts,
   average and max pulse, whole-flight RMSSD.
 - Share the IGC or the CSV. Delete a flight.
+- Sample data (added 2 Dec 2026, build 0.1.3): on first run the logbook gets three invented
+  flights over the Kerio Valley, Kenya, marked "Sample". "Simulate a flight" on the home
+  screen plays an invented flight live through the real recorder; ending it saves it as a
+  sample flight and opens its debrief. "Remove sample flights" clears them. Sample ids
+  start with `demo-` (`data/DemoFlights.kt`, `record/DemoFlight.kt`).
 
 It does not yet do: vario sound, map, airspace, live tracking, findings, coaching, the
 watch app. The IGC has no security record. A flight is held in memory until saved, so it
@@ -139,10 +144,11 @@ successfully has not been checked. Test builds are signed with `keys/test.keysto
 
 **Build environment notes for a cloud session:** the Android SDK installs from
 dl.google.com (`sdkmanager "platforms;android-35" "build-tools;35.0.0"`). Maven Central
-returned HTTP 429 repeatedly; a local Gradle init script pointing at
-`https://maven-central.storage-download.googleapis.com/maven2/` fixed it. There is no
-Gradle wrapper in the repo; use Gradle 8.9 or later. The `gh` CLI token was invalid, so
-GitHub Actions results could not be read; `git push` worked.
+returned HTTP 429 repeatedly; a local Gradle init script (`~/.gradle/init.d/`) that removes
+`repo.maven.apache.org` and puts `https://maven-central.storage-download.googleapis.com/maven2/`
+first in both plugin and dependency repositories fixed it (the plugin portal also redirects
+to Maven Central, so the mirror must come first). There is no
+Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actions runs and releases.
 
 ## 8. Other things made
 

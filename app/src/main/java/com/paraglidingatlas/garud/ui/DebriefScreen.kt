@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.Flight
 import com.paraglidingatlas.garud.data.FlightStore
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +75,12 @@ fun DebriefScreen(id: String, onBack: () -> Unit) {
         }
         val s = f.summary
         Text(formatDate(s.startMs), color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        if (DemoFlights.isDemo(s.id)) {
+            Text(
+                "Sample flight. The track and heart rate are invented, to show what a debrief looks like.",
+                color = TextDim, fontSize = 13.sp
+            )
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat("Airtime", formatDuration(s.durationS), Modifier.weight(1f))

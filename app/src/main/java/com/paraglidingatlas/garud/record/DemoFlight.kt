@@ -1,0 +1,54 @@
+package com.paraglidingatlas.garud.record
+
+import android.content.Context
+import com.paraglidingatlas.garud.data.DemoFlights
+import com.paraglidingatlas.garud.data.FlightStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * A simulated flight played in real time through the same recorder a real flight uses,
+ * so the live screen, saving and debrief all behave as they would in the air.
+ * No GPS, barometer or strap is touched.
+ */
+object DemoFlight {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var job: Job? = null
+
+    fun start() {
+        if (FlightRecorder.state.value.recording) return
+        FlightRecorder.start(hasBarometer = true, demo = true)
+        val gen = DemoFlights.Generator(seed = System.currentTimeMillis(), plannedS = 3600)
+        job = scope.launch {
+            delay(2500) // a moment of "Waiting for GPS", as on a real start
+            while (isActive) {
+                val now = System.currentTimeMillis()
+                val tick = gen.next(now)
+                val s = tick.sample
+                FlightRecorder.onBaro(s.baroAlt ?: s.gpsAlt, s.vario.toDouble())
+                FlightRecorder.onHeartRate(s.hr ?: 0, tick.rrMs)
+                FlightRecorder.onLocation(now, s.lat, s.lon, s.gpsAlt, s.speed)
+                delay(1000)
+            }
+        }
+    }
+
+    /** Ends the simulation and saves it to the logbook as a sample flight. */
+    fun stop(context: Context) {
+        job?.cancel()
+        job = null
+        val (samples, rr) = FlightRecorder.stop()
+        FlightRecorder.onStrapLost()
+        if (samples.size < 2) return
+        val app = context.applicationContext
+        scope.launch(Dispatchers.IO) {
+            FlightRecorder.lastSavedId.value = FlightStore.save(app, samples, rr, demo = true)
+        }
+    }
+}

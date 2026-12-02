@@ -20,8 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,12 +35,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.FlightSummary
+import com.paraglidingatlas.garud.record.DemoFlight
 import com.paraglidingatlas.garud.record.HeartRateMonitor
 import com.paraglidingatlas.garud.record.LiveState
 import com.paraglidingatlas.garud.record.RecordingService
 import com.paraglidingatlas.garud.record.StrapState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 private fun flightPermissions(): Array<String> = buildList {
@@ -57,7 +65,26 @@ private fun Context.has(permission: String) =
 fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     var notice by remember { mutableStateOf<String?>(null) }
-    val flights = remember { FlightStore.list(context) }
+    var logbookVersion by remember { mutableIntStateOf(0) }
+    val flights = remember(logbookVersion) { FlightStore.list(context) }
+    val hasSamples = flights.any { DemoFlights.isDemo(it.id) }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+
+    // On first run the logbook starts with sample flights, so there is something to look at.
+    // Once removed they stay removed.
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("garud", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("samplesOffered", false)) {
+            prefs.edit().putBoolean("samplesOffered", true).apply()
+            if (flights.isEmpty()) {
+                busy = true
+                withContext(Dispatchers.IO) { DemoFlights.addSamples(context) }
+                busy = false
+                logbookVersion++
+            }
+        }
+    }
 
     fun startFlight() {
         val lm = context.getSystemService(LocationManager::class.java)
@@ -139,6 +166,42 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
 
         notice?.let { Text(it, color = Accent, fontSize = 14.sp) }
 
+        Panel {
+            Label("Try it without flying")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Sample data is invented. It shows what Garud does before you have real flights.",
+                color = TextDim, fontSize = 13.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            GarudButton(
+                text = "Simulate a flight",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { DemoFlight.start() }
+            )
+            Spacer(Modifier.height(8.dp))
+            GarudButton(
+                text = when {
+                    busy -> "Working…"
+                    hasSamples -> "Remove sample flights"
+                    else -> "Add sample flights"
+                },
+                color = if (hasSamples) TextDim else Accent,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (busy) return@GarudButton
+                    busy = true
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            if (hasSamples) DemoFlights.removeSamples(context) else DemoFlights.addSamples(context)
+                        }
+                        busy = false
+                        logbookVersion++
+                    }
+                }
+            )
+        }
+
         Spacer(Modifier.height(6.dp))
         Label("Logbook")
         if (flights.isEmpty()) {
@@ -156,6 +219,7 @@ private fun FlightRow(f: FlightSummary, onClick: () -> Unit) {
     Panel(modifier = Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                if (DemoFlights.isDemo(f.id)) Label("Sample", color = Sky)
                 Text(formatDate(f.startMs), color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Text(
                     "${formatDuration(f.durationS)}  ·  " +
