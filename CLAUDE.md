@@ -1,0 +1,27 @@
+# Working rules for Garud
+
+Read `docs/PROJECT_BRIEF.md` first; it is the source of truth. Follow its section 2 (how the owner works).
+
+## Switch to a new chat before a chat gets long (owner, 2 Dec 2026)
+
+Hand over to a fresh chat as soon as any of these is true: the chat has been summarised or compacted once;
+about 30 turns of heavy work (builds, screenshots, publishing) have happened; a new separate piece of work is
+about to start in an already long chat; or you notice yourself re-reading files you already read.
+
+Do not wait to be asked. Say in one line that you are switching and why, then:
+
+1. Finish or cleanly stop the current step. Commit and push everything to `main`.
+2. Update `docs/PROJECT_BRIEF.md`: what was done, the latest build, open items, decisions the owner made,
+   and anything still running.
+3. Start the new chat with the `create_session` tool, in the same environment, with this repository as the
+   source, tag `garud`, and a first message telling it to read `CLAUDE.md` and `docs/PROJECT_BRIEF.md` and
+   then wait for the owner.
+   Title: **"Garud Flight Companion N"**, where N is one more than this chat's number (from its own title via
+   `get_session`). The first chat, "Garud Flight Companion" (2 Dec 2026), counts as 1, so the next is 2.
+4. Add a line to the chat log below, give the owner the new chat's link in one line, and stop working in the old chat.
+
+## Chat log
+
+| # | Title | Started |
+|---|---|---|
+| 1 | Garud Flight Companion | 2 Dec 2026 |
