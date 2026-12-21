@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Garud: an eagle soaring, seen from below; its underside picks up the sky blue -->
+<!-- Garud: an orange eagle soaring, seen from below -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <group android:pivotX="54" android:pivotY="49.5" android:scaleX="0.8" android:scaleY="0.8" android:translateY="4.5">
-        <path android:pathData="M54,30 C55.6,32.5 56.6,35.5 56.8,39 C60,40.5 63,41 67,40 C73,38.5 79,36 85,32 C83,38 79,43.5 73,47.5 C68,51 62,53.5 58.5,57 L62,67 L58,65 L54,69 L50,65 L46,67 L49.5,57 C46,53.5 40,51 35,47.5 C29,43.5 25,38 23,32 C29,36 35,38.5 41,40 C45,41 48,40.5 51.2,39 C51.4,35.5 52.4,32.5 54,30 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient android:type="linear" android:startX="54" android:startY="30" android:endX="54" android:endY="69">
-                    <item android:offset="0.32" android:color="#FFFFFFFF" />
-                    <item android:offset="1" android:color="#FF8FCFFF" />
-                </gradient>
-            </aapt:attr>
-        </path>
+        <path android:fillColor="#FFFF6A10" android:pathData="M54,30 C55.6,32.5 56.6,35.5 56.8,39 C60,40.5 63,41 67,40 C73,38.5 79,36 85,32 C83,38 79,43.5 73,47.5 C68,51 62,53.5 58.5,57 L62,67 L58,65 L54,69 L50,65 L46,67 L49.5,57 C46,53.5 40,51 35,47.5 C29,43.5 25,38 23,32 C29,36 35,38.5 41,40 C45,41 48,40.5 51.2,39 C51.4,35.5 52.4,32.5 54,30 Z" />
     </group>
 </vector>
