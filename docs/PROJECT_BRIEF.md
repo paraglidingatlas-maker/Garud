@@ -135,6 +135,18 @@ It does:
   climb, pulse peak, longest glide) marked on the charts with a low-confidence note
   (`data/Findings.kt`).
 
+- Bento home screen (21 Dec 2026, from the "Paragliding App UI" chat in the Misc repo; owner chose the
+  Bento direction from https://claude.ai/artifact/2JzxbXxQcPr4KAU4RtBsM7): rounded tiles on a 4-column grid,
+  Inter Tight font, light or dark (moon/sun button, saved). Three layouts: Morning, At launch, Just landed
+  (picked by time of day, or Just landed within 3 h of a real flight). Long-press or "Edit" to move, resize,
+  remove or add tiles; saved per layout. Tiles use real data where it exists (strap pulse, logbook, 30-day
+  airtime, last flight, start flight, strap); readiness, sleep, wind and thermal window are marked "sample"
+  in demo mode and show a dash when it is off, because no data source exists yet. Code: `ui/Bento.kt`,
+  `ui/HomeScreen.kt`, `data/Look.kt`. Live and debrief screens keep the old dark look for now.
+- App icon (21 Dec 2026): a white eagle soaring, seen from below, on an orange gradient, with sky blue on
+  its underside (`res/drawable/ic_launcher_*`). The owner is choosing between ten variations:
+  https://claude.ai/artifact (see `flight-display/garud-logos.html` in the Misc repo).
+
 It does not yet do: vario sound, map, airspace, live tracking, findings, coaching, the
 watch app. The IGC has no security record. A flight is held in memory until saved, so it
 is lost if Android kills the app mid-flight.

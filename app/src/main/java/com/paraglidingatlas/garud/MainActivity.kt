@@ -17,6 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.data.DemoMode
+import com.paraglidingatlas.garud.data.Look
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import com.paraglidingatlas.garud.ui.bentoColors
 import com.paraglidingatlas.garud.record.FlightRecorder
 import com.paraglidingatlas.garud.record.HeartRateMonitor
 import com.paraglidingatlas.garud.ui.DebriefScreen
@@ -29,6 +33,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         DemoMode.load(this)
+        Look.load(this)
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()
@@ -44,10 +49,21 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler(enabled = openId != null && !live.recording) { openId = null }
 
+            // The home screen has its own light or dark look; flight and debrief stay dark.
+            val dark by Look.dark.collectAsStateWithLifecycle()
+            val home = !live.recording && openId == null
+            val lightBars = home && !dark
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+            }
+
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Ground)
+                    .background(if (home) bentoColors(dark).bg else Ground)
                     .systemBarsPadding()
             ) {
                 val id = openId

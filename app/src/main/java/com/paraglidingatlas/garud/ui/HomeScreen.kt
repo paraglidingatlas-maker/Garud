@@ -54,6 +54,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.activity.compose.BackHandler
+import com.paraglidingatlas.garud.data.Look
+import java.util.Calendar
 
 private fun flightPermissions(): Array<String> = buildList {
     add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -68,9 +86,11 @@ private fun strapPermissions(): Array<String> =
 private fun Context.has(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+
 @Composable
 fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
     var notice by remember { mutableStateOf<String?>(null) }
     var logbookVersion by remember { mutableIntStateOf(0) }
     val flights = remember(logbookVersion) { FlightStore.list(context) }
@@ -81,7 +101,6 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
     // On first run the logbook starts with sample flights, so there is something to look at.
     // Once removed they stay removed.
     LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("garud", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("samplesOffered", false)) {
             prefs.edit().putBoolean("samplesOffered", true).apply()
             if (flights.isEmpty()) {
@@ -118,246 +137,269 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
     }
 
     val demo by DemoMode.on.collectAsStateWithLifecycle()
+    val dark by Look.dark.collectAsStateWithLifecycle()
+    val c = bentoColors(dark)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Label("Garud / flight companion", color = Accent, modifier = Modifier.weight(1f))
-            if (demo) Label("Demo", color = Sky)
+    fun toggleStrap() {
+        if (strap is StrapState.Off || strap is StrapState.Problem) {
+            val needed = strapPermissions()
+            if (needed.all { context.has(it) }) HeartRateMonitor.start(context)
+            else strapLauncher.launch(needed)
+        } else HeartRateMonitor.stop()
+    }
+
+    fun onStart() {
+        if (demo) DemoFlight.start()
+        else if (context.has(Manifest.permission.ACCESS_FINE_LOCATION)) startFlight()
+        else flightLauncher.launch(flightPermissions())
+    }
+
+    val latest = flights.maxByOrNull { it.startMs }
+    val defaultMoment = remember(latest) {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val end = latest?.let { it.startMs + it.durationS * 1000 } ?: 0L
+        when {
+            latest != null && !DemoFlights.isDemo(latest.id) && System.currentTimeMillis() - end < 3 * 3600_000L -> Moment.LANDED
+            h < 11 -> Moment.MORNING
+            else -> Moment.LAUNCH
         }
-        Text("Ready when you are", color = TextMain, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+    }
+    var moment by rememberSaveable { mutableStateOf(defaultMoment) }
+    var edit by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<TileId?>(null) }
+    var layoutVersion by remember { mutableIntStateOf(0) }
+    val layout = remember(moment, layoutVersion) {
+        BentoLayouts.decode(prefs.getString("bento_${moment.name}", null)) ?: BentoLayouts.defaults.getValue(moment)
+    }
+    fun save(l: Layout) {
+        prefs.edit().putString("bento_${moment.name}", BentoLayouts.encode(l)).apply()
+        layoutVersion++
+    }
+    val checks = remember { mutableStateMapOf<String, Boolean>() }
 
-        if (demo) {
-            val g = rememberDemoGround()
-            ReadinessPanel()
-            SensorsPanel(g)
-        } else {
-            StrapPanel(live, strap) {
-                if (strap is StrapState.Off || strap is StrapState.Problem) {
-                    val needed = strapPermissions()
-                    if (needed.all { context.has(it) }) HeartRateMonitor.start(context)
-                    else strapLauncher.launch(needed)
-                } else HeartRateMonitor.stop()
-            }
-        }
+    val pulseNow: Int?
+    val pulseHistory: List<Float>
+    if (demo) {
+        val g = rememberDemoGround()
+        pulseNow = g.pulse; pulseHistory = g.pulseHistory
+    } else {
+        pulseNow = if (strap is StrapState.Connected) live.hr else null
+        pulseHistory = emptyList()
+    }
+    val data = HomeData(demo, pulseNow, pulseHistory, strap, latest, flights, checks) { k -> checks[k] = !(checks[k] ?: false) }
 
-        GarudButton(
-            text = if (demo) "Start simulated flight" else "Start flight",
-            filled = true,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                if (demo) DemoFlight.start()
-                else if (context.has(Manifest.permission.ACCESS_FINE_LOCATION)) startFlight()
-                else flightLauncher.launch(flightPermissions())
-            }
-        )
+    BackHandler(enabled = edit || detail != null) { if (detail != null) detail = null else edit = false }
 
-        notice?.let { Text(it, color = Accent, fontSize = 14.sp) }
-
-        if (flights.isNotEmpty()) TotalsPanel(flights)
-
-        Spacer(Modifier.height(6.dp))
-        Label("Logbook")
-        if (flights.isEmpty()) {
-            Text(
-                "No flights yet. Start one outdoors with a clear view of the sky.",
-                color = TextDim, fontSize = 14.sp
-            )
-        }
-        flights.forEach { f -> FlightRow(f) { onOpen(f.id) } }
-
-        Spacer(Modifier.height(6.dp))
-        Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Label("Demo mode")
-                    Text(
-                        if (demo) "On. Readings, strap and flights are invented."
-                        else "Off. Garud uses the real GPS, barometer and strap.",
-                        color = TextDim, fontSize = 13.sp
-                    )
+    CompositionLocalProvider(LocalBento provides c, LocalContentColor provides c.tx) {
+        Box(Modifier.fillMaxSize().background(c.bg)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Kicker(formatToday() + if (demo) "  ·  Demo" else "", if (demo) c.sky else c.mu)
+                        Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
+                    }
+                    RoundButton(if (dark) "☀" else "☾") { Look.set(context, !dark) }
+                    Spacer(Modifier.width(8.dp))
+                    Pill(if (edit) "Done" else "Edit", { edit = !edit }, strong = edit)
                 }
-                GarudButton(
-                    text = if (demo) "Turn off" else "Turn on",
-                    color = if (demo) TextDim else Accent,
-                    onClick = { DemoMode.set(context, !demo) }
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            GarudButton(
-                text = when {
-                    busy -> "Working…"
-                    hasSamples -> "Remove sample flights"
-                    else -> "Add sample flights"
-                },
-                color = if (hasSamples) TextDim else Accent,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    if (busy) return@GarudButton
-                    busy = true
-                    scope.launch {
-                        withContext(Dispatchers.IO) {
-                            if (hasSamples) DemoFlights.removeSamples(context) else DemoFlights.addSamples(context)
+
+                // Moment switch
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.tile).padding(4.dp)
+                ) {
+                    Moment.entries.forEach { m ->
+                        val on = m == moment
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                .background(if (on) c.tx else Color.Transparent)
+                                .clickable { moment = m; edit = false }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(m.label, color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                         }
-                        busy = false
-                        logbookVersion++
                     }
                 }
-            )
-        }
-    }
-}
 
-@Composable
-private fun StrapPanel(live: LiveState, strap: StrapState, onToggle: () -> Unit) {
-    Panel {
-        Label("Heart rate strap")
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                val (title, colour) = when (strap) {
-                    is StrapState.Off -> "Not connected" to TextMain
-                    is StrapState.Searching -> "Searching…" to TextMain
-                    is StrapState.Connected -> strap.name to Good
-                    is StrapState.Problem -> strap.message to Accent
+                if (edit) Kicker("Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “${moment.label}”.", c.mu)
+
+                BentoGrid(
+                    items = layout,
+                    edit = edit,
+                    onTap = { id ->
+                        when (id) {
+                            TileId.START -> onStart()
+                            TileId.FLIGHT, TileId.LAST -> latest?.let { onOpen(it.id) }
+                            TileId.STRAP -> if (!demo) toggleStrap()
+                            TileId.PULSE -> if (!demo && pulseNow == null) toggleStrap() else detail = id
+                            TileId.CHECK -> {}
+                            else -> detail = id
+                        }
+                    },
+                    onLongPress = { edit = true },
+                    onRemove = { i -> save(layout.filterIndexed { j, _ -> j != i }) },
+                    onResize = { i ->
+                        val (id, s) = layout[i]
+                        val next = id.sizes[(id.sizes.indexOf(s) + 1) % id.sizes.size]
+                        save(layout.mapIndexed { j, p -> if (j == i) id to next else p })
+                    },
+                    onMove = { i, dir ->
+                        val l = layout.toMutableList()
+                        val t = l.removeAt(i); l.add(i + dir, t); save(l)
+                    }
+                ) { id, s -> TileContent(id, s, data) }
+
+                if (edit) {
+                    val missing = TileId.entries.filter { t -> layout.none { it.first == t } }
+                    if (missing.isNotEmpty()) {
+                        Kicker("Add a tile")
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            missing.forEach { t -> Pill("+ ${t.label}", { save(layout + (t to t.sizes.first())) }) }
+                        }
+                    }
+                    Pill("Reset this layout", {
+                        prefs.edit().remove("bento_${moment.name}").apply(); layoutVersion++
+                    })
                 }
-                Text(title, color = colour, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                val sub = when {
-                    strap is StrapState.Connected && live.hr != null -> "${live.hr} bpm"
-                    strap is StrapState.Connected -> "Waiting for a pulse"
-                    strap is StrapState.Searching -> "Wear the strap and wet its contacts"
-                    else -> "Optional. Any standard Bluetooth strap works."
-                }
-                Text(sub, color = TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-            }
-            GarudButton(
-                text = if (strap is StrapState.Off || strap is StrapState.Problem) "Connect" else "Stop",
-                onClick = onToggle
-            )
-        }
-    }
-}
 
-/** Pre-flight readiness check. Invented in demo mode; the real one needs sleep and resting data. */
-@Composable
-private fun ReadinessPanel() {
-    Panel(brackets = true) {
-        Label("Readiness today")
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("78", color = Good, fontSize = 52.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(8.dp))
-            Text("/ 100  good to fly", color = TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.padding(bottom = 12.dp))
-        }
-        Text("Resting pulse 58  ·  usual 60", color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-        Text("Variability 54 ms  ·  usual 49", color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-        Text("Sleep 7 h 20  ·  usual 7 h 05", color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-        Spacer(Modifier.height(10.dp))
-        Label("Focus point", color = Accent)
-        Text(
-            "On your last flight your pulse climbed to 131 when you got low. Commit to the first " +
-                "reliable climb earlier rather than searching at low height.",
-            color = TextMain, fontSize = 14.sp
-        )
-    }
-}
+                notice?.let { Body(it, c.orange, 14.sp) }
 
-/** Live readings from the (pretend) sensors. */
-@Composable
-private fun SensorsPanel(g: DemoGround) {
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Label("Sensors", modifier = Modifier.weight(1f))
-            Box(Modifier.size(8.dp).background(Good, CircleShape))
-            Spacer(Modifier.width(6.dp))
-            Label("Live", color = Good)
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Demo strap", color = Good, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                // Logbook
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${g.pulse}", color = Accent, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(6.dp))
-                    Text("bpm", color = TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.padding(bottom = 7.dp))
+                    Text("Logbook", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    Kicker("${flights.size} flight${if (flights.size == 1) "" else "s"}")
+                }
+                if (flights.isEmpty()) Body("No flights yet. Start one outdoors with a clear view of the sky.", c.mu, 14.sp)
+                Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
+                    flights.forEachIndexed { i, f ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
+                        FlightRow(f) { onOpen(f.id) }
+                    }
+                }
+
+                // Demo mode and samples
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Demo mode", fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                            Kicker(if (demo) "On. Readings, strap and flights are invented." else "Off. Uses the real GPS, barometer and strap.")
+                        }
+                        Pill(if (demo) "Turn off" else "Turn on", { DemoMode.set(context, !demo) }, strong = !demo)
+                    }
+                    Pill(
+                        when {
+                            busy -> "Working…"
+                            hasSamples -> "Remove sample flights"
+                            else -> "Add sample flights"
+                        },
+                        {
+                            if (!busy) {
+                                busy = true
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        if (hasSamples) DemoFlights.removeSamples(context) else DemoFlights.addSamples(context)
+                                    }
+                                    busy = false
+                                    logbookVersion++
+                                }
+                            }
+                        },
+                        Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
+                    )
+                    if (!demo) Pill(
+                        when (strap) {
+                            is StrapState.Connected -> "Disconnect ${strap.name}"
+                            is StrapState.Searching -> "Stop searching"
+                            else -> "Connect heart rate strap"
+                        },
+                        { toggleStrap() },
+                        Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+
+            // Tile detail
+            AnimatedVisibility(detail != null, enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
+                val id = detail ?: TileId.HERO
+                Box(Modifier.fillMaxSize().background(c.bg).clickable(enabled = false) {}.padding(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(id.label, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                            RoundButton("✕") { detail = null }
+                        }
+                        val s = if (Sz.L in id.sizes) Sz.L else if (Sz.M in id.sizes) Sz.M else id.sizes.first()
+                        BentoGrid(listOf(id to s), false, {}, {}, {}, {}, { _, _ -> }) { t, z -> TileContent(t, z, data) }
+                        Body(explain(id, demo), c.tx, 16.sp)
+                    }
                 }
             }
-            Sparkline(g.pulseHistory, Accent, Modifier.width(130.dp).height(40.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        SensorLine("GPS", if (g.satellites < 6) "Searching · ${g.satellites} sats" else "${g.satellites} sats · ±${g.accuracyM} m")
-        SensorLine("Altitude", "${formatThousands(g.altM)} m")
-        SensorLine("Pressure", String.format(Locale.US, "%.1f hPa", g.pressureHpa))
-        SensorLine("Climb", formatVario(g.vario) + " m/s")
-    }
-}
-
-@Composable
-private fun SensorLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(label, color = TextDim, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(value, color = TextMain, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-    }
-}
-
-/** Totals over the last 30 days of the logbook. */
-@Composable
-private fun TotalsPanel(flights: List<FlightSummary>) {
-    val since = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
-    val recent = flights.filter { it.startMs >= since }
-    val airtime = recent.sumOf { it.durationS }
-    val km = recent.sumOf { it.distanceKm.toDouble() }
-    val pulses = recent.mapNotNull { it.avgHr }
-    Panel {
-        Label("Last 30 days")
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Total("Flights", "${recent.size}", Modifier.weight(1f))
-            Total("Airtime", "${airtime / 3600}h ${(airtime % 3600) / 60}m", Modifier.weight(1f))
-            Total("Distance", String.format(Locale.US, "%.0f km", km), Modifier.weight(1f))
-        }
-        if (pulses.size >= 2) {
-            Spacer(Modifier.height(8.dp))
-            Text("Average pulse in flight, oldest to newest", color = TextDim, fontSize = 12.sp)
-            Sparkline(
-                recent.sortedBy { it.startMs }.mapNotNull { it.avgHr?.toFloat() },
-                Accent, Modifier.fillMaxWidth().height(32.dp).padding(top = 4.dp)
-            )
         }
     }
 }
 
-@Composable
-private fun Total(label: String, value: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(value, color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Label(label)
+private fun explain(id: TileId, demo: Boolean): String {
+    val sample = if (demo) " In demo mode the numbers are invented." else ""
+    return when (id) {
+        TileId.HERO -> "A one-line answer for the day: is your body ready, and when is the air best." + sample
+        TileId.READY -> "Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data." + sample
+        TileId.PULSE -> "Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off." + sample
+        TileId.HRV -> "Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested." + sample
+        TileId.SLEEP -> "Sleep will come from your watch or phone once that link is built."
+        TileId.WIND -> "Wind at launch will come from a forecast once one is connected." + sample
+        TileId.WINDOW -> "When thermals are workable today, and the best part of the day. Needs a forecast; not connected yet." + sample
+        TileId.FOCUS -> "One thing to work on today, taken from your last flights."
+        TileId.BREATHE -> "Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down."
+        TileId.MONTH -> "Your airtime over the last 30 days, by week."
+        else -> ""
     }
 }
+
+@Composable
+private fun RoundButton(symbol: String, onClick: () -> Unit) {
+    val c = LocalBento.current
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(c.tile).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(symbol, color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+}
+
+private fun formatToday(): String =
+    java.text.SimpleDateFormat("EEEE d MMMM", Locale.UK).format(java.util.Date())
 
 @Composable
 private fun FlightRow(f: FlightSummary, onClick: () -> Unit) {
-    Panel(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                if (DemoFlights.isDemo(f.id)) Label("Sample", color = Sky)
-                Text(formatDate(f.startMs), color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    "${formatDuration(f.durationS)}  ·  " +
-                        String.format(Locale.US, "%.1f km", f.distanceKm) +
-                        "  ·  ${formatThousands(f.maxAltM)} m",
-                    color = TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace
-                )
+    val c = LocalBento.current
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatDate(f.startMs), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (DemoFlights.isDemo(f.id)) {
+                    Spacer(Modifier.width(8.dp))
+                    Text("Sample", color = c.sky, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.sky.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp))
+                }
             }
-            f.avgHr?.let {
-                Text("$it bpm", color = Accent, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-            }
+            Kicker(
+                "${formatDuration(f.durationS)}  ·  " + String.format(Locale.US, "%.1f km", f.distanceKm) + "  ·  ${formatThousands(f.maxAltM)} m"
+            )
         }
+        f.avgHr?.let { Text("$it bpm", color = c.pulse, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
+        Spacer(Modifier.width(8.dp))
+        Text("›", color = c.mu, fontSize = 22.sp)
     }
 }

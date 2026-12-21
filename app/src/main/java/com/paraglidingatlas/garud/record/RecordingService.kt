@@ -79,7 +79,7 @@ class RecordingService : Service() {
         val notification: Notification = Notification.Builder(this, CHANNEL)
             .setContentTitle("Garud is recording your flight")
             .setContentText("Open the app to stop and save.")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setOngoing(true)
             .setContentIntent(open)
             .build()
