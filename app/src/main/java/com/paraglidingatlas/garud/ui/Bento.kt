@@ -74,11 +74,11 @@ import java.util.Locale
 // ---------- look ----------
 
 val InterTight = FontFamily(
-    Font(R.font.inter_tight, FontWeight.Normal),
-    Font(R.font.inter_tight, FontWeight.Medium),
-    Font(R.font.inter_tight, FontWeight.SemiBold),
-    Font(R.font.inter_tight, FontWeight.Bold),
-    Font(R.font.inter_tight, FontWeight.ExtraBold)
+    Font(R.font.inter_tight_regular, FontWeight.Normal),
+    Font(R.font.inter_tight_medium, FontWeight.Medium),
+    Font(R.font.inter_tight_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_tight_bold, FontWeight.Bold),
+    Font(R.font.inter_tight_extrabold, FontWeight.ExtraBold)
 )
 
 @Immutable
@@ -366,7 +366,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             Spacer(Modifier.height(6.dp))
             Ring(if (d.demo) 78 else null, 104.dp, c.ok, c.ln, c.tx)
             Spacer(Modifier.height(4.dp))
-            Kicker(if (d.demo) "6 above your week (sample)" else "Needs morning data", if (d.demo) c.ok else c.mu)
+            Kicker(if (d.demo) "6 above your week" else "Needs morning data", if (d.demo) c.ok else c.mu)
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Kicker("Readiness", modifier = Modifier.weight(1f))
             Big(if (d.demo) "78" else "—", 34.sp, c.ok)
