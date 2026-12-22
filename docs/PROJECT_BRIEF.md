@@ -145,7 +145,7 @@ It does:
   airtime, last flight, start flight, strap); readiness, sleep, wind and thermal window are marked "sample"
   in demo mode and show a dash when it is off, because no data source exists yet. Code: `ui/Bento.kt`,
   `ui/HomeScreen.kt`, `data/Look.kt`.
-- Bento everywhere (22 Dec 2026, build 0.1.10, chat 2): every screen now follows the home screen's light or
+- Bento everywhere (22 Dec 2026, build 0.1.12, chat 2): every screen now follows the home screen's light or
   dark choice; the old hairline dark look is gone (`ui/Theme.kt` keeps only the trend line).
   - **In-flight** (`ui/LiveScreen.kt`): tweaked for the air, not a copy of home. One huge climb number in a
     tile that turns green in lift (from +0.3 m/s) and orange in strong sink (below -2.5 m/s), neutral between;
@@ -177,7 +177,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.10** (`test-10`, commit 177d7a0): Bento in-flight, debrief and strap pairing
+(22 Dec 2026). **Latest build: 0.1.12** (`test-12`, commit 1a90081; a push that changes only docs still makes a new build number with the same app): Bento in-flight, debrief and strap pairing
 screens. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
 (password `android`) so each installs over the last. That key is not for the Play Store.
@@ -240,7 +240,7 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 
 1. **Prove the idea on one flight.** Record a real flight with a strap, then judge whether
    the overlay tells him anything new. If not, rethink before building more.
-2. **Lock the design.** Home, in-flight, debrief and strap pairing are in Bento (0.1.10).
+2. **Lock the design.** Home, in-flight, debrief and strap pairing are in Bento (0.1.12).
    Still missing: a single-finding view and settings. He should judge the in-flight screen
    outdoors in sun. The October in-flight designs (Glacier, goal horizon, Record tab)
    can feed the live screen.
@@ -260,7 +260,7 @@ flights.
   recording with the screen off for ten minutes, save and debrief, share IGC.
 - He needs a Bluetooth heart rate chest strap to test the body side.
 - He installs 0.1.9 and reports how the Bento home screen and the icon look on the phone.
-- He installs 0.1.10 and reports on the Bento in-flight, debrief and strap screens (try "Start simulated
+- He installs 0.1.12 and reports on the Bento in-flight, debrief and strap screens (try "Start simulated
   flight" and hold the land button).
 
 ## 12. Open questions for him
