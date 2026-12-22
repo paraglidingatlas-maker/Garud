@@ -143,9 +143,10 @@ It does:
   airtime, last flight, start flight, strap); readiness, sleep, wind and thermal window are marked "sample"
   in demo mode and show a dash when it is off, because no data source exists yet. Code: `ui/Bento.kt`,
   `ui/HomeScreen.kt`, `data/Look.kt`. Live and debrief screens keep the old dark look for now.
-- App icon (21 Dec 2026, owner's pick "Night flight" from ten options in `flight-display/garud-logos.html`
-  in the Misc repo): an orange eagle soaring, seen from below, on deep navy with a soft blue glow
-  (`res/drawable/ic_launcher_*`). Themed (monochrome) layer included for Android 13+.
+- App icon (22 Dec 2026, owner's pick after three rounds of options in `flight-display/garud-logos*.html`
+  in the Misc repo): "Sky belly" with a solid blue tail. A white eagle soaring, seen from below, on an orange
+  gradient; its tail is solid sky blue (#2B8FD6). Shape and position are fixed; the owner rejected gradients on
+  the eagle and the extra lighting effects. Files `res/drawable/ic_launcher_*`; themed (monochrome) layer included.
 
 It does not yet do: vario sound, map, airspace, live tracking, findings, coaching, the
 watch app. The IGC has no security record. A flight is held in memory until saved, so it
