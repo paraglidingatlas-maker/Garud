@@ -144,7 +144,23 @@ It does:
   remove or add tiles; saved per layout. Tiles use real data where it exists (strap pulse, logbook, 30-day
   airtime, last flight, start flight, strap); readiness, sleep, wind and thermal window are marked "sample"
   in demo mode and show a dash when it is off, because no data source exists yet. Code: `ui/Bento.kt`,
-  `ui/HomeScreen.kt`, `data/Look.kt`. Live and debrief screens keep the old dark look for now.
+  `ui/HomeScreen.kt`, `data/Look.kt`.
+- Bento everywhere (22 Dec 2026, build 0.1.10, chat 2): every screen now follows the home screen's light or
+  dark choice; the old hairline dark look is gone (`ui/Theme.kt` keeps only the trend line).
+  - **In-flight** (`ui/LiveScreen.kt`): tweaked for the air, not a copy of home. One huge climb number in a
+    tile that turns green in lift (from +0.3 m/s) and orange in strong sink (below -2.5 m/s), neutral between;
+    30-second average and a two-minute climb trace; altitude and ground speed tiles; pulse tile (warns above
+    140 bpm); no editing; the flight ends only by **holding** "Hold to land and save" for 1.2 s (no dialog).
+  - **Debrief** (`ui/DebriefScreen.kt`): dark summary tile (airtime, distance, max altitude, best climb),
+    findings tile numbered 1 to 3 with the same numbers on the altitude and pulse charts, pulse smoothed over
+    30 s, average and highest pulse, variability, share and delete buttons; Bento confirm card for delete.
+  - **Strap pairing** (new, `ui/StrapScreen.kt`): opened from the Strap tile, the pulse tile when no strap,
+    or the strap button under the logbook. Shows off / searching / connected with live pulse / problem, one
+    button, how to wear the strap, and what it records. In demo mode it says the pulse is invented and offers
+    to turn demo mode off.
+  - Shared pieces in `ui/BentoParts.kt` (tile, header, wide button, hold button, chart, confirm card).
+  - Checked with Paparazzi screenshots (light and dark, lift, glide, sink, no GPS, every strap state); Paparazzi
+    removed again before committing.
 - App icon (22 Dec 2026, owner's pick after three rounds of options in `flight-display/garud-logos*.html`
   in the Misc repo): "Sky belly" with a solid blue tail. A white eagle soaring, seen from below, on an orange
   gradient; its tail is solid sky blue (#2B8FD6). Shape and position are fixed; the owner rejected gradients on
@@ -161,8 +177,8 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.9** (`test-9`, commit cc31ec8): Bento home screen, bold font fix,
-new icon. The owner had trouble downloading from the Releases page on his phone; sending the .apk
+(22 Dec 2026). **Latest build: 0.1.10** (`test-10`, commit 177d7a0): Bento in-flight, debrief and strap pairing
+screens. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
 (password `android`) so each installs over the last. That key is not for the Play Store.
 
@@ -224,9 +240,9 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 
 1. **Prove the idea on one flight.** Record a real flight with a strap, then judge whether
    the overlay tells him anything new. If not, rethink before building more.
-2. **Lock the design.** Home screen is done in Bento (0.1.9). Next: restyle the live
-   (in-flight) and debrief screens in Bento to match, then add the missing ones (strap
-   pairing, single finding). The October in-flight designs (Glacier, goal horizon, Record tab)
+2. **Lock the design.** Home, in-flight, debrief and strap pairing are in Bento (0.1.10).
+   Still missing: a single-finding view and settings. He should judge the in-flight screen
+   outdoors in sun. The October in-flight designs (Glacier, goal horizon, Record tab)
    can feed the live screen.
 3. **Harden the phone app** from his test reports, then add the watch app.
 4. **Closed test** with 12 or more pilots from his newsletter for 14 days. Their flights
@@ -244,7 +260,8 @@ flights.
   recording with the screen off for ten minutes, save and debrief, share IGC.
 - He needs a Bluetooth heart rate chest strap to test the body side.
 - He installs 0.1.9 and reports how the Bento home screen and the icon look on the phone.
-- Offered and waiting: restyle the live and debrief screens in Bento.
+- He installs 0.1.10 and reports on the Bento in-flight, debrief and strap screens (try "Start simulated
+  flight" and hold the land button).
 
 ## 12. Open questions for him
 
