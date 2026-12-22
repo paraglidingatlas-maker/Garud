@@ -25,3 +25,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | # | Title | Started |
 |---|---|---|
 | 1 | Garud Flight Companion | 2 Dec 2026 |
+| 2 | Garud Flight Companion 2 | 22 Dec 2026 (takes over app work from chat 1 and from the design chat "Paragliding App UI" in the Misc repo, which made builds 0.1.7 to 0.1.9) |

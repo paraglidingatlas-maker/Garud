@@ -50,7 +50,9 @@ Everything below reflects decisions and work up to that date.
 | Form | A smartwatch app that logs flights, with an optional extra band or sensor |
 | Platform | Google Play Store: a Wear OS watch app plus an Android phone app |
 | Purpose | Scientifically help pilots understand their flight, body and brain; a training companion and personal AI for better flying |
-| Look | Sci-fi and futuristic, up to modern standards, not AI-looking |
+| Look | Sci-fi and futuristic, up to modern standards, not AI-looking. Then (Dec 2026) chose the **Bento** look for the home screen: rounded tiles, Inter Tight, light or dark, solid orange actions (https://claude.ai/artifact/2JzxbXxQcPr4KAU4RtBsM7). He rejected thin type: keep heavy weights as in the mockup |
+| App icon | White eagle soaring, seen from below, on orange, with a solid sky-blue tail (22 Dec 2026). Keep the eagle's shape and position; no gradients or lighting effects on it |
+| Chats | From 22 Dec 2026 the app is built only in **Garud Flight Companion 2** and its successors. "Garud Flight Companion" (1) and the design chat "Paragliding App UI" are retired for app work |
 | Design method | Real screens built in the design canvas, with generated renders setting the visual direction |
 | Starting point | Phone app first, since he has only the phone; watch and strap later |
 | Name | The repo is called Garud and the app uses that name. He has not confirmed it as the final product name |
@@ -158,9 +160,17 @@ on a real phone. GPS, barometer, Bluetooth, background recording and every scree
 untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
-and publishes the app file as a pre-release under Releases. Whether that workflow ran
-successfully has not been checked. Test builds are signed with `keys/test.keystore`
+and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
+(22 Dec 2026). **Latest build: 0.1.9** (`test-9`, commit cc31ec8): Bento home screen, bold font fix,
+new icon. The owner had trouble downloading from the Releases page on his phone; sending the .apk
+file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
 (password `android`) so each installs over the last. That key is not for the Play Store.
+
+**Checking screens without a phone:** there is no emulator in the cloud container (no KVM). To see
+Compose screens, temporarily add the Paparazzi plugin (`app.cash.paparazzi` 1.3.5) and a snapshot test,
+run `gradle recordPaparazziDebug`, look at `app/src/test/snapshots/images/`, then remove both before
+committing (not kept in the repo so CI stays simple). Variable fonts render thin on phones: use one
+static font file per weight (made with `fontTools.varLib.instancer`).
 
 **Build environment notes for a cloud session:** the Android SDK installs from
 dl.google.com (`sdkmanager "platforms;android-35" "build-tools;35.0.0"`). Maven Central
@@ -193,6 +203,12 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 
 ## 9. Related earlier chats
 
+- **Paragliding App UI (Claude Code chat, 2 to 22 Dec 2026, Misc repo, `flight-display/`):**
+  in-flight display prototypes (Record tab https://claude.ai/artifact/T6kpGmhxvoCuaBGNGRi4he), the Garud
+  restyle studies (Glacier https://claude.ai/artifact/D9hN9d8TrpvCok3N25B16T, seven looks
+  https://claude.ai/artifact/JzTg8ZL65Lva8ofe21cvki, Bento https://claude.ai/artifact/2JzxbXxQcPr4KAU4RtBsM7),
+  icon rounds (https://claude.ai/artifact/8dJrnXGmATzWKun1g1hQAC, https://claude.ai/artifact/6KjErX8fq4f5AXcT1AqNb8),
+  and builds 0.1.7 to 0.1.9. Its notes: `flight-display/HANDOVER.md` in the Misc repo. Retired for app work.
 - **Paragliding app UI design (30 Oct 2026):**
   https://claude.ai/chat/6212b52f-8ad4-4941-b721-f4f6c59a258f
   He designed an in-flight display there: the "Ring" layout with colour-block cards, the
@@ -208,9 +224,10 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 
 1. **Prove the idea on one flight.** Record a real flight with a strap, then judge whether
    the overlay tells him anything new. If not, rethink before building more.
-2. **Lock the design.** Pick a render, settle Ring and Glacier versus orange sci-fi,
-   rebuild the real screens and add the missing ones (logbook, strap pairing, single
-   finding).
+2. **Lock the design.** Home screen is done in Bento (0.1.9). Next: restyle the live
+   (in-flight) and debrief screens in Bento to match, then add the missing ones (strap
+   pairing, single finding). The October in-flight designs (Glacier, goal horizon, Record tab)
+   can feed the live screen.
 3. **Harden the phone app** from his test reports, then add the watch app.
 4. **Closed test** with 12 or more pilots from his newsletter for 14 days. Their flights
    are also the data the insight engine needs.
@@ -226,7 +243,8 @@ flights.
   First check on the ground: GPS fix, climb rate reacting when the phone is lifted,
   recording with the screen off for ten minutes, save and debrief, share IGC.
 - He needs a Bluetooth heart rate chest strap to test the body side.
-- Confirm the GitHub Actions build ran and published a release.
+- He installs 0.1.9 and reports how the Bento home screen and the icon look on the phone.
+- Offered and waiting: restyle the live and debrief screens in Bento.
 
 ## 12. Open questions for him
 
