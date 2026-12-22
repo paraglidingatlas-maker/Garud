@@ -530,8 +530,8 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                 d.demo -> "Demo strap" to c.ok
                 d.strap is StrapState.Connected -> (d.strap as StrapState.Connected).name to c.ok
                 d.strap is StrapState.Searching -> "Searching…" to c.warn
-                d.strap is StrapState.Problem -> "Tap to retry" to c.warn
-                else -> "Tap to connect" to c.mu
+                d.strap is StrapState.Problem -> "Not connected" to c.warn
+                else -> "Tap to set up" to c.mu
             }
             Box(Modifier.size(10.dp).clip(CircleShape).background(col))
             Spacer(Modifier.width(8.dp))

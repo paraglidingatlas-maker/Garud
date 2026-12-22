@@ -24,7 +24,10 @@ import com.paraglidingatlas.garud.ui.bentoColors
 import com.paraglidingatlas.garud.record.FlightRecorder
 import com.paraglidingatlas.garud.record.HeartRateMonitor
 import com.paraglidingatlas.garud.ui.DebriefScreen
-import com.paraglidingatlas.garud.ui.Ground
+import com.paraglidingatlas.garud.ui.LocalBento
+import com.paraglidingatlas.garud.ui.StrapScreen
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import com.paraglidingatlas.garud.ui.HomeScreen
 import com.paraglidingatlas.garud.ui.LiveScreen
 
@@ -39,6 +42,8 @@ class MainActivity : ComponentActivity() {
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()
             val saved by FlightRecorder.lastSavedId.collectAsStateWithLifecycle()
             var openId by rememberSaveable { mutableStateOf<String?>(null) }
+            var strapOpen by rememberSaveable { mutableStateOf(false) }
+            val demo by DemoMode.on.collectAsStateWithLifecycle()
 
             // A flight that has just been saved opens straight into its debrief.
             LaunchedEffect(saved) {
@@ -47,12 +52,14 @@ class MainActivity : ComponentActivity() {
                     FlightRecorder.lastSavedId.value = null
                 }
             }
-            BackHandler(enabled = openId != null && !live.recording) { openId = null }
+            BackHandler(enabled = (openId != null || strapOpen) && !live.recording) {
+                if (openId != null) openId = null else strapOpen = false
+            }
 
-            // The home screen has its own light or dark look; flight and debrief stay dark.
+            // Every screen follows the same light or dark look, chosen on the home screen.
             val dark by Look.dark.collectAsStateWithLifecycle()
-            val home = !live.recording && openId == null
-            val lightBars = home && !dark
+            val colors = bentoColors(dark)
+            val lightBars = !dark
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = lightBars
@@ -60,17 +67,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(if (home) bentoColors(dark).bg else Ground)
-                    .systemBarsPadding()
-            ) {
-                val id = openId
-                when {
-                    live.recording -> LiveScreen(live)
-                    id != null -> DebriefScreen(id) { openId = null }
-                    else -> HomeScreen(live, strap) { openId = it }
+            CompositionLocalProvider(LocalBento provides colors, LocalContentColor provides colors.tx) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(colors.bg)
+                        .systemBarsPadding()
+                ) {
+                    val id = openId
+                    when {
+                        live.recording -> LiveScreen(live)
+                        id != null -> DebriefScreen(id) { openId = null }
+                        strapOpen -> StrapScreen(strap, live.hr, demo) { strapOpen = false }
+                        else -> HomeScreen(live, strap, onOpen = { openId = it }, onStrap = { strapOpen = true })
+                    }
                 }
             }
         }

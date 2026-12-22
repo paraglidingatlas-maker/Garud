@@ -78,17 +78,12 @@ private fun flightPermissions(): Array<String> = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
 }.toTypedArray()
 
-private fun strapPermissions(): Array<String> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-    else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-
 private fun Context.has(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
 
 @Composable
-fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
+fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onStrap: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -129,24 +124,9 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
         else notice = "Garud needs precise location to record a flight. Allow it in the phone's app settings."
     }
 
-    val strapLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        if (result.values.all { it }) HeartRateMonitor.start(context)
-        else notice = "Garud needs Bluetooth permission to find a chest strap."
-    }
-
     val demo by DemoMode.on.collectAsStateWithLifecycle()
     val dark by Look.dark.collectAsStateWithLifecycle()
     val c = bentoColors(dark)
-
-    fun toggleStrap() {
-        if (strap is StrapState.Off || strap is StrapState.Problem) {
-            val needed = strapPermissions()
-            if (needed.all { context.has(it) }) HeartRateMonitor.start(context)
-            else strapLauncher.launch(needed)
-        } else HeartRateMonitor.stop()
-    }
 
     fun onStart() {
         if (demo) DemoFlight.start()
@@ -205,7 +185,7 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
                         Kicker(formatToday() + if (demo) "  ·  Demo" else "", if (demo) c.sky else c.mu)
                         Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
                     }
-                    RoundButton(if (dark) "☀" else "☾") { Look.set(context, !dark) }
+                    RoundButton(if (dark) "☀" else "☾", "Light or dark") { Look.set(context, !dark) }
                     Spacer(Modifier.width(8.dp))
                     Pill(if (edit) "Done" else "Edit", { edit = !edit }, strong = edit)
                 }
@@ -237,8 +217,8 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
                         when (id) {
                             TileId.START -> onStart()
                             TileId.FLIGHT, TileId.LAST -> latest?.let { onOpen(it.id) }
-                            TileId.STRAP -> if (!demo) toggleStrap()
-                            TileId.PULSE -> if (!demo && pulseNow == null) toggleStrap() else detail = id
+                            TileId.STRAP -> onStrap()
+                            TileId.PULSE -> if (!demo && pulseNow == null) onStrap() else detail = id
                             TileId.CHECK -> {}
                             else -> detail = id
                         }
@@ -317,13 +297,14 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
                         },
                         Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
                     )
-                    if (!demo) Pill(
-                        when (strap) {
-                            is StrapState.Connected -> "Disconnect ${strap.name}"
-                            is StrapState.Searching -> "Stop searching"
+                    Pill(
+                        when {
+                            demo -> "Heart rate strap"
+                            strap is StrapState.Connected -> "Strap: ${strap.name}"
+                            strap is StrapState.Searching -> "Strap: searching…"
                             else -> "Connect heart rate strap"
                         },
-                        { toggleStrap() },
+                        onStrap,
                         Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
                     )
                 }
@@ -337,7 +318,7 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(id.label, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                            RoundButton("✕") { detail = null }
+                            RoundButton("✕", "Close") { detail = null }
                         }
                         val s = if (Sz.L in id.sizes) Sz.L else if (Sz.M in id.sizes) Sz.M else id.sizes.first()
                         BentoGrid(listOf(id to s), false, {}, {}, {}, {}, { _, _ -> }) { t, z -> TileContent(t, z, data) }
@@ -364,15 +345,6 @@ private fun explain(id: TileId, demo: Boolean): String {
         TileId.MONTH -> "Your airtime over the last 30 days, by week."
         else -> ""
     }
-}
-
-@Composable
-private fun RoundButton(symbol: String, onClick: () -> Unit) {
-    val c = LocalBento.current
-    Box(
-        Modifier.size(40.dp).clip(CircleShape).background(c.tile).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { Text(symbol, color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
 }
 
 private fun formatToday(): String =
