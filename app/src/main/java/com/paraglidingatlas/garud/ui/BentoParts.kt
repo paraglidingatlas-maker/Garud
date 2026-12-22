@@ -138,7 +138,7 @@ fun BentoConfirm(
  * The fill shows how long is left.
  */
 @Composable
-fun HoldButton(text: String, holdMs: Int = 1200, onDone: () -> Unit) {
+fun HoldButton(text: String, holdMs: Int = 1200, fill: Color? = null, onDone: () -> Unit) {
     val c = LocalBento.current
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -161,8 +161,8 @@ fun HoldButton(text: String, holdMs: Int = 1200, onDone: () -> Unit) {
             },
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(progress.value).background(c.orange))
-        Text(text, color = if (progress.value > 0.5f) Color.White else c.tx, fontSize = 17.sp,
+        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(progress.value).background(fill ?: c.orange))
+        Text(text, color = if (progress.value > 0.5f) Color.White else fill ?: c.tx, fontSize = 17.sp,
             fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     }
 }

@@ -1,0 +1,284 @@
+package com.paraglidingatlas.garud.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Paint
+import android.view.MotionEvent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.paraglidingatlas.garud.data.Place
+import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.tileprovider.cachemanager.CacheManager
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.views.overlay.Overlay
+import java.io.File
+import kotlin.math.cos
+
+/** Map tiles: OpenTopoMap through osmdroid, kept in the app's own storage. */
+object Maps {
+    /** OpenTopoMap asks for this credit to be clearly visible wherever its map is shown. */
+    const val CREDIT = "Map data © OpenStreetMap contributors, SRTM · Map style © OpenTopoMap (CC-BY-SA)"
+
+    /** A small area only: OpenTopoMap welcomes app use as long as its server is not loaded by mass downloads. */
+    const val AREA_RADIUS_KM = 10.0
+    const val AREA_MIN_ZOOM = 8
+    const val AREA_MAX_ZOOM = 14
+
+    fun init(context: Context) {
+        val base = File(context.filesDir, "osmdroid")
+        Configuration.getInstance().apply {
+            userAgentValue = context.packageName
+            osmdroidBasePath = base
+            osmdroidTileCache = File(base, "tiles")
+            // Keep showing saved tiles for a month even when the phone has no signal to refresh them.
+            expirationExtendedDuration = 30L * 24 * 3600 * 1000
+            tileFileSystemCacheMaxBytes = 300L * 1024 * 1024
+            tileFileSystemCacheTrimBytes = 250L * 1024 * 1024
+        }
+    }
+
+    fun area(lat: Double, lon: Double, radiusKm: Double = AREA_RADIUS_KM): BoundingBox {
+        val dLat = radiusKm / 111.2
+        val dLon = radiusKm / (111.2 * cos(Math.toRadians(lat)).coerceAtLeast(0.1))
+        return BoundingBox(lat + dLat, lon + dLon, lat - dLat, lon - dLon)
+    }
+
+    /** A map view used only to fetch tiles into the cache, never shown. */
+    private fun headless(context: Context) = MapView(context).apply { setTileSource(TileSourceFactory.OpenTopo) }
+
+    fun tilesInArea(context: Context, lat: Double, lon: Double): Int =
+        CacheManager(headless(context)).possibleTilesInArea(area(lat, lon), AREA_MIN_ZOOM, AREA_MAX_ZOOM)
+
+    /** Downloads the tiles around a point. [onProgress] gets (done, total); [onDone] gets the number that failed. */
+    fun saveArea(context: Context, lat: Double, lon: Double, onProgress: (Int, Int) -> Unit, onDone: (Int) -> Unit) {
+        val cm = CacheManager(headless(context))
+        var total = 0
+        cm.downloadAreaAsyncNoUI(context, area(lat, lon), AREA_MIN_ZOOM, AREA_MAX_ZOOM, object : CacheManager.CacheManagerCallback {
+            override fun onTaskComplete() = onDone(0)
+            override fun onTaskFailed(errors: Int) = onDone(errors)
+            override fun updateProgress(progress: Int, currentZoomLevel: Int, zoomMin: Int, zoomMax: Int) = onProgress(progress, total)
+            override fun downloadStarted() {}
+            override fun setPossibleTilesInArea(n: Int) { total = n; onProgress(0, n) }
+        })
+    }
+}
+
+/** What the map draws on top of the tiles. */
+class MapMarks(
+    val path: List<DoubleArray> = emptyList(),
+    val me: GeoPoint? = null,
+    val trackDeg: Float? = null,
+    val takeoff: GeoPoint? = null,
+    val goal: Place? = null,
+    val places: List<Place> = emptyList()
+)
+
+private val Track = Color(0xFFFF6A1A)
+private val Goal = Color(0xFF0E9F7E)
+private val Me = Color(0xFF2B8FD6)
+private val Ink = Color(0xFF14171C)
+
+/** Draws the track, take-off, places, goal and the glider on the osmdroid map. */
+private class MarksOverlay : Overlay() {
+    var marks = MapMarks()
+    private val pt = android.graphics.Point()
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
+
+    override fun draw(c: android.graphics.Canvas, mv: MapView, shadow: Boolean) {
+        if (shadow) return
+        val pj = mv.projection
+        val d = mv.resources.displayMetrics.density
+        fun xy(lat: Double, lon: Double): android.graphics.Point { pj.toPixels(GeoPoint(lat, lon), pt); return pt }
+
+        // Places as small dots with their names.
+        text.textSize = 13 * d
+        for (p in marks.places) {
+            if (p == marks.goal) continue
+            val q = xy(p.lat, p.lon)
+            fill.color = android.graphics.Color.WHITE; c.drawCircle(q.x.toFloat(), q.y.toFloat(), 7 * d, fill)
+            fill.color = Ink.toArgb(); c.drawCircle(q.x.toFloat(), q.y.toFloat(), 4.5f * d, fill)
+            text.color = Ink.toArgb(); c.drawText(p.name, q.x + 10 * d, q.y + 4 * d, text)
+        }
+
+        // The track flown so far.
+        if (marks.path.size >= 2) {
+            val path = android.graphics.Path()
+            marks.path.forEachIndexed { i, p ->
+                val q = xy(p[0], p[1])
+                if (i == 0) path.moveTo(q.x.toFloat(), q.y.toFloat()) else path.lineTo(q.x.toFloat(), q.y.toFloat())
+            }
+            line.color = android.graphics.Color.WHITE; line.strokeWidth = 7 * d; c.drawPath(path, line)
+            line.color = Track.toArgb(); line.strokeWidth = 4 * d; c.drawPath(path, line)
+        }
+
+        // Dashed line from the glider to the goal.
+        val me = marks.me
+        val goal = marks.goal
+        if (me != null && goal != null) {
+            val a = xy(me.latitude, me.longitude); val ax = a.x.toFloat(); val ay = a.y.toFloat()
+            val b = xy(goal.lat, goal.lon)
+            line.color = Goal.toArgb(); line.strokeWidth = 3 * d
+            line.pathEffect = android.graphics.DashPathEffect(floatArrayOf(12 * d, 8 * d), 0f)
+            c.drawLine(ax, ay, b.x.toFloat(), b.y.toFloat(), line)
+            line.pathEffect = null
+        }
+
+        // Take-off: a triangle.
+        marks.takeoff?.let { t ->
+            val q = xy(t.latitude, t.longitude); val x = q.x.toFloat(); val y = q.y.toFloat()
+            val tri = android.graphics.Path().apply { moveTo(x, y - 11 * d); lineTo(x + 10 * d, y + 7 * d); lineTo(x - 10 * d, y + 7 * d); close() }
+            fill.color = android.graphics.Color.WHITE; c.drawPath(tri, fill)
+            line.color = Ink.toArgb(); line.strokeWidth = 2.5f * d; c.drawPath(tri, line)
+        }
+
+        // Goal: a flag.
+        goal?.let { g ->
+            val q = xy(g.lat, g.lon); val x = q.x.toFloat(); val y = q.y.toFloat()
+            line.color = Ink.toArgb(); line.strokeWidth = 3 * d; c.drawLine(x, y, x, y - 30 * d, line)
+            val flag = android.graphics.Path().apply { moveTo(x, y - 30 * d); lineTo(x + 20 * d, y - 23 * d); lineTo(x, y - 16 * d); close() }
+            fill.color = Goal.toArgb(); c.drawPath(flag, fill)
+            fill.color = Ink.toArgb(); c.drawCircle(x, y, 4 * d, fill)
+            text.color = Ink.toArgb(); text.textSize = 14 * d; c.drawText(g.name, x + 24 * d, y - 18 * d, text)
+        }
+
+        // The glider: a blue dot with its direction of travel.
+        me?.let { m ->
+            val q = xy(m.latitude, m.longitude); val x = q.x.toFloat(); val y = q.y.toFloat()
+            marks.trackDeg?.let { tr ->
+                c.save(); c.rotate(tr + mv.mapOrientation, x, y)
+                val arrow = android.graphics.Path().apply { moveTo(x, y - 24 * d); lineTo(x + 9 * d, y - 6 * d); lineTo(x - 9 * d, y - 6 * d); close() }
+                fill.color = Me.toArgb(); c.drawPath(arrow, fill)
+                c.restore()
+            }
+            fill.color = android.graphics.Color.WHITE; c.drawCircle(x, y, 11 * d, fill)
+            fill.color = Me.toArgb(); c.drawCircle(x, y, 8 * d, fill)
+        }
+    }
+}
+
+/**
+ * The map: OpenTopoMap tiles with the flight drawn on top. With [follow] the map keeps the glider in the
+ * middle; a drag by the pilot calls [onDrag] so the caller can stop following. [onLongPress] adds a place.
+ */
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+fun FlightMap(
+    marks: MapMarks,
+    modifier: Modifier = Modifier,
+    follow: Boolean = true,
+    zoom: Double = 13.0,
+    centre: GeoPoint? = null,
+    recentre: Int = 0,
+    onDrag: () -> Unit = {},
+    onLongPress: ((Double, Double) -> Unit)? = null
+) {
+    if (LocalInspectionMode.current) { MapPreview(marks, modifier); return }
+    val overlay = remember { MarksOverlay() }
+    val holder = remember { arrayOfNulls<MapView>(1) }
+    val lastRecentre = remember { intArrayOf(-1) }
+    DisposableEffect(Unit) { onDispose { holder[0]?.onDetach() } }
+    Box(modifier) {
+        AndroidView(
+            factory = { ctx ->
+                MapView(ctx).apply {
+                    setTileSource(TileSourceFactory.OpenTopo)
+                    setMultiTouchControls(true)
+                    zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
+                    isTilesScaledToDpi = true
+                    controller.setZoom(zoom)
+                    (centre ?: marks.me ?: marks.goal?.let { GeoPoint(it.lat, it.lon) })?.let { controller.setCenter(it) }
+                    if (onLongPress != null) overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+                        override fun singleTapConfirmedHelper(p: GeoPoint?) = false
+                        override fun longPressHelper(p: GeoPoint?): Boolean { p?.let { onLongPress(it.latitude, it.longitude) }; return true }
+                    }))
+                    overlays.add(overlay)
+                    setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_MOVE) onDrag(); false }
+                    onResume()
+                    holder[0] = this
+                }
+            },
+            update = { mv ->
+                overlay.marks = marks
+                if (lastRecentre[0] != recentre) {
+                    lastRecentre[0] = recentre
+                    (marks.me ?: centre)?.let { mv.controller.animateTo(it) }
+                } else if (follow) marks.me?.let { mv.controller.setCenter(it) }
+                mv.invalidate()
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+        Text(
+            Maps.CREDIT, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
+            modifier = Modifier.align(Alignment.BottomStart).background(Color.White.copy(alpha = 0.8f)).padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+/** Stand-in for the map in screenshots taken without a phone: the same marks on a plain ground. */
+@Composable
+private fun MapPreview(marks: MapMarks, modifier: Modifier) {
+    Box(modifier.background(Color(0xFFE9E4D6))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val pts = buildList {
+                marks.path.forEach { add(it[0] to it[1]) }
+                marks.me?.let { add(it.latitude to it.longitude) }
+                marks.takeoff?.let { add(it.latitude to it.longitude) }
+                marks.goal?.let { add(it.lat to it.lon) }
+            }
+            if (pts.isEmpty()) return@Canvas
+            val la0 = pts.minOf { it.first }; val la1 = pts.maxOf { it.first }
+            val lo0 = pts.minOf { it.second }; val lo1 = pts.maxOf { it.second }
+            val span = maxOf(la1 - la0, (lo1 - lo0), 1e-4) * 1.25
+            val cla = (la0 + la1) / 2; val clo = (lo0 + lo1) / 2
+            val s = minOf(size.width, size.height) / span.toFloat()
+            fun o(lat: Double, lon: Double) = Offset(size.width / 2 + ((lon - clo) * s).toFloat(), size.height / 2 - ((lat - cla) * s).toFloat())
+            // Contour-like rings, so it reads as a map.
+            for (k in 1..6) drawCircle(Color(0xFFD6CDB6), size.minDimension * k / 7f, Offset(size.width * 0.3f, size.height * 0.7f), style = Stroke(1.dp.toPx()))
+            if (marks.path.size >= 2) {
+                val p = Path()
+                marks.path.forEachIndexed { i, q -> val v = o(q[0], q[1]); if (i == 0) p.moveTo(v.x, v.y) else p.lineTo(v.x, v.y) }
+                drawPath(p, Color.White, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(p, Track, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            marks.takeoff?.let { drawCircle(Ink, 7.dp.toPx(), o(it.latitude, it.longitude)) }
+            marks.goal?.let { g ->
+                val v = o(g.lat, g.lon)
+                marks.me?.let { m -> drawLine(Goal, o(m.latitude, m.longitude), v, 3.dp.toPx(),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(24f, 16f))) }
+                drawLine(Ink, v, v.copy(y = v.y - 30.dp.toPx()), 3.dp.toPx())
+                drawRect(Goal, v.copy(y = v.y - 30.dp.toPx()), androidx.compose.ui.geometry.Size(20.dp.toPx(), 13.dp.toPx()))
+            }
+            marks.me?.let { drawCircle(Color.White, 11.dp.toPx(), o(it.latitude, it.longitude)); drawCircle(Me, 8.dp.toPx(), o(it.latitude, it.longitude)) }
+        }
+        Text(Maps.CREDIT, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
+            modifier = Modifier.align(Alignment.BottomStart).background(Color.White.copy(alpha = 0.8f)).padding(horizontal = 6.dp, vertical = 2.dp))
+    }
+}

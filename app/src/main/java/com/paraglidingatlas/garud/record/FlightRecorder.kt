@@ -3,6 +3,9 @@ package com.paraglidingatlas.garud.record
 import com.paraglidingatlas.garud.data.FlightJournal
 import com.paraglidingatlas.garud.data.RrInterval
 import com.paraglidingatlas.garud.data.Sample
+import com.paraglidingatlas.garud.data.Stats
+import com.paraglidingatlas.garud.data.Wind
+import com.paraglidingatlas.garud.data.WindEstimator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -24,7 +27,11 @@ data class LiveState(
     /** First fix of the flight, for distance and glide back to take-off. */
     val takeoffLat: Double? = null,
     val takeoffLon: Double? = null,
-    val takeoffAlt: Double? = null
+    val takeoffAlt: Double? = null,
+    /** Direction of travel over the ground, degrees from north; null until the glider moves. */
+    val trackDeg: Float? = null,
+    /** Wind worked out from the last full circle; null until the pilot has circled once. */
+    val wind: Wind? = null
 )
 
 /**
@@ -49,6 +56,16 @@ object FlightRecorder {
     @Volatile private var latestHrAt: Long = 0
 
     private val gpsVario = VarioFilter(altitudeTauS = 1.5, varioTauS = 3.0)
+    private val windEstimator = WindEstimator()
+    private val path = ArrayList<DoubleArray>()
+    private var lastTrack: Double? = null
+
+    /** The track flown so far, as (lat, lon) pairs, thinned to at most about 3000 points for drawing. */
+    @Synchronized
+    fun path(): List<DoubleArray> {
+        val step = (path.size / 3000) + 1
+        return path.filterIndexed { i, _ -> i % step == 0 || i == path.size - 1 }
+    }
 
     @Synchronized
     fun start(hasBarometer: Boolean, demo: Boolean = false, journal: FlightJournal? = null) {
@@ -58,6 +75,9 @@ object FlightRecorder {
         latestBaroAlt = null
         latestVario = 0f
         gpsVario.reset()
+        windEstimator.reset()
+        path.clear()
+        lastTrack = null
         _state.value = LiveState(
             recording = true,
             demo = demo,
@@ -99,7 +119,13 @@ object FlightRecorder {
         val vario = if (baro != null) latestVario
         else gpsVario.update(gpsAlt, tMs / 1000.0).toFloat()
         val s = Sample(tMs, lat, lon, gpsAlt, baro, speed, vario, currentHr())
+        val prev = samples.lastOrNull()
+        if (prev != null && Stats.haversine(prev.lat, prev.lon, lat, lon) > 2.0) {
+            lastTrack = WindEstimator.bearing(prev.lat, prev.lon, lat, lon)
+        }
+        val wind = windEstimator.add(tMs, speed.toDouble(), lastTrack)
         samples.add(s)
+        path.add(doubleArrayOf(lat, lon))
         try { journal?.add(s) } catch (_: Exception) {}
         _state.update {
             it.copy(
@@ -113,7 +139,9 @@ object FlightRecorder {
                 vario = vario,
                 speedMs = speed,
                 hr = s.hr,
-                samples = samples.size
+                samples = samples.size,
+                trackDeg = lastTrack?.toFloat(),
+                wind = wind
             )
         }
     }
@@ -124,6 +152,7 @@ object FlightRecorder {
         val out = Pair(ArrayList(samples), ArrayList(rr))
         samples.clear()
         rr.clear()
+        path.clear()
         journal = null
         _state.value = LiveState(recording = false, hr = currentHr())
         return out

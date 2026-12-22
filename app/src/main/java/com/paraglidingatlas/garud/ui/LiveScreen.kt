@@ -49,6 +49,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.data.Glide
+import com.paraglidingatlas.garud.data.Place
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.Sos
+import com.paraglidingatlas.garud.data.Wind
+import com.paraglidingatlas.garud.data.compass
+import com.paraglidingatlas.garud.record.FlightRecorder
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.drawscope.rotate
+import org.osmdroid.util.GeoPoint
 import com.paraglidingatlas.garud.data.Stats
 import com.paraglidingatlas.garud.record.DemoFlight
 import com.paraglidingatlas.garud.record.LiveState
@@ -72,7 +81,15 @@ fun airOf(vario: Float): Air = when {
 }
 
 /** The recent past of the flight, one entry per GPS fix, newest last. */
-class Trends(val climb: List<Float>, val pulse: List<Float>, val speed: List<Float>)
+class Trends(val climb: List<Float>, val pulse: List<Float>, val speed: List<Float>, val track: List<Float?> = emptyList())
+
+/** What the Glide and Map pages need beyond the live readings. */
+class Nav(
+    val goal: Place? = null,
+    val places: List<Place> = emptyList(),
+    val path: List<DoubleArray> = emptyList(),
+    val contact: Sos.Contact? = null
+)
 
 /**
  * The in-flight screen: two pages, Thermal and Glide, swiped or picked from the tabs.
@@ -87,13 +104,20 @@ fun LiveScreen(live: LiveState) {
     val climb = remember { mutableStateListOf<Float>() }
     val pulse = remember { mutableStateListOf<Float>() }
     val speed = remember { mutableStateListOf<Float>() }
+    val track = remember { mutableStateListOf<Float?>() }
+    var path by remember { mutableStateOf(FlightRecorder.path()) }
     LaunchedEffect(live.samples) {
         if (live.samples == 0) return@LaunchedEffect
-        fun MutableList<Float>.push(v: Float) { add(v); if (size > 120) removeAt(0) }
+        fun <T> MutableList<T>.push(v: T) { add(v); if (size > 120) removeAt(0) }
         climb.push(live.vario)
         speed.push(live.speedMs)
+        track.push(live.trackDeg)
         live.hr?.let { pulse.push(it.toFloat()) }
+        if (live.samples % 3 == 0 || path.isEmpty()) path = FlightRecorder.path()
     }
+    val goal by Places.goal.collectAsStateWithLifecycle()
+    val places by Places.all.collectAsStateWithLifecycle()
+    val contact by Sos.contact.collectAsStateWithLifecycle()
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
@@ -106,10 +130,14 @@ fun LiveScreen(live: LiveState) {
     LiveContent(
         live = live,
         elapsedS = (now - live.startMs) / 1000,
-        trends = Trends(climb, pulse, speed),
+        trends = Trends(climb, pulse, speed, track),
+        nav = Nav(goal, places, path, contact),
         soundOn = sound,
         onSound = { VarioSound.set(context, !sound) },
-        onEnd = { if (live.demo) DemoFlight.stop(context) else RecordingService.stop(context) }
+        onEnd = { if (live.demo) DemoFlight.stop(context) else RecordingService.stop(context) },
+        onSosText = { msg -> contact?.let { if (!SosActions.text(context, it.number, msg)) SosActions.share(context, msg) } },
+        onSosShare = { msg -> SosActions.share(context, msg) },
+        onSosCall = { SosActions.dial(context) }
     )
 }
 
@@ -119,14 +147,21 @@ fun LiveContent(
     live: LiveState,
     elapsedS: Long,
     trends: Trends,
+    nav: Nav = Nav(),
     soundOn: Boolean,
     onSound: () -> Unit,
     onEnd: () -> Unit,
-    startPage: Int = 0
+    onSosText: (String) -> Unit = {},
+    onSosShare: (String) -> Unit = {},
+    onSosCall: () -> Unit = {},
+    startPage: Int = 0,
+    sosOpen: Boolean = false
 ) {
     val c = LocalBento.current
-    val pager = rememberPagerState(initialPage = startPage) { 2 }
+    val pager = rememberPagerState(initialPage = startPage) { 3 }
     val scope = rememberCoroutineScope()
+    var sos by remember { mutableStateOf(sosOpen) }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -144,10 +179,17 @@ fun LiveContent(
                     color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(SosRed)
+                    .clickable { sos = true }.padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text("SOS", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            }
             Spacer(Modifier.weight(1f))
             if (live.demo) {
                 Text(
-                    "Simulated", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    "Sim", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.sky.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
@@ -163,12 +205,16 @@ fun LiveContent(
         }
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
-            if (page == 0) ThermalPage(live, trends) else GlidePage(live, trends)
+            when (page) {
+                0 -> ThermalPage(live, trends)
+                1 -> GlidePage(live, trends, nav.goal)
+                else -> MapPage(live, trends, nav)
+            }
         }
 
         // Page tabs.
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.tile).padding(4.dp)) {
-            listOf("Thermal", "Glide").forEachIndexed { i, label ->
+            listOf("Thermal", "Glide", "Map").forEachIndexed { i, label ->
                 val on = pager.currentPage == i
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
@@ -182,6 +228,17 @@ fun LiveContent(
         }
 
         HoldButton("Hold to land and save", onDone = onEnd)
+    }
+    if (sos) {
+        val msg = Sos.message(
+            live.lat.takeIf { live.hasFix }, live.lon.takeIf { live.hasFix }, live.altM.takeIf { live.hasFix },
+            System.currentTimeMillis(), 0, test = live.demo
+        )
+        val line = if (live.hasFix) String.format(Locale.US, "%.5f, %.5f · %s m", live.lat, live.lon, formatThousands(live.altM.roundToInt()))
+            else "No GPS fix yet: the text will say the position is not known."
+        SosSheet(nav.contact, (if (live.demo) "Simulated flight. " else "") + line,
+            onText = { onSosText(msg) }, onShare = { onSosShare(msg) }, onCall = onSosCall, onClose = { sos = false })
+    }
     }
 }
 
@@ -242,6 +299,7 @@ private fun ThermalPage(live: LiveState, t: Trends) {
                 Column {
                     Kicker("Ground speed")
                     ValueUnit(if (live.hasFix) "${(live.speedMs * 3.6f).roundToInt()}" else "—", "km/h", 40.sp)
+                    WindLine(live.wind)
                 }
             }
         }
@@ -314,59 +372,97 @@ private fun PulseTile(hr: Int?, trend: List<Float>) {
 
 // ---------- Glide ----------
 
+/** Wind from the last circle, or a hint that circling once will measure it. */
 @Composable
-private fun GlidePage(live: LiveState, t: Trends) {
+private fun WindLine(wind: Wind?) {
+    val c = LocalBento.current
+    if (wind == null) Kicker("Wind: circle once", c.mu)
+    else Kicker("Wind ${(wind.speed * 3.6).roundToInt()} km/h from ${compass(wind.fromDeg)}", c.sky)
+}
+
+/** The numbers both the Glide and Map pages use: legs to the goal and to take-off, with the wind. */
+private class Legs(val goal: Glide.Leg?, val home: Glide.Leg?, val assumedSink: Boolean)
+
+private fun legs(live: LiveState, t: Trends, goal: Place?): Legs {
+    if (!live.hasFix) return Legs(null, null, false)
+    val air = Glide.airspeed(t.speed.takeLast(30), t.track.takeLast(30), live.wind)
+    val (sink, measured) = Glide.planningSink(t.climb.takeLast(30))
+    val g = goal?.let { Glide.leg(live.lat, live.lon, live.altM, it.lat, it.lon, it.alt, air, sink, live.wind) }
+    val tLat = live.takeoffLat; val tLon = live.takeoffLon; val tAlt = live.takeoffAlt
+    val h = if (tLat != null && tLon != null && tAlt != null)
+        Glide.leg(live.lat, live.lon, live.altM, tLat, tLon, tAlt, air, sink, live.wind) else null
+    return Legs(g, h, !measured)
+}
+
+@Composable
+private fun GlidePage(live: LiveState, t: Trends, goal: Place?) {
     val c = LocalBento.current
     val ratio = Glide.ratio(t.speed.takeLast(30), t.climb.takeLast(30))
     val sink30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
     val speed30 = t.speed.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
+    val l = legs(live, t, goal)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = Color.White, pad = 16.dp) {
             Column(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Glide over ground", color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp,
+                    Text(if (goal != null) "Goal horizon" else "Glide over ground", color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     Text("last 30 s", color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (ratio != null) Row(verticalAlignment = Alignment.Bottom) {
-                        Text(String.format(Locale.US, "%.1f", ratio), color = Color.White, fontSize = 110.sp, lineHeight = 110.sp,
-                            fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-3).sp, maxLines = 1)
+                        Text(String.format(Locale.US, "%.1f", ratio), color = Color.White, fontSize = if (goal != null) 84.sp else 110.sp,
+                            lineHeight = 110.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-3).sp, maxLines = 1)
                         Text(" : 1", color = Color.White.copy(alpha = 0.7f), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
-                            fontFamily = InterTight, modifier = Modifier.padding(bottom = 16.dp))
+                            fontFamily = InterTight, modifier = Modifier.padding(bottom = 14.dp))
                     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (live.vario > 0f) "Climbing" else "—", color = Color.White, fontSize = 56.sp,
+                        Text(if (live.vario > 0f) "Climbing" else "—", color = Color.White, fontSize = 52.sp,
                             fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                         Text("Glide shows once you are on a straight glide", color = Color.White.copy(alpha = 0.7f),
                             fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight, textAlign = TextAlign.Center)
                     }
                 }
-                GlideSide(ratio, Modifier.fillMaxWidth().height(64.dp))
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    ratio?.let { "Each km forward costs ${(1000 / it).roundToInt()} m of height" } ?: " ",
-                    color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
-                )
+                val g = l.goal
+                if (goal != null && g != null) {
+                    GoalHorizon(g, Modifier.fillMaxWidth().height(84.dp))
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        when {
+                            g.arrivalM == null -> "No progress into this wind"
+                            g.arrivalM >= 0 -> "Arrive ${formatThousands(g.arrivalM.roundToInt())} m above ${goal.name}"
+                            else -> "${formatThousands((-g.arrivalM).roundToInt())} m short of ${goal.name}"
+                        } + if (l.assumedSink) " · at trim" else "",
+                        color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1
+                    )
+                } else {
+                    GlideSide(ratio, Modifier.fillMaxWidth().height(64.dp))
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        ratio?.let { "Each km forward costs ${(1000 / it).roundToInt()} m of height" } ?: " ",
+                        color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
+                    )
+                }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BTile(Modifier.weight(1f).height(112.dp)) {
+            BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
                     Kicker(if ((sink30 ?: -1f) > 0f) "Climb · 30 s" else "Sink · 30 s")
-                    ValueUnit(sink30?.let { formatVario(it) } ?: "—", "m/s", 40.sp, if ((sink30 ?: 0f) <= -2.5f) c.orange else c.tx)
+                    ValueUnit(sink30?.let { formatVario(it) } ?: "—", "m/s", 36.sp, if ((sink30 ?: 0f) <= -2.5f) c.orange else c.tx)
                     Kicker("Now " + formatVario(live.vario))
                 }
             }
-            BTile(Modifier.weight(1f).height(112.dp)) {
+            BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
                     Kicker("Ground speed · 30 s")
-                    ValueUnit(speed30?.let { "${(it * 3.6f).roundToInt()}" } ?: "—", "km/h", 40.sp)
-                    Kicker("Now ${(live.speedMs * 3.6f).roundToInt()}")
+                    ValueUnit(speed30?.let { "${(it * 3.6f).roundToInt()}" } ?: "—", "km/h", 36.sp)
+                    WindLine(live.wind)
                 }
             }
         }
-        TakeoffTile(live, ratio)
+        if (goal != null) GoalTile(live, goal, l.goal)
+        TakeoffTile(live, l.home, compact = goal != null)
     }
 }
 
@@ -382,50 +478,182 @@ private fun GlideSide(ratio: Float?, modifier: Modifier) {
         // To scale: the width is one kilometre forward, the height 250 m of height lost.
         val drop = (size.height - y0) * ((1000f / ratio) / 250f).coerceAtMost(1f)
         drawLine(Color.White, Offset(18.dp.toPx(), y0), Offset(size.width, y0 + drop), 4.dp.toPx(), StrokeCap.Round)
-        // The wing.
-        val p = Path().apply {
-            moveTo(4.dp.toPx(), y0 + 3.dp.toPx())
-            quadraticBezierTo(18.dp.toPx(), y0 - 9.dp.toPx(), 32.dp.toPx(), y0 + 3.dp.toPx())
-        }
-        drawPath(p, Color(0xFFFFC53D), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+        drawWing(Offset(18.dp.toPx(), y0))
     }
 }
 
-/** Distance and height relative to take-off, and whether the glide being flown gets back there. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWing(at: Offset) {
+    val p = Path().apply {
+        moveTo(at.x - 14.dp.toPx(), at.y + 3.dp.toPx())
+        quadraticBezierTo(at.x, at.y - 9.dp.toPx(), at.x + 14.dp.toPx(), at.y + 3.dp.toPx())
+    }
+    drawPath(p, Color(0xFFFFC53D), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+}
+
+/**
+ * The goal horizon: the glider on the left at its height above the goal, the goal flag on the ground
+ * at the right, and the expected glide line between. The flag under the line means the goal is in reach.
+ */
 @Composable
-private fun TakeoffTile(live: LiveState, ratio: Float?) {
+private fun GoalHorizon(leg: Glide.Leg, modifier: Modifier) {
+    val reach = leg.arrivalM != null && leg.arrivalM >= 0
+    Canvas(modifier) {
+        val left = 18.dp.toPx()
+        val right = size.width - 16.dp.toPx()
+        val ground = size.height - 2.dp.toPx()
+        val top = 10.dp.toPx()
+        val scaleTop = maxOf(leg.heightM, 50.0)
+        fun y(height: Double) = (ground - (height / scaleTop) * (ground - top)).toFloat()
+        drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, ground), Offset(size.width, ground), 1.5.dp.toPx())
+        val yStart = y(leg.heightM.coerceAtLeast(0.0))
+        // The glide line ends over the goal, or where it meets the ground short of it.
+        val glide = leg.glide
+        val endX: Float
+        val endY: Float
+        if (glide == null) { endX = left + 30.dp.toPx(); endY = ground }
+        else {
+            val drop = leg.distM / glide
+            if (leg.heightM - drop >= 0) { endX = right; endY = y(leg.heightM - drop) }
+            else { endX = left + ((right - left) * (leg.heightM.coerceAtLeast(0.0) / drop)).toFloat(); endY = ground }
+        }
+        drawLine(if (reach) Color.White else Color(0xFFFF9F6B), Offset(left, yStart), Offset(endX, endY), 4.dp.toPx(), StrokeCap.Round)
+        if (!reach) drawLine(Color.White.copy(alpha = 0.3f), Offset(endX, endY), Offset(right, ground), 2.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
+        // Flag.
+        drawLine(Color.White, Offset(right, ground), Offset(right, ground - 28.dp.toPx()), 3.dp.toPx())
+        val flag = Path().apply {
+            moveTo(right, ground - 28.dp.toPx()); lineTo(right - 18.dp.toPx(), ground - 22.dp.toPx()); lineTo(right, ground - 16.dp.toPx()); close()
+        }
+        drawPath(flag, if (reach) LiftGreen else Color(0xFFFF9F6B))
+        drawWing(Offset(left, yStart))
+    }
+}
+
+/** Distance, direction and arrival height at the goal. */
+@Composable
+private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?) {
     val c = LocalBento.current
-    val tLat = live.takeoffLat
-    val tLon = live.takeoffLon
-    val tAlt = live.takeoffAlt
     BTile(Modifier.fillMaxWidth().height(96.dp)) {
-        if (!live.hasFix || tLat == null || tLon == null || tAlt == null) {
+        if (leg == null) { Column { Kicker("Goal · ${goal.name}"); Body("Waiting for GPS.", c.mu, 15.sp) }; return@BTile }
+        val (verdict, col) = when (leg.reach) {
+            Glide.Reach.EASY -> "In reach" to c.ok
+            Glide.Reach.TIGHT -> "Tight" to c.warn
+            else -> "Out of reach" to c.pulse
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TurnArrow(live.trackDeg?.let { Glide.turn(it.toDouble(), leg.bearingDeg).toFloat() }, Modifier.size(54.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Kicker("Goal · ${goal.name}")
+                ValueUnit(String.format(Locale.US, "%.1f", leg.distM / 1000), "km", 34.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(verdict, color = col, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                val turn = live.trackDeg?.let { Glide.turn(it.toDouble(), leg.bearingDeg) }
+                Kicker(
+                    when {
+                        turn == null -> "Head ${compass(leg.bearingDeg)}"
+                        kotlin.math.abs(turn) < 10 -> "Straight ahead"
+                        turn > 0 -> "Turn ${turn.roundToInt()}° right"
+                        else -> "Turn ${(-turn).roundToInt()}° left"
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** An arrow showing which way to turn for the goal; straight up means straight ahead. */
+@Composable
+private fun TurnArrow(turnDeg: Float?, modifier: Modifier) {
+    val c = LocalBento.current
+    Canvas(modifier) {
+        drawCircle(c.bg, size.minDimension / 2)
+        if (turnDeg == null) return@Canvas
+        rotate(turnDeg) {
+            val w = size.width; val h = size.height
+            val p = Path().apply {
+                moveTo(w / 2, h * 0.14f); lineTo(w * 0.76f, h * 0.52f); lineTo(w * 0.58f, h * 0.52f)
+                lineTo(w * 0.58f, h * 0.84f); lineTo(w * 0.42f, h * 0.84f); lineTo(w * 0.42f, h * 0.52f); lineTo(w * 0.24f, h * 0.52f); close()
+            }
+            drawPath(p, LiftGreen)
+        }
+    }
+}
+
+/** Distance and height relative to take-off, and whether the glide gets back there with this wind. */
+@Composable
+private fun TakeoffTile(live: LiveState, leg: Glide.Leg?, compact: Boolean) {
+    val c = LocalBento.current
+    BTile(Modifier.fillMaxWidth().height(if (compact) 72.dp else 96.dp)) {
+        if (leg == null) {
             Column { Kicker("Back to take-off"); Body("Waiting for GPS.", c.mu, 15.sp) }
             return@BTile
         }
-        val dist = Stats.haversine(live.lat, live.lon, tLat, tLon)
-        val height = live.altM - tAlt
-        val need = Glide.needed(dist, height)
-        val reach = Glide.reach(ratio, need)
         val (verdict, col) = when {
-            dist < 300 -> "Over take-off" to c.ok
-            reach == Glide.Reach.EASY -> "Within glide" to c.ok
-            reach == Glide.Reach.TIGHT -> "Tight" to c.warn
-            reach == Glide.Reach.UNKNOWN -> "Needs ${String.format(Locale.US, "%.1f", need)} : 1" to c.tx
+            leg.distM < 300 -> "Over take-off" to c.ok
+            leg.reach == Glide.Reach.EASY -> "Within glide" to c.ok
+            leg.reach == Glide.Reach.TIGHT -> "Tight" to c.warn
             else -> "Out of glide" to c.pulse
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("Back to take-off · still air")
-                ValueUnit(String.format(Locale.US, "%.1f", dist / 1000), "km", 34.sp)
+                Kicker("Back to take-off" + if (live.wind == null) " · still air" else " · with wind")
+                ValueUnit(String.format(Locale.US, "%.1f", leg.distM / 1000), "km", if (compact) 26.sp else 34.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(verdict, color = col, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Text(verdict, color = col, fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 Kicker(
-                    "${formatThousands(kotlin.math.abs(height).roundToInt())} m ${if (height >= 0) "above" else "below"}" +
-                        (if (reach != Glide.Reach.UNKNOWN && need != null && need <= Glide.BEST) " · needs " + String.format(Locale.US, "%.1f", need) else "")
+                    "${formatThousands(kotlin.math.abs(leg.heightM).roundToInt())} m ${if (leg.heightM >= 0) "above" else "below"}" +
+                        (leg.arrivalM?.takeIf { leg.distM >= 300 }?.let { a -> if (a >= 0) " · +${a.roundToInt()} m" else " · ${(-a).roundToInt()} m short" } ?: "")
                 )
             }
         }
+    }
+}
+
+// ---------- Map ----------
+
+@Composable
+private fun MapPage(live: LiveState, t: Trends, nav: Nav) {
+    val c = LocalBento.current
+    var follow by remember { mutableStateOf(true) }
+    var recentre by remember { mutableStateOf(0) }
+    val me = if (live.hasFix) GeoPoint(live.lat, live.lon) else null
+    val takeoff = live.takeoffLat?.let { la -> live.takeoffLon?.let { GeoPoint(la, it) } }
+    val l = legs(live, t, nav.goal)
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) {
+        FlightMap(
+            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places),
+            Modifier.fillMaxSize(), follow = follow, zoom = 13.0, recentre = recentre,
+            onDrag = { follow = false }
+        )
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val g = l.goal
+            if (nav.goal != null && g != null) MapChip(
+                "${nav.goal.name}  " + String.format(Locale.US, "%.1f km", g.distM / 1000) + "  " +
+                    (g.arrivalM?.let { if (it >= 0) "+${it.roundToInt()} m" else "${(-it).roundToInt()} m short" } ?: "no progress"),
+                if (g.reach == Glide.Reach.NO) c.pulse else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
+            )
+            live.wind?.let { MapChip("Wind ${(it.speed * 3.6).roundToInt()} km/h from ${compass(it.fromDeg)}", c.sky) }
+            if (!live.hasFix) MapChip("Waiting for GPS", c.warn)
+        }
+        if (!follow) Box(
+            Modifier.align(Alignment.BottomEnd).padding(10.dp, 10.dp, 10.dp, 26.dp).clip(RoundedCornerShape(16.dp)).background(c.tx)
+                .clickable { follow = true; recentre++ }.padding(horizontal = 14.dp, vertical = 10.dp)
+        ) { Text("Follow me", color = c.bg, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
+    }
+}
+
+@Composable
+private fun MapChip(text: String, dot: Color) {
+    val c = LocalBento.current
+    Row(
+        Modifier.clip(RoundedCornerShape(14.dp)).background(c.tile.copy(alpha = 0.94f)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
     }
 }

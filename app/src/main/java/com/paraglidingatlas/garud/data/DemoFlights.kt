@@ -19,6 +19,12 @@ object DemoFlights {
 
     const val PREFIX = "demo-"
 
+    /** The invented wind of the simulated flights, m/s the air moves east and north (from the west, about 11 km/h). */
+    const val WIND_EAST = 3.0
+    const val LAUNCH_LAT = 0.6705
+    const val LAUNCH_LON = 35.5160
+    const val WIND_NORTH = 0.4
+
     fun isDemo(id: String) = id.startsWith(PREFIX)
 
     /** One second of a simulated flight. */
@@ -37,8 +43,8 @@ object DemoFlights {
         private val groundAlt = 1200.0
         private val ceiling = launchAlt + 1300 + rnd.nextDouble() * 600
 
-        private var lat = 0.6705
-        private var lon = 35.5160
+        private var lat = LAUNCH_LAT
+        private var lon = LAUNCH_LON
         private var alt = launchAlt
         private var heading = rnd.nextDouble() * 2 * PI
         private var course = PI / 2 + (rnd.nextDouble() - 0.5)   // roughly east, along the valley rim
@@ -111,9 +117,9 @@ object DemoFlights {
             else heading + atan2(sin(course - heading), cos(course - heading)) * 0.1
             if (phase != Phase.LANDED) alt = max(groundAlt, alt + vario)
 
-            // Move: own airspeed along the heading plus a light westerly drift.
-            val east = speed * sin(heading) + 1.5
-            val north = speed * cos(heading)
+            // Move: own airspeed along the heading plus a westerly wind of about 11 km/h.
+            val east = speed * sin(heading) + WIND_EAST
+            val north = speed * cos(heading) + WIND_NORTH
             if (phase != Phase.LANDED) {
                 lat += north / 111_320.0
                 lon += east / (111_320.0 * cos(Math.toRadians(lat)))
@@ -146,7 +152,8 @@ object DemoFlights {
                 lon = lon,
                 gpsAlt = alt + gauss() * 1.5,
                 baroAlt = alt - 28,
-                speed = speed.toFloat(),
+                // Ground speed, as a GPS reports it, so the wind shows up while circling.
+                speed = if (phase == Phase.LANDED) 0f else kotlin.math.hypot(east, north).toFloat(),
                 vario = vario.toFloat(),
                 hr = bpm
             )

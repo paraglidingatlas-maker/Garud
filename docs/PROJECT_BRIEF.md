@@ -185,10 +185,40 @@ It does:
   gradient; its tail is solid sky blue (#2B8FD6). Shape and position are fixed; the owner rejected gradients on
   the eagle and the extra lighting effects. Files `res/drawable/ic_launcher_*`; themed (monochrome) layer included.
 
-It does not yet do: map, airspace, live tracking, goal setting, the Record page, SOS, coaching, the
-watch app. The IGC has no security record. Wind is not estimated yet (glide back to take-off assumes still air).
+- Goal, wind, Map and SOS (22 Dec 2026, chat 3; owner said "go ahead with all of them", then "remove pt 3 entirely
+  from this build", so the **Record page is not in this build**).
+  - **Goal** (`ui/GoalScreen.kt`, `data/Places.kt`): opened from the new "Goal" tile on home. Add a goal or landing field
+    by "Use where I am now", "Pick on the map" (long-press), "Type coordinates" (decimal, N/S/E/W, degrees-minutes and
+    degrees-minutes-seconds all read, `Coords.parse`), or a past flight's landing point. Each place needs a name and its
+    height above sea level. Saved places list; one is the goal. Saved on the phone.
+  - **Goal horizon** on the Glide page: side view with the glider at its height above the goal, the expected glide line
+    and the goal flag (line ends above the flag = reachable, otherwise it meets the ground short of it); "Arrive N m
+    above" or "N m short"; a goal tile with distance, a turn arrow ("Turn 30° left") and In reach / Tight (0 to 150 m
+    spare) / Out of reach. Uses the 30 s sink when gliding, else 1.1 m/s at trim ("at trim" shown).
+  - **Wind from circling** (`data/Wind.kt`): a circle is fitted to the ground velocities over the last full turn; its
+    centre is the wind. Shown as "Wind 11 km/h from W" on Thermal and Glide ("Wind: circle once" before). Used in the goal
+    and back-to-take-off maths (headwind, tailwind and crosswind along the line; airspeed estimated with the wind
+    removed). The simulated flight now has a set wind (from the west, about 11 km/h) and reports ground speed.
+  - **Map page** (third in-flight page, `ui/FlightMap.kt`): OpenTopoMap tiles through osmdroid 6.1.20; track flown, take-off
+    triangle, goal flag with a dashed line to it, saved places, the glider with its direction; follows the glider until
+    dragged ("Follow me" brings it back); chips with goal distance and arrival, and wind. Credit line shown as OpenTopoMap
+    requires (CC-BY-SA). Ground map from home ("Map") for looking around and long-press to add places.
+  - **Offline map:** tiles looked at stay on the phone (kept usable for 30 days without signal). "Save map for this area"
+    on the Goal screen downloads 10 km around the goal (zoom 8 to 14, a couple of hundred tiles). OpenTopoMap's terms
+    allow app use with the credit and ask only that the server is not loaded by mass downloads, so keep it small.
+  - **SOS** (`ui/SosScreen.kt`, `data/Sos.kt`): red "SOS" button at the top of the in-flight screen opens a card: hold to
+    open the messaging app with a text to the saved contact (position, Google Maps link, altitude, UTC time), share the
+    position with any app, or "Call 112" (opens the dialler). Garud never sends anything itself (Play restricts SMS
+    permission) and says so on screen. Contact set on home ("SOS contact" tile): type or pick from contacts, and
+    "Test: open the text now" sends a "TEST ONLY" text. In a simulated flight the text also starts "TEST ONLY".
+  - 8 new unit tests (`NavigationTest`): wind from a clean and a noisy circle, no wind without a full turn, wind found
+    in the simulated flight, goal arrival in still air, headwind, tailwind and crosswind, turns and airspeed, coordinate
+    reading, SOS text and phone numbers. Checked with Paparazzi (removed again).
 
-**Verified:** it compiles, 21 unit tests pass (22 Dec 2026; earlier 13) (IGC writer, strap decoder, climb filter,
+It does not yet do: airspace, live tracking, the Record page (removed from this build by the owner), coaching, the
+watch app. The IGC has no security record.
+
+**Verified:** it compiles, 29 unit tests pass (22 Dec 2026, chat 3; earlier 21) (IGC writer, strap decoder, climb filter,
 RMSSD, distance), and Android lint reports no errors. **Not verified:** it has never run
 on a real phone. GPS, barometer, Bluetooth, background recording and every screen are
 untested on a device.
@@ -260,9 +290,9 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 1. **Prove the idea on one flight.** Record a real flight with a strap, then judge whether
    the overlay tells him anything new. If not, rethink before building more.
 2. **Lock the design.** Home, in-flight, debrief and strap pairing are in Bento (0.1.12).
-   Thermal and Glide pages and vario sound are in (0.1.14). Next for the flight display: set a goal
-   or landing field (then the goal horizon), wind estimate from circling, Record page once he sends
-   his numbers, Map, SOS. Still missing elsewhere: a single-finding view and settings.
+   Thermal and Glide pages and vario sound are in (0.1.14). Goal and goal horizon, wind from circling,
+   Map page and SOS are in (build after 0.1.14, chat 3). Record page: removed from that build at his
+   request; only if he asks again. Still missing elsewhere: a single-finding view and settings.
 3. **Harden the phone app** from his test reports, then add the watch app.
 4. **Closed test** with 12 or more pilots from his newsletter for 14 days. Their flights
    are also the data the insight engine needs.
@@ -274,34 +304,15 @@ flights.
 
 ## 11. Immediate next steps
 
-**Owner's standing request (22 Dec 2026, end of chat 2): "proceed with all" of the flight-display "still to come"
-list.** He also said earlier: if anything else is missing, build that too; usage and cost are not a concern.
-Chat 3 picks this up. Plan agreed in chat 2, in order:
+**Done in chat 3 (22 Dec 2026):** goal and goal horizon, wind from circling, Map page with offline tiles, SOS (see
+section 7). The Record page was dropped from this build on his instruction ("remove pt 3 entirely from this build");
+the old design and plan stay in the Misc repo (`flight-display/record.html`) if he wants it later.
 
-1. **Set a goal or landing field before take-off, then the goal horizon on the Glide page.** No map yet, so offer:
-   "use where I am now" (for marking a landing field on the ground), the landing points of past flights in the
-   logbook, and typed coordinates. Save a short list of named places. On the Glide page show the goal horizon from
-   the old design (artifact https://claude.ai/artifact/53unaFj17D5Ky3KxsCNasL): a glide line, the goal flag below
-   it means reachable, arrival height above the goal, distance and bearing (turn left or right). Reuse `data/Glide.kt`.
-2. **Wind estimate from circling.** While thermalling, ground speed swings with wind: wind speed about half the
-   difference between highest and lowest ground speed over a full turn, direction from the track where ground speed
-   is highest (that is downwind). Show it on both pages and use it in the glide and goal maths (headwind or tailwind
-   component along the line to the goal). Unit-test with an invented circle.
-3. **Record page** (old design https://claude.ai/artifact/T6kpGmhxvoCuaBGNGRi4he, source `flight-display/record.html`
-   in the Misc repo): ahead or behind record pace, the out-and-return course drawing, speed needed, weakest climb
-   worth taking. **Needs his numbers:** record and PB speeds for 100 and 200 km, the course (start and turnpoint),
-   cylinder radius. Build it with editable settings and the prototype's sample values clearly marked "sample"
-   until he sends his.
-4. **Map page.** Needs a map library and tiles: osmdroid or MapLibre with OpenStreetMap or OpenTopoMap tiles
-   (check the tile licence and usage policy; OpenTopoMap suits flying). Show the track so far, take-off, goal and
-   landing fields. Think about no signal in the air: cache tiles for the area before flying.
-5. **SOS.** Only real, never a dummy. Google Play restricts the SMS permission to default SMS apps, so do not send
-   SMS silently: an SOS button (hold to confirm) that opens the phone's messaging app with a prefilled text to his
-   saved emergency contact (position, altitude, time, Google Maps link), plus a share option. Needs a screen to
-   save the contact. Say clearly in the app that it does not call rescue services by itself.
-
-Keep: Bento look, both light and dark, check with Paparazzi, unit tests for the maths, push to `main`, send the
-.apk into the chat.
+To check on the phone with this build:
+- Home: set a goal (try "Type coordinates" and a sample landing), set an SOS contact and use "Test: open the text now".
+- Simulated flight: after the first thermal the wind should read about 11 km/h from W; Glide page shows the goal
+  horizon; Map page shows the track (tiles need signal; Kerio Valley tiles load over mobile data).
+- Real ground test: "Use where I am now" on the Goal screen, open the Map, "Save map for this area".
 
 - He installs the first build on the S26 Ultra and reports what works and what breaks.
   First check on the ground: GPS fix, climb rate reacting when the phone is lifted,

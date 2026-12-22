@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Map tiles (OpenTopoMap). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Bluetooth chest strap. Android 12+ uses the two runtime permissions below. -->
     <uses-permission
@@ -31,6 +34,14 @@
     <uses-feature
         android:name="android.hardware.sensor.barometer"
         android:required="false" />
+
+    <!-- SOS opens the phone's own messaging and phone apps; Garud never sends a text itself. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"

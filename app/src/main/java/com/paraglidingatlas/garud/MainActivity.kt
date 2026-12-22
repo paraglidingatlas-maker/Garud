@@ -43,12 +43,17 @@ class MainActivity : ComponentActivity() {
         DemoMode.load(this)
         Look.load(this)
         VarioSound.load(this)
+        com.paraglidingatlas.garud.data.Places.load(this)
+        com.paraglidingatlas.garud.data.Sos.load(this)
+        com.paraglidingatlas.garud.ui.Maps.init(this)
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()
             val saved by FlightRecorder.lastSavedId.collectAsStateWithLifecycle()
             var openId by rememberSaveable { mutableStateOf<String?>(null) }
             var strapOpen by rememberSaveable { mutableStateOf(false) }
+            // Other screens opened from home: "goal", "map", "sos".
+            var page by rememberSaveable { mutableStateOf<String?>(null) }
             val demo by DemoMode.on.collectAsStateWithLifecycle()
 
             // A flight that has just been saved opens straight into its debrief.
@@ -67,8 +72,13 @@ class MainActivity : ComponentActivity() {
                     FlightRecorder.lastSavedId.value = null
                 }
             }
-            BackHandler(enabled = (openId != null || strapOpen) && !live.recording) {
-                if (openId != null) openId = null else strapOpen = false
+            BackHandler(enabled = (openId != null || strapOpen || page != null) && !live.recording) {
+                when {
+                    openId != null -> openId = null
+                    page == "map" -> page = "goal"
+                    page != null -> page = null
+                    else -> strapOpen = false
+                }
             }
 
             // Every screen follows the same light or dark look, chosen on the home screen.
@@ -94,7 +104,11 @@ class MainActivity : ComponentActivity() {
                         live.recording -> LiveScreen(live)
                         id != null -> DebriefScreen(id) { openId = null }
                         strapOpen -> StrapScreen(strap, live.hr, demo) { strapOpen = false }
-                        else -> HomeScreen(live, strap, onOpen = { openId = it }, onStrap = { strapOpen = true })
+                        page == "goal" -> com.paraglidingatlas.garud.ui.GoalScreen(onBack = { page = null }, onMap = { page = "map" })
+                        page == "map" -> com.paraglidingatlas.garud.ui.MapScreen(onBack = { page = "goal" })
+                        page == "sos" -> com.paraglidingatlas.garud.ui.SosScreen(onBack = { page = null })
+                        else -> HomeScreen(live, strap, onOpen = { openId = it }, onStrap = { strapOpen = true },
+                            onGoal = { page = "goal" }, onSos = { page = "sos" }, onMap = { page = "map" })
                     }
                 }
             }

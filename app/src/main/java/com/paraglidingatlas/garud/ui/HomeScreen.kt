@@ -83,7 +83,10 @@ private fun Context.has(permission: String) =
 
 
 @Composable
-fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onStrap: () -> Unit) {
+fun HomeScreen(
+    live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onStrap: () -> Unit,
+    onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}
+) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -250,6 +253,29 @@ fun HomeScreen(live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onS
                 }
 
                 notice?.let { Body(it, c.orange, 14.sp) }
+
+                // Before you fly: goal and SOS contact.
+                val goal by com.paraglidingatlas.garud.data.Places.goal.collectAsStateWithLifecycle()
+                val contact by com.paraglidingatlas.garud.data.Sos.contact.collectAsStateWithLifecycle()
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BTile(Modifier.weight(1f).height(96.dp), onClick = onGoal) {
+                        Column {
+                            Kicker("Goal")
+                            Text(goal?.name ?: "Not set", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (goal != null) c.tx else c.mu)
+                            Kicker(if (goal != null) "Glide page shows it" else "Tap to set one", if (goal != null) c.ok else c.mu)
+                        }
+                    }
+                    BTile(Modifier.weight(1f).height(96.dp), onClick = onSos) {
+                        Column {
+                            Kicker("SOS contact")
+                            Text(contact?.name ?: "Not set", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (contact != null) c.tx else c.mu)
+                            Kicker(if (contact != null) "Ready" else "Tap to set one", if (contact != null) c.ok else SosRed)
+                        }
+                    }
+                }
+                Pill("Map", onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 
                 // Logbook
                 Spacer(Modifier.height(4.dp))
