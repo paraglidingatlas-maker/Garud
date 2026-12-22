@@ -1,6 +1,10 @@
 package com.paraglidingatlas.garud
 
 import android.os.Bundle
+import android.widget.Toast
+import com.paraglidingatlas.garud.data.FlightJournal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -23,6 +27,7 @@ import androidx.core.view.WindowCompat
 import com.paraglidingatlas.garud.ui.bentoColors
 import com.paraglidingatlas.garud.record.FlightRecorder
 import com.paraglidingatlas.garud.record.HeartRateMonitor
+import com.paraglidingatlas.garud.record.VarioSound
 import com.paraglidingatlas.garud.ui.DebriefScreen
 import com.paraglidingatlas.garud.ui.LocalBento
 import com.paraglidingatlas.garud.ui.StrapScreen
@@ -37,6 +42,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         DemoMode.load(this)
         Look.load(this)
+        VarioSound.load(this)
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()
@@ -46,6 +52,15 @@ class MainActivity : ComponentActivity() {
             val demo by DemoMode.on.collectAsStateWithLifecycle()
 
             // A flight that has just been saved opens straight into its debrief.
+            // A flight cut short by a crash or forced close is saved from its journal and opened.
+            LaunchedEffect(Unit) {
+                val ctx = this@MainActivity
+                val id = withContext(Dispatchers.IO) { FlightJournal.recover(ctx, FlightRecorder.state.value.recording) }
+                if (id != null) {
+                    Toast.makeText(ctx, "Recovered a flight that was cut short", Toast.LENGTH_LONG).show()
+                    openId = id
+                }
+            }
             LaunchedEffect(saved) {
                 saved?.let {
                     openId = it

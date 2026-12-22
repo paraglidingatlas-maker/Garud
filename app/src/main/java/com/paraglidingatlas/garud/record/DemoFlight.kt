@@ -24,6 +24,7 @@ object DemoFlight {
     fun start() {
         if (FlightRecorder.state.value.recording) return
         FlightRecorder.start(hasBarometer = true, demo = true)
+        VarioSound.start()
         val gen = DemoFlights.Generator(seed = System.currentTimeMillis(), plannedS = 3600)
         job = scope.launch {
             delay(2500) // a moment of "Waiting for GPS", as on a real start
@@ -43,6 +44,7 @@ object DemoFlight {
     fun stop(context: Context) {
         job?.cancel()
         job = null
+        VarioSound.stop()
         val (samples, rr) = FlightRecorder.stop()
         FlightRecorder.onStrapLost()
         if (samples.size < 2) return

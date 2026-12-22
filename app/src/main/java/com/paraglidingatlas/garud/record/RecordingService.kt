@@ -23,6 +23,7 @@ import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.paraglidingatlas.garud.MainActivity
 import com.paraglidingatlas.garud.R
+import com.paraglidingatlas.garud.data.FlightJournal
 import com.paraglidingatlas.garud.data.FlightStore
 
 /**
@@ -31,6 +32,7 @@ import com.paraglidingatlas.garud.data.FlightStore
 class RecordingService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private var journal: FlightJournal? = null
     private val baroFilter = VarioFilter()
 
     private val locationListener = LocationListener { loc: Location ->
@@ -99,7 +101,10 @@ class RecordingService : Service() {
         val sm = getSystemService(SensorManager::class.java)
         val pressure = sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
         baroFilter.reset()
-        FlightRecorder.start(hasBarometer = pressure != null)
+        val journal = try { FlightJournal.open(this) } catch (e: Exception) { null }
+        this.journal = journal
+        FlightRecorder.start(hasBarometer = pressure != null, journal = journal)
+        VarioSound.start()
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
@@ -125,11 +130,15 @@ class RecordingService : Service() {
             val id = FlightStore.save(this, samples, rr)
             FlightRecorder.lastSavedId.value = id
         }
+        // Saved properly (or too short to keep), so the safety copy is no longer needed.
+        journal?.discard()
+        journal = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     private fun release() {
+        VarioSound.stop()
         try {
             getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         } catch (_: Exception) {

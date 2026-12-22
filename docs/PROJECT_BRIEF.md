@@ -159,6 +159,25 @@ It does:
     button, how to wear the strap, and what it records. In demo mode it says the pulse is invented and offers
     to turn demo mode off.
   - Shared pieces in `ui/BentoParts.kt` (tile, header, wide button, hold button, chart, confirm card).
+- Flight display combined (22 Dec 2026, build 0.1.14, chat 2). The owner asked to merge the earlier flight-display
+  designs (Misc repo `flight-display/`: Thermal ring, Glide "goal horizon", Record ghost race, Map, SOS) into the app.
+  Agreed plan: Thermal page, vario sound and a first Glide page now; Record (needs his record and PB speeds and the
+  course), Map (needs map data), goal horizon (needs a "set goal" step) and SOS (only once it really sends a position
+  and is tested) later. Advice in the air stays short and factual, no tactics (rule 5).
+  - In-flight screen is now two pages, swiped or picked from tabs, with the sound switch at the top and hold to land
+    at the bottom. **Thermal:** the ring vario dial from the Dec 8 Glacier mockup (−4 to +4 m/s, filled from zero),
+    big climb number, 30 s average, tile green in lift / orange in strong sink; altitude with m/min, ground speed,
+    pulse with calm / working / high. **Glide:** glide ratio over the ground (30 s), a to-scale side view (one km
+    forward against 250 m), "each km costs N m", sink and speed averages, and **back to take-off**: distance, height
+    above or below, glide needed, verdict (within glide / tight / out of glide; anything needing better than 12:1
+    is out). Still air only. Code `ui/LiveScreen.kt`, maths `data/Glide.kt`.
+  - **Vario sound** (`record/VarioSound.kt`): silent from −2.5 to +0.1 m/s; beeps rising from 600 Hz and speeding up
+    with climb; low continuous tone below −2.5 m/s. Own thread reading the recorder, so it plays with the screen off;
+    runs only while recording (real or simulated). On by default; "Sound on / Muted" switch is saved.
+  - **Crash-safe recording** (`data/FlightJournal.kt`): each fix is written to `files/in-flight/` as it arrives; a
+    normal landing deletes it; if Android killed the app mid-flight, the next launch saves the flight to the logbook,
+    says "Recovered a flight that was cut short" and opens its debrief.
+  - 6 new unit tests (`FlightToolsTest`): tone rules, glide maths, journal recovery with a cut-off last line.
   - Checked with Paparazzi screenshots (light and dark, lift, glide, sink, no GPS, every strap state); Paparazzi
     removed again before committing.
 - App icon (22 Dec 2026, owner's pick after three rounds of options in `flight-display/garud-logos*.html`
@@ -166,19 +185,19 @@ It does:
   gradient; its tail is solid sky blue (#2B8FD6). Shape and position are fixed; the owner rejected gradients on
   the eagle and the extra lighting effects. Files `res/drawable/ic_launcher_*`; themed (monochrome) layer included.
 
-It does not yet do: vario sound, map, airspace, live tracking, findings, coaching, the
-watch app. The IGC has no security record. A flight is held in memory until saved, so it
-is lost if Android kills the app mid-flight.
+It does not yet do: map, airspace, live tracking, goal setting, the Record page, SOS, coaching, the
+watch app. The IGC has no security record. Wind is not estimated yet (glide back to take-off assumes still air).
 
-**Verified:** it compiles, 13 unit tests pass (IGC writer, strap decoder, climb filter,
+**Verified:** it compiles, 21 unit tests pass (22 Dec 2026; earlier 13) (IGC writer, strap decoder, climb filter,
 RMSSD, distance), and Android lint reports no errors. **Not verified:** it has never run
 on a real phone. GPS, barometer, Bluetooth, background recording and every screen are
 untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.12** (`test-12`, commit 1a90081; a push that changes only docs still makes a new build number with the same app): Bento in-flight, debrief and strap pairing
-screens. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
+(22 Dec 2026). **Latest build: 0.1.14** (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before it
+0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
+new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
 (password `android`) so each installs over the last. That key is not for the Play Store.
 
@@ -241,9 +260,9 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 1. **Prove the idea on one flight.** Record a real flight with a strap, then judge whether
    the overlay tells him anything new. If not, rethink before building more.
 2. **Lock the design.** Home, in-flight, debrief and strap pairing are in Bento (0.1.12).
-   Still missing: a single-finding view and settings. He should judge the in-flight screen
-   outdoors in sun. The October in-flight designs (Glacier, goal horizon, Record tab)
-   can feed the live screen.
+   Thermal and Glide pages and vario sound are in (0.1.14). Next for the flight display: set a goal
+   or landing field (then the goal horizon), wind estimate from circling, Record page once he sends
+   his numbers, Map, SOS. Still missing elsewhere: a single-finding view and settings.
 3. **Harden the phone app** from his test reports, then add the watch app.
 4. **Closed test** with 12 or more pilots from his newsletter for 14 days. Their flights
    are also the data the insight engine needs.
@@ -260,8 +279,8 @@ flights.
   recording with the screen off for ten minutes, save and debrief, share IGC.
 - He needs a Bluetooth heart rate chest strap to test the body side.
 - He installs 0.1.9 and reports how the Bento home screen and the icon look on the phone.
-- He installs 0.1.12 and reports on the Bento in-flight, debrief and strap screens (try "Start simulated
-  flight" and hold the land button).
+- He installs 0.1.14 and reports on the Thermal and Glide pages and the vario sound (simulated flight, then a
+  real ground test: lift the phone and listen for beeps).
 
 ## 12. Open questions for him
 

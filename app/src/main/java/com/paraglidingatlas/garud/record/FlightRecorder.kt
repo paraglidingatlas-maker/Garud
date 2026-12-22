@@ -1,5 +1,6 @@
 package com.paraglidingatlas.garud.record
 
+import com.paraglidingatlas.garud.data.FlightJournal
 import com.paraglidingatlas.garud.data.RrInterval
 import com.paraglidingatlas.garud.data.Sample
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,13 @@ data class LiveState(
     val vario: Float = 0f,
     val speedMs: Float = 0f,
     val hr: Int? = null,
-    val samples: Int = 0
+    val samples: Int = 0,
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    /** First fix of the flight, for distance and glide back to take-off. */
+    val takeoffLat: Double? = null,
+    val takeoffLon: Double? = null,
+    val takeoffAlt: Double? = null
 )
 
 /**
@@ -34,6 +41,7 @@ object FlightRecorder {
 
     private val samples = ArrayList<Sample>()
     private val rr = ArrayList<RrInterval>()
+    private var journal: FlightJournal? = null
 
     @Volatile private var latestBaroAlt: Double? = null
     @Volatile private var latestVario: Float = 0f
@@ -43,7 +51,8 @@ object FlightRecorder {
     private val gpsVario = VarioFilter(altitudeTauS = 1.5, varioTauS = 3.0)
 
     @Synchronized
-    fun start(hasBarometer: Boolean, demo: Boolean = false) {
+    fun start(hasBarometer: Boolean, demo: Boolean = false, journal: FlightJournal? = null) {
+        this.journal = journal
         samples.clear()
         rr.clear()
         latestBaroAlt = null
@@ -72,7 +81,7 @@ object FlightRecorder {
         latestHr = bpm
         latestHrAt = now
         if (_state.value.recording) {
-            for (ms in rrMs) rr.add(RrInterval(now, ms))
+            for (ms in rrMs) RrInterval(now, ms).also { rr.add(it); journal?.addRr(it) }
         }
         _state.update { it.copy(hr = bpm) }
     }
@@ -91,9 +100,15 @@ object FlightRecorder {
         else gpsVario.update(gpsAlt, tMs / 1000.0).toFloat()
         val s = Sample(tMs, lat, lon, gpsAlt, baro, speed, vario, currentHr())
         samples.add(s)
+        try { journal?.add(s) } catch (_: Exception) {}
         _state.update {
             it.copy(
                 hasFix = true,
+                lat = lat,
+                lon = lon,
+                takeoffLat = it.takeoffLat ?: lat,
+                takeoffLon = it.takeoffLon ?: lon,
+                takeoffAlt = it.takeoffAlt ?: gpsAlt,
                 altM = gpsAlt,
                 vario = vario,
                 speedMs = speed,
@@ -109,6 +124,7 @@ object FlightRecorder {
         val out = Pair(ArrayList(samples), ArrayList(rr))
         samples.clear()
         rr.clear()
+        journal = null
         _state.value = LiveState(recording = false, hr = currentHr())
         return out
     }
