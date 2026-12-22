@@ -274,6 +274,35 @@ flights.
 
 ## 11. Immediate next steps
 
+**Owner's standing request (22 Dec 2026, end of chat 2): "proceed with all" of the flight-display "still to come"
+list.** He also said earlier: if anything else is missing, build that too; usage and cost are not a concern.
+Chat 3 picks this up. Plan agreed in chat 2, in order:
+
+1. **Set a goal or landing field before take-off, then the goal horizon on the Glide page.** No map yet, so offer:
+   "use where I am now" (for marking a landing field on the ground), the landing points of past flights in the
+   logbook, and typed coordinates. Save a short list of named places. On the Glide page show the goal horizon from
+   the old design (artifact https://claude.ai/artifact/53unaFj17D5Ky3KxsCNasL): a glide line, the goal flag below
+   it means reachable, arrival height above the goal, distance and bearing (turn left or right). Reuse `data/Glide.kt`.
+2. **Wind estimate from circling.** While thermalling, ground speed swings with wind: wind speed about half the
+   difference between highest and lowest ground speed over a full turn, direction from the track where ground speed
+   is highest (that is downwind). Show it on both pages and use it in the glide and goal maths (headwind or tailwind
+   component along the line to the goal). Unit-test with an invented circle.
+3. **Record page** (old design https://claude.ai/artifact/T6kpGmhxvoCuaBGNGRi4he, source `flight-display/record.html`
+   in the Misc repo): ahead or behind record pace, the out-and-return course drawing, speed needed, weakest climb
+   worth taking. **Needs his numbers:** record and PB speeds for 100 and 200 km, the course (start and turnpoint),
+   cylinder radius. Build it with editable settings and the prototype's sample values clearly marked "sample"
+   until he sends his.
+4. **Map page.** Needs a map library and tiles: osmdroid or MapLibre with OpenStreetMap or OpenTopoMap tiles
+   (check the tile licence and usage policy; OpenTopoMap suits flying). Show the track so far, take-off, goal and
+   landing fields. Think about no signal in the air: cache tiles for the area before flying.
+5. **SOS.** Only real, never a dummy. Google Play restricts the SMS permission to default SMS apps, so do not send
+   SMS silently: an SOS button (hold to confirm) that opens the phone's messaging app with a prefilled text to his
+   saved emergency contact (position, altitude, time, Google Maps link), plus a share option. Needs a screen to
+   save the contact. Say clearly in the app that it does not call rescue services by itself.
+
+Keep: Bento look, both light and dark, check with Paparazzi, unit tests for the maths, push to `main`, send the
+.apk into the chat.
+
 - He installs the first build on the S26 Ultra and reports what works and what breaks.
   First check on the ground: GPS fix, climb rate reacting when the phone is lifted,
   recording with the screen off for ten minutes, save and debrief, share IGC.

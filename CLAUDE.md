@@ -26,3 +26,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 |---|---|---|
 | 1 | Garud Flight Companion | 2 Dec 2026 |
 | 2 | Garud Flight Companion 2 | 22 Dec 2026 (takes over app work from chat 1 and from the design chat "Paragliding App UI" in the Misc repo, which made builds 0.1.7 to 0.1.9) |
+| 3 | Garud Flight Companion 3 | 22 Dec 2026 (takes over from chat 2 after builds 0.1.12 and 0.1.14; starts with the "still to come" flight-display list in the brief, section 11) |
