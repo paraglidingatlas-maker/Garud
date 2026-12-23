@@ -56,6 +56,7 @@ Everything below reflects decisions and work up to that date.
 | Design method | Real screens built in the design canvas, with generated renders setting the visual direction |
 | Starting point | Phone app first, since he has only the phone; watch and strap later |
 | Feature programme | 23 Dec 2026: add every feature on the list in `docs/ROADMAP.md`, "in the most professional way possible, as an agency would". He approved a swarm of agents for it. Run in waves with quality gates as that file says |
+| Owner decisions D1 to D4 | 23 Dec 2026: defaults for D1 (Supabase on his account, EU), D2 (OpenAIP, key when Wave 2 starts), D3 (Kerio Valley and the Atlas tour destinations, link episodes). D4 wing details to come; generic EN-B polar until then |
 | Name | The repo is called Garud and the app uses that name. He has not confirmed it as the final product name |
 
 ## 5. Research findings to keep

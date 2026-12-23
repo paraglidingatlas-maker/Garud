@@ -9,7 +9,7 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 
 ## How the work runs
 
-1. **Spec first.** Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
+1. **Spec first.** Wave 0 spec: `docs/specs/wave0.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
    the lead (the chat) expands that wave's items into a short design note in `docs/specs/<id>.md`: screens, data,
    maths, edge cases, tests. Owner decisions that block a feature are asked once, together, before the wave.
 2. **Foundations before features.** Wave 0 builds the shared pieces every later feature needs, by one agent, in order,
@@ -34,11 +34,14 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 | D1 | A small online service for live positions (tour mode, live tracking, crash alerts). Accept a hosted backend on his own account (Supabase free tier suggested; no Google Play Services) | Wave 3 | Supabase, his account, EU region |
 | D2 | OpenAIP account for airspace data (free, needs an API key he creates) | Wave 2 | Ask; nothing else gives Europe-wide airspace freely |
 | D3 | Which Atlas sites for the site guide, and whether to link podcast episodes | Wave 4 | Start with Kerio Valley and the tour destinations on paraglidingatlas.com |
-| D4 | His wing (make, model, size) for speed-to-fly and glide | Wave 0 profile | Generic EN-B polar, marked "generic" |
+| D4 | His wing (make, model, size) for speed-to-fly and glide | Wave 0 profile | Generic EN-B polar, marked "generic" (in use; details to come) |
 | D5 | Watch model (Wear OS) | Later | Not in this programme |
 
 Weather uses Open-Meteo (free, no key). XContest has no public upload interface: Garud exports a correct IGC for the
 pilot to upload, and says so.
+
+**Decided 23 Dec 2026:** D1, D2 and D3 use the defaults above. D4: wing details to come; until then the generic
+EN-B polar, marked generic.
 
 ## Wave 0: foundations (one agent, in order)
 
