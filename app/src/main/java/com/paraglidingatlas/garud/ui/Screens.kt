@@ -17,7 +17,9 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onGoal = { router.open(Screen.Goal) },
             onSos = { router.open(Screen.Sos) },
             onMap = { router.open(Screen.Map) },
-            onSettings = { router.open(Screen.Settings) }
+            onSettings = { router.open(Screen.Settings) },
+            onReadiness = { router.open(Screen.Readiness) },
+            onBreathe = { router.open(Screen.Breathing) }
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) })
@@ -33,5 +35,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         is Screen.Moment -> key(screen.key) {
             MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
         }
+        Screen.Readiness -> ReadinessScreen(strap, live.hr, demo, onBack = back,
+            onBreathe = { router.replace(Screen.Breathing) }, onStrap = { router.open(Screen.Strap) })
+        Screen.Breathing -> BreathingScreen(strap, live.hr, demo, onBack = back)
     }
 }

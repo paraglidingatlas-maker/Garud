@@ -300,6 +300,8 @@ data class HomeData(
     val latest: FlightSummary?,
     val flights: List<FlightSummary>,
     val checks: Map<String, Boolean>,
+    /** Today's readiness score, from the readiness check; null if none today. */
+    val readinessToday: Int? = null,
     val onToggleCheck: (String) -> Unit
 )
 
@@ -367,12 +369,13 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         TileId.READY -> if (s == Sz.M) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Kicker("Readiness", modifier = Modifier.align(Alignment.Start))
             Spacer(Modifier.height(6.dp))
-            Ring(if (d.demo) 78 else null, 104.dp, c.ok, c.ln, c.tx)
+            Ring(if (d.demo) 78 else d.readinessToday, 104.dp, c.ok, c.ln, c.tx)
             Spacer(Modifier.height(4.dp))
-            Kicker(if (d.demo) "6 above your week" else "Needs morning data", if (d.demo) c.ok else c.mu)
+            Kicker(if (d.demo) "6 above your week · sample" else if (d.readinessToday != null) "Today" else "Tap to check",
+                if (d.demo) c.ok else c.mu)
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Kicker("Readiness", modifier = Modifier.weight(1f))
-            Big(if (d.demo) "78" else "—", 34.sp, c.ok)
+            Big(if (d.demo) "78" else d.readinessToday?.toString() ?: "—", 34.sp, c.ok)
         }
         TileId.PULSE -> {
             val sub = when {

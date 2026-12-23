@@ -21,6 +21,8 @@ sealed interface Screen {
     data object Settings : Screen { override val key = "settings" }
     /** One of the tensest moments of a flight, at epoch milliseconds [tMs]. */
     data class Moment(val id: String, val tMs: Long) : Screen { override val key = "moment/$tMs/$id" }
+    data object Readiness : Screen { override val key = "readiness" }
+    data object Breathing : Screen { override val key = "breathing" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -44,6 +46,8 @@ sealed interface Screen {
                     val id = parts.getOrNull(2)
                     if (t != null && !id.isNullOrEmpty()) Moment(id, t) else null
                 }
+                "readiness" -> Readiness
+                "breathing" -> Breathing
                 else -> null
             }
         }

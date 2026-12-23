@@ -63,6 +63,11 @@ object FlightRecorder {
     /** Take-off, thermals, glides and landing as they are detected. Voice, alerts and later features listen here. */
     val events: SharedFlow<FlightEvent> = _events
 
+    private val _beats = MutableSharedFlow<List<Int>>(replay = 0, extraBufferCapacity = 32, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Beat-to-beat intervals (ms) from the strap as they arrive, recording or not: the readiness check listens here. */
+    val beats: SharedFlow<List<Int>> = _beats
+
     /** Id of the flight most recently saved, so the UI can open its debrief. */
     val lastSavedId = MutableStateFlow<String?>(null)
 
@@ -135,6 +140,7 @@ object FlightRecorder {
             for (ms in rrMs) RrInterval(now, ms).also { rr.add(it); journal?.addRr(it) }
         }
         _state.update { it.copy(hr = bpm) }
+        if (rrMs.isNotEmpty()) _beats.tryEmit(rrMs)
     }
 
     /**
