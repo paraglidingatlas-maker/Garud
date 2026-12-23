@@ -146,4 +146,44 @@ class FlightFilesTest {
         assertEquals(10_000, p.t)
         assertEquals(Math.sqrt(9.0 + 144.0) / 9.80665, p.g.toDouble(), 1e-4)
     }
+
+    private fun crashedJournal(dir: File, n: Int) {
+        val j = FlightJournal.openIn(dir)
+        samples.take(n).forEach { j.add(it) }
+        // No discard: the app was killed here.
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheJournalForTheNextStart() {
+        val live = File(tmp.root, "in-flight")
+        crashedJournal(live, 40)
+        val failed = FlightJournal.recoverAll(live, recordingNow = false) { throw java.io.IOException("disk full") }
+        assertTrue(failed.isEmpty())
+        val kept = tmp.root.listFiles()!!.filter { it.name.startsWith(FlightJournal.RECOVERING) }
+        assertEquals(1, kept.size)
+        assertEquals(40, FlightJournal.read(kept[0]).samples.size)
+
+        // Next start: the save works, the folder goes.
+        val saved = ArrayList<Int>()
+        val ids = FlightJournal.recoverAll(live, recordingNow = false) { saved += it.samples.size; "id-${saved.size}" }
+        assertEquals(listOf("id-1"), ids)
+        assertEquals(listOf(40), saved)
+        assertTrue(tmp.root.listFiles()!!.none { it.name.startsWith(FlightJournal.RECOVERING) })
+    }
+
+    @Test
+    fun aNewFlightKeepsItsOwnJournalDuringRecovery() {
+        val live = File(tmp.root, "in-flight")
+        crashedJournal(live, 40)
+        // A new flight starts before recovery has run: the old journal is set aside, not deleted.
+        val j = FlightJournal.openIn(live)
+        samples.take(5).forEach { j.add(it) }
+        val ids = FlightJournal.recoverAll(live, recordingNow = true) { "old-${it.samples.size}" }
+        assertEquals(listOf("old-40"), ids)
+        assertEquals(5, FlightJournal.read(live).samples.size) // the live journal is untouched
+        // Too short to keep: dropped.
+        FlightJournal.stash(live)
+        assertTrue(FlightJournal.recoverAll(live, recordingNow = false) { "x" }.isEmpty())
+        assertTrue(tmp.root.listFiles()!!.none { it.name.startsWith(FlightJournal.RECOVERING) })
+    }
 }
