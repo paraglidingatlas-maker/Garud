@@ -241,7 +241,7 @@ fun DebriefContent(
 
         VoiceNotesCard(f, latest)
         Spacer(Modifier.height(4.dp))
-        WidePill("Share IGC track", onShareIgc, strong = true)
+        WidePill("Share IGC track", onShareIgc)
         WidePill("Share full data (CSV)", onShareCsv)
         WidePill("Delete flight", onDelete, color = c.pulse)
         Spacer(Modifier.height(16.dp))

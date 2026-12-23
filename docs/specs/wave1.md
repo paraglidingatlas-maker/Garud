@@ -136,3 +136,20 @@ review agent over the merged wave; must-fix items fixed before the build goes to
 - Retrieve: position and altitude from the last fix, time from landing; "Near <place>" within 1 km; "TEST ONLY." for sample and simulated flights. Contact defaults to the name "Retrieve".
 - Gear: home row (not a Bento tile) with gear and, on Just landed, Send to retrieve. Repack interval (90/120/180/365, default 180) in gear.json. Wing hours by wing name; a new named wing starts the count. Line check 100 h or 2 years. Orange within 30 days or 10 h.
 - Lead merge: Stress types renamed StressBaseline / StressConfidence (clash with Readiness).
+
+## Review fixes (23 Dec 2026)
+
+Routine voice lines now fall on a grid from take-off (every N minutes of airtime), so jittery GPS fixes no longer push
+them later. "Drink" is an EVENT with a 60 s time-to-live, so neither the 20 s routine gap nor quiet-in-climb drops it; a
+routine line due within 20 s of a drink is pulled forward and said with it as one line ("2400. Climbing 1.8. Drink").
+Changing the voice, drink or fatigue interval mid-flight restarts the count at the next multiple of the new interval
+(no backlog, never silenced). Any arrival below the goal is "N short" (at least 10), never "arrive at goal height". The
+voice uses the fix's own sample time. The reminder banner now takes the status row's slot (SOS stays visible) for its
+10 s, so the vario never moves or shrinks, and a banner older than 10 s is not shown again after a rotation. Gear:
+editing the wing name keeps its hours and line check; the gear screen asks "Is this a new wing?" (Yes, start counting
+from now / No, just rename) and the home gear tile says "New wing?" until answered. Gear hours count take-off to
+landing where the flight has events, else the whole recording. Gear, readiness and "newest flight" reads happen off
+the main thread. notes.json is written atomically, every read-modify-write under one lock. "Send to retrieve" and
+"Record a voice note" show on the newest flight of the same kind (real, or sample/simulated). A rated flight's debrief
+keeps the airtime summary on top with the rating card under it; "Share IGC track" is no longer an orange button. A
+voice note stopped by the 20 s limit is kept even if the recorder's stop() throws, as long as the file is not empty.
