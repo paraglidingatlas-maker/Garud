@@ -90,9 +90,26 @@ class AnnouncerTest {
         assertTrue((1..600).flatMap { a.onFix(fix(it - 1000), null, p) }.isEmpty())
         val at = fly(a, p, 7 * 60).map { it.first }
         assertEquals(listOf(120, 240, 360), at)
-        // The interval follows the setting when it changes.
+        // The interval follows the setting when it changes, on its own grid from take-off, with no backlog.
         val five = (421..1200).flatMap { s -> a.onFix(fix(s), null, p.copy(voiceEveryMin = 5)).map { s } }
-        assertEquals(listOf(660, 960), five)
+        assertEquals(listOf(600, 900, 1200), five)
+    }
+
+    @Test
+    fun routineLinesStayOnTheTakeOffGridWithJitteryFixes() {
+        val a = Announcer()
+        val p = on.copy(voiceEveryMin = 1)
+        a.onEvent(FlightEvent.TakeOff(t0), p)
+        val rnd = java.util.Random(7)
+        var t = t0
+        val at = ArrayList<Long>()
+        while (t < t0 + 30 * 60_000L) {
+            t += 900 + rnd.nextInt(401) // 0.9 to 1.3 s between fixes
+            if (a.onFix(VoiceFix(t, 0.67, 35.5, 2412.0, 1.84f, 10f, 90f, null, FlightPhase.CLIMBING), null, p).isNotEmpty()) at += t - t0
+        }
+        assertEquals(30, at.size)
+        // Each line on the first fix at or after k minutes: never drifting later.
+        at.forEachIndexed { i, ms -> assertTrue("$i $ms", ms >= (i + 1) * 60_000L && ms < (i + 1) * 60_000L + 1_300) }
     }
 
     @Test
@@ -120,6 +137,10 @@ class AnnouncerTest {
         assertEquals("Goal 12 kilometres, arrive 200 above", Announcer.goalWords(m, leg(190.0)))
         assertEquals("Goal 12 kilometres, 200 short", Announcer.goalWords(m, leg(-210.0)))
         assertEquals("Goal 12 kilometres, out of reach", Announcer.goalWords(m, leg(null)))
+        // A small shortfall is still short, never "arrive at goal height".
+        assertEquals("Goal 12 kilometres, 10 short", Announcer.goalWords(m, leg(-3.0)))
+        assertEquals("Goal 12 kilometres, 10 short", Announcer.goalWords(m, leg(-24.0)))
+        assertEquals("Goal 12 kilometres, arrive at goal height", Announcer.goalWords(m, leg(12.0)))
     }
 
     @Test

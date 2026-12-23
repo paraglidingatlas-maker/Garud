@@ -54,7 +54,7 @@ object VoiceFeed {
                 val out = when (x) {
                     is In.E -> c.onEvent(x.e, p)
                     is In.F -> x.s.let {
-                        c.onFix(VoiceFix(System.currentTimeMillis(), it.lat, it.lon, it.altM, it.vario, it.speedMs, it.trackDeg, it.wind, it.phase),
+                        c.onFix(VoiceFix(it.fixMs, it.lat, it.lon, it.altM, it.vario, it.speedMs, it.trackDeg, it.wind, it.phase),
                             Places.goal.value, p)
                     }
                 }
@@ -71,7 +71,7 @@ object VoiceFeed {
     }
 
     private fun deliver(out: Callouts.Out) {
-        for (s in out.say) Speech.say(s.text, s.priority, s.key)
+        for (s in out.say) Speech.say(s.text, s.priority, s.key, s.ttlMs)
         out.banners.lastOrNull()?.let { _banner.value = Banner(++seq, it) }
     }
 }

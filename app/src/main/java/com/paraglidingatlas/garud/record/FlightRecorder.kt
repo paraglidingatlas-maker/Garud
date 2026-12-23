@@ -43,7 +43,9 @@ data class LiveState(
     /** Wind worked out from the last full circle; null until the pilot has circled once. */
     val wind: Wind? = null,
     /** On the ground, climbing in a thermal, or gliding, from the event detector. */
-    val phase: FlightPhase = FlightPhase.ON_GROUND
+    val phase: FlightPhase = FlightPhase.ON_GROUND,
+    /** Sample time of the latest fix, epoch ms (the clock flight events use). */
+    val fixMs: Long = 0
 )
 
 /** What a stopped recording hands back for saving. */
@@ -207,7 +209,8 @@ object FlightRecorder {
                 samples = samples.size,
                 trackDeg = lastTrack?.toFloat(),
                 wind = wind,
-                phase = detector.phase
+                phase = detector.phase,
+                fixMs = tMs
             )
         }
     }

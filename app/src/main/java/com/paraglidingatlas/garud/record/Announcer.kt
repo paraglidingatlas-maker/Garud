@@ -13,8 +13,8 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** A line for [Speech.say]. */
-data class Say(val text: String, val priority: SpeechPriority, val key: String)
+/** A line for [Speech.say]; [ttlMs] null means the queue's default for the priority. */
+data class Say(val text: String, val priority: SpeechPriority, val key: String, val ttlMs: Long? = null)
 
 /** One GPS fix as the in-flight voice sees it, [t] in epoch milliseconds. */
 data class VoiceFix(
@@ -47,7 +47,9 @@ class Announcer {
     private val tracks = ArrayDeque<Float?>()
     private val varios = ArrayDeque<Float>()
     private var flyingSince: Long? = null
-    private var lastRoutineAt = 0L
+    /** Routine lines are due on a grid from take-off: since + k * every. [routineIdx] is the last k said. */
+    private var routineIdx = 0L
+    private var routineEvery = 0L
     private var lastThermalClimb: Double? = null
     private var goalSeenOut = false
     private var goalInSince: Long? = null
@@ -56,7 +58,7 @@ class Announcer {
 
     fun reset() {
         speeds.clear(); tracks.clear(); varios.clear()
-        flyingSince = null; lastRoutineAt = 0L; lastThermalClimb = null
+        flyingSince = null; routineIdx = 0L; routineEvery = 0L; lastThermalClimb = null
         resetGoal(null)
     }
 
@@ -66,7 +68,7 @@ class Announcer {
 
     fun onEvent(e: FlightEvent, p: Prefs): List<Say> {
         when (e) {
-            is FlightEvent.TakeOff -> { flyingSince = e.t; lastRoutineAt = e.t }
+            is FlightEvent.TakeOff -> { flyingSince = e.t; routineIdx = 0L; routineEvery = everyMs(p) }
             is FlightEvent.Landing -> flyingSince = null
             is FlightEvent.ThermalLeft -> {
                 lastThermalClimb = e.avgClimb
@@ -79,8 +81,20 @@ class Announcer {
         return emptyList()
     }
 
-    /** Feeds one fix; [goal] is the goal set for this flight, if any. */
-    fun onFix(f: VoiceFix, goal: Place?, p: Prefs): List<Say> {
+    private fun everyMs(p: Prefs) = p.voiceEveryMin.coerceAtLeast(1) * 60_000L
+
+    /** Airtime of the next routine line, ms after take-off. A changed interval starts its grid at the next multiple. */
+    private fun nextRoutineAir(air: Long, p: Prefs): Long {
+        val every = everyMs(p)
+        if (every != routineEvery) { routineIdx = air / every; routineEvery = every }
+        return (routineIdx + 1) * every
+    }
+
+    /**
+     * Feeds one fix; [goal] is the goal set for this flight, if any. A routine line due within [earlyMs]
+     * is said now (used to join it with a reminder that is due at the same time).
+     */
+    fun onFix(f: VoiceFix, goal: Place?, p: Prefs, earlyMs: Long = 0): List<Say> {
         fun <T> ArrayDeque<T>.push(v: T) { addLast(v); while (size > TREND) removeFirst() }
         speeds.push(f.speedMs); tracks.push(f.trackDeg); varios.push(f.vario)
         val since = flyingSince ?: return emptyList()
@@ -101,10 +115,10 @@ class Announcer {
             }
         }
 
-        // The routine line.
-        val every = p.voiceEveryMin.coerceAtLeast(1) * 60_000L
-        if (f.t - maxOf(lastRoutineAt, since) >= every) {
-            lastRoutineAt = f.t
+        // The routine line, on its grid from take-off, so a late fix does not push the next one later.
+        val air = (f.t - since).coerceAtLeast(0)
+        if (air + earlyMs >= nextRoutineAir(air, p)) {
+            routineIdx = maxOf(routineIdx + 1, air / routineEvery)
             if (p.voice) routineLine(f, goal, leg, p)?.let { out += Say(it, SpeechPriority.ROUTINE, KEY_ROUTINE) }
         }
         return out
@@ -144,6 +158,7 @@ class Announcer {
         const val REACH_HOLD_MS = 15_000L
         /** Smaller gains are not worth a line. */
         const val MIN_GAIN_M = 100.0
+        const val MIN_SHORT = 10
 
         /** A height in the pilot's units, rounded for speaking: to 50 m or 100 ft. */
         fun roundHeight(u: Units, m: Double): Int {
@@ -163,12 +178,13 @@ class Announcer {
             return "$n $word"
         }
 
+        /** Any arrival below the goal is "N short", at least [MIN_SHORT] (m or ft), never "arrive at goal height". */
         fun goalWords(u: Units, leg: Glide.Leg): String {
             val arrival = leg.arrivalM ?: return "Goal ${distWords(u, leg.distM)}, out of reach"
             val h = roundHeight(u, arrival)
             val tail = when {
+                arrival < 0 -> "${maxOf(-h, MIN_SHORT)} short"
                 h > 0 -> "arrive $h above"
-                h < 0 -> "${-h} short"
                 else -> "arrive at goal height"
             }
             return "Goal ${distWords(u, leg.distM)}, $tail"

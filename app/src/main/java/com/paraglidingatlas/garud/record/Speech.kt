@@ -97,14 +97,15 @@ object Speech {
     }
 
     /**
-     * Queues a line. [key] replaces an older waiting line of the same kind ("altitude", "goal").
+     * Queues a line. [key] replaces an older waiting line of the same kind ("altitude", "goal"); [ttlMs]
+     * is how long it may wait (the priority's default when null).
      * Ignored when voice is off or the sound is muted.
      */
     @Synchronized
-    fun say(text: String, priority: SpeechPriority, key: String) {
+    fun say(text: String, priority: SpeechPriority, key: String, ttlMs: Long? = null) {
         val p = Settings.state.value
         if (!p.voice || !p.varioSound || !recording) return
-        queue.offer(text, priority, key, System.currentTimeMillis())
+        queue.offer(text, priority, key, System.currentTimeMillis(), ttlMs ?: SpeechQueue.defaultTtl(priority))
         ensure()
         kick()
     }

@@ -17,14 +17,15 @@ class Callouts {
     }
 
     /**
-     * Two routine lines due at the same fix (the routine line and "Drink") become one, as the queue
-     * lets only one routine line through every 20 s and the second would expire waiting.
+     * The routine line and "Drink" due within [JOIN_MS] of each other become one line, said now: the
+     * other is pulled forward. The joined line is an EVENT with the drink's time-to-live, so the drink is
+     * never lost to the queue's 20 s routine gap.
      */
-    private fun joinRoutine(say: List<Say>): List<Say> {
-        val routine = say.filter { it.priority == SpeechPriority.ROUTINE }
-        if (routine.size < 2) return say
-        val joined = Say(routine.joinToString(". ") { it.text }, SpeechPriority.ROUTINE, Announcer.KEY_ROUTINE)
-        return say.filter { it.priority != SpeechPriority.ROUTINE } + joined
+    private fun join(say: List<Say>): List<Say> {
+        val routine = say.firstOrNull { it.key == Announcer.KEY_ROUTINE } ?: return say
+        val drink = say.firstOrNull { it.key == Reminders.KEY_DRINK } ?: return say
+        val joined = Say("${routine.text}. ${drink.text}", drink.priority, Announcer.KEY_ROUTINE, drink.ttlMs)
+        return say.filter { it !== routine && it !== drink } + joined
     }
 
     fun reset() { announcer.reset(); reminders.reset() }
@@ -35,7 +36,16 @@ class Callouts {
     }
 
     fun onFix(f: VoiceFix, goal: Place?, p: Prefs): Out {
-        val say = announcer.onFix(f, goal, p) + reminders.onFix(f.t, f.altM, p).map { Say(it.text, it.priority, it.key) }
-        return Out(joinRoutine(say), say.filter { it.key in Reminders.KEYS }.map { it.text })
+        val rem = reminders.onFix(f.t, f.altM, p).toMutableList()
+        val drinkNow = p.voice && rem.any { it.key == Reminders.KEY_DRINK }
+        val ann = announcer.onFix(f, goal, p, earlyMs = if (drinkNow) JOIN_MS else 0)
+        if (!drinkNow && ann.any { it.key == Announcer.KEY_ROUTINE }) reminders.drinkEarly(f.t, JOIN_MS, p)?.let { rem += it }
+        val say = ann + rem.map { Say(it.text, it.priority, it.key, it.ttlMs) }
+        return Out(join(say), rem.map { it.text })
+    }
+
+    companion object {
+        /** A routine line and a drink this close together are said as one. The queue's routine gap. */
+        const val JOIN_MS = 20_000L
     }
 }

@@ -75,4 +75,35 @@ class RemindersTest {
         r.onEvent(FlightEvent.Landing(t0 + 3600_000))
         assertTrue((3601..9000).all { r.onFix(t0 + it * 1000L, 2000.0, on).isEmpty() })
     }
+
+    @Test
+    fun changingTheIntervalsMidFlightDoesNotSilenceThem() {
+        val r = Reminders()
+        r.onEvent(FlightEvent.TakeOff(t0))
+        val before = Prefs(drinkOn = true, drinkEveryMin = 20, fatigueOn = true, fatigueAfterH = 3.0)
+        val after = before.copy(drinkEveryMin = 60, fatigueAfterH = 1.0)
+        val got = ArrayList<Pair<Int, String>>()
+        for (s in 1..3 * 3600) {
+            val p = if (s < 50 * 60) before else after
+            r.onFix(t0 + s * 1000L, 2000.0, p).forEach { got += s / 60 to it.text }
+        }
+        // Drink at 20 and 40 on the old interval, then 60 and 120 on the new one; fatigue from 1 h, no backlog at 50 min.
+        assertEquals(listOf(20, 40, 60, 120, 180), got.filter { it.second == "Drink" }.map { it.first })
+        assertEquals(listOf(60, 90, 120, 150, 180), got.filter { it.second != "Drink" }.map { it.first })
+    }
+
+    @Test
+    fun drinkIsAnEventThatOutlivesTheRoutineGapAndCanBeTakenEarly() {
+        val r = Reminders()
+        r.onEvent(FlightEvent.TakeOff(t0))
+        val p = Prefs(drinkOn = true, drinkEveryMin = 20)
+        assertTrue(r.onFix(t0 + 1000, 2000.0, p).isEmpty())
+        assertEquals(null, r.drinkEarly(t0 + 19 * 60_000L, 20_000, p))
+        val early = r.drinkEarly(t0 + 20 * 60_000L - 15_000, 20_000, p)!!
+        assertEquals(com.paraglidingatlas.garud.record.SpeechPriority.EVENT, early.priority)
+        assertTrue(early.ttlMs!! > 20_000)
+        // Taken early, it is not said again at 20 minutes.
+        assertTrue((20 * 60 - 14..39 * 60).all { r.onFix(t0 + it * 1000L, 2000.0, p).isEmpty() })
+        assertEquals("Drink", r.onFix(t0 + 40 * 60_000L, 2000.0, p).single().text)
+    }
 }
