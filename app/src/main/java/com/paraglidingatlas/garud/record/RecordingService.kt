@@ -57,6 +57,15 @@ class RecordingService : Service() {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
+    /** Accelerometer at the normal (slow) rate: enough for one peak a second, light on the battery. */
+    private val accelListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            FlightRecorder.onAccel(System.currentTimeMillis(), e.values[0], e.values[1], e.values[2])
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -108,6 +117,9 @@ class RecordingService : Service() {
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
+        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+            sm.registerListener(accelListener, it, SensorManager.SENSOR_DELAY_NORMAL)
+        }
 
         val lm = getSystemService(LocationManager::class.java)
         try {
@@ -125,9 +137,9 @@ class RecordingService : Service() {
 
     private fun finish() {
         release()
-        val (samples, rr) = FlightRecorder.stop()
-        if (samples.size >= MIN_SAMPLES) {
-            val id = FlightStore.save(this, samples, rr)
+        val rec = FlightRecorder.stop()
+        if (rec.samples.size >= MIN_SAMPLES) {
+            val id = FlightStore.save(this, rec.samples, rec.rr, extras = rec.extras)
             FlightRecorder.lastSavedId.value = id
         }
         // Saved properly (or too short to keep), so the safety copy is no longer needed.
@@ -144,7 +156,10 @@ class RecordingService : Service() {
         } catch (_: Exception) {
         }
         try {
-            getSystemService(SensorManager::class.java).unregisterListener(pressureListener)
+            getSystemService(SensorManager::class.java).apply {
+                unregisterListener(pressureListener)
+                unregisterListener(accelListener)
+            }
         } catch (_: Exception) {
         }
         wakeLock?.let { if (it.isHeld) it.release() }

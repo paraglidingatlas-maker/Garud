@@ -45,12 +45,12 @@ object DemoFlight {
         job?.cancel()
         job = null
         VarioSound.stop()
-        val (samples, rr) = FlightRecorder.stop()
+        val rec = FlightRecorder.stop()
         FlightRecorder.onStrapLost()
-        if (samples.size < 2) return
+        if (rec.samples.size < 2) return
         val app = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            FlightRecorder.lastSavedId.value = FlightStore.save(app, samples, rr, demo = true)
+            FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, demo = true, extras = rec.extras)
         }
     }
 }

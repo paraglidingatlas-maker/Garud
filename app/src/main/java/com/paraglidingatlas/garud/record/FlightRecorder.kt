@@ -1,6 +1,10 @@
 package com.paraglidingatlas.garud.record
 
+import com.paraglidingatlas.garud.data.AccelPeak
+import com.paraglidingatlas.garud.data.AccelPeaks
+import com.paraglidingatlas.garud.data.FlightExtras
 import com.paraglidingatlas.garud.data.FlightJournal
+import com.paraglidingatlas.garud.data.WindPoint
 import com.paraglidingatlas.garud.data.RrInterval
 import com.paraglidingatlas.garud.data.Sample
 import com.paraglidingatlas.garud.data.Stats
@@ -34,6 +38,9 @@ data class LiveState(
     val wind: Wind? = null
 )
 
+/** What a stopped recording hands back for saving. */
+class Recorded(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras)
+
 /**
  * Holds the flight in progress. Lives for the life of the process;
  * the foreground service keeps the process alive while recording.
@@ -48,6 +55,9 @@ object FlightRecorder {
 
     private val samples = ArrayList<Sample>()
     private val rr = ArrayList<RrInterval>()
+    private val accel = ArrayList<AccelPeak>()
+    private val winds = ArrayList<WindPoint>()
+    private val accelPeaks = AccelPeaks()
     private var journal: FlightJournal? = null
 
     @Volatile private var latestBaroAlt: Double? = null
@@ -72,6 +82,9 @@ object FlightRecorder {
         this.journal = journal
         samples.clear()
         rr.clear()
+        accel.clear()
+        winds.clear()
+        accelPeaks.reset()
         latestBaroAlt = null
         latestVario = 0f
         gpsVario.reset()
@@ -106,6 +119,16 @@ object FlightRecorder {
         _state.update { it.copy(hr = bpm) }
     }
 
+    /** Called by the accelerometer, a few times a second, while recording. Keeps one peak a second. */
+    @Synchronized
+    fun onAccel(tMs: Long, x: Float, y: Float, z: Float) {
+        if (!_state.value.recording) return
+        accelPeaks.add(tMs, x, y, z)?.let { p ->
+            accel.add(p)
+            try { journal?.addAccel(p) } catch (_: Exception) {}
+        }
+    }
+
     fun onStrapLost() {
         latestHr = null
         _state.update { it.copy(hr = null) }
@@ -124,6 +147,11 @@ object FlightRecorder {
             lastTrack = WindEstimator.bearing(prev.lat, prev.lon, lat, lon)
         }
         val wind = windEstimator.add(tMs, speed.toDouble(), lastTrack)
+        if (wind != null && wind.atMs != winds.lastOrNull()?.t) {
+            val w = WindPoint(wind.atMs, wind.speed, wind.fromDeg)
+            winds.add(w)
+            try { journal?.addWind(w) } catch (_: Exception) {}
+        }
         samples.add(s)
         path.add(doubleArrayOf(lat, lon))
         try { journal?.add(s) } catch (_: Exception) {}
@@ -148,10 +176,12 @@ object FlightRecorder {
 
     /** Stops recording and hands back what was captured. */
     @Synchronized
-    fun stop(): Pair<List<Sample>, List<RrInterval>> {
-        val out = Pair(ArrayList(samples), ArrayList(rr))
+    fun stop(): Recorded {
+        val out = Recorded(ArrayList(samples), ArrayList(rr), FlightExtras(accel = ArrayList(accel), wind = ArrayList(winds)))
         samples.clear()
         rr.clear()
+        accel.clear()
+        winds.clear()
         path.clear()
         journal = null
         _state.value = LiveState(recording = false, hr = currentHr())

@@ -1,0 +1,272 @@
+package com.paraglidingatlas.garud.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.Locale
+
+/** The largest acceleration felt in one second, in g (1 g = standing still). */
+data class AccelPeak(val t: Long, val g: Float)
+
+/** A wind estimate from circling, as it changed through the flight. */
+data class WindPoint(val t: Long, val speedMs: Double, val fromDeg: Double)
+
+/** How the flight felt to the pilot, 1 (low) to 5 (high), and anything they wrote. */
+data class SelfRating(val stress: Int, val confidence: Int, val fatigue: Int, val text: String = "")
+
+/** A short recording pinned to a moment of the flight. [file] is inside the flight's folder. */
+data class VoiceNote(val file: String, val t: Long, val lengthMs: Long)
+
+/** A written note on a moment of the flight. */
+data class Annotation(val t: Long, val text: String)
+
+data class FlightNotes(
+    val rating: SelfRating? = null,
+    val voiceNotes: List<VoiceNote> = emptyList(),
+    val annotations: List<Annotation> = emptyList()
+)
+
+/** Written with every flight from version 2 on. A v1 flight has none. */
+data class FlightMeta(val version: Int = FlightFiles.VERSION, val app: String = "", val wing: Wing? = null, val demo: Boolean = false)
+
+/** Everything recorded besides the samples and beat intervals. */
+data class FlightExtras(
+    val events: List<FlightEvent> = emptyList(),
+    val accel: List<AccelPeak> = emptyList(),
+    val wind: List<WindPoint> = emptyList()
+)
+
+/**
+ * Reading and writing the files in one flight's folder. Plain JVM code (files and JSON), so it can be
+ * tested without a phone. Version 1 files (summary.json, flight.igc, samples.csv, rr.csv) are unchanged;
+ * version 2 adds meta.json, events.csv, accel.csv, wind.csv and notes.json, all optional when reading.
+ */
+object FlightFiles {
+    const val VERSION = 2
+
+    const val SUMMARY = "summary.json"
+    const val IGC = "flight.igc"
+    const val SAMPLES = "samples.csv"
+    const val RR = "rr.csv"
+    const val META = "meta.json"
+    const val EVENTS = "events.csv"
+    const val ACCEL = "accel.csv"
+    const val WIND = "wind.csv"
+    const val NOTES = "notes.json"
+
+    const val EVENTS_HEADER = "t_ms,type,value\n"
+    const val ACCEL_HEADER = "t_ms,peak_g\n"
+    const val WIND_HEADER = "t_ms,speed_ms,from_deg\n"
+
+    // ---------- writing ----------
+
+    fun write(
+        dir: File, id: String, samples: List<Sample>, rr: List<RrInterval>,
+        extras: FlightExtras = FlightExtras(), meta: FlightMeta = FlightMeta()
+    ): FlightSummary {
+        dir.mkdirs()
+        val summary = Stats.summarise(id, samples, rr)
+        File(dir, SUMMARY).writeText(summaryJson(summary).toString())
+        File(dir, IGC).writeText(Igc.write(samples))
+        File(dir, SAMPLES).bufferedWriter().use { w ->
+            w.write("t_ms,lat,lon,gps_alt_m,baro_alt_m,speed_ms,vario_ms,hr_bpm\n")
+            for (s in samples) w.write(FlightJournal.line(s))
+        }
+        File(dir, RR).bufferedWriter().use { w ->
+            w.write("t_ms,rr_ms\n")
+            for (r in rr) w.write("${r.t},${r.ms}\n")
+        }
+        File(dir, META).writeText(metaJson(meta).toString())
+        File(dir, EVENTS).writeText(EVENTS_HEADER + extras.events.joinToString("") { eventLine(it) })
+        File(dir, ACCEL).writeText(ACCEL_HEADER + extras.accel.joinToString("") { accelLine(it) })
+        File(dir, WIND).writeText(WIND_HEADER + extras.wind.joinToString("") { windLine(it) })
+        return summary
+    }
+
+    fun eventLine(e: FlightEvent): String {
+        val value = when (e) {
+            is FlightEvent.ThermalEntered -> String.format(Locale.US, "%.2f", e.avgClimb)
+            is FlightEvent.ThermalLeft -> String.format(Locale.US, "%.1f;%d;%.2f", e.gainM, e.durationS, e.avgClimb)
+            is FlightEvent.Marker -> e.text.replace('\n', ' ').replace('\r', ' ')
+            else -> ""
+        }
+        return "${e.t},${e.type},$value\n"
+    }
+
+    fun accelLine(a: AccelPeak) = String.format(Locale.US, "%d,%.2f\n", a.t, a.g)
+
+    fun windLine(w: WindPoint) = String.format(Locale.US, "%d,%.2f,%.0f\n", w.t, w.speedMs, w.fromDeg)
+
+    // ---------- reading ----------
+
+    /** Reads a whole flight folder, or null if the version 1 files are missing or damaged. */
+    fun read(dir: File): Flight? = try {
+        val summary = summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
+        val samples = FlightJournal.parse(File(dir, SAMPLES).readText())
+        val rrFile = File(dir, RR)
+        val rr = if (!rrFile.exists()) emptyList() else parseRr(rrFile.readText())
+        Flight(
+            summary, samples, rr,
+            events = optional(dir, EVENTS) { parseEvents(it) } ?: emptyList(),
+            accel = optional(dir, ACCEL) { parseAccel(it) } ?: emptyList(),
+            wind = optional(dir, WIND) { parseWind(it) } ?: emptyList(),
+            notes = readNotes(dir),
+            meta = optional(dir, META) { metaFrom(JSONObject(it)) }
+        )
+    } catch (e: Exception) {
+        null
+    }
+
+    fun readSummary(dir: File): FlightSummary? = try {
+        summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
+    } catch (e: Exception) {
+        null
+    }
+
+    /** An optional file: null when missing or unreadable, so a damaged extra never hides the flight. */
+    private fun <T> optional(dir: File, name: String, parse: (String) -> T): T? {
+        val f = File(dir, name)
+        if (!f.exists()) return null
+        return try { parse(f.readText()) } catch (e: Exception) { null }
+    }
+
+    fun parseRr(text: String): List<RrInterval> = text.lineSequence().mapNotNull { l ->
+        val p = l.split(',')
+        if (p.size == 2) p[0].trim().toLongOrNull()?.let { t -> p[1].trim().toIntOrNull()?.let { RrInterval(t, it) } } else null
+    }.toList()
+
+    /** Lines that do not read (the header, a line cut short) are skipped. */
+    fun parseEvents(text: String): List<FlightEvent> = text.lineSequence().mapNotNull { l ->
+        val p = l.split(',', limit = 3)
+        if (p.size < 2) return@mapNotNull null
+        val t = p[0].trim().toLongOrNull() ?: return@mapNotNull null
+        val v = p.getOrElse(2) { "" }
+        when (p[1].trim()) {
+            "takeoff" -> FlightEvent.TakeOff(t)
+            "landing" -> FlightEvent.Landing(t)
+            "thermal_in" -> v.trim().toDoubleOrNull()?.let { FlightEvent.ThermalEntered(t, it) }
+            "thermal_out" -> {
+                val q = v.split(';')
+                val gain = q.getOrNull(0)?.trim()?.toDoubleOrNull()
+                val dur = q.getOrNull(1)?.trim()?.toLongOrNull()
+                val avg = q.getOrNull(2)?.trim()?.toDoubleOrNull()
+                if (gain != null && dur != null && avg != null) FlightEvent.ThermalLeft(t, gain, dur, avg) else null
+            }
+            "glide" -> FlightEvent.GlideStarted(t)
+            "marker" -> FlightEvent.Marker(t, v)
+            else -> null
+        }
+    }.toList()
+
+    fun parseAccel(text: String): List<AccelPeak> = text.lineSequence().mapNotNull { l ->
+        val p = l.split(',')
+        if (p.size != 2) return@mapNotNull null
+        val t = p[0].trim().toLongOrNull()
+        val g = p[1].trim().toFloatOrNull()
+        if (t != null && g != null && !g.isNaN()) AccelPeak(t, g) else null
+    }.toList()
+
+    fun parseWind(text: String): List<WindPoint> = text.lineSequence().mapNotNull { l ->
+        val p = l.split(',')
+        if (p.size != 3) return@mapNotNull null
+        val t = p[0].trim().toLongOrNull()
+        val s = p[1].trim().toDoubleOrNull()
+        val d = p[2].trim().toDoubleOrNull()
+        if (t != null && s != null && d != null) WindPoint(t, s, d) else null
+    }.toList()
+
+    // ---------- notes ----------
+
+    fun writeNotes(dir: File, notes: FlightNotes) {
+        File(dir, NOTES).writeText(notesJson(notes).toString())
+    }
+
+    fun readNotes(dir: File): FlightNotes = optional(dir, NOTES) { notesFrom(JSONObject(it)) } ?: FlightNotes()
+
+    fun notesJson(n: FlightNotes) = JSONObject().apply {
+        n.rating?.let { r ->
+            put("rating", JSONObject().put("stress", r.stress).put("confidence", r.confidence).put("fatigue", r.fatigue).put("text", r.text))
+        }
+        put("voiceNotes", JSONArray().apply {
+            n.voiceNotes.forEach { put(JSONObject().put("file", it.file).put("t_ms", it.t).put("length_ms", it.lengthMs)) }
+        })
+        put("annotations", JSONArray().apply { n.annotations.forEach { put(JSONObject().put("t_ms", it.t).put("text", it.text)) } })
+    }
+
+    fun notesFrom(o: JSONObject): FlightNotes {
+        val rating = o.optJSONObject("rating")?.let { r ->
+            SelfRating(r.optInt("stress", 3).coerceIn(1, 5), r.optInt("confidence", 3).coerceIn(1, 5),
+                r.optInt("fatigue", 3).coerceIn(1, 5), r.optString("text", ""))
+        }
+        val voice = o.optJSONArray("voiceNotes")?.let { a ->
+            (0 until a.length()).mapNotNull { i ->
+                a.optJSONObject(i)?.let { v -> v.optString("file").takeIf { it.isNotEmpty() }?.let { VoiceNote(it, v.optLong("t_ms"), v.optLong("length_ms")) } }
+            }
+        } ?: emptyList()
+        val notes = o.optJSONArray("annotations")?.let { a ->
+            (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { Annotation(it.optLong("t_ms"), it.optString("text")) } }
+        } ?: emptyList()
+        return FlightNotes(rating, voice, notes)
+    }
+
+    // ---------- meta and summary ----------
+
+    fun metaJson(m: FlightMeta) = JSONObject().apply {
+        put("version", m.version)
+        put("app", m.app)
+        put("demo", m.demo)
+        m.wing?.let { w ->
+            put("wing", JSONObject().apply {
+                put("make", w.make); put("model", w.model); put("size", w.size); put("cert", w.cert.name)
+                put("generic", w.generic)
+                put("polar", JSONArray().apply {
+                    listOf(w.minSinkKmh to w.minSink, w.trimKmh to w.trimSink, w.fullBarKmh to w.fullBarSink)
+                        .forEach { (v, s) -> put(JSONArray().put(v).put(s)) }
+                })
+                w.referenceKg?.let { put("referenceKg", it) }
+            })
+        }
+    }
+
+    fun metaFrom(o: JSONObject): FlightMeta {
+        val wing = o.optJSONObject("wing")?.let { w ->
+            val p = w.optJSONArray("polar")
+            fun pt(i: Int, j: Int, def: Double) = p?.optJSONArray(i)?.optDouble(j, def) ?: def
+            val d = Wing()
+            Wing(
+                make = w.optString("make"), model = w.optString("model"), size = w.optString("size"),
+                cert = Cert.entries.firstOrNull { it.name == w.optString("cert") } ?: Cert.EN_B,
+                generic = w.optBoolean("generic", true),
+                minSinkKmh = pt(0, 0, d.minSinkKmh), minSink = pt(0, 1, d.minSink),
+                trimKmh = pt(1, 0, d.trimKmh), trimSink = pt(1, 1, d.trimSink),
+                fullBarKmh = pt(2, 0, d.fullBarKmh), fullBarSink = pt(2, 1, d.fullBarSink),
+                referenceKg = if (w.has("referenceKg")) w.optDouble("referenceKg") else null
+            )
+        }
+        return FlightMeta(o.optInt("version", 1), o.optString("app"), wing, o.optBoolean("demo", false))
+    }
+
+    fun summaryJson(s: FlightSummary) = JSONObject().apply {
+        put("id", s.id)
+        put("startMs", s.startMs)
+        put("durationS", s.durationS)
+        put("maxAltM", s.maxAltM)
+        put("maxClimb", s.maxClimb.toDouble())
+        put("distanceKm", s.distanceKm.toDouble())
+        s.avgHr?.let { put("avgHr", it) }
+        s.maxHr?.let { put("maxHr", it) }
+        s.rmssdMs?.let { put("rmssdMs", it) }
+    }
+
+    fun summaryFrom(o: JSONObject) = FlightSummary(
+        id = o.getString("id"),
+        startMs = o.getLong("startMs"),
+        durationS = o.getLong("durationS"),
+        maxAltM = o.getInt("maxAltM"),
+        maxClimb = o.getDouble("maxClimb").toFloat(),
+        distanceKm = o.getDouble("distanceKm").toFloat(),
+        avgHr = if (o.has("avgHr")) o.getInt("avgHr") else null,
+        maxHr = if (o.has("maxHr")) o.getInt("maxHr") else null,
+        rmssdMs = if (o.has("rmssdMs")) o.getInt("rmssdMs") else null
+    )
+}

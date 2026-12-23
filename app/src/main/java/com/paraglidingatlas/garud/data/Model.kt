@@ -30,5 +30,11 @@ data class FlightSummary(
 data class Flight(
     val summary: FlightSummary,
     val samples: List<Sample>,
-    val rr: List<RrInterval>
+    val rr: List<RrInterval>,
+    // Version 2 extras; empty for flights saved before them.
+    val events: List<FlightEvent> = emptyList(),
+    val accel: List<AccelPeak> = emptyList(),
+    val wind: List<WindPoint> = emptyList(),
+    val notes: FlightNotes = FlightNotes(),
+    val meta: FlightMeta? = null
 )
