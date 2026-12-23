@@ -171,7 +171,7 @@ fun DebriefContent(
                             Text("›", color = c.softTx, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Kicker("StressConfidence low · one flight, no personal baseline yet", c.softTx)
+                    Kicker("Confidence low · one flight, no personal baseline yet", c.softTx)
                 }
             }
         }

@@ -109,7 +109,7 @@ class StressTest {
             FlightEvent.ThermalLeft(t0 + 900_000, 800.0, 400, 2.0), FlightEvent.Landing(t0 + 1_790_000))
         val r = Stress.analyse(flight(s, ev), 60, 190, null, 2026)!!
         assertEquals(BaselineSource.RESTING, r.baseline.source)
-        assertEquals(StressConfidence.MEDIUM, r.confidence)
+        assertEquals(Confidence.MEDIUM, r.confidence)
         val top = r.moments.first()
         assertTrue(top.elapsedS in 600..840)
         assertEquals("climbing", top.phase)
@@ -123,7 +123,7 @@ class StressTest {
     @Test fun ownBaselineHasLowConfidence() {
         val r = Stress.analyse(flight(samples(600) { 90 + it % 30 }), null, null, null, 2026)!!
         assertEquals(BaselineSource.THIS_FLIGHT, r.baseline.source)
-        assertEquals(StressConfidence.LOW, r.confidence)
+        assertEquals(Confidence.LOW, r.confidence)
     }
 
     @Test fun phasesFromEvents() {

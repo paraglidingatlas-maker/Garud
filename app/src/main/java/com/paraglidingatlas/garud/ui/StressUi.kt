@@ -271,7 +271,7 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
                 }
             }
             if (stress != null) {
-                Kicker("StressConfidence ${stress.confidence.label} · ${Stress.baselineText(stress.baseline)}", c.softTx)
+                Kicker("Confidence ${stress.confidence.label} · ${Stress.baselineText(stress.baseline)}", c.softTx)
                 Body(
                     "Stress from pulse, against your calm pulse of ${stress.baseline.bpm.roundToInt()} bpm and a top of ${stress.maxHr} bpm. " +
                         "Above 2 500 m about 1 bpm per 300 m is taken off for height (an estimate).",

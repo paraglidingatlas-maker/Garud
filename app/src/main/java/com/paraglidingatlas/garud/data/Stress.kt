@@ -28,7 +28,7 @@ data class StressResult(
     val peak: Double,
     /** Share of the samples that carry a pulse. */
     val coverage: Double,
-    val confidence: StressConfidence,
+    val confidence: Confidence,
     /** Stress from pulse on the same 1 to 5 scale as the pilot's own rating. */
     val measured: Int
 ) {
