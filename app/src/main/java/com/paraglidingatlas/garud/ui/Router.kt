@@ -1,0 +1,100 @@
+package com.paraglidingatlas.garud.ui
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Every screen the app can show apart from the in-flight screen, which always wins while recording.
+ * Adding a screen: one case here (with its [key] and a line in [Screen.parse]) and one line in Screens.kt.
+ */
+sealed interface Screen {
+    /** A short text form, so the back stack can be saved when the phone rotates or Android pauses the app. */
+    val key: String
+
+    data object Home : Screen { override val key = "home" }
+    data class Debrief(val id: String) : Screen { override val key = "debrief/$id" }
+    data class Finding(val id: String, val index: Int) : Screen { override val key = "finding/$index/$id" }
+    data object Strap : Screen { override val key = "strap" }
+    data object Goal : Screen { override val key = "goal" }
+    data object Map : Screen { override val key = "map" }
+    data object Sos : Screen { override val key = "sos" }
+    data object Settings : Screen { override val key = "settings" }
+
+    companion object {
+        /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
+        fun parse(key: String): Screen? {
+            val parts = key.split('/', limit = 3)
+            return when (parts[0]) {
+                "home" -> Home
+                "debrief" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Debrief(key.substringAfter('/')) }
+                "finding" -> {
+                    val i = parts.getOrNull(1)?.toIntOrNull()
+                    val id = parts.getOrNull(2)
+                    if (i != null && i >= 0 && !id.isNullOrEmpty()) Finding(id, i) else null
+                }
+                "strap" -> Strap
+                "goal" -> Goal
+                "map" -> Map
+                "sos" -> Sos
+                "settings" -> Settings
+                else -> null
+            }
+        }
+    }
+}
+
+/**
+ * The back stack. Home is always at the bottom and never popped, so back from home leaves the app
+ * as before. Plain Kotlin, so it can be tested.
+ */
+class Router(initial: List<Screen> = listOf(Screen.Home)) {
+    private val _stack = MutableStateFlow(normalise(initial))
+    val stack: StateFlow<List<Screen>> = _stack
+
+    val current: Screen get() = _stack.value.last()
+
+    /** Opens [screen] on top. Opening the screen already shown does nothing. */
+    fun open(screen: Screen) {
+        val s = _stack.value
+        if (s.last() == screen) return
+        _stack.value = normalise(s + screen)
+    }
+
+    /** One step back. False when already at home, so the caller lets Android handle it. */
+    fun back(): Boolean {
+        val s = _stack.value
+        if (s.size <= 1) return false
+        _stack.value = s.dropLast(1)
+        return true
+    }
+
+    /** Swaps the top screen for [screen], e.g. moving between findings without piling them up. */
+    fun replace(screen: Screen) {
+        _stack.value = normalise(_stack.value.dropLast(1) + screen)
+    }
+
+    /** Back to home with nothing else open. */
+    fun home() {
+        _stack.value = listOf(Screen.Home)
+    }
+
+    /** Home, then [screen]: used when a flight has just been saved or recovered. */
+    fun resetTo(screen: Screen) {
+        _stack.value = normalise(listOf(screen))
+    }
+
+    fun save(): String = _stack.value.joinToString("\n") { it.key }
+
+    companion object {
+        fun restore(saved: String?): Router =
+            Router(saved?.lines()?.mapNotNull { Screen.parse(it) } ?: emptyList())
+
+        /** Home first and only once; no two copies of a screen next to each other. */
+        private fun normalise(l: List<Screen>): List<Screen> {
+            val out = ArrayList<Screen>()
+            out.add(Screen.Home)
+            for (s in l) if (s != Screen.Home && out.last() != s) out.add(s)
+            return out
+        }
+    }
+}
