@@ -85,7 +85,8 @@ private fun Context.has(permission: String) =
 @Composable
 fun HomeScreen(
     live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onStrap: () -> Unit,
-    onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}, onSettings: () -> Unit = {}
+    onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}, onSettings: () -> Unit = {},
+    onGear: () -> Unit = {}, onRetrieve: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
@@ -280,6 +281,7 @@ fun HomeScreen(
                         }
                     }
                 }
+                HomeGearRetrieveRow(latest?.id?.takeIf { moment == Moment.LANDED }, onGear, onRetrieve)
                 Pill("Map", onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 
                 // Logbook

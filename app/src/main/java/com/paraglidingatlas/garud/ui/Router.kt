@@ -19,6 +19,8 @@ sealed interface Screen {
     data object Map : Screen { override val key = "map" }
     data object Sos : Screen { override val key = "sos" }
     data object Settings : Screen { override val key = "settings" }
+    data class Retrieve(val id: String) : Screen { override val key = "retrieve/$id" }
+    data object Gear : Screen { override val key = "gear" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -37,6 +39,8 @@ sealed interface Screen {
                 "map" -> Map
                 "sos" -> Sos
                 "settings" -> Settings
+                "retrieve" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Retrieve(key.substringAfter('/')) }
+                "gear" -> Gear
                 else -> null
             }
         }

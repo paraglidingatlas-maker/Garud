@@ -17,9 +17,12 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onGoal = { router.open(Screen.Goal) },
             onSos = { router.open(Screen.Sos) },
             onMap = { router.open(Screen.Map) },
-            onSettings = { router.open(Screen.Settings) }
+            onSettings = { router.open(Screen.Settings) },
+            onGear = { router.open(Screen.Gear) },
+            onRetrieve = { router.open(Screen.Retrieve(it)) }
         )
-        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) })
+        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
+            onRetrieve = { router.open(Screen.Retrieve(screen.id)) })
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -28,6 +31,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) })
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
-        Screen.Settings -> SettingsScreen(onBack = back)
+        Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) })
+        is Screen.Retrieve -> RetrieveScreen(screen.id, onBack = back)
+        Screen.Gear -> GearScreen(onBack = back)
     }
 }
