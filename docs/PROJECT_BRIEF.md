@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.21** (`test-21`; app as 0.1.20, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: 0.1.23** (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -324,7 +324,33 @@ To check on the phone with this build:
 - He installs 0.1.14 and reports on the Thermal and Glide pages and the vario sound (simulated flight, then a
   real ground test: lift the phone and listen for beeps).
 
-**Chat 4, 23 Dec 2026:** Wave 0 done and merged (build 0.1.21, spec `docs/specs/wave0.md`, reviewed cold, review fixes in). Wave 1 spec written (`docs/specs/wave1.md`); four agents building it on branches `wave1-a` to `wave1-d`. Owner's 0.1.16 test report not yet received.
+**Chat 4, 23 Dec 2026:**
+- Wave 0 done (build 0.1.21, spec `docs/specs/wave0.md`): settings and pilot profile with polar (generic EN-B until his
+  wing details arrive), screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view.
+- Wave 1 done and merged (build 0.1.23, commit 48da921, spec and all builder choices and review fixes in
+  `docs/specs/wave1.md`): stress map and tensest moments, "How did it feel?" rating vs pulse, readiness check,
+  breathing routine, voice announcements, drinking/fatigue reminders, voice note on landing, Send to retrieve, gear log.
+  146 unit tests, lint clean, reviewed cold, review fixes in, integrated screens checked with Paparazzi.
+- How the waves ran: lead writes `docs/specs/waveN.md`; 4 agents in git worktrees (`isolation: worktree`, each copies
+  `local.properties`, runs gradle with `--no-daemon -Xmx1536m` and in-process Kotlin because the box has 4 cores and
+  15 GB); lead merges into a `waveN` branch, fixes clashes (expect Router.kt/Screens.kt/DebriefScreen/HomeScreen
+  conflicts and duplicate top-level type names in package `data`), cold review agent, fix agent, then merge to main.
+  `.claude/worktrees/` is now in .gitignore (it got committed once by `git add -A`; never use `git add -A` while
+  agent worktrees exist without that ignore).
+- Owner has not yet sent a test report on 0.1.16, 0.1.21 or 0.1.23. Wave 1 owner checklist is below.
+
+**Wave 1 checklist for the owner (0.1.23 or later):** readiness check from home (all four steps, result and focus
+point); breathing routine from the Calm down tile; Settings: voice on, then a simulated flight: "Take-off", a
+spoken update every 2 min, reminders if switched on (banner at the top, vario must not move); land the simulated
+flight (it lands after about 90 min, or hold to land): "How did it feel?" card, stress map and tensest moments, record
+a 20 s voice note and play it, Send to retrieve opens messaging with a TEST ONLY text; Gear log from Settings or home:
+set reserve pack date, rename the wing and answer the "new wing?" question.
+
+**Next (chat 5):** fix anything from his reports first. Then Wave 2 (`docs/ROADMAP.md`: A1 to A4, I2, I3, I5, P1):
+write `docs/specs/wave2.md`, ask him for D2 (OpenAIP API key: give him the direct sign-up link and numbered steps)
+before I2, then run it like Wave 1. Known follow-ups: HomeScreen reads the logbook during composition (move to IO);
+stress colours look mostly blue with age-based max pulse (check on his first strap flight); plain routine voice lines
+are held during long strong climbs by design.
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
