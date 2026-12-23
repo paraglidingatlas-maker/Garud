@@ -10,6 +10,16 @@ import java.util.TimeZone
  * the pilot's own messaging app does, after the pilot presses send.
  */
 object Retrieve {
+    /**
+     * True when [id] is the newest flight of its kind in [flights]: the newest real flight, or the newest
+     * sample or simulated one. "Send to retrieve" and "Record a voice note" show on that debrief only, so
+     * a simulated flight after a real one never takes them off the real flight.
+     */
+    fun isNewestOfKind(id: String, flights: List<FlightSummary>): Boolean {
+        val demo = DemoFlights.isDemo(id)
+        return flights.filter { DemoFlights.isDemo(it.id) == demo }.maxByOrNull { it.startMs }?.id == id
+    }
+
     /** A saved place counts as "near" within this distance of the landing. */
     const val NEAR_M = 1000.0
 

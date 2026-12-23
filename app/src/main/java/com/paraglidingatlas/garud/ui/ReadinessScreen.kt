@@ -85,7 +85,9 @@ fun rememberReadinessToday(): Int? {
 fun ReadinessScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Unit, onBreathe: () -> Unit, onStrap: () -> Unit) {
     val context = LocalContext.current
     val c = LocalBento.current
-    val history = remember { ReadinessStore.load(context) }
+    // Earlier checks, read off the main thread; the steps start once they are in (a moment).
+    val loaded by produceState<List<ReadinessCheck>?>(null) { value = withContext(Dispatchers.IO) { ReadinessStore.load(context) } }
+    val history = loaded ?: run { Box(Modifier.fillMaxSize().background(c.bg)); return }
     val startMs = remember { System.currentTimeMillis() }
     var step by remember { mutableStateOf(Step.SLEEP) }
     var check by remember { mutableStateOf(ReadinessCheck(startMs)) }

@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -290,8 +289,9 @@ fun GearHomeTile(modifier: Modifier, onClick: () -> Unit) {
     val c = LocalBento.current
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
-    val state by produceState<Pair<GearDue?, Boolean>?>(null, prefs.wing) {
-        value = withContext(Dispatchers.IO) {
+    var state by remember { mutableStateOf<Pair<GearDue?, Boolean>?>(null) }
+    LaunchedEffect(prefs.wing) {
+        state = withContext(Dispatchers.IO) {
             runCatching {
                 val now = System.currentTimeMillis()
                 val d = readGear(context, prefs.wing)

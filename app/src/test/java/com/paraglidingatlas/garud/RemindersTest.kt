@@ -106,4 +106,13 @@ class RemindersTest {
         assertTrue((20 * 60 - 14..39 * 60).all { r.onFix(t0 + it * 1000L, 2000.0, p).isEmpty() })
         assertEquals("Drink", r.onFix(t0 + 40 * 60_000L, 2000.0, p).single().text)
     }
+
+    @Test
+    fun aBannerIsNeverShownPastItsTenSeconds() {
+        val b = com.paraglidingatlas.garud.record.VoiceFeed.Banner(1, "Drink", t0)
+        assertEquals(10_000L, b.leftMs(t0))
+        assertEquals(4_000L, b.leftMs(t0 + 6_000))
+        // After a rotation 12 s later the screen asks again: nothing left to show.
+        assertTrue(b.leftMs(t0 + 12_000) <= 0)
+    }
 }

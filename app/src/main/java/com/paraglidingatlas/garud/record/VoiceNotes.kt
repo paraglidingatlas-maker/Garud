@@ -43,6 +43,13 @@ object VoiceNoteRules {
 
     /** Length to store: the measured time, never above the 20 s limit. */
     fun clampLength(ms: Long) = ms.coerceIn(0, MAX_MS)
+
+    /**
+     * Whether a stopped recording is kept. stop() throws when nothing was recorded, but also on some phones
+     * after the 20 s limit has already stopped the recorder: then a non-empty file is a good note.
+     */
+    fun keep(stopOk: Boolean, limitReached: Boolean, lengthMs: Long, fileBytes: Long?): Boolean =
+        fileBytes != null && fileBytes > 0 && lengthMs >= MIN_MS && (stopOk || limitReached)
 }
 
 /**
@@ -53,6 +60,7 @@ object VoiceNotes {
     private var recorder: MediaRecorder? = null
     private var file: File? = null
     private var startedAt = 0L
+    @Volatile private var limitReached = false
     private var player: MediaPlayer? = null
 
     val recording: Boolean get() = recorder != null
@@ -71,10 +79,10 @@ object VoiceNotes {
             r.setAudioSamplingRate(44_100)
             r.setMaxDuration(VoiceNoteRules.MAX_MS.toInt())
             r.setOutputFile(f.absolutePath)
-            r.setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) onLimit() }
+            r.setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) { limitReached = true; onLimit() } }
             r.prepare()
             r.start()
-            recorder = r; file = f; startedAt = SystemClock.elapsedRealtime()
+            recorder = r; file = f; startedAt = SystemClock.elapsedRealtime(); limitReached = false
             true
         } catch (e: Exception) {
             runCatching { r.release() }
@@ -89,12 +97,14 @@ object VoiceNotes {
     fun stop(pinMs: Long): VoiceNote? {
         val r = recorder ?: return null
         val f = file
-        val length = VoiceNoteRules.clampLength(elapsedMs())
+        val measured = VoiceNoteRules.clampLength(elapsedMs())
         recorder = null; file = null
-        val ok = try { r.stop(); true } catch (e: RuntimeException) { false } // stop() throws when nothing was recorded
+        val atLimit = limitReached
+        val ok = try { r.stop(); true } catch (e: RuntimeException) { false } // see VoiceNoteRules.keep
         runCatching { r.release() }
         if (f == null) return null
-        if (!ok || length < VoiceNoteRules.MIN_MS || !f.exists()) { f.delete(); return null }
+        val length = if (atLimit) VoiceNoteRules.MAX_MS else measured
+        if (!VoiceNoteRules.keep(ok, atLimit, length, f.takeIf { it.exists() }?.length())) { f.delete(); return null }
         return VoiceNote(f.name, pinMs, length)
     }
 

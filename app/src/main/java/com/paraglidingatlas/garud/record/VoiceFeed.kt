@@ -22,8 +22,14 @@ import kotlinx.coroutines.launch
  * threads, and no lock of this object is held while [Speech.say] runs.
  */
 object VoiceFeed {
-    /** A reminder to show; [id] changes with every new one, so the same text shown twice still restarts the timer. */
-    data class Banner(val id: Long, val text: String)
+    /**
+     * A reminder to show; [id] changes with every new one, so the same text shown twice still restarts the
+     * timer. [atMs] is when it was raised (wall clock), so it is never shown past [BANNER_MS] after that.
+     */
+    data class Banner(val id: Long, val text: String, val atMs: Long) {
+        /** How much longer it may stay on screen at [nowMs]; zero or less means not at all. */
+        fun leftMs(nowMs: Long): Long = atMs + BANNER_MS - nowMs
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
@@ -72,6 +78,6 @@ object VoiceFeed {
 
     private fun deliver(out: Callouts.Out) {
         for (s in out.say) Speech.say(s.text, s.priority, s.key, s.ttlMs)
-        out.banners.lastOrNull()?.let { _banner.value = Banner(++seq, it) }
+        out.banners.lastOrNull()?.let { _banner.value = Banner(++seq, it, System.currentTimeMillis()) }
     }
 }

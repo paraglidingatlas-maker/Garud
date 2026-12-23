@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,32 +27,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.record.VoiceFeed
 import kotlinx.coroutines.delay
 
-/** The reminder to show at the top of the live screen right now, or null; each one stays for 10 s. */
+/**
+ * The reminder to show at the top of the live screen right now, or null; each one stays for
+ * [VoiceFeed.BANNER_MS] from when it was raised, so one already older (after a rotation or the screen
+ * coming back) is not shown again.
+ */
 @Composable
 fun rememberReminderBanner(): String? {
     val latest by VoiceFeed.banner.collectAsStateWithLifecycle()
     var shown by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(latest?.id) {
-        val b = latest ?: run { shown = null; return@LaunchedEffect }
+        val b = latest
+        val left = if (b == null) 0L else b.leftMs(System.currentTimeMillis())
+        if (b == null || left <= 0) { shown = null; return@LaunchedEffect }
         shown = b.text
-        delay(VoiceFeed.BANNER_MS)
+        delay(left)
         shown = null
     }
     return shown
 }
 
-/** A small strip under the status row: a drinking or fatigue reminder. Two lines at most. */
+/** A drinking or fatigue reminder, shown in the status row's slot. Two lines at most. */
 @Composable
-fun ReminderBanner(text: String) {
+fun ReminderBanner(text: String, modifier: Modifier = Modifier) {
     val c = LocalBento.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.sky.copy(alpha = 0.16f))
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).background(c.sky.copy(alpha = 0.22f))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(c.sky))
         Spacer(Modifier.width(10.dp))
-        Text(text, color = c.tx, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+        Text(text, color = c.tx, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

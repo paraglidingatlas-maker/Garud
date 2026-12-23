@@ -68,6 +68,16 @@ class AfterLandingTest {
     }
 
     @Test
+    fun aNoteStoppedByTheLimitIsKeptEvenIfStopThrows() {
+        assertTrue(VoiceNoteRules.keep(stopOk = true, limitReached = false, lengthMs = 5_000, fileBytes = 40_000))
+        assertTrue(VoiceNoteRules.keep(stopOk = false, limitReached = true, lengthMs = 20_000, fileBytes = 160_000))
+        assertFalse(VoiceNoteRules.keep(stopOk = false, limitReached = true, lengthMs = 20_000, fileBytes = 0))
+        assertFalse(VoiceNoteRules.keep(stopOk = false, limitReached = false, lengthMs = 5_000, fileBytes = 40_000))
+        assertFalse(VoiceNoteRules.keep(stopOk = true, limitReached = false, lengthMs = 300, fileBytes = 4_000))
+        assertFalse(VoiceNoteRules.keep(stopOk = true, limitReached = false, lengthMs = 5_000, fileBytes = null))
+    }
+
+    @Test
     fun voiceNoteNamesAndPins() {
         assertEquals("voice-5000.m4a", VoiceNoteRules.fileName(5000, emptyList()))
         assertEquals("voice-5000-2.m4a", VoiceNoteRules.fileName(5000, listOf("voice-5000.m4a", "voice-5000-1.m4a")))
@@ -77,6 +87,18 @@ class AfterLandingTest {
     }
 
     // ---------- retrieve ----------
+
+    @Test
+    fun retrieveAndVoiceNoteShowOnTheNewestFlightOfItsKind() {
+        fun f(id: String, start: Long) = FlightSummary(id, start, 3600, 2000, 2f, 10f, null, null, null)
+        val log = listOf(f("20261220-100000", 3000), f("20261219-100000", 2000), f("demo-20261221-100000", 4000), f("demo-20261201-100000", 1000))
+        // A simulated flight after the real one: the real one keeps its buttons, the simulated one gets them too.
+        assertTrue(Retrieve.isNewestOfKind("20261220-100000", log))
+        assertTrue(Retrieve.isNewestOfKind("demo-20261221-100000", log))
+        assertFalse(Retrieve.isNewestOfKind("20261219-100000", log))
+        assertFalse(Retrieve.isNewestOfKind("demo-20261201-100000", log))
+        assertFalse(Retrieve.isNewestOfKind("gone", emptyList()))
+    }
 
     private val field = Place("Kerio landing", 0.6700, 35.5200, 1250.0)
     private val far = Place("Iten", 0.6700, 35.6000, 2300.0)

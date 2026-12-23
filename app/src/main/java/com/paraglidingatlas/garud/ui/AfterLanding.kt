@@ -40,27 +40,37 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.paraglidingatlas.garud.data.Flight
 import com.paraglidingatlas.garud.data.FlightStore
+import com.paraglidingatlas.garud.data.Retrieve
 import com.paraglidingatlas.garud.data.VoiceNote
 import com.paraglidingatlas.garud.record.VoiceNoteRules
 import com.paraglidingatlas.garud.record.VoiceNotes
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
 
-/** True when [flight] is the newest in the logbook, so it is the one just landed. Always true in previews. */
+/**
+ * True when [flight] is the newest of its kind (real, or sample and simulated) in the logbook, so it is
+ * the one just landed. Read once per debrief, off the main thread; false until read. Always true in previews.
+ */
 @Composable
-private fun isLatest(flight: Flight): Boolean {
+fun rememberIsLatest(flight: Flight): Boolean {
     if (LocalInspectionMode.current) return true
     val context = LocalContext.current
-    return remember(flight.summary.id) {
-        runCatching { FlightStore.list(context).firstOrNull()?.id == flight.summary.id }.getOrDefault(false)
+    var latest by remember(flight.summary.id) { mutableStateOf(false) }
+    LaunchedEffect(flight.summary.id) {
+        latest = withContext(Dispatchers.IO) {
+            runCatching { Retrieve.isNewestOfKind(flight.summary.id, FlightStore.list(context)) }.getOrDefault(false)
+        }
     }
+    return latest
 }
 
-/** "Send to retrieve" on the debrief of the newest flight. */
+/** "Send to retrieve" on the debrief of the newest flight ([latest] from [rememberIsLatest]). */
 @Composable
-fun RetrieveButton(flight: Flight, onRetrieve: () -> Unit) {
-    if (!isLatest(flight)) return
+fun RetrieveButton(latest: Boolean, onRetrieve: () -> Unit) {
+    if (!latest) return
     WidePill("Send to retrieve", onRetrieve, strong = true)
 }
 
@@ -164,7 +174,7 @@ fun VoiceNoteHere(flight: Flight, pinMs: Long) {
  * and, on the newest flight, the record button (pinned to the landing).
  */
 @Composable
-fun VoiceNotesCard(flight: Flight) {
+fun VoiceNotesCard(flight: Flight, latest: Boolean) {
     if (LocalInspectionMode.current) {
         VoiceNotesContent(flight, flight.notes.voiceNotes, null, {}, {}) { WidePill("Record a voice note", {}, strong = true) }
         return
@@ -174,7 +184,6 @@ fun VoiceNotesCard(flight: Flight) {
     var notes by remember(id) { mutableStateOf(flight.notes.voiceNotes) }
     var playing by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<VoiceNote?>(null) }
-    val latest = isLatest(flight)
     val pin = remember(id) { VoiceNoteRules.landingPin(flight) }
 
     VoiceNotesContent(

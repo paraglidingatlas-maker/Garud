@@ -120,7 +120,10 @@ fun DebriefContent(
         val s = f.summary
         val sample = DemoFlights.isDemo(s.id)
         val body = rememberFlightBody(f)
-        FeelCard(f, body)
+        val latest = rememberIsLatest(f)
+        // Unrated: "How did it feel?" first, before the numbers. Rated: the airtime stays on top.
+        val ratedAtOpen = remember(f) { f.notes.rating != null }
+        if (!ratedAtOpen) FeelCard(f, body)
 
         // The flight at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
@@ -140,7 +143,8 @@ fun DebriefContent(
             }
         }
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
-        RetrieveButton(f, onRetrieve)
+        RetrieveButton(latest, onRetrieve)
+        if (ratedAtOpen) FeelCard(f, body)
 
         // Findings, numbered to match the marks on the charts.
         val findings = remember(f) { Findings.of(f) }
@@ -235,7 +239,7 @@ fun DebriefContent(
             }
         }
 
-        VoiceNotesCard(f)
+        VoiceNotesCard(f, latest)
         Spacer(Modifier.height(4.dp))
         WidePill("Share IGC track", onShareIgc, strong = true)
         WidePill("Share full data (CSV)", onShareCsv)
