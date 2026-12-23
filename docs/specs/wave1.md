@@ -104,3 +104,35 @@ every 180 days (setting), line check every 100 hours or 2 years for the wing, ha
 Each agent: unit tests, `gradle -q testDebugUnitTest assembleDebug lintDebug` clean, Paparazzi screenshots (light and
 dark) of each new or changed screen copied to the scratchpad folder the lead names, then Paparazzi removed. Then a cold
 review agent over the merged wave; must-fix items fixed before the build goes to the owner.
+
+## Decisions made while building (23 Dec 2026)
+
+### Agent C (I1, B6), branch wave1-c
+- Climb item: in thermal 30 s average; outside, last thermal's average ("Last thermal 2.1").
+- Goal words: "Goal N km, arrive H above" / "H short" / "out of reach"; heights without unit word.
+- "Gained" only for gains of 100 m or more.
+- "In reach of goal": arrival >= 0 for 15 s, only after being out of reach since take-off; reset on goal change.
+- Drink = ROUTINE; high-altitude and fatigue = EVENT. High-altitude reminder controlled by drinkOn; resets below 2950 m.
+- Minimums: drink interval 5 min, fatigue 0.25 h. One feed (record/VoiceFeed.kt) calls Speech.say.
+- Known: routine lines can be dropped by the queue in long strong climbs (banner still shows).
+### Agent B (B2, B3), branch wave1-b
+- Reaction: no tap in 1.5 s = miss (1500 ms, a lapse); false start restarts the wait.
+- Scoring: step sizes sleep 1.5 h / 1.5 quality, reaction 12% of usual median (-0.3 per extra lapse), pulse 6 bpm, variability 25%. Better/worse beyond 0.35 step. Part score 70 + 30 x change (10 to 100); overall = mean of parts done; ordinary day 70.
+- Starting values before a baseline: sleep 7 h, quality 3, reaction 330 ms, 1 lapse; pulse and variability "usual".
+- Confidence: low < 5 earlier checks, medium 5 to 9, high 10+. Medians over last 14.
+- Demo checks saved with pulse/variability marked sample and excluded from baseline. All-skipped check not saved.
+- Breathing rounded to whole breaths (2 min = 9 breaths). Tick: system beep; vibration via touch feedback (no permission). Breathing options in SharedPreferences breath.* keys.
+- FlightRecorder gains a `beats` flow (intervals outside a flight). READY and BREATHE tiles open the new screens.
+### Agent A (B1, B4), branch wave1-a
+- Baseline: resting pulse setting (30 to 120), else 10th percentile over up to 10 earlier real flights (needs 600+ pulse samples), else this flight's own. Max: setting, else 220 - age, else 190; span at least 20 bpm. Smoothing centred 15 samples.
+- Moments: top 5 local peaks (highest within ±30 s), at least 60 s apart. New Screen.Moment(id, tMs) and ui/MomentScreen.kt.
+- Phases: take-off = first 60 s after take-off; landing approach = 3 min before landing; climbing = inside thermal in/out.
+- Confidence: low (<80% samples with pulse, own-flight baseline, or <3 past flights), medium otherwise; no "high" yet.
+- Measured stress 1 to 5 = max(time-share level, peak level - 1); share above 0.6: <2/8/20/40%; peak <0.4/0.6/0.75/0.9. Match = within one step; count over the last 8 rated real flights with pulse; shown on the debrief.
+- Card asks for flights within 12 h; Skip writes `rating-skipped` file. Colour scale blue to violet to red.
+- To watch on real flights: typical pulses may show mostly blue.
+### Agent D (B5, S1, P2), branch wave1-d
+- Voice notes: voice-<pinMs>.m4a, AAC 64 kbps, 20 s; default pin = landing event, else last fix. Pins on a small chart in the voice notes card. Record and Send to retrieve on the newest flight; "Add voice note here" on the finding view. RECORD_AUDIO asked on first tap.
+- Retrieve: position and altitude from the last fix, time from landing; "Near <place>" within 1 km; "TEST ONLY." for sample and simulated flights. Contact defaults to the name "Retrieve".
+- Gear: home row (not a Bento tile) with gear and, on Just landed, Send to retrieve. Repack interval (90/120/180/365, default 180) in gear.json. Wing hours by wing name; a new named wing starts the count. Line check 100 h or 2 years. Orange within 30 days or 10 h.
+- Lead merge: Stress types renamed StressBaseline / StressConfidence (clash with Readiness).
