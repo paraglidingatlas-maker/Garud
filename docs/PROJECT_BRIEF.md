@@ -55,6 +55,7 @@ Everything below reflects decisions and work up to that date.
 | Chats | From 22 Dec 2026 the app is built only in **Garud Flight Companion 2** and its successors. "Garud Flight Companion" (1) and the design chat "Paragliding App UI" are retired for app work |
 | Design method | Real screens built in the design canvas, with generated renders setting the visual direction |
 | Starting point | Phone app first, since he has only the phone; watch and strap later |
+| Feature programme | 23 Dec 2026: add every feature on the list in `docs/ROADMAP.md`, "in the most professional way possible, as an agency would". He approved a swarm of agents for it. Run in waves with quality gates as that file says |
 | Name | The repo is called Garud and the app uses that name. He has not confirmed it as the final product name |
 
 ## 5. Research findings to keep
@@ -321,6 +322,11 @@ To check on the phone with this build:
 - He installs 0.1.9 and reports how the Bento home screen and the icon look on the phone.
 - He installs 0.1.14 and reports on the Thermal and Glide pages and the vario sound (simulated flight, then a
   real ground test: lift the phone and listen for beeps).
+
+**From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
+Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
+needed for Wave 0), fix anything his report shows, then start Wave 0. Target: Wave 1 build on his phone by 10 Jan 2027,
+before the Kenya tours (18 Jan).
 
 ## 12. Open questions for him
 

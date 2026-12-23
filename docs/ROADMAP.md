@@ -1,0 +1,100 @@
+# Garud: feature programme
+
+Written 23 Dec 2026 (chat 3). The owner asked to add **every** feature on the list below, "in the most professional
+way possible, as an agency would", and approved using a swarm of agents ("I don't mind deploying a swarm of agents").
+This file is the single checklist: nothing is built that is not here, and nothing here is dropped without the owner
+saying so. Update the **Status** column as work lands. `docs/PROJECT_BRIEF.md` stays the source of truth for decisions.
+
+Not in scope unless the owner asks again: the Record page (removed from the 0.1.16 build at his request).
+
+## How the work runs
+
+1. **Spec first.** Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
+   the lead (the chat) expands that wave's items into a short design note in `docs/specs/<id>.md`: screens, data,
+   maths, edge cases, tests. Owner decisions that block a feature are asked once, together, before the wave.
+2. **Foundations before features.** Wave 0 builds the shared pieces every later feature needs, by one agent, in order,
+   because they touch the shared files (`MainActivity`, `HomeScreen`, `LiveScreen`, the flight file format).
+3. **Waves of parallel agents.** Each feature agent works in its own git worktree, owns its own new files, and touches
+   shared files only through the hooks Wave 0 provides. 3 to 6 agents a wave. The lead merges, resolves overlaps and
+   integrates.
+4. **Quality gates, every feature:** unit tests for all maths and parsing; Paparazzi screenshots in light and dark,
+   looked at by the lead (Paparazzi added only temporarily); an independent review agent that reads the code cold
+   (correctness, safety, battery, permissions); Android lint with no errors; CI build green.
+5. **One build per wave.** The owner installs it and runs a short test checklist written for that wave. His report
+   opens the next wave; fixes go first.
+6. **Safety features are labelled.** Airspace, terrain, crash detection and live tracking show "beta, do not rely on it"
+   until tested on real flights. Rule 5 stands: no coaching in the air beyond a few simple alerts.
+7. **Look:** Bento, light and dark, heavy weights, orange actions, red for SOS only. Writing in the app: short,
+   factual, British spelling, no em-dashes.
+
+## Owner decisions needed (ask before the wave that needs them)
+
+| # | Question | Needed for | Default if he has no view |
+|---|---|---|---|
+| D1 | A small online service for live positions (tour mode, live tracking, crash alerts). Accept a hosted backend on his own account (Supabase free tier suggested; no Google Play Services) | Wave 3 | Supabase, his account, EU region |
+| D2 | OpenAIP account for airspace data (free, needs an API key he creates) | Wave 2 | Ask; nothing else gives Europe-wide airspace freely |
+| D3 | Which Atlas sites for the site guide, and whether to link podcast episodes | Wave 4 | Start with Kerio Valley and the tour destinations on paraglidingatlas.com |
+| D4 | His wing (make, model, size) for speed-to-fly and glide | Wave 0 profile | Generic EN-B polar, marked "generic" |
+| D5 | Watch model (Wear OS) | Later | Not in this programme |
+
+Weather uses Open-Meteo (free, no key). XContest has no public upload interface: Garud exports a correct IGC for the
+pilot to upload, and says so.
+
+## Wave 0: foundations (one agent, in order)
+
+| Id | Feature | Done means | Status |
+|---|---|---|---|
+| F1 | **Settings and pilot profile** screen: units, wing and polar (trim speed, sink, best glide), body weight, resting pulse, sound and voice options, demo mode moved here | Every later feature reads its options from one settings store; unit tests for polar maths | To do |
+| F2 | **Screen router**: one place for all screens and back behaviour, replacing the `page` strings in `MainActivity` | New screens are added without editing several files | To do |
+| F3 | **Flight file v2**: extra channels (accelerometer peaks, events, annotations, self-rating, voice notes, wind estimates) stored with each flight, old flights still open | Loader reads v1 and v2; tests | To do |
+| F4 | **Event bus in the recorder**: thermal entered and left, glide started, take-off and landing detected, used by voice, alerts, replay | Detection tested on the simulated flight | To do |
+| F5 | **Speech and alert engine**: text-to-speech queue with priorities, quiet periods, works with the screen off, respects the sound switch | Tested with the simulated flight | To do |
+| F6 | **Single-finding view** (open from the brief): tap a debrief finding to see that moment on the chart and map | Done on debrief | To do |
+
+## Wave 1: before the Kenya tours (target: build in the owner's hands by 10 Jan 2027)
+
+| Id | Feature | Done means | Status |
+|---|---|---|---|
+| B1 | **Stress map**: the track coloured by pulse (relative to his own baseline), on the debrief map and the 2D chart, with the five tensest moments listed | Works on sample flights and on a flight with no strap (says so) | To do |
+| B2 | **Readiness check** before launch: 60-second reaction test, resting pulse and variability against his own baseline, sleep self-report, one focus point | Baseline builds over mornings; shows confidence | To do |
+| B3 | **Breathing routine**: guided 4-4-6 breathing with a timer, before launch | From home and from the readiness check | To do |
+| B4 | **Self-rating after landing**: how it felt (stress, confidence, fatigue), compared with the data in the debrief ("self-awareness gap") | Stored with the flight (F3) | To do |
+| B5 | **Voice note on landing**: 20-second recording pinned to a moment of the track; played back in the debrief | Microphone permission asked only when used | To do |
+| B6 | **Fatigue and drinking reminders**: spoken and shown, after set airtime and on long climbs at altitude | Configurable in F1, off-able | To do |
+| I1 | **Voice announcements**: altitude, average climb, goal distance and arrival, wind, at chosen intervals and on events | Uses F5; tested with screen off | To do |
+| S1 | **Retrieve mode**: after landing, one tap sends landing spot, map link and time to the retrieve driver (messaging app or share) | Uses saved retrieve contact | To do |
+| P2 | **Gear log**: wing and harness hours from the logbook, reserve repack and line check reminders | Hours add up from flights | To do |
+
+## Wave 2: analysis and the air
+
+| Id | Feature | Done means | Status |
+|---|---|---|---|
+| A1 | **Thermal centring replay**: each circle drawn and coloured by climb, with the likely core marked | Tested on invented circles with a known core | To do |
+| A2 | **Time split**: climbing, gliding, searching, per flight and per month | Trend chart over months | To do |
+| A3 | **Animated replay** of the flight on the map with altitude, climb and pulse playing alongside | Play, pause, speed, scrub | To do |
+| A4 | **Speed-to-fly**: MacCready speed from the polar (F1) and the sink around; in flight and in the debrief (how often he flew it) | Polar maths unit-tested | To do |
+| I2 | **Airspace warnings** from OpenAIP: map layer, distance and height to the next airspace, spoken warning | Needs D2; offline copy for the area; beta label | To do |
+| I3 | **Terrain clearance**: height above ground from elevation data (offline tiles for the area), warning when low and close | Beta label; tested on known terrain | To do |
+| I5 | **Weather**: forecast for the site (wind by height, thermal strength, cloud base, rain) from Open-Meteo, on home and the goal screen | Works offline with the last download | To do |
+| P1 | **Share card**: a good-looking flight summary image for Instagram, and IGC export ready for XContest | Share sheet; IGC validated | To do |
+
+## Wave 3: online (needs D1)
+
+| Id | Feature | Done means | Status |
+|---|---|---|---|
+| S2 | **Live tracking**: share a link; position every 30 s when there is signal, stored and sent later when there is not | Battery use measured; privacy switch | To do |
+| S3 | **Crash detection**: hard impact then no movement starts a countdown; if not cancelled, alerts the contact through the live service and opens SOS | Beta label; tested with drops and the simulated flight | To do |
+| T1 | **Tour mode**: the guide sees the group live on the map, their height and state (flying, landed, SOS), and coordinates retrieve | Guide and pilot roles; join by code | To do |
+
+## Wave 4: cross-country and the Atlas
+
+| Id | Feature | Done means | Status |
+|---|---|---|---|
+| I4 | **Tasks and turnpoints, final glide, live cross-country score** (free distance, flat and FAI triangles) | Scoring tested against known flights | To do |
+| P3 | **Site guide**: Atlas destinations with take-offs, landings and hazards, linked to podcast episodes | Needs D3; offline | To do |
+
+## Release
+
+After each wave: version bump, release notes in plain words, owner test checklist, then the brief updated. After
+Wave 2, prepare the Play Store closed test (release key, listing, privacy policy, data safety form) if the owner has
+chosen the developer account type.
