@@ -70,6 +70,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val sos by Sos.contact.collectAsStateWithLifecycle()
+    val voiceUnavailable by Speech.unavailable.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var logbook by remember { mutableIntStateOf(0) }
@@ -93,7 +94,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
         },
-        onTestVoice = { Speech.test(context) }
+        onTestVoice = { Speech.test(context) },
+        voiceUnavailable = voiceUnavailable
     )
 }
 
@@ -108,6 +110,8 @@ fun SettingsContent(
     busy: Boolean = false,
     onSamples: () -> Unit = {},
     onTestVoice: () -> Unit = {},
+    /** The phone's text-to-speech engine would not start. */
+    voiceUnavailable: Boolean = false,
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -162,6 +166,7 @@ fun SettingsContent(
                 Toggle("Voice over the vario", "Turns the beeps right down while speaking", prefs.voiceOverVario) { v -> onChange { it.copy(voiceOverVario = v) } }
             }
             Pill("Test voice", onTestVoice, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            if (voiceUnavailable) Body("Voice not available on this phone. Check that a text-to-speech engine is installed in the phone's settings.", c.orange, 13.sp)
             Note("Muted in flight means silent: no beeps and no voice.")
         }
 

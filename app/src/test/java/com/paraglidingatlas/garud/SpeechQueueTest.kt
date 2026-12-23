@@ -78,4 +78,20 @@ class SpeechQueueTest {
         assertFalse(q.shouldCut(ALERT, 100))
         assertFalse(q.shouldCut(ROUTINE, 31_000)) // the alert has expired
     }
+
+    @Test
+    fun aStuckLineIsStoppedAfterFifteenSeconds() {
+        assertFalse(SpeechQueue.overrun(1_000, 16_000))
+        assertTrue(SpeechQueue.overrun(1_000, 16_001))
+    }
+
+    @Test
+    fun theLoopRunsOnlyWhenThereIsSomethingToDo() {
+        assertFalse(SpeechQueue.keepRunning(voiceInFlight = false, queued = false, speaking = false, test = false, releasing = false))
+        assertTrue(SpeechQueue.keepRunning(true, false, false, false, false))
+        assertTrue(SpeechQueue.keepRunning(false, true, false, false, false))
+        assertTrue(SpeechQueue.keepRunning(false, false, true, false, false))
+        assertTrue(SpeechQueue.keepRunning(false, false, false, true, false))
+        assertTrue(SpeechQueue.keepRunning(false, false, false, false, true))
+    }
 }

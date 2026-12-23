@@ -62,6 +62,16 @@ class SpeechQueue(
     }
 
     companion object {
+        /** No line Garud says takes this long; past it the engine is assumed stuck. */
+        const val MAX_LINE_MS = 15_000L
+
+        /** True when a line started at [startedAt] has run too long and should be stopped. */
+        fun overrun(startedAt: Long, nowMs: Long): Boolean = nowMs - startedAt > MAX_LINE_MS
+
+        /** Whether the speech loop has anything to do; when not, it stops until it is needed. */
+        fun keepRunning(voiceInFlight: Boolean, queued: Boolean, speaking: Boolean, test: Boolean, releasing: Boolean): Boolean =
+            voiceInFlight || queued || speaking || test || releasing
+
         fun defaultTtl(p: SpeechPriority): Long = when (p) {
             SpeechPriority.ALERT -> 30_000
             SpeechPriority.EVENT -> 20_000
