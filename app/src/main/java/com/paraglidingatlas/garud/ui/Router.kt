@@ -19,6 +19,8 @@ sealed interface Screen {
     data object Map : Screen { override val key = "map" }
     data object Sos : Screen { override val key = "sos" }
     data object Settings : Screen { override val key = "settings" }
+    data object Readiness : Screen { override val key = "readiness" }
+    data object Breathing : Screen { override val key = "breathing" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -37,6 +39,8 @@ sealed interface Screen {
                 "map" -> Map
                 "sos" -> Sos
                 "settings" -> Settings
+                "readiness" -> Readiness
+                "breathing" -> Breathing
                 else -> null
             }
         }
