@@ -1,0 +1,203 @@
+package com.paraglidingatlas.garud.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+enum class AltUnit(val label: String) { M("m"), FT("ft") }
+enum class ClimbUnit(val label: String) { MS("m/s"), FPM("×100 ft/min") }
+enum class SpeedUnit(val label: String) { KMH("km/h"), MPH("mph"), KT("kn") }
+enum class DistUnit(val label: String) { KM("km"), MI("mi") }
+enum class Cert(val label: String) { EN_A("EN-A"), EN_B("EN-B"), EN_C("EN-C"), EN_D("EN-D"), CCC("CCC") }
+
+/** The pilot's wing and its polar. [generic] is true until the pilot enters their own. */
+data class Wing(
+    val make: String = "",
+    val model: String = "",
+    val size: String = "",
+    val cert: Cert = Cert.EN_B,
+    val generic: Boolean = true,
+    /** Hours flown on this wing before Garud's logbook, for the gear log. */
+    val hoursOffset: Double = 0.0,
+    val minSinkKmh: Double = Polar.GENERIC_MIN_SINK.kmh,
+    val minSink: Double = Polar.GENERIC_MIN_SINK.sink,
+    val trimKmh: Double = Polar.GENERIC_TRIM.kmh,
+    val trimSink: Double = Polar.GENERIC_TRIM.sink,
+    val fullBarKmh: Double = Polar.GENERIC_FULL_BAR.kmh,
+    val fullBarSink: Double = Polar.GENERIC_FULL_BAR.sink,
+    /** All-up weight the polar was measured at, kg; null means "at my weight", so no correction. */
+    val referenceKg: Double? = null
+) {
+    /** Speeds rise from min sink to full bar and the sinks are believable. */
+    val polarValid: Boolean
+        get() = minSinkKmh in 10.0..100.0 && trimKmh in 10.0..100.0 && fullBarKmh in 10.0..100.0 &&
+            minSinkKmh < trimKmh && trimKmh < fullBarKmh &&
+            listOf(minSink, trimSink, fullBarSink).all { it in 0.3..6.0 }
+
+    /** "Advance Iota 2 26" or "Generic EN-B". */
+    val name: String
+        get() = if (generic) "Generic EN-B" else listOf(make, model, size).filter { it.isNotBlank() }.joinToString(" ").ifBlank { cert.label + " wing" }
+}
+
+/** Every option the pilot sets, in one place. Later features read theirs from here. */
+data class Prefs(
+    // Units
+    val alt: AltUnit = AltUnit.M,
+    val climb: ClimbUnit = ClimbUnit.MS,
+    val speed: SpeedUnit = SpeedUnit.KMH,
+    val dist: DistUnit = DistUnit.KM,
+    // Wing
+    val wing: Wing = Wing(),
+    // Pilot
+    val bodyKg: Double = 80.0,
+    val restingHr: Int? = null,
+    val maxHr: Int? = null,
+    val birthYear: Int? = null,
+    // Sound and voice
+    val varioSound: Boolean = true,
+    val voice: Boolean = false,
+    val voiceEveryMin: Int = 2,
+    val sayAltitude: Boolean = true,
+    val sayClimb: Boolean = true,
+    val sayGoal: Boolean = true,
+    val sayWind: Boolean = false,
+    val quietInClimb: Boolean = true,
+    val voiceOverVario: Boolean = false,
+    // Reminders (used by a later feature)
+    val drinkOn: Boolean = false,
+    val drinkEveryMin: Int = 45,
+    val fatigueOn: Boolean = false,
+    val fatigueAfterH: Double = 2.0,
+    // Retrieve contact (used by a later feature)
+    val retrieveName: String = "",
+    val retrieveNumber: String = "",
+    // Kept under the keys they always had
+    val demo: Boolean = true,
+    val dark: Boolean = false
+) {
+    /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
+    val flyingKg: Double get() = bodyKg + GEAR_KG
+
+    /** The polar to fly with, corrected for wing load when the wing has a reference weight. The generic one if the entered points do not make sense. */
+    fun polar(): Polar = if (!wing.polarValid) Polar(Polar.GENERIC_MIN_SINK, Polar.GENERIC_TRIM, Polar.GENERIC_FULL_BAR) else Polar(
+        PolarPoint(wing.minSinkKmh, wing.minSink),
+        PolarPoint(wing.trimKmh, wing.trimSink),
+        PolarPoint(wing.fullBarKmh, wing.fullBarSink),
+        flyingKg, wing.referenceKg ?: flyingKg
+    )
+
+    /** The key-value pairs this is stored as; a null value means "remove the key". Decimals are kept as text so they come back exactly. */
+    fun toMap(): Map<String, Any?> = mapOf(
+        "set.alt" to alt.name, "set.climb" to climb.name, "set.speed" to speed.name, "set.dist" to dist.name,
+        "set.wing.make" to wing.make, "set.wing.model" to wing.model, "set.wing.size" to wing.size,
+        "set.wing.cert" to wing.cert.name, "set.wing.generic" to wing.generic, "set.wing.hours" to wing.hoursOffset.toString(),
+        "set.wing.p1v" to wing.minSinkKmh.toString(), "set.wing.p1s" to wing.minSink.toString(),
+        "set.wing.p2v" to wing.trimKmh.toString(), "set.wing.p2s" to wing.trimSink.toString(),
+        "set.wing.p3v" to wing.fullBarKmh.toString(), "set.wing.p3s" to wing.fullBarSink.toString(),
+        "set.wing.refKg" to wing.referenceKg?.toString(),
+        "set.bodyKg" to bodyKg.toString(), "set.restHr" to restingHr, "set.maxHr" to maxHr, "set.born" to birthYear,
+        KEY_SOUND to varioSound, "set.voice" to voice, "set.voiceEvery" to voiceEveryMin,
+        "set.sayAlt" to sayAltitude, "set.sayClimb" to sayClimb, "set.sayGoal" to sayGoal, "set.sayWind" to sayWind,
+        "set.quietClimb" to quietInClimb, "set.voiceOver" to voiceOverVario,
+        "set.drinkOn" to drinkOn, "set.drinkMin" to drinkEveryMin, "set.fatigueOn" to fatigueOn,
+        "set.fatigueH" to fatigueAfterH.toString(),
+        "set.retName" to retrieveName, "set.retNumber" to retrieveNumber,
+        KEY_DEMO to demo, KEY_DARK to dark
+    )
+
+    companion object {
+        const val GEAR_KG = 20.0
+        /** Keys used before the settings store existed; kept so nothing already set is lost. */
+        const val KEY_DEMO = "demoMode"
+        const val KEY_DARK = "bentoDark"
+        const val KEY_SOUND = "varioSound"
+
+        /** Reads stored values; anything missing or of the wrong type falls back to the default. */
+        fun fromMap(m: Map<String, *>): Prefs {
+            val d = Prefs()
+            fun b(k: String, def: Boolean) = m[k] as? Boolean ?: def
+            fun i(k: String): Int? = (m[k] as? Number)?.toInt()
+            fun f(k: String): Double? = when (val v = m[k]) {
+                is Number -> v.toDouble()
+                is String -> v.toDoubleOrNull()
+                else -> null
+            }?.takeIf { !it.isNaN() && !it.isInfinite() }
+            fun s(k: String, def: String) = m[k] as? String ?: def
+            fun <E : Enum<E>> e(k: String, values: Array<E>, def: E) = values.firstOrNull { it.name == m[k] } ?: def
+            val w = d.wing
+            return Prefs(
+                alt = e("set.alt", AltUnit.entries.toTypedArray(), d.alt),
+                climb = e("set.climb", ClimbUnit.entries.toTypedArray(), d.climb),
+                speed = e("set.speed", SpeedUnit.entries.toTypedArray(), d.speed),
+                dist = e("set.dist", DistUnit.entries.toTypedArray(), d.dist),
+                wing = Wing(
+                    make = s("set.wing.make", w.make), model = s("set.wing.model", w.model), size = s("set.wing.size", w.size),
+                    cert = e("set.wing.cert", Cert.entries.toTypedArray(), w.cert),
+                    generic = b("set.wing.generic", w.generic), hoursOffset = f("set.wing.hours") ?: w.hoursOffset,
+                    minSinkKmh = f("set.wing.p1v") ?: w.minSinkKmh, minSink = f("set.wing.p1s") ?: w.minSink,
+                    trimKmh = f("set.wing.p2v") ?: w.trimKmh, trimSink = f("set.wing.p2s") ?: w.trimSink,
+                    fullBarKmh = f("set.wing.p3v") ?: w.fullBarKmh, fullBarSink = f("set.wing.p3s") ?: w.fullBarSink,
+                    referenceKg = f("set.wing.refKg")
+                ),
+                bodyKg = f("set.bodyKg") ?: d.bodyKg,
+                restingHr = i("set.restHr"), maxHr = i("set.maxHr"), birthYear = i("set.born"),
+                varioSound = b(KEY_SOUND, d.varioSound), voice = b("set.voice", d.voice),
+                voiceEveryMin = i("set.voiceEvery")?.takeIf { it in VOICE_INTERVALS } ?: d.voiceEveryMin,
+                sayAltitude = b("set.sayAlt", d.sayAltitude), sayClimb = b("set.sayClimb", d.sayClimb),
+                sayGoal = b("set.sayGoal", d.sayGoal), sayWind = b("set.sayWind", d.sayWind),
+                quietInClimb = b("set.quietClimb", d.quietInClimb), voiceOverVario = b("set.voiceOver", d.voiceOverVario),
+                drinkOn = b("set.drinkOn", d.drinkOn), drinkEveryMin = i("set.drinkMin") ?: d.drinkEveryMin,
+                fatigueOn = b("set.fatigueOn", d.fatigueOn), fatigueAfterH = f("set.fatigueH") ?: d.fatigueAfterH,
+                retrieveName = s("set.retName", d.retrieveName), retrieveNumber = s("set.retNumber", d.retrieveNumber),
+                demo = b(KEY_DEMO, d.demo), dark = b(KEY_DARK, d.dark)
+            )
+        }
+
+        val VOICE_INTERVALS = listOf(1, 2, 5)
+    }
+}
+
+/**
+ * The one settings store, backed by the app's existing "garud" preferences file.
+ * Demo mode, the light or dark look and the vario sound switch keep their old keys, and
+ * [DemoMode], [Look] and [com.paraglidingatlas.garud.record.VarioSound] follow this store.
+ */
+object Settings {
+    private val _state = MutableStateFlow(Prefs())
+    val state: StateFlow<Prefs> = _state
+
+    private fun prefs(c: Context) = c.getSharedPreferences("garud", Context.MODE_PRIVATE)
+
+    fun load(context: Context) {
+        publish(Prefs.fromMap(prefs(context).all))
+    }
+
+    /** Changes some options and saves them: `Settings.update(ctx) { it.copy(voice = true) }`. */
+    @Synchronized
+    fun update(context: Context, change: (Prefs) -> Prefs) {
+        val old = _state.value
+        val new = change(old)
+        if (new == old) return
+        publish(new)
+        val oldMap = old.toMap()
+        val e = prefs(context).edit()
+        for ((k, v) in new.toMap()) {
+            if (v == oldMap[k] && prefs(context).contains(k)) continue
+            when (v) {
+                null -> e.remove(k)
+                is Boolean -> e.putBoolean(k, v)
+                is Int -> e.putInt(k, v)
+                is Float -> e.putFloat(k, v)
+                is String -> e.putString(k, v)
+            }
+        }
+        e.apply()
+    }
+
+    private fun publish(p: Prefs) {
+        _state.value = p
+        DemoMode.mirror(p.demo)
+        Look.mirror(p.dark)
+        com.paraglidingatlas.garud.record.VarioSound.mirror(p.varioSound)
+    }
+}

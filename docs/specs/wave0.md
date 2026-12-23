@@ -111,3 +111,82 @@ No strap: pulse row says "No strap on this flight".
 Unit tests for every pure file above. Paparazzi screenshots (temporary, as in brief section 7) of: settings (light,
 dark, generic wing and an entered wing), finding view (with and without pulse), home with the gear button, debrief
 with tappable findings. Lint with no errors. Remove Paparazzi before the commit. A review agent reads the code cold.
+
+## Decisions made while building
+
+Wave 0 engineer, 23 Dec 2026.
+
+**F1 Settings**
+- `Settings` is the only writer. `DemoMode`, `Look` and `VarioSound` keep their public `StateFlow`s and their old keys
+  (`demoMode`, `bentoDark`, `varioSound`); their `set` calls go through `Settings.update`, which mirrors the value
+  back into them. New options use keys starting `set.`; decimals are stored as text so they come back exactly.
+  Anything missing or damaged falls back to the default.
+- Polar points that do not make sense (speeds not rising, sinks outside 0.3 to 6 m/s) are kept as typed but the
+  generic polar is used, with a note on screen.
+- Wing load: speeds and sinks both scale by sqrt(weight / reference), so the glide ratio is unchanged (the spec
+  mentioned speeds only). The reference is optional on the wing ("blank: my weight"); flying weight is body + 20 kg.
+- Typing make, model, size, class or any polar value makes the wing non-generic; "Use generic EN-B again" resets it
+  (hours before Garud are kept). Generic wing title reads "No wing entered yet" with the "Generic EN-B" badge.
+- Climb in imperial is shown as hundreds of ft/min with one decimal ("+3.9", unit "×100 ft/min").
+- `Glide.TRIM_SINK` is now the generic polar's trim sink (1.15 m/s, was 1.1); the live screen passes the pilot's
+  own polar trim sink. `Glide.TRIM_AIRSPEED` is unchanged (used only as a fallback for airspeed).
+- Units are converted on live, debrief, goal distance and the new screens. Not converted: the home tiles (sample
+  data), the text of the existing findings, and the place dialog (heights typed in metres).
+- Home: the demo switch and "sample flights" moved to Settings; home keeps "Demo mode on" (opens Settings), a gear
+  button and a "Settings" pill under the strap button.
+- Voice options "every N min" and "what to say" are stored for I1; in Wave 0 voice says only take-off and landing.
+
+**F2 Router**
+- A plain back stack with Home always at the bottom. "Map goes back to goal" now means one step back: the map
+  opened from the Goal screen returns to it, the map opened from home returns home (before, it always went to Goal).
+- The stack is saved as text lines (`debrief/<id>`, `finding/<n>/<id>`); unknown lines are dropped on restore.
+- A saved or recovered flight opens as Home then its debrief. Back while recording is swallowed.
+- Moving between findings replaces the top of the stack, so back from any finding goes to the debrief.
+
+**F3 Flight file v2**
+- File reading and writing moved to `data/FlightFiles.kt` (plain JVM, tested with temporary folders); `FlightStore`
+  is a thin Android wrapper. `org.json:json` added as a test-only dependency so JSON can be tested on the JVM.
+- `events.csv` value column: a number for `thermal_in`, `gain;duration;avg` for `thermal_out`, the text for
+  `marker` (the rest of the line, so commas are fine; new lines become spaces).
+- The journal also keeps `wind.csv`. Beat intervals and accelerometer peaks are flushed with each GPS fix.
+- The simulated flight has no accelerometer data (the phone is not moving); `accel.csv` is then empty.
+
+**F4 Events**
+- Height take-off rule: the 5 s mean height against the 5 s mean 30 s earlier, more than 15 m apart.
+- "Not turning" = under 90° of track change (absolute) in 20 s. Thermal entry counts turning only since the last
+  thermal exit, so one thermal is not found twice. Entry and exit times are put back 20 s to where they began.
+- Glide started is only after a thermal (as specified), not after take-off.
+- Tested on 12 simulated flights (seeds 1 to 12): every simulated thermal of 20 s or more is found once, within
+  10 s of its start, with one take-off and one landing. A still phone with GPS noise for 3 h gives no events.
+
+**F5 Speech**
+- Navigation audio usage (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`). The vario drops to 35 % while speaking, or 10 %
+  with "Voice over the vario".
+- The engine starts with the recording only if voice is on, otherwise on first use; it is released after "Landed"
+  has been spoken and when the recording ends.
+- "Test voice" speaks whatever the voice and sound switches say (it is a deliberate tap on the ground) and frees
+  the engine afterwards.
+
+**F6 Finding view**
+- The climb shown at the moment is the average over 10 s either side. The map is at zoom 15, centred on the moment,
+  with the whole track and take-off.
+
+**Review fixes (23 Dec 2026)**
+- Speech: the manifest now declares the text-to-speech service query (needed from Android 11). If the engine will
+  not start, Settings says "Voice not available on this phone" under Test voice. A line counts as spoken only when
+  the engine accepts it; a line still running after 15 s is stopped and the vario gets its volume back. The 250 ms
+  speech loop runs only while voice is on in a recording, a line is waiting or being spoken, or a test is playing.
+- Crash recovery: a left-over `in-flight` journal is renamed to `in-flight-recovering-<time>` before it is read
+  (also when a new flight starts first), deleted only after the flight is saved, and tried again at the next start
+  if saving fails. A journal with under 10 fixes is dropped.
+- Saving at landing runs on its own thread; the debrief opens once it is saved. If saving fails the journal stays
+  for recovery. A new start during those moments is ignored.
+- Landing now needs 60 s: average ground speed under 3 km/h with no fix over 8 km/h, the 30 s average climb within
+  ±0.3 m/s, and a still phone (climb standard deviation under 0.15 m/s, or accelerometer peaks within 0.08 g of
+  1 g). With GPS height only, the climb is too noisy for the first test (about 0.45 m/s), so a GPS-only landing is
+  found through the accelerometer; a phone with neither barometer nor accelerometer will not report landings.
+- Take-off by height change needs a barometer, or GPS height with ground speed over 8 km/h.
+- A fix without a height carries the last GPS height (or the barometer's); with neither yet, the fix is skipped.
+  It is never stored as 0 m.
+- Accelerometer peaks are timed on the GPS clock (phone time plus the offset from the latest fix), like the samples.
+

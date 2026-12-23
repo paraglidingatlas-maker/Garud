@@ -14,11 +14,17 @@ import java.util.Locale
 class FlightJournal private constructor(private val dir: File) {
     private val samples: Writer = File(dir, SAMPLES).bufferedWriter()
     private val rr: Writer = File(dir, RR).bufferedWriter()
+    private val events: Writer = File(dir, FlightFiles.EVENTS).bufferedWriter()
+    private val accel: Writer = File(dir, FlightFiles.ACCEL).bufferedWriter()
+    private val wind: Writer = File(dir, FlightFiles.WIND).bufferedWriter()
 
     @Synchronized
     fun add(s: Sample) {
         samples.write(line(s))
         samples.flush()
+        // Beat intervals and accelerometer peaks are written as they come and flushed with each fix.
+        rr.flush()
+        accel.flush()
     }
 
     @Synchronized
@@ -26,11 +32,34 @@ class FlightJournal private constructor(private val dir: File) {
         rr.write("${r.t},${r.ms}\n")
     }
 
+    /** Events are rare and matter, so each is flushed at once. */
+    @Synchronized
+    fun addEvent(e: FlightEvent) {
+        events.write(FlightFiles.eventLine(e))
+        events.flush()
+    }
+
+    @Synchronized
+    fun addAccel(a: AccelPeak) {
+        accel.write(FlightFiles.accelLine(a))
+    }
+
+    @Synchronized
+    fun addWind(w: WindPoint) {
+        wind.write(FlightFiles.windLine(w))
+        wind.flush()
+    }
+
+    /** Closes the files and keeps them, for recovery at the next start. */
+    @Synchronized
+    fun close() {
+        for (w in listOf(samples, rr, events, accel, wind)) try { w.close() } catch (_: Exception) {}
+    }
+
     /** Closes the files and removes the journal: the flight has been saved properly. */
     @Synchronized
     fun discard() {
-        try { samples.close() } catch (_: Exception) {}
-        try { rr.close() } catch (_: Exception) {}
+        for (w in listOf(samples, rr, events, accel, wind)) try { w.close() } catch (_: Exception) {}
         dir.deleteRecursively()
     }
 
@@ -40,12 +69,7 @@ class FlightJournal private constructor(private val dir: File) {
 
         private fun dir(context: Context) = File(context.filesDir, "in-flight")
 
-        fun open(context: Context): FlightJournal {
-            val d = dir(context)
-            d.deleteRecursively()
-            d.mkdirs()
-            return FlightJournal(d)
-        }
+        fun open(context: Context): FlightJournal = openIn(dir(context))
 
         fun line(s: Sample): String = String.format(
             Locale.US, "%d,%.6f,%.6f,%.1f,%s,%.2f,%.2f,%s\n",
@@ -53,6 +77,7 @@ class FlightJournal private constructor(private val dir: File) {
             s.speed, s.vario, s.hr?.toString() ?: ""
         )
 
+        /** Reads sample lines; the header and any line cut short are skipped. */
         fun parse(text: String): List<Sample> = text.lineSequence().mapNotNull { l ->
             val p = l.split(',')
             if (p.size < 8) return@mapNotNull null
@@ -66,27 +91,68 @@ class FlightJournal private constructor(private val dir: File) {
             }
         }.toList()
 
-        /**
-         * Saves an unfinished flight left behind by a crash or forced close.
-         * Returns its id, or null when there was nothing worth keeping.
-         */
-        fun recover(context: Context, recordingNow: Boolean): String? {
-            if (recordingNow) return null
-            val d = dir(context)
-            val f = File(d, SAMPLES)
-            if (!f.exists()) return null
-            return try {
-                val samples = parse(f.readText())
-                val rr = File(d, RR).takeIf { it.exists() }?.readLines()?.mapNotNull { l ->
-                    val p = l.split(',')
-                    if (p.size == 2) p[0].toLongOrNull()?.let { t -> p[1].toIntOrNull()?.let { RrInterval(t, it) } } else null
-                } ?: emptyList()
-                if (samples.size >= 10) FlightStore.save(context, samples, rr) else null
-            } catch (e: Exception) {
-                null
-            } finally {
-                d.deleteRecursively()
-            }
+        class Contents(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras)
+
+        /** Everything a journal folder holds; missing or cut-off files give what could be read. */
+        fun read(d: File): Contents {
+            fun text(name: String) = File(d, name).takeIf { it.exists() }?.readText() ?: ""
+            return Contents(
+                parse(text(SAMPLES)),
+                FlightFiles.parseRr(text(RR)),
+                FlightExtras(
+                    events = FlightFiles.parseEvents(text(FlightFiles.EVENTS)),
+                    accel = FlightFiles.parseAccel(text(FlightFiles.ACCEL)),
+                    wind = FlightFiles.parseWind(text(FlightFiles.WIND))
+                )
+            )
         }
+
+        /** Prefix of a journal set aside for recovery, so a new flight can start its own. */
+        const val RECOVERING = "in-flight-recovering-"
+
+        /**
+         * A journal in [d], for tests and for [open]. A journal already there (left by a crash) is not
+         * deleted: it is set aside for [recoverAll].
+         */
+        fun openIn(d: File): FlightJournal {
+            stash(d)
+            d.deleteRecursively() // only if the rename failed and nothing could be kept
+            d.mkdirs()
+            return FlightJournal(d)
+        }
+
+        /** Renames a left-over journal [d] to in-flight-recovering-<time> next to it. */
+        fun stash(d: File, nowMs: Long = System.currentTimeMillis()) {
+            if (!d.isDirectory) return
+            if (d.listFiles().isNullOrEmpty()) { d.delete(); return }
+            var n = 0
+            var target: File
+            do { target = File(d.parentFile, RECOVERING + nowMs + if (n > 0) "-$n" else ""); n++ } while (target.exists())
+            d.renameTo(target)
+        }
+
+        /**
+         * Saves every unfinished flight left behind by a crash or forced close. The live journal in [d] is
+         * set aside first unless a flight is recording now; set-aside journals from earlier attempts are
+         * tried again. A journal is deleted only once [save] has returned; if it throws, the folder stays for
+         * the next start. Journals with too little in them are dropped. Returns the ids saved, oldest first.
+         */
+        fun recoverAll(d: File, recordingNow: Boolean, save: (Contents) -> String): List<String> {
+            if (!recordingNow) stash(d)
+            val left = d.parentFile?.listFiles { f -> f.isDirectory && f.name.startsWith(RECOVERING) }?.sortedBy { it.name } ?: return emptyList()
+            val ids = ArrayList<String>()
+            for (r in left) {
+                val j = try { read(r) } catch (e: Exception) { continue }
+                if (j.samples.size < 10) { r.deleteRecursively(); continue }
+                val id = try { save(j) } catch (e: Exception) { continue }
+                ids += id
+                r.deleteRecursively()
+            }
+            return ids
+        }
+
+        /** Saves left-over flights to the logbook; returns the id of the latest one, or null. */
+        fun recover(context: Context, recordingNow: Boolean): String? =
+            recoverAll(dir(context), recordingNow) { j -> FlightStore.save(context, j.samples, j.rr, extras = j.extras) }.lastOrNull()
     }
 }

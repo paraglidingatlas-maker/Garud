@@ -1,12 +1,22 @@
 package com.paraglidingatlas.garud.record
 
+import com.paraglidingatlas.garud.data.AccelPeak
+import com.paraglidingatlas.garud.data.AccelPeaks
+import com.paraglidingatlas.garud.data.FlightExtras
 import com.paraglidingatlas.garud.data.FlightJournal
+import com.paraglidingatlas.garud.data.WindPoint
 import com.paraglidingatlas.garud.data.RrInterval
 import com.paraglidingatlas.garud.data.Sample
 import com.paraglidingatlas.garud.data.Stats
 import com.paraglidingatlas.garud.data.Wind
 import com.paraglidingatlas.garud.data.WindEstimator
+import com.paraglidingatlas.garud.data.EventDetector
+import com.paraglidingatlas.garud.data.FlightEvent
+import com.paraglidingatlas.garud.data.FlightPhase
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
@@ -31,8 +41,13 @@ data class LiveState(
     /** Direction of travel over the ground, degrees from north; null until the glider moves. */
     val trackDeg: Float? = null,
     /** Wind worked out from the last full circle; null until the pilot has circled once. */
-    val wind: Wind? = null
+    val wind: Wind? = null,
+    /** On the ground, climbing in a thermal, or gliding, from the event detector. */
+    val phase: FlightPhase = FlightPhase.ON_GROUND
 )
+
+/** What a stopped recording hands back for saving. */
+class Recorded(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras)
 
 /**
  * Holds the flight in progress. Lives for the life of the process;
@@ -43,11 +58,21 @@ object FlightRecorder {
     private val _state = MutableStateFlow(LiveState())
     val state: StateFlow<LiveState> = _state
 
+    private val _events = MutableSharedFlow<FlightEvent>(replay = 0, extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Take-off, thermals, glides and landing as they are detected. Voice, alerts and later features listen here. */
+    val events: SharedFlow<FlightEvent> = _events
+
     /** Id of the flight most recently saved, so the UI can open its debrief. */
     val lastSavedId = MutableStateFlow<String?>(null)
 
     private val samples = ArrayList<Sample>()
     private val rr = ArrayList<RrInterval>()
+    private val accel = ArrayList<AccelPeak>()
+    private val winds = ArrayList<WindPoint>()
+    private val accelPeaks = AccelPeaks()
+    private val detector = EventDetector()
+    private val flightEvents = ArrayList<FlightEvent>()
     private var journal: FlightJournal? = null
 
     @Volatile private var latestBaroAlt: Double? = null
@@ -72,6 +97,12 @@ object FlightRecorder {
         this.journal = journal
         samples.clear()
         rr.clear()
+        accel.clear()
+        winds.clear()
+        accelPeaks.reset()
+        clockOffsetMs = 0
+        detector.reset()
+        flightEvents.clear()
         latestBaroAlt = null
         latestVario = 0f
         gpsVario.reset()
@@ -106,6 +137,23 @@ object FlightRecorder {
         _state.update { it.copy(hr = bpm) }
     }
 
+    /**
+     * GPS time minus the phone's clock, from the latest fix, so readings timed by the phone's clock
+     * (the accelerometer) line up with the samples, which carry GPS time.
+     */
+    @Volatile private var clockOffsetMs = 0L
+
+    /** Called by the accelerometer, a few times a second, while recording. Keeps one peak a second. */
+    @Synchronized
+    fun onAccel(x: Float, y: Float, z: Float) {
+        if (!_state.value.recording) return
+        accelPeaks.add(System.currentTimeMillis() + clockOffsetMs, x, y, z)?.let { p ->
+            accel.add(p)
+            detector.addAccel(p)
+            try { journal?.addAccel(p) } catch (_: Exception) {}
+        }
+    }
+
     fun onStrapLost() {
         latestHr = null
         _state.update { it.copy(hr = null) }
@@ -113,10 +161,15 @@ object FlightRecorder {
 
     /** Called once per GPS fix. */
     @Synchronized
-    fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAlt: Double, speed: Float) {
+    fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAltOrNull: Double?, speed: Float) {
         if (!_state.value.recording) return
+        clockOffsetMs = tMs - System.currentTimeMillis()
         val baro = latestBaroAlt
+        // A fix without a height never counts as 0 m: the last GPS height is carried, or the barometer's,
+        // and with neither yet the fix is skipped.
+        val gpsAlt = gpsAltOrNull ?: samples.lastOrNull()?.gpsAlt ?: baro ?: return
         val vario = if (baro != null) latestVario
+        else if (gpsAltOrNull == null) samples.lastOrNull()?.vario ?: 0f
         else gpsVario.update(gpsAlt, tMs / 1000.0).toFloat()
         val s = Sample(tMs, lat, lon, gpsAlt, baro, speed, vario, currentHr())
         val prev = samples.lastOrNull()
@@ -124,9 +177,15 @@ object FlightRecorder {
             lastTrack = WindEstimator.bearing(prev.lat, prev.lon, lat, lon)
         }
         val wind = windEstimator.add(tMs, speed.toDouble(), lastTrack)
+        if (wind != null && wind.atMs != winds.lastOrNull()?.t) {
+            val w = WindPoint(wind.atMs, wind.speed, wind.fromDeg)
+            winds.add(w)
+            try { journal?.addWind(w) } catch (_: Exception) {}
+        }
         samples.add(s)
         path.add(doubleArrayOf(lat, lon))
         try { journal?.add(s) } catch (_: Exception) {}
+        for (e in detector.add(s, lastTrack)) mark(e)
         _state.update {
             it.copy(
                 hasFix = true,
@@ -141,17 +200,30 @@ object FlightRecorder {
                 hr = s.hr,
                 samples = samples.size,
                 trackDeg = lastTrack?.toFloat(),
-                wind = wind
+                wind = wind,
+                phase = detector.phase
             )
         }
     }
 
+    /** Keeps an event with the flight, journals it and tells the listeners. Later features add markers here. */
+    @Synchronized
+    fun mark(e: FlightEvent) {
+        if (!_state.value.recording) return
+        flightEvents.add(e)
+        try { journal?.addEvent(e) } catch (_: Exception) {}
+        _events.tryEmit(e)
+    }
+
     /** Stops recording and hands back what was captured. */
     @Synchronized
-    fun stop(): Pair<List<Sample>, List<RrInterval>> {
-        val out = Pair(ArrayList(samples), ArrayList(rr))
+    fun stop(): Recorded {
+        val out = Recorded(ArrayList(samples), ArrayList(rr), FlightExtras(ArrayList(flightEvents), ArrayList(accel), ArrayList(winds)))
         samples.clear()
         rr.clear()
+        accel.clear()
+        winds.clear()
+        flightEvents.clear()
         path.clear()
         journal = null
         _state.value = LiveState(recording = false, hr = currentHr())

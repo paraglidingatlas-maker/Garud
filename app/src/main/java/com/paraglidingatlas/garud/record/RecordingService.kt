@@ -40,7 +40,7 @@ class RecordingService : Service() {
             tMs = loc.time,
             lat = loc.latitude,
             lon = loc.longitude,
-            gpsAlt = if (loc.hasAltitude()) loc.altitude else 0.0,
+            gpsAltOrNull = if (loc.hasAltitude()) loc.altitude else null,
             speed = if (loc.hasSpeed()) loc.speed else 0f
         )
     }
@@ -52,6 +52,15 @@ class RecordingService : Service() {
             ).toDouble()
             val v = baroFilter.update(alt, e.timestamp / 1e9)
             FlightRecorder.onBaro(baroFilter.altitude, v)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
+
+    /** Accelerometer at the normal (slow) rate: enough for one peak a second, light on the battery. */
+    private val accelListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            FlightRecorder.onAccel(e.values[0], e.values[1], e.values[2])
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -69,7 +78,7 @@ class RecordingService : Service() {
 
     @SuppressLint("MissingPermission", "WakelockTimeout")
     private fun begin() {
-        if (FlightRecorder.state.value.recording) return
+        if (FlightRecorder.state.value.recording || saving) return
 
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -105,8 +114,12 @@ class RecordingService : Service() {
         this.journal = journal
         FlightRecorder.start(hasBarometer = pressure != null, journal = journal)
         VarioSound.start()
+        Speech.start(this)
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
+        }
+        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+            sm.registerListener(accelListener, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
 
         val lm = getSystemService(LocationManager::class.java)
@@ -123,28 +136,51 @@ class RecordingService : Service() {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "garud:recording").also { it.acquire() }
     }
 
+    /** True from landing until the flight is on disk; a new start waits for it. */
+    @Volatile private var saving = false
+
     private fun finish() {
+        if (saving) return
         release()
-        val (samples, rr) = FlightRecorder.stop()
-        if (samples.size >= MIN_SAMPLES) {
-            val id = FlightStore.save(this, samples, rr)
-            FlightRecorder.lastSavedId.value = id
-        }
-        // Saved properly (or too short to keep), so the safety copy is no longer needed.
-        journal?.discard()
-        journal = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        val rec = FlightRecorder.stop()
+        val journal = this.journal
+        this.journal = null
+        saving = true
+        // Writing the files can take a moment on a long flight: off the main thread, and the
+        // debrief opens only once the flight is saved.
+        val app = applicationContext
+        Thread({
+            var ok = true
+            if (rec.samples.size >= MIN_SAMPLES) {
+                try {
+                    FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras)
+                } catch (e: Exception) {
+                    ok = false
+                }
+            }
+            // Saved properly (or too short to keep): the safety copy is no longer needed.
+            // If saving failed, it stays and is recovered at the next start.
+            if (ok) journal?.discard() else journal?.close()
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                saving = false
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }, "garud-save").start()
     }
 
     private fun release() {
         VarioSound.stop()
+        Speech.stop()
         try {
             getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         } catch (_: Exception) {
         }
         try {
-            getSystemService(SensorManager::class.java).unregisterListener(pressureListener)
+            getSystemService(SensorManager::class.java).apply {
+                unregisterListener(pressureListener)
+                unregisterListener(accelListener)
+            }
         } catch (_: Exception) {
         }
         wakeLock?.let { if (it.isHeld) it.release() }

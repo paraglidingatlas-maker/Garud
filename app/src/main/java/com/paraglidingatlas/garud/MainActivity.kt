@@ -2,9 +2,6 @@ package com.paraglidingatlas.garud
 
 import android.os.Bundle
 import android.widget.Toast
-import com.paraglidingatlas.garud.data.FlightJournal
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -13,78 +10,73 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.paraglidingatlas.garud.data.DemoMode
-import com.paraglidingatlas.garud.data.Look
-import androidx.compose.runtime.SideEffect
-import androidx.core.view.WindowCompat
-import com.paraglidingatlas.garud.ui.bentoColors
-import com.paraglidingatlas.garud.record.FlightRecorder
-import com.paraglidingatlas.garud.record.HeartRateMonitor
-import com.paraglidingatlas.garud.record.VarioSound
-import com.paraglidingatlas.garud.ui.DebriefScreen
-import com.paraglidingatlas.garud.ui.LocalBento
-import com.paraglidingatlas.garud.ui.StrapScreen
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
-import com.paraglidingatlas.garud.ui.HomeScreen
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.FlightJournal
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.Sos
+import com.paraglidingatlas.garud.record.FlightRecorder
+import com.paraglidingatlas.garud.record.HeartRateMonitor
 import com.paraglidingatlas.garud.ui.LiveScreen
+import com.paraglidingatlas.garud.ui.LocalBento
+import com.paraglidingatlas.garud.ui.LocalUnits
+import com.paraglidingatlas.garud.ui.Maps
+import com.paraglidingatlas.garud.ui.Router
+import com.paraglidingatlas.garud.ui.Screen
+import com.paraglidingatlas.garud.ui.ScreenHost
+import com.paraglidingatlas.garud.ui.Units
+import com.paraglidingatlas.garud.ui.bentoColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        DemoMode.load(this)
-        Look.load(this)
-        VarioSound.load(this)
-        com.paraglidingatlas.garud.data.Places.load(this)
-        com.paraglidingatlas.garud.data.Sos.load(this)
-        com.paraglidingatlas.garud.ui.Maps.init(this)
+        Settings.load(this)
+        Places.load(this)
+        Sos.load(this)
+        Maps.init(this)
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()
             val saved by FlightRecorder.lastSavedId.collectAsStateWithLifecycle()
-            var openId by rememberSaveable { mutableStateOf<String?>(null) }
-            var strapOpen by rememberSaveable { mutableStateOf(false) }
-            // Other screens opened from home: "goal", "map", "sos".
-            var page by rememberSaveable { mutableStateOf<String?>(null) }
-            val demo by DemoMode.on.collectAsStateWithLifecycle()
+            val prefs by Settings.state.collectAsStateWithLifecycle()
+            val router = rememberSaveable(saver = RouterSaver) { Router() }
+            val stack by router.stack.collectAsStateWithLifecycle()
 
-            // A flight that has just been saved opens straight into its debrief.
             // A flight cut short by a crash or forced close is saved from its journal and opened.
             LaunchedEffect(Unit) {
                 val ctx = this@MainActivity
                 val id = withContext(Dispatchers.IO) { FlightJournal.recover(ctx, FlightRecorder.state.value.recording) }
                 if (id != null) {
                     Toast.makeText(ctx, "Recovered a flight that was cut short", Toast.LENGTH_LONG).show()
-                    openId = id
+                    router.resetTo(Screen.Debrief(id))
                 }
             }
+            // A flight that has just been saved opens straight into its debrief.
             LaunchedEffect(saved) {
                 saved?.let {
-                    openId = it
+                    router.resetTo(Screen.Debrief(it))
                     FlightRecorder.lastSavedId.value = null
                 }
             }
-            BackHandler(enabled = (openId != null || strapOpen || page != null) && !live.recording) {
-                when {
-                    openId != null -> openId = null
-                    page == "map" -> page = "goal"
-                    page != null -> page = null
-                    else -> strapOpen = false
-                }
-            }
+            // While recording the in-flight screen stays put: back does nothing.
+            BackHandler(enabled = live.recording) {}
+            BackHandler(enabled = !live.recording && stack.size > 1) { router.back() }
 
-            // Every screen follows the same light or dark look, chosen on the home screen.
-            val dark by Look.dark.collectAsStateWithLifecycle()
-            val colors = bentoColors(dark)
-            val lightBars = !dark
+            // Every screen follows the same light or dark look.
+            val colors = bentoColors(prefs.dark)
+            val lightBars = !prefs.dark
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = lightBars
@@ -92,26 +84,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            CompositionLocalProvider(LocalBento provides colors, LocalContentColor provides colors.tx) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(colors.bg)
-                        .systemBarsPadding()
-                ) {
-                    val id = openId
-                    when {
-                        live.recording -> LiveScreen(live)
-                        id != null -> DebriefScreen(id) { openId = null }
-                        strapOpen -> StrapScreen(strap, live.hr, demo) { strapOpen = false }
-                        page == "goal" -> com.paraglidingatlas.garud.ui.GoalScreen(onBack = { page = null }, onMap = { page = "map" })
-                        page == "map" -> com.paraglidingatlas.garud.ui.MapScreen(onBack = { page = "goal" })
-                        page == "sos" -> com.paraglidingatlas.garud.ui.SosScreen(onBack = { page = null })
-                        else -> HomeScreen(live, strap, onOpen = { openId = it }, onStrap = { strapOpen = true },
-                            onGoal = { page = "goal" }, onSos = { page = "sos" }, onMap = { page = "map" })
-                    }
+            CompositionLocalProvider(
+                LocalBento provides colors, LocalContentColor provides colors.tx, LocalUnits provides Units(prefs)
+            ) {
+                Box(Modifier.fillMaxSize().background(colors.bg).systemBarsPadding()) {
+                    if (live.recording) LiveScreen(live)
+                    else ScreenHost(stack.last(), router, live, strap, prefs.demo)
                 }
             }
         }
+    }
+
+    private companion object {
+        val RouterSaver = Saver<Router, String>(save = { it.save() }, restore = { Router.restore(it) })
     }
 }

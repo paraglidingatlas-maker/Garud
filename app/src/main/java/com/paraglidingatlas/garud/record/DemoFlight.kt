@@ -21,10 +21,11 @@ object DemoFlight {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
-    fun start() {
+    fun start(context: Context) {
         if (FlightRecorder.state.value.recording) return
         FlightRecorder.start(hasBarometer = true, demo = true)
         VarioSound.start()
+        Speech.start(context)
         val gen = DemoFlights.Generator(seed = System.currentTimeMillis(), plannedS = 3600)
         job = scope.launch {
             delay(2500) // a moment of "Waiting for GPS", as on a real start
@@ -45,12 +46,13 @@ object DemoFlight {
         job?.cancel()
         job = null
         VarioSound.stop()
-        val (samples, rr) = FlightRecorder.stop()
+        Speech.stop()
+        val rec = FlightRecorder.stop()
         FlightRecorder.onStrapLost()
-        if (samples.size < 2) return
+        if (rec.samples.size < 2) return
         val app = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            FlightRecorder.lastSavedId.value = FlightStore.save(app, samples, rr, demo = true)
+            FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, demo = true, extras = rec.extras)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.record
 
 import android.content.Context
+import com.paraglidingatlas.garud.data.Settings
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -42,7 +43,6 @@ object VarioTone {
  * recorder directly, so it keeps sounding with the screen off.
  */
 object VarioSound {
-    private const val KEY = "varioSound"
     private const val RATE = 22050
 
     private val _on = MutableStateFlow(true)
@@ -51,14 +51,12 @@ object VarioSound {
     @Volatile private var running = false
     private var thread: Thread? = null
 
-    fun load(context: Context) {
-        _on.value = context.getSharedPreferences("garud", Context.MODE_PRIVATE).getBoolean(KEY, true)
-    }
+    /** The sound switch is stored by [Settings] under its original key. */
+    fun load(context: Context) = Settings.load(context)
 
-    fun set(context: Context, value: Boolean) {
-        _on.value = value
-        context.getSharedPreferences("garud", Context.MODE_PRIVATE).edit().putBoolean(KEY, value).apply()
-    }
+    fun set(context: Context, value: Boolean) = Settings.update(context) { it.copy(varioSound = value) }
+
+    internal fun mirror(value: Boolean) { _on.value = value }
 
     @Synchronized
     fun start() {
@@ -101,6 +99,7 @@ object VarioSound {
         var env = 0.0
         var freq = 600.0
         var smooth = 0.0
+        var gain = 1.0
         val step = 1.0 / RATE
         val envStep = 1.0 / (0.006 * RATE)   // 6 ms fades, no clicks
         val k = 1 - exp(-0.02 / 0.25)        // vario smoothed over a quarter second
@@ -109,6 +108,8 @@ object VarioSound {
                 val st = FlightRecorder.state.value
                 smooth += (st.vario - smooth) * k
                 val tone = if (_on.value && st.recording) VarioTone.of(smooth.toFloat()) else null
+                // Quieter under the voice; much quieter when the voice is set to be heard over the vario.
+                val duck = if (!Speech.speaking) 1.0 else if (Settings.state.value.voiceOverVario) 0.1 else 0.35
                 for (i in chunk.indices) {
                     val target = if (tone == null) 0.0 else {
                         freq += (tone.freqHz - freq) * 0.002
@@ -117,7 +118,8 @@ object VarioSound {
                     env = if (env < target) minOf(target, env + envStep) else maxOf(target, env - envStep)
                     phase += 2 * PI * freq * step
                     if (phase > 2 * PI) phase -= 2 * PI
-                    chunk[i] = (sin(phase) * env * 0.7 * Short.MAX_VALUE).toInt().toShort()
+                    gain += (duck - gain) * 0.0005
+                    chunk[i] = (sin(phase) * env * gain * 0.7 * Short.MAX_VALUE).toInt().toShort()
                     cycle += step
                     val period = tone?.periodS?.toDouble() ?: 0.5
                     if (cycle >= period) cycle -= period

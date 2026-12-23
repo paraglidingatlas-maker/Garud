@@ -35,8 +35,8 @@ object Glide {
     /** Trim airspeed assumed when nothing better is known, m/s (36 km/h). */
     const val TRIM_AIRSPEED = 10.0
 
-    /** Sink assumed while not gliding, m/s: a typical intermediate wing at trim. */
-    const val TRIM_SINK = 1.1
+    /** Sink assumed while not gliding, m/s: the generic EN-B polar at trim. The pilot's own polar is passed in where known. */
+    val TRIM_SINK: Double get() = Polar.GENERIC.trimSink
 
     /**
      * Airspeed from recent ground speeds and tracks, with the wind taken off:
@@ -58,9 +58,9 @@ object Glide {
     }
 
     /** Sink to plan with: the last 30 s when on a glide, otherwise the trim sink. */
-    fun planningSink(varios: List<Float>): Pair<Double, Boolean> {
+    fun planningSink(varios: List<Float>, trimSink: Double = TRIM_SINK): Pair<Double, Boolean> {
         val avg = varios.takeIf { it.size >= 5 }?.average()
-        return if (avg != null && avg < -0.3) -avg to true else TRIM_SINK to false
+        return if (avg != null && avg < -0.3) -avg to true else trimSink to false
     }
 
     /**

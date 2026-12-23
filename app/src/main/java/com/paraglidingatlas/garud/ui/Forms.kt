@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,12 +37,18 @@ import kotlin.math.roundToInt
 @Composable
 fun BentoField(
     label: String, value: String, onChange: (String) -> Unit,
-    hint: String = "", keyboard: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier
+    hint: String = "", keyboard: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier,
+    /** The field sits on a tile, so it takes the page colour to stand out. */
+    onTile: Boolean = false,
+    /** Marks text that cannot be used. */
+    error: Boolean = false
 ) {
     val c = LocalBento.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Kicker(label)
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.tile).padding(horizontal = 14.dp, vertical = 14.dp)) {
+        Kicker(label, if (error) c.orange else c.mu)
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (onTile) c.bg else c.tile)
+            .then(if (error) Modifier.border(2.dp, c.orange, RoundedCornerShape(16.dp)) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 14.dp)) {
             if (value.isEmpty() && hint.isNotEmpty()) Text(hint, color = c.mu.copy(alpha = 0.7f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
             BasicTextField(
                 value, onChange, singleLine = true,

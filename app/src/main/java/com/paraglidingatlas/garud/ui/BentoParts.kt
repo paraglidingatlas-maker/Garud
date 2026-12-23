@@ -171,7 +171,9 @@ fun HoldButton(text: String, holdMs: Int = 1200, fill: Color? = null, onDone: ()
 @Composable
 fun BentoChart(
     values: List<Float?>, color: Color, description: String,
-    marks: List<Float> = emptyList(), height: Dp = 110.dp
+    marks: List<Float> = emptyList(), height: Dp = 110.dp,
+    /** Text in each mark's circle; 1, 2, 3 when not given. */
+    markLabels: List<String>? = null
 ) {
     val c = LocalBento.current
     val step = (values.size / 600).coerceAtLeast(1)
@@ -218,7 +220,7 @@ fun BentoChart(
                 Box(
                     Modifier.padding(start = x.coerceIn(0.dp, maxWidth - 18.dp)).size(18.dp).clip(CircleShape).background(c.tx),
                     contentAlignment = Alignment.Center
-                ) { Text("${n + 1}", color = c.bg, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
+                ) { Text(markLabels?.getOrNull(n) ?: "${n + 1}", color = c.bg, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
             }
         }
     }

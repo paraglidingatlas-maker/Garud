@@ -3,6 +3,7 @@ package com.paraglidingatlas.garud.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun DebriefScreen(id: String, onBack: () -> Unit) {
+fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}) {
     val context = LocalContext.current
     var flight by remember { mutableStateOf<Flight?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -61,7 +62,8 @@ fun DebriefScreen(id: String, onBack: () -> Unit) {
         onBack = onBack,
         onShareIgc = { flight?.let { share(context, id, "flight.igc", "Garud flight ${it.summary.id}.igc") } },
         onShareCsv = { flight?.let { share(context, id, "samples.csv", "Garud flight ${it.summary.id}.csv") } },
-        onDelete = { confirmDelete = true }
+        onDelete = { confirmDelete = true },
+        onFinding = onFinding
     )
 
     if (confirmDelete) {
@@ -89,9 +91,11 @@ fun DebriefContent(
     onShareIgc: () -> Unit,
     onShareCsv: () -> Unit,
     onDelete: () -> Unit,
+    onFinding: (Int) -> Unit = {},
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -123,9 +127,9 @@ fun DebriefContent(
                 ValueUnit(airtime(s.durationS), "h:mm", 60.sp, Color.White, Color(0xFF9BA3AF))
                 Spacer(Modifier.height(14.dp))
                 Row {
-                    HeroStat("Distance", String.format(Locale.US, "%.1f", s.distanceKm), "km", Color.White, Modifier.weight(1f))
-                    HeroStat("Max alt", formatThousands(s.maxAltM), "m", c.sky, Modifier.weight(1.2f))
-                    HeroStat("Best climb", formatVario(s.maxClimb), "m/s", c.lime, Modifier.weight(1.1f))
+                    HeroStat("Distance", u.dist(s.distanceKm * 1000.0), u.dist, Color.White, Modifier.weight(1f))
+                    HeroStat("Max alt", u.alt(s.maxAltM.toDouble()), u.alt, c.sky, Modifier.weight(1.2f))
+                    HeroStat("Best climb", u.climb(s.maxClimb), if (u.climbUnit == com.paraglidingatlas.garud.data.ClimbUnit.MS) "m/s" else "×100", c.lime, Modifier.weight(1.1f))
                 }
             }
         }
@@ -136,10 +140,15 @@ fun DebriefContent(
         val marks = findings.map { it.atS.toFloat() / s.durationS.coerceAtLeast(1) }
         if (findings.isNotEmpty()) {
             BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Kicker(if (findings.size == 1) "One finding" else "${numberWord(findings.size)} findings", c.softTx)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Kicker((if (findings.size == 1) "One finding" else "${numberWord(findings.size)} findings") + " · tap one to see that moment", c.softTx)
                     findings.forEachIndexed { n, it ->
-                        Row {
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onFinding(n) }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(Modifier.size(28.dp).clip(CircleShape).background(c.tx), contentAlignment = Alignment.Center) {
                                 Text("${n + 1}", color = c.bg, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                             }
@@ -151,6 +160,8 @@ fun DebriefContent(
                                 }
                                 Body(it.detail, c.tx, 14.sp)
                             }
+                            Spacer(Modifier.width(8.dp))
+                            Text("›", color = c.softTx, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Kicker("Confidence low · one flight, no personal baseline yet", c.softTx)
@@ -162,7 +173,7 @@ fun DebriefContent(
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
         BTile(Modifier.fillMaxWidth()) {
             Column {
-                ChartHead("Altitude", "${formatThousands(alt.min().roundToInt())} – ${formatThousands(alt.max().roundToInt())} m")
+                ChartHead("Altitude", "${u.alt(alt.min().toDouble())} – ${u.alt(alt.max().toDouble())} ${u.alt}")
                 BentoChart(alt, c.sky, "Altitude through the flight", marks)
                 TimeAxis(s.durationS)
             }
