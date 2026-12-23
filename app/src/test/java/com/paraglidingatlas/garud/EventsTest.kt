@@ -1,10 +1,12 @@
 package com.paraglidingatlas.garud
 
+import com.paraglidingatlas.garud.data.AccelPeak
 import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.EventDetector
 import com.paraglidingatlas.garud.data.FlightEvent
 import com.paraglidingatlas.garud.data.FlightPhase
 import com.paraglidingatlas.garud.data.Sample
+import com.paraglidingatlas.garud.record.VarioFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +24,7 @@ class EventsTest {
         val phases = ArrayList<String>()
         var t = 1_766_400_000_000
         var after = 0
-        while (after < 60 && samples.size < 6 * 3600) {
+        while (after < 120 && samples.size < 6 * 3600) {
             samples += gen.next(t).sample
             phases += gen.phaseName
             if (gen.landed) after++
@@ -116,5 +118,74 @@ class EventsTest {
         }
         assertEquals(1, out.filterIsInstance<FlightEvent.TakeOff>().size)
         assertEquals(FlightPhase.GLIDING, d.phase)
+    }
+
+    /** 30 s of launch run and glide at 10 m/s, then [rest] seconds made by [fix]. Returns the events. */
+    private fun afterLaunch(d: EventDetector, rest: Int, fix: (Int, Long) -> Sample): List<FlightEvent> {
+        val out = ArrayList<FlightEvent>()
+        for (i in 0 until 30) out += d.add(Sample(i * 1000L, 0.0, i * 1e-4, 1500.0 - i, 1500.0 - i, 10f, -1f, null), 90.0)
+        for (i in 0 until rest) {
+            val t = (30 + i) * 1000L
+            out += d.add(fix(i, t), 90.0)
+        }
+        return out
+    }
+
+    @Test
+    fun parkedOnARidgeInStrongWindIsNotALanding() {
+        val rnd = Random(9)
+        for (withAccel in listOf(false, true)) {
+            val d = EventDetector()
+            val out = afterLaunch(d, 180) { i, t ->
+                // Hanging still over the ridge: almost no ground speed, the climb swinging ±0.5 m/s in turbulence.
+                val v = 0.5 * Math.sin(2 * Math.PI * i / 8) + rnd.nextGaussian() * 0.15
+                if (withAccel) d.addAccel(AccelPeak(t, (1.15 + abs(rnd.nextGaussian()) * 0.15).toFloat()))
+                Sample(t, 0.0, 0.003, 1480.0 + v, 1480.0 + v, abs(rnd.nextGaussian() * 0.25).toFloat(), v.toFloat(), null)
+            }
+            assertTrue("accel $withAccel: $out", out.none { it is FlightEvent.Landing })
+            assertTrue(d.flying)
+        }
+    }
+
+    @Test
+    fun aGpsOnlyLandingIsFound() {
+        // No barometer: the climb comes from noisy GPS height through the same filter the recorder uses.
+        val rnd = Random(5)
+        val filter = VarioFilter(altitudeTauS = 1.5, varioTauS = 3.0)
+        val d = EventDetector()
+        val out = afterLaunch(d, 240) { i, t ->
+            val h = 1200.0 + rnd.nextGaussian() * 4
+            val v = filter.update(h, t / 1000.0)
+            d.addAccel(AccelPeak(t, (1.0 + rnd.nextGaussian() * 0.02).toFloat())) // lying on the ground
+            Sample(t, 0.0, 0.003, h, null, abs(rnd.nextGaussian() * 0.3).toFloat(), v.toFloat(), null)
+        }
+        val landing = out.filterIsInstance<FlightEvent.Landing>()
+        assertEquals(out.toString(), 1, landing.size)
+        assertTrue(landing[0].t in 30_000L..50_000L)
+    }
+
+    @Test
+    fun driftingGpsHeightOnAStillPhoneIsNotATakeOff() {
+        val rnd = Random(11)
+        val d = EventDetector()
+        var h = 1500.0
+        val out = ArrayList<FlightEvent>()
+        for (i in 0 until 600) {
+            // A random walk that wanders about 20 m a minute, no speed, no barometer.
+            h += rnd.nextGaussian() * 2.6
+            out += d.add(Sample(i * 1000L, 0.0, 0.0, h, null, abs(rnd.nextGaussian() * 0.3).toFloat(), 0f, null), null)
+        }
+        assertTrue(out.toString(), out.isEmpty())
+    }
+
+    @Test
+    fun aFixWithoutHeightIsNeverZeroMetres() {
+        val r = com.paraglidingatlas.garud.record.FlightRecorder
+        r.start(hasBarometer = false)
+        r.onLocation(1_000, 0.67, 35.51, null, 0f)     // no height yet: skipped
+        r.onLocation(2_000, 0.67, 35.51, 2350.0, 0f)
+        r.onLocation(3_000, 0.67, 35.51, null, 0f)     // carried
+        val rec = r.stop()
+        assertEquals(listOf(2350.0, 2350.0), rec.samples.map { it.gpsAlt })
     }
 }

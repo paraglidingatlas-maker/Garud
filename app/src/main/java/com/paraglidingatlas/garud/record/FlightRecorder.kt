@@ -100,6 +100,7 @@ object FlightRecorder {
         accel.clear()
         winds.clear()
         accelPeaks.reset()
+        clockOffsetMs = 0
         detector.reset()
         flightEvents.clear()
         latestBaroAlt = null
@@ -136,12 +137,19 @@ object FlightRecorder {
         _state.update { it.copy(hr = bpm) }
     }
 
+    /**
+     * GPS time minus the phone's clock, from the latest fix, so readings timed by the phone's clock
+     * (the accelerometer) line up with the samples, which carry GPS time.
+     */
+    @Volatile private var clockOffsetMs = 0L
+
     /** Called by the accelerometer, a few times a second, while recording. Keeps one peak a second. */
     @Synchronized
-    fun onAccel(tMs: Long, x: Float, y: Float, z: Float) {
+    fun onAccel(x: Float, y: Float, z: Float) {
         if (!_state.value.recording) return
-        accelPeaks.add(tMs, x, y, z)?.let { p ->
+        accelPeaks.add(System.currentTimeMillis() + clockOffsetMs, x, y, z)?.let { p ->
             accel.add(p)
+            detector.addAccel(p)
             try { journal?.addAccel(p) } catch (_: Exception) {}
         }
     }
@@ -153,10 +161,15 @@ object FlightRecorder {
 
     /** Called once per GPS fix. */
     @Synchronized
-    fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAlt: Double, speed: Float) {
+    fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAltOrNull: Double?, speed: Float) {
         if (!_state.value.recording) return
+        clockOffsetMs = tMs - System.currentTimeMillis()
         val baro = latestBaroAlt
+        // A fix without a height never counts as 0 m: the last GPS height is carried, or the barometer's,
+        // and with neither yet the fix is skipped.
+        val gpsAlt = gpsAltOrNull ?: samples.lastOrNull()?.gpsAlt ?: baro ?: return
         val vario = if (baro != null) latestVario
+        else if (gpsAltOrNull == null) samples.lastOrNull()?.vario ?: 0f
         else gpsVario.update(gpsAlt, tMs / 1000.0).toFloat()
         val s = Sample(tMs, lat, lon, gpsAlt, baro, speed, vario, currentHr())
         val prev = samples.lastOrNull()

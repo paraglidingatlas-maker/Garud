@@ -170,3 +170,23 @@ Wave 0 engineer, 23 Dec 2026.
 **F6 Finding view**
 - The climb shown at the moment is the average over 10 s either side. The map is at zoom 15, centred on the moment,
   with the whole track and take-off.
+
+**Review fixes (23 Dec 2026)**
+- Speech: the manifest now declares the text-to-speech service query (needed from Android 11). If the engine will
+  not start, Settings says "Voice not available on this phone" under Test voice. A line counts as spoken only when
+  the engine accepts it; a line still running after 15 s is stopped and the vario gets its volume back. The 250 ms
+  speech loop runs only while voice is on in a recording, a line is waiting or being spoken, or a test is playing.
+- Crash recovery: a left-over `in-flight` journal is renamed to `in-flight-recovering-<time>` before it is read
+  (also when a new flight starts first), deleted only after the flight is saved, and tried again at the next start
+  if saving fails. A journal with under 10 fixes is dropped.
+- Saving at landing runs on its own thread; the debrief opens once it is saved. If saving fails the journal stays
+  for recovery. A new start during those moments is ignored.
+- Landing now needs 60 s: average ground speed under 3 km/h with no fix over 8 km/h, the 30 s average climb within
+  ±0.3 m/s, and a still phone (climb standard deviation under 0.15 m/s, or accelerometer peaks within 0.08 g of
+  1 g). With GPS height only, the climb is too noisy for the first test (about 0.45 m/s), so a GPS-only landing is
+  found through the accelerometer; a phone with neither barometer nor accelerometer will not report landings.
+- Take-off by height change needs a barometer, or GPS height with ground speed over 8 km/h.
+- A fix without a height carries the last GPS height (or the barometer's); with neither yet, the fix is skipped.
+  It is never stored as 0 m.
+- Accelerometer peaks are timed on the GPS clock (phone time plus the offset from the latest fix), like the samples.
+
