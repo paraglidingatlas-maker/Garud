@@ -66,7 +66,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onGear: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val sos by Sos.contact.collectAsStateWithLifecycle()
@@ -95,7 +95,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         },
         onTestVoice = { Speech.test(context) },
-        voiceUnavailable = voiceUnavailable
+        voiceUnavailable = voiceUnavailable,
+        onGear = onGear
     )
 }
 
@@ -112,6 +113,7 @@ fun SettingsContent(
     onTestVoice: () -> Unit = {},
     /** The phone's text-to-speech engine would not start. */
     voiceUnavailable: Boolean = false,
+    onGear: () -> Unit = {},
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -124,6 +126,7 @@ fun SettingsContent(
         Spacer(Modifier.height(2.dp))
 
         WingSection(prefs, u, onChange)
+        Pill("Gear log: wing hours, line check, reserve repack", onGear, Modifier.fillMaxWidth())
 
         Section("Pilot") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -190,7 +193,7 @@ fun SettingsContent(
                     onChange { it.copy(retrieveName = sosContact.name, retrieveNumber = sosContact.number) }
                 }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
-            Note("Gets your landing spot after a flight, once retrieve is built.")
+            Note("Gets your landing spot from “Send to retrieve” after a flight.")
         }
 
         Section("Demo") {
