@@ -19,6 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,17 +44,48 @@ import com.paraglidingatlas.garud.data.GearDue
 import com.paraglidingatlas.garud.data.GearLog
 import com.paraglidingatlas.garud.data.Settings
 import com.paraglidingatlas.garud.data.Wing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicReference
 import java.util.Locale
 
 private fun gearFile(context: Context) = File(context.filesDir, Gear.FILE)
 
-/** The gear log for [wing] as stored, brought up to date with the wing now in settings (and saved if that changed it). */
-fun loadGear(context: Context, wing: Wing, nowMs: Long = System.currentTimeMillis()): GearLog {
+/** One lock for gear.json writes, so the newest log is always the one left on disk. */
+private val gearLock = Any()
+
+/** What the gear screen and tile show, read from files off the main thread. */
+class GearData(
+    /** The stored log, with a placeholder-to-named change adopted. */
+    val log: GearLog,
+    val flights: List<FlightSummary>,
+    /** Take-off to landing airtime of the flights that have events. */
+    val airtimeS: Map<String, Long>,
+    /** True when settings names a different wing than the log: ask whether it is a new wing or a rename. */
+    val ask: Boolean,
+    /** True when the stored log took the settings wing's name and should be saved. */
+    val adopted: Boolean = false
+)
+
+/** Reads gear.json, the logbook and the flights' events. Blocking: call on [Dispatchers.IO]. */
+fun readGear(context: Context, wing: Wing): GearData {
     val stored = Gear.read(gearFile(context))
-    val log = Gear.forWing(stored, wing, nowMs)
-    if (log != stored) Gear.write(gearFile(context), log)
-    return log
+    val flights = FlightStore.list(context)
+    val change = Gear.wingChange(stored, wing)
+    return GearData(Gear.forWing(stored, wing), flights, FlightStore.airtimes(context, flights),
+        ask = change == Gear.WingChange.ASK, adopted = change == Gear.WingChange.ADOPT)
+}
+
+/** Saves the log, on [Dispatchers.IO]. */
+private suspend fun saveGear(context: Context, log: GearLog) = withContext(Dispatchers.IO) {
+    synchronized(gearLock) { Gear.write(gearFile(context), log) }
+}
+
+/** Saves the newest log in [latest], read inside the lock, so an older write can never land last. */
+private suspend fun saveLatest(context: Context, latest: AtomicReference<GearLog?>) = withContext(Dispatchers.IO) {
+    synchronized(gearLock) { latest.get()?.let { Gear.write(gearFile(context), it) } }
 }
 
 /** Wing, harness and reserve: hours from the logbook and when each check is due. */
@@ -59,30 +93,59 @@ fun loadGear(context: Context, wing: Wing, nowMs: Long = System.currentTimeMilli
 fun GearScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
-    val flights = remember { FlightStore.list(context) }
-    var log by remember(prefs.wing) { mutableStateOf(loadGear(context, prefs.wing)) }
-    GearContent(prefs.wing, log, flights, System.currentTimeMillis(), onBack) { change ->
-        val next = change(log)
-        if (next != log) { log = next; Gear.write(gearFile(context), next) }
+    val scope = rememberCoroutineScope()
+    var data by remember { mutableStateOf<GearData?>(null) }
+    LaunchedEffect(prefs.wing) {
+        val d = withContext(Dispatchers.IO) { readGear(context, prefs.wing) }
+        data = d
+        // Placeholder to named wing: the log takes the name (no question needed); saved off the main thread.
+        if (d.adopted) saveGear(context, d.log)
     }
+    val d = data ?: run { Box(Modifier.fillMaxSize().background(LocalBento.current.bg)); return }
+    val latest = remember { AtomicReference<GearLog?>(null) }
+    // Changes apply to the newest log (not the one this composition saw); the newest is what gets written.
+    fun store(change: (GearData) -> GearData) {
+        val cur = data ?: return
+        val next = change(cur)
+        if (next.log == cur.log && next.ask == cur.ask) return
+        data = next
+        latest.set(next.log)
+        scope.launch { saveLatest(context, latest) }
+    }
+    GearContent(
+        prefs.wing, d.log, d.flights, System.currentTimeMillis(), onBack,
+        onChange = { change -> store { GearData(change(it.log), it.flights, it.airtimeS, it.ask) } },
+        airtimeS = d.airtimeS,
+        askNewWing = d.ask,
+        onNewWing = { isNew ->
+            store {
+                val log = if (isNew) Gear.newWing(it.log, prefs.wing, System.currentTimeMillis()) else Gear.renameWing(it.log, prefs.wing)
+                GearData(log, it.flights, it.airtimeS, ask = false)
+            }
+        }
+    )
 }
 
 /** The layout, apart from storage, so it can be checked without a phone. */
 @Composable
 fun GearContent(
     wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long,
-    onBack: () -> Unit, onChange: ((GearLog) -> GearLog) -> Unit
+    onBack: () -> Unit, onChange: ((GearLog) -> GearLog) -> Unit,
+    airtimeS: Map<String, Long> = emptyMap(),
+    askNewWing: Boolean = false,
+    onNewWing: (Boolean) -> Unit = {}
 ) {
     val c = LocalBento.current
-    val due = Gear.allDue(wing, log, flights, nowMs)
+    val due = Gear.allDue(wing, log, flights, nowMs, airtimeS)
     val next = Gear.next(due)
-    val hours = Gear.wingHours(wing, log, flights)
+    val hours = Gear.wingHours(wing, log, flights, airtimeS)
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ScreenHeader("Logbook", "Gear", onBack)
         Spacer(Modifier.height(2.dp))
+        if (askNewWing) NewWingQuestion(log.wingName, wing.name, onNewWing)
 
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -136,6 +199,31 @@ fun GearContent(
         Body("Reminders only. Follow the maker's manual and your packer's advice.", c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
     }
+}
+
+/** Settings names a different wing than the log counts for: a new wing, or the same one renamed? */
+@Composable
+private fun NewWingQuestion(was: String, now: String, onAnswer: (Boolean) -> Unit) {
+    val c = LocalBento.current
+    BTile(Modifier.fillMaxWidth(), bg = c.orange, fg = Color.White, pad = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Kicker("Wing changed in settings", Color.White.copy(alpha = 0.85f))
+            Big("Is this a new wing?", 26.sp, Color.White)
+            Body("The log counts for $was. Settings now says $now.", Color.White, 14.sp)
+            AnswerButton("Yes, start counting from now", Color.White, c.orange) { onAnswer(true) }
+            AnswerButton("No, just rename", Color.White.copy(alpha = 0.18f), Color.White) { onAnswer(false) }
+            Body("Until you answer, hours and the line check stay as they were.", Color.White.copy(alpha = 0.85f), 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun AnswerButton(text: String, bg: Color, fg: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(bg)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = fg, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
 }
 
 /** Orange when overdue or within 30 days (or 10 h), green when well ahead, grey when no date is set. */
@@ -196,26 +284,34 @@ private fun DateSetting(label: String, value: Long?, today: String? = null, nowM
 @Composable
 private fun Note(text: String) = Body(text, LocalBento.current.mu, 12.sp)
 
-/** The home tile: the next gear check, or a prompt to set the dates. */
+/** The home tile: the next gear check, or a prompt to set the dates. Files read off the main thread. */
 @Composable
 fun GearHomeTile(modifier: Modifier, onClick: () -> Unit) {
     val c = LocalBento.current
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
-    val next = remember(prefs.wing) {
-        runCatching {
-            val now = System.currentTimeMillis()
-            Gear.next(Gear.allDue(prefs.wing, loadGear(context, prefs.wing, now), FlightStore.list(context), now))
-        }.getOrNull()
+    val state by produceState<Pair<GearDue?, Boolean>?>(null, prefs.wing) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val now = System.currentTimeMillis()
+                val d = readGear(context, prefs.wing)
+                Gear.next(Gear.allDue(prefs.wing, d.log, d.flights, now, d.airtimeS)) to d.ask
+            }.getOrNull()
+        }
     }
-    GearTileContent(next, modifier, onClick, c)
+    GearTileContent(state?.first, modifier, onClick, c, askNewWing = state?.second == true)
 }
 
 @Composable
-fun GearTileContent(next: GearDue?, modifier: Modifier, onClick: () -> Unit, c: BentoColors = LocalBento.current) {
+fun GearTileContent(next: GearDue?, modifier: Modifier, onClick: () -> Unit, c: BentoColors = LocalBento.current, askNewWing: Boolean = false) {
     BTile(modifier, onClick = onClick) {
         Column {
             Kicker("Gear")
+            if (askNewWing) {
+                Text("New wing?", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, color = c.tx)
+                Kicker("Tap to say", c.orange)
+                return@Column
+            }
             Text(next?.let { "${it.item} ${it.what.lowercase(Locale.UK)}" } ?: "Not set up", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                 fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (next != null) c.tx else c.mu)
             Kicker(next?.text ?: "Tap to add dates", next?.let { dueColor(it, c) } ?: c.mu)

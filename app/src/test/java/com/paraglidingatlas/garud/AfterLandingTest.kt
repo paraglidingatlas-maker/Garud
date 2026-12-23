@@ -1,5 +1,6 @@
 package com.paraglidingatlas.garud
 
+import com.paraglidingatlas.garud.data.FlightEvent
 import com.paraglidingatlas.garud.data.FlightFiles
 import com.paraglidingatlas.garud.data.FlightNotes
 import com.paraglidingatlas.garud.data.FlightSummary
@@ -50,6 +51,20 @@ class AfterLandingTest {
         FlightFiles.writeNotes(dir, removed)
         assertEquals(listOf("voice-2000.m4a"), FlightFiles.readNotes(dir).voiceNotes.map { it.file })
         assertEquals(back.rating, FlightFiles.readNotes(dir).rating)
+    }
+
+    @Test
+    fun notesWritesAreAtomicAndSerialised() {
+        val dir = tmp.newFolder("busy")
+        // Eight voice notes and a rating written from nine threads at once: nothing is lost.
+        val threads = (1..8).map { i ->
+            Thread { FlightFiles.updateNotes(dir) { VoiceNoteRules.add(it, VoiceNote("voice-$i.m4a", i * 1000L, 5_000)) } }
+        } + Thread { FlightFiles.updateNotes(dir) { it.copy(rating = SelfRating(3, 3, 3)) } }
+        threads.forEach { it.start() }; threads.forEach { it.join() }
+        val back = FlightFiles.readNotes(dir)
+        assertEquals(8, back.voiceNotes.size)
+        assertEquals(SelfRating(3, 3, 3), back.rating)
+        assertFalse(File(dir, FlightFiles.NOTES + ".tmp").exists())
     }
 
     @Test
@@ -126,16 +141,50 @@ class AfterLandingTest {
     }
 
     @Test
-    fun newWingStartsItsHoursButGenericToNamedKeepsThem() {
+    fun renamingTheWingKeepsItsHoursUntilThePilotSaysItIsNew() {
         val iota = Wing(make = "Advance", model = "Iota 2", generic = false)
-        val first = Gear.forWing(GearLog(), iota, now)
+        assertEquals(Gear.WingChange.ADOPT, Gear.wingChange(GearLog(), iota))
+        val first = Gear.forWing(GearLog(), iota)
         assertEquals("Advance Iota 2", first.wingName)
         assertNull(first.wingSinceMs) // generic placeholder to his wing: every flight counts
-        val checked = first.copy(wingCheckMs = now - day)
-        assertEquals(checked, Gear.forWing(checked, iota, now + day)) // same wing, no change
-        val other = Gear.forWing(checked, Wing(make = "Ozone", model = "Rush 6", generic = false), now)
+        val checked = first.copy(wingSinceMs = now - 60 * day, wingCheckMs = now - day)
+        assertEquals(Gear.WingChange.SAME, Gear.wingChange(checked, iota))
+        assertEquals(checked, Gear.forWing(checked, iota)) // same wing, no change
+
+        // A typo fixed or a different wing: nothing is wiped until the pilot answers.
+        val renamed = iota.copy(model = "IOTA 2")
+        assertEquals(Gear.WingChange.ASK, Gear.wingChange(checked, renamed))
+        assertEquals(checked, Gear.forWing(checked, renamed))
+        // "No, just rename": hours and line check kept.
+        val kept = Gear.renameWing(checked, renamed)
+        assertEquals("Advance IOTA 2", kept.wingName)
+        assertEquals(checked.wingSinceMs, kept.wingSinceMs)
+        assertEquals(checked.wingCheckMs, kept.wingCheckMs)
+        // "Yes, start counting from now": a fresh record.
+        val rush = Wing(make = "Ozone", model = "Rush 6", generic = false)
+        val other = Gear.newWing(checked, rush, now)
+        assertEquals("Ozone Rush 6", other.wingName)
         assertEquals(now, other.wingSinceMs)
         assertNull(other.wingCheckMs)
+        assertEquals(Gear.WingChange.SAME, Gear.wingChange(other, rush))
+    }
+
+    @Test
+    fun gearHoursUseAirtimeFromEventsWhereThereAreSome() {
+        val t = 1_800_000_000_000L
+        // Recorded for 2 h; in the air from 10 min to 1 h 40, then a second hop of 5 min.
+        val events = listOf(
+            FlightEvent.TakeOff(t + 600_000), FlightEvent.ThermalEntered(t + 700_000, 1.2),
+            FlightEvent.Landing(t + 6_000_000), FlightEvent.TakeOff(t + 6_600_000), FlightEvent.Landing(t + 6_900_000)
+        )
+        assertEquals(5_700L, Gear.airtimeS(events, t + 7_200_000))
+        // Take-off without landing runs to the end of the recording.
+        assertEquals(600L, Gear.airtimeS(listOf(FlightEvent.TakeOff(t + 6_600_000)), t + 7_200_000))
+        assertNull(Gear.airtimeS(emptyList(), t + 7_200_000))
+        // The first flight has events (1 h airtime of 2 h recorded), the second none: its whole recording counts.
+        val air = mapOf("20261101-100000" to 3_600L)
+        assertEquals(2.5, Gear.loggedHours(flights, null, air), 1e-9)
+        assertEquals(42.5, Gear.wingHours(Wing(generic = false, hoursOffset = 40.0), GearLog(), flights, air), 1e-9)
     }
 
     @Test

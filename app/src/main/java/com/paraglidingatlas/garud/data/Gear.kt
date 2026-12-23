@@ -57,25 +57,70 @@ object Gear {
 
     // ---------- hours ----------
 
-    /** Airtime in hours of real flights (samples and simulated flights left out) that started at or after [sinceMs]. */
-    fun loggedHours(flights: List<FlightSummary>, sinceMs: Long?): Double =
-        flights.filter { !DemoFlights.isDemo(it.id) && (sinceMs == null || it.startMs >= sinceMs) }
-            .sumOf { it.durationS } / 3600.0
-
-    /** Wing hours: hours before Garud plus the logbook since the wing was entered. */
-    fun wingHours(wing: Wing, log: GearLog, flights: List<FlightSummary>): Double =
-        wing.hoursOffset + loggedHours(flights, log.wingSinceMs)
+    /**
+     * Airtime from a flight's events: take-off to landing, summed over every pair; a take-off with no
+     * landing runs to [endMs]. Null when the flight has no take-off event (version 1 flights, samples).
+     */
+    fun airtimeS(events: List<FlightEvent>, endMs: Long): Long? {
+        var from: Long? = null
+        var total = 0L
+        var any = false
+        for (e in events.sortedBy { it.t }) when (e) {
+            is FlightEvent.TakeOff -> if (from == null) { from = e.t; any = true }
+            is FlightEvent.Landing -> from?.let { total += (e.t - it).coerceAtLeast(0); from = null }
+            else -> {}
+        }
+        from?.let { total += (endMs - it).coerceAtLeast(0) }
+        return if (any) total / 1000 else null
+    }
 
     /**
-     * The log for the wing now in settings. Moving from the generic placeholder to a named wing keeps every
-     * flight (the placeholder stood for that wing); one named wing replaced by another starts at [nowMs].
+     * Hours of real flights (samples and simulated flights left out) that started at or after [sinceMs]:
+     * airtime from [airtimeS] where the flight has events (by id), else the whole recording.
      */
-    fun forWing(log: GearLog, wing: Wing, nowMs: Long): GearLog {
-        val name = if (wing.generic) "" else wing.name
-        if (name == log.wingName) return log
-        return if (log.wingName.isEmpty() || name.isEmpty()) log.copy(wingName = name)
-        else log.copy(wingName = name, wingSinceMs = nowMs, wingCheckMs = null)
+    fun loggedHours(flights: List<FlightSummary>, sinceMs: Long?, airtimeS: Map<String, Long> = emptyMap()): Double =
+        flights.filter { !DemoFlights.isDemo(it.id) && (sinceMs == null || it.startMs >= sinceMs) }
+            .sumOf { airtimeS[it.id] ?: it.durationS } / 3600.0
+
+    /** Wing hours: hours before Garud plus the logbook since the wing was entered. */
+    fun wingHours(wing: Wing, log: GearLog, flights: List<FlightSummary>, airtimeS: Map<String, Long> = emptyMap()): Double =
+        wing.hoursOffset + loggedHours(flights, log.wingSinceMs, airtimeS)
+
+    /** How the wing in settings relates to the one the gear log counts for. */
+    enum class WingChange {
+        /** The same wing. */
+        SAME,
+        /** Placeholder to a named wing or back: the log just takes the name and keeps every hour. */
+        ADOPT,
+        /** One named wing to another: a rename or a new wing; only the pilot can say which. */
+        ASK
     }
+
+    private fun nameOf(wing: Wing) = if (wing.generic) "" else wing.name
+
+    fun wingChange(log: GearLog, wing: Wing): WingChange {
+        val name = nameOf(wing)
+        return when {
+            name == log.wingName -> WingChange.SAME
+            log.wingName.isEmpty() || name.isEmpty() -> WingChange.ADOPT
+            else -> WingChange.ASK
+        }
+    }
+
+    /**
+     * The log for the wing now in settings, without asking: the same log, or with the name adopted. A
+     * change from one named wing to another keeps the log as it is (hours and line check) until the pilot
+     * answers [WingChange.ASK] with [renameWing] or [newWing].
+     */
+    fun forWing(log: GearLog, wing: Wing): GearLog =
+        if (wingChange(log, wing) == WingChange.ADOPT) log.copy(wingName = nameOf(wing)) else log
+
+    /** "No, just rename": the same wing under its new name; hours and line check kept. */
+    fun renameWing(log: GearLog, wing: Wing): GearLog = log.copy(wingName = nameOf(wing))
+
+    /** "Yes, a new wing": its hours count from [nowMs] and it has no line check yet. */
+    fun newWing(log: GearLog, wing: Wing, nowMs: Long): GearLog =
+        log.copy(wingName = nameOf(wing), wingSinceMs = nowMs, wingCheckMs = null)
 
     // ---------- due dates ----------
 
@@ -85,11 +130,11 @@ object Gear {
      * Line check: every 100 hours or 2 years, whichever comes first, from the last check (or from new:
      * hours before Garud plus the logbook). Unknown for the generic wing until a check is dated.
      */
-    fun lineCheck(wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long): GearDue {
+    fun lineCheck(wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap()): GearDue {
         val since = log.wingCheckMs
         // No wing entered and no check dated: nothing to count from yet.
         if (wing.generic && since == null) return GearDue("Wing", "Line check", null, null)
-        val hoursSince = if (since != null) loggedHours(flights, since) else wingHours(wing, log, flights)
+        val hoursSince = if (since != null) loggedHours(flights, since, airtimeS) else wingHours(wing, log, flights, airtimeS)
         val from = since ?: log.wingSinceMs
         val days = from?.let { daysLeft(it + LINE_CHECK_DAYS * DAY_MS, nowMs) }
         return GearDue("Wing", "Line check", days, LINE_CHECK_HOURS - hoursSince)
@@ -101,8 +146,8 @@ object Gear {
     fun reserveRepack(log: GearLog, nowMs: Long) =
         GearDue("Reserve", "Repack", log.reservePackedMs?.let { daysLeft(it + log.repackDays * DAY_MS, nowMs) }, null)
 
-    fun allDue(wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long) =
-        listOf(lineCheck(wing, log, flights, nowMs), harnessCheck(log, nowMs), reserveRepack(log, nowMs))
+    fun allDue(wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap()) =
+        listOf(lineCheck(wing, log, flights, nowMs, airtimeS), harnessCheck(log, nowMs), reserveRepack(log, nowMs))
 
     /** The item to show on home: anything overdue first, then the soonest; null when no date is set at all. */
     fun next(due: List<GearDue>): GearDue? = due.filter { it.known }.minWithOrNull(

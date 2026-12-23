@@ -62,8 +62,8 @@ fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTime
                 rating = r
                 editing = false
                 if (!preview) scope.launch(Dispatchers.IO) {
-                    // Read the notes afresh so voice notes and annotations are kept.
-                    FlightStore.saveNotes(context, id, FlightStore.loadNotes(context, id).copy(rating = r))
+                    // Read the notes afresh under the notes lock so voice notes and annotations are kept.
+                    FlightStore.updateNotes(context, id) { it.copy(rating = r) }
                 }
             },
             onSkip = {

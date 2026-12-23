@@ -139,17 +139,13 @@ object VoiceNotes {
 
     /** Saves a new note into notes.json, reading the file first so other notes (the rating) are kept. */
     fun save(context: Context, flightId: String, note: VoiceNote): FlightNotes {
-        val notes = VoiceNoteRules.add(FlightStore.loadNotes(context, flightId), note)
-        FlightStore.saveNotes(context, flightId, notes)
-        return notes
+        return FlightStore.updateNotes(context, flightId) { VoiceNoteRules.add(it, note) }
     }
 
     /** Removes a note and its sound file. */
     fun delete(context: Context, flightId: String, note: VoiceNote): FlightNotes {
         stopPlaying()
         FlightStore.file(context, flightId, note.file).delete()
-        val notes = VoiceNoteRules.remove(FlightStore.loadNotes(context, flightId), note.file)
-        FlightStore.saveNotes(context, flightId, notes)
-        return notes
+        return FlightStore.updateNotes(context, flightId) { VoiceNoteRules.remove(it, note.file) }
     }
 }
