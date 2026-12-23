@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -139,7 +140,8 @@ fun LiveScreen(live: LiveState) {
         onSosText = { msg -> contact?.let { if (!SosActions.text(context, it.number, msg)) SosActions.share(context, msg) } },
         onSosShare = { msg -> SosActions.share(context, msg) },
         onSosCall = { SosActions.dial(context) },
-        trimSink = prefs.polar().trimSink
+        trimSink = prefs.polar().trimSink,
+        reminder = rememberReminderBanner()
     )
 }
 
@@ -159,7 +161,9 @@ fun LiveContent(
     startPage: Int = 0,
     sosOpen: Boolean = false,
     /** Sink at trim from the pilot's polar, used for goal and take-off glides until a glide is measured. */
-    trimSink: Double = Glide.TRIM_SINK
+    trimSink: Double = Glide.TRIM_SINK,
+    /** A drinking or fatigue reminder to show over the status row, or null. */
+    reminder: String? = null
 ) {
     val c = LocalBento.current
     val pager = rememberPagerState(initialPage = startPage) { 3 }
@@ -170,41 +174,43 @@ fun LiveContent(
         Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Status: recording time or waiting for GPS, and the sound switch.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.clip(RoundedCornerShape(16.dp)).background(c.tile).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(if (live.hasFix) c.pulse else c.warn))
+        // Status: recording time or waiting for GPS, SOS and the sound switch. A reminder covers this row
+        // (all but SOS) for its 10 s, so the pages below never move or shrink.
+        Row(Modifier.fillMaxWidth().height(STATUS_H), verticalAlignment = Alignment.CenterVertically) {
+            if (reminder != null) {
+                SosChip { sos = true }
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    if (live.hasFix) "Rec  ${formatDuration(elapsedS)}" else "Waiting for GPS",
-                    color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier.clip(RoundedCornerShape(16.dp)).background(SosRed)
-                    .clickable { sos = true }.padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Text("SOS", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            }
-            Spacer(Modifier.weight(1f))
-            if (live.demo) {
-                Text(
-                    "Sim", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.sky.copy(alpha = 0.14f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+                ReminderBanner(reminder, Modifier.weight(1f).fillMaxHeight())
+            } else {
+                Row(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(c.tile).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(if (live.hasFix) c.pulse else c.warn))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (live.hasFix) "Rec  ${formatDuration(elapsedS)}" else "Waiting for GPS",
+                        color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
+                    )
+                }
                 Spacer(Modifier.width(8.dp))
-            }
-            Box(
-                Modifier.clip(RoundedCornerShape(16.dp)).background(if (soundOn) c.tile else c.warn)
-                    .clickable(onClick = onSound).padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Text(if (soundOn) "Sound on" else "Muted", color = if (soundOn) c.tx else Color.Black,
-                    fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                SosChip { sos = true }
+                Spacer(Modifier.weight(1f))
+                if (live.demo) {
+                    Text(
+                        "Sim", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.sky.copy(alpha = 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Box(
+                    Modifier.clip(RoundedCornerShape(16.dp)).background(if (soundOn) c.tile else c.warn)
+                        .clickable(onClick = onSound).padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(if (soundOn) "Sound on" else "Muted", color = if (soundOn) c.tx else Color.Black,
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                }
             }
         }
 
@@ -245,6 +251,19 @@ fun LiveContent(
     }
     }
 }
+
+@Composable
+private fun SosChip(onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(16.dp)).background(SosRed)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text("SOS", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    }
+}
+
+/** The status row's fixed height: the reminder banner takes the same slot. */
+private val STATUS_H = 48.dp
 
 // ---------- Thermal ----------
 

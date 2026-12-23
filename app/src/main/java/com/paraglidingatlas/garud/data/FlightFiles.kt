@@ -177,8 +177,23 @@ object FlightFiles {
 
     // ---------- notes ----------
 
-    fun writeNotes(dir: File, notes: FlightNotes) {
-        File(dir, NOTES).writeText(notesJson(notes).toString())
+    /** Lock for every notes.json read-modify-write, so the rating and voice notes never overwrite each other. */
+    private val notesLock = Any()
+
+    /** Written to a temporary file and renamed over the old one, so a crash mid-write never leaves half a file. */
+    fun writeNotes(dir: File, notes: FlightNotes) = synchronized(notesLock) {
+        val tmp = File(dir, "$NOTES.tmp")
+        tmp.writeText(notesJson(notes).toString())
+        if (!tmp.renameTo(File(dir, NOTES))) {
+            File(dir, NOTES).writeText(tmp.readText()); tmp.delete()
+        }
+    }
+
+    /** Reads notes.json, applies [change] and writes the result, all under one lock. Returns what was written. */
+    fun updateNotes(dir: File, change: (FlightNotes) -> FlightNotes): FlightNotes = synchronized(notesLock) {
+        val next = change(readNotes(dir))
+        writeNotes(dir, next)
+        next
     }
 
     fun readNotes(dir: File): FlightNotes = optional(dir, NOTES) { notesFrom(JSONObject(it)) } ?: FlightNotes()

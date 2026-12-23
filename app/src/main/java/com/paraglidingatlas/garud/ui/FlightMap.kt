@@ -96,7 +96,9 @@ class MapMarks(
     val trackDeg: Float? = null,
     val takeoff: GeoPoint? = null,
     val goal: Place? = null,
-    val places: List<Place> = emptyList()
+    val places: List<Place> = emptyList(),
+    /** A colour (ARGB) for each point of [path], e.g. stress from pulse; null draws the track in orange. */
+    val pathColors: List<Int>? = null
 )
 
 private val Track = Color(0xFFFF6A1A)
@@ -136,7 +138,18 @@ private class MarksOverlay : Overlay() {
                 if (i == 0) path.moveTo(q.x.toFloat(), q.y.toFloat()) else path.lineTo(q.x.toFloat(), q.y.toFloat())
             }
             line.color = android.graphics.Color.WHITE; line.strokeWidth = 7 * d; c.drawPath(path, line)
-            line.color = Track.toArgb(); line.strokeWidth = 4 * d; c.drawPath(path, line)
+            val cols = marks.pathColors
+            if (cols != null && cols.size == marks.path.size) {
+                line.strokeWidth = 4 * d
+                var a = xy(marks.path[0][0], marks.path[0][1]).let { floatArrayOf(it.x.toFloat(), it.y.toFloat()) }
+                for (i in 1 until marks.path.size) {
+                    val q = xy(marks.path[i][0], marks.path[i][1])
+                    line.color = cols[i]; c.drawLine(a[0], a[1], q.x.toFloat(), q.y.toFloat(), line)
+                    a = floatArrayOf(q.x.toFloat(), q.y.toFloat())
+                }
+            } else {
+                line.color = Track.toArgb(); line.strokeWidth = 4 * d; c.drawPath(path, line)
+            }
         }
 
         // Dashed line from the glider to the goal.
@@ -266,7 +279,11 @@ private fun MapPreview(marks: MapMarks, modifier: Modifier) {
                 val p = Path()
                 marks.path.forEachIndexed { i, q -> val v = o(q[0], q[1]); if (i == 0) p.moveTo(v.x, v.y) else p.lineTo(v.x, v.y) }
                 drawPath(p, Color.White, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(p, Track, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val cols = marks.pathColors
+                if (cols != null && cols.size == marks.path.size) {
+                    for (i in 1 until marks.path.size) drawLine(Color(cols[i]), o(marks.path[i - 1][0], marks.path[i - 1][1]),
+                        o(marks.path[i][0], marks.path[i][1]), 4.dp.toPx(), StrokeCap.Round)
+                } else drawPath(p, Track, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             marks.takeoff?.let { drawCircle(Ink, 7.dp.toPx(), o(it.latitude, it.longitude)) }
             marks.goal?.let { g ->

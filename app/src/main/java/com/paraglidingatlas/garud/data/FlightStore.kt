@@ -37,12 +37,28 @@ object FlightStore {
     /** Reads a v1 or v2 flight; null when it cannot be opened. */
     fun load(context: Context, id: String): Flight? = FlightFiles.read(File(root(context), id))
 
-    fun saveNotes(context: Context, id: String, notes: FlightNotes) {
+    /**
+     * Changes a flight's notes: read, [change], write, under one lock, so two writers (the rating and a
+     * voice note) never lose each other's work. Returns the notes as written (unchanged if the flight is gone).
+     */
+    fun updateNotes(context: Context, id: String, change: (FlightNotes) -> FlightNotes): FlightNotes {
         val dir = File(root(context), id)
-        if (dir.isDirectory) FlightFiles.writeNotes(dir, notes)
+        if (!dir.isDirectory) return FlightNotes()
+        return FlightFiles.updateNotes(dir, change)
     }
 
     fun loadNotes(context: Context, id: String): FlightNotes = FlightFiles.readNotes(File(root(context), id))
+
+    /**
+     * Airtime in seconds (take-off to landing) of each flight in [flights] that has events; flights
+     * without events are left out, so callers fall back to the whole recording. Reads files: not on the main thread.
+     */
+    fun airtimes(context: Context, flights: List<FlightSummary>): Map<String, Long> = flights.mapNotNull { f ->
+        val events = File(File(root(context), f.id), FlightFiles.EVENTS)
+        if (!events.exists()) return@mapNotNull null
+        val list = try { FlightFiles.parseEvents(events.readText()) } catch (e: Exception) { return@mapNotNull null }
+        Gear.airtimeS(list, f.startMs + f.durationS * 1000)?.let { f.id to it }
+    }.toMap()
 
     fun delete(context: Context, id: String) {
         File(root(context), id).deleteRecursively()

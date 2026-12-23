@@ -17,9 +17,14 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onGoal = { router.open(Screen.Goal) },
             onSos = { router.open(Screen.Sos) },
             onMap = { router.open(Screen.Map) },
-            onSettings = { router.open(Screen.Settings) }
+            onSettings = { router.open(Screen.Settings) },
+            onReadiness = { router.open(Screen.Readiness) },
+            onBreathe = { router.open(Screen.Breathing) },
+            onGear = { router.open(Screen.Gear) },
+            onRetrieve = { router.open(Screen.Retrieve(it)) }
         )
-        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) })
+        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
+            onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) })
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -28,6 +33,14 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) })
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
-        Screen.Settings -> SettingsScreen(onBack = back)
+        Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) })
+        is Screen.Moment -> key(screen.key) {
+            MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
+        }
+        Screen.Readiness -> ReadinessScreen(strap, live.hr, demo, onBack = back,
+            onBreathe = { router.replace(Screen.Breathing) }, onStrap = { router.open(Screen.Strap) })
+        Screen.Breathing -> BreathingScreen(strap, live.hr, demo, onBack = back)
+        is Screen.Retrieve -> RetrieveScreen(screen.id, onBack = back)
+        Screen.Gear -> GearScreen(onBack = back)
     }
 }

@@ -139,6 +139,7 @@ fun FindingContent(
             )
         }
 
+        VoiceNoteHere(f, s[i].t)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StepButton("‹ Previous", index > 0, Modifier.weight(1f)) { onOpen(index - 1) }
             StepButton("Next ›", index < findings.lastIndex, Modifier.weight(1f)) { onOpen(index + 1) }

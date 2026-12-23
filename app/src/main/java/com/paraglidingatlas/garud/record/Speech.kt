@@ -25,7 +25,7 @@ import java.util.Locale
  * with the screen off, and turns the vario down while it speaks.
  *
  * Nothing is said when voice is off in settings or the in-flight sound switch is muted. Later features
- * call [say]; in Wave 0 only take-off and landing are spoken (and the settings test).
+ * call [say]: take-off and landing here, announcements and reminders through [VoiceFeed] (and the settings test).
  *
  * The 250 ms loop that feeds the engine runs only while there is something to do: voice on during a
  * recording, a line waiting or being spoken, or a test. A line that runs past [SpeechQueue.MAX_LINE_MS]
@@ -81,11 +81,13 @@ object Speech {
             scope.launch { Settings.state.collect { synchronized(this@Speech) { kick() } } }
         )
         kick()
+        VoiceFeed.start() // announcements and reminders (I1, B6): the one place that calls say() in flight
     }
 
     /** Ends with the recording: stops listening and frees the speech engine. */
     @Synchronized
     fun stop() {
+        VoiceFeed.stop()
         recording = false
         listeners.forEach { it.cancel() }; listeners = emptyList()
         loop?.cancel(); loop = null
@@ -95,14 +97,15 @@ object Speech {
     }
 
     /**
-     * Queues a line. [key] replaces an older waiting line of the same kind ("altitude", "goal").
+     * Queues a line. [key] replaces an older waiting line of the same kind ("altitude", "goal"); [ttlMs]
+     * is how long it may wait (the priority's default when null).
      * Ignored when voice is off or the sound is muted.
      */
     @Synchronized
-    fun say(text: String, priority: SpeechPriority, key: String) {
+    fun say(text: String, priority: SpeechPriority, key: String, ttlMs: Long? = null) {
         val p = Settings.state.value
         if (!p.voice || !p.varioSound || !recording) return
-        queue.offer(text, priority, key, System.currentTimeMillis())
+        queue.offer(text, priority, key, System.currentTimeMillis(), ttlMs ?: SpeechQueue.defaultTtl(priority))
         ensure()
         kick()
     }

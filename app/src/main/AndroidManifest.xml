@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Voice notes after landing; asked only when the pilot first records one. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Map tiles (OpenTopoMap). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -33,6 +35,9 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.sensor.barometer"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
         android:required="false" />
 
     <!-- SOS opens the phone's own messaging and phone apps; Garud never sends a text itself. -->

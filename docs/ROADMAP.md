@@ -58,15 +58,15 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| B1 | **Stress map**: the track coloured by pulse (relative to his own baseline), on the debrief map and the 2D chart, with the five tensest moments listed | Works on sample flights and on a flight with no strap (says so) | To do |
-| B2 | **Readiness check** before launch: 60-second reaction test, resting pulse and variability against his own baseline, sleep self-report, one focus point | Baseline builds over mornings; shows confidence | To do |
-| B3 | **Breathing routine**: guided 4-4-6 breathing with a timer, before launch | From home and from the readiness check | To do |
-| B4 | **Self-rating after landing**: how it felt (stress, confidence, fatigue), compared with the data in the debrief ("self-awareness gap") | Stored with the flight (F3) | To do |
-| B5 | **Voice note on landing**: 20-second recording pinned to a moment of the track; played back in the debrief | Microphone permission asked only when used | To do |
-| B6 | **Fatigue and drinking reminders**: spoken and shown, after set airtime and on long climbs at altitude | Configurable in F1, off-able | To do |
-| I1 | **Voice announcements**: altitude, average climb, goal distance and arrival, wind, at chosen intervals and on events | Uses F5; tested with screen off | To do |
-| S1 | **Retrieve mode**: after landing, one tap sends landing spot, map link and time to the retrieve driver (messaging app or share) | Uses saved retrieve contact | To do |
-| P2 | **Gear log**: wing and harness hours from the logbook, reserve repack and line check reminders | Hours add up from flights | To do |
+| B1 | **Stress map**: the track coloured by pulse (relative to his own baseline), on the debrief map and the 2D chart, with the five tensest moments listed | Works on sample flights and on a flight with no strap (says so) | Built, in review |
+| B2 | **Readiness check** before launch: 60-second reaction test, resting pulse and variability against his own baseline, sleep self-report, one focus point | Baseline builds over mornings; shows confidence | Built, in review |
+| B3 | **Breathing routine**: guided 4-4-6 breathing with a timer, before launch | From home and from the readiness check | Built, in review |
+| B4 | **Self-rating after landing**: how it felt (stress, confidence, fatigue), compared with the data in the debrief ("self-awareness gap") | Stored with the flight (F3) | Built, in review |
+| B5 | **Voice note on landing**: 20-second recording pinned to a moment of the track; played back in the debrief | Microphone permission asked only when used | Built, in review |
+| B6 | **Fatigue and drinking reminders**: spoken and shown, after set airtime and on long climbs at altitude | Configurable in F1, off-able | Built, in review |
+| I1 | **Voice announcements**: altitude, average climb, goal distance and arrival, wind, at chosen intervals and on events | Uses F5; tested with screen off | Built, in review |
+| S1 | **Retrieve mode**: after landing, one tap sends landing spot, map link and time to the retrieve driver (messaging app or share) | Uses saved retrieve contact | Built, in review |
+| P2 | **Gear log**: wing and harness hours from the logbook, reserve repack and line check reminders | Hours add up from flights | Built, in review |
 
 ## Wave 2: analysis and the air
 

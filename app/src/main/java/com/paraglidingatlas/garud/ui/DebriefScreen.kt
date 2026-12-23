@@ -45,7 +45,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}) {
+fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {}) {
     val context = LocalContext.current
     var flight by remember { mutableStateOf<Flight?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -63,7 +63,9 @@ fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {})
         onShareIgc = { flight?.let { share(context, id, "flight.igc", "Garud flight ${it.summary.id}.igc") } },
         onShareCsv = { flight?.let { share(context, id, "samples.csv", "Garud flight ${it.summary.id}.csv") } },
         onDelete = { confirmDelete = true },
-        onFinding = onFinding
+        onFinding = onFinding,
+        onMoment = onMoment,
+        onRetrieve = onRetrieve
     )
 
     if (confirmDelete) {
@@ -92,6 +94,8 @@ fun DebriefContent(
     onShareCsv: () -> Unit,
     onDelete: () -> Unit,
     onFinding: (Int) -> Unit = {},
+    onMoment: (Long) -> Unit = {},
+    onRetrieve: () -> Unit = {},
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -115,6 +119,11 @@ fun DebriefContent(
         }
         val s = f.summary
         val sample = DemoFlights.isDemo(s.id)
+        val body = rememberFlightBody(f)
+        val latest = rememberIsLatest(f)
+        // Unrated: "How did it feel?" first, before the numbers. Rated: the airtime stays on top.
+        val ratedAtOpen = remember(f) { f.notes.rating != null }
+        if (!ratedAtOpen) FeelCard(f, body)
 
         // The flight at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
@@ -134,6 +143,8 @@ fun DebriefContent(
             }
         }
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
+        RetrieveButton(latest, onRetrieve)
+        if (ratedAtOpen) FeelCard(f, body)
 
         // Findings, numbered to match the marks on the charts.
         val findings = remember(f) { Findings.of(f) }
@@ -174,7 +185,7 @@ fun DebriefContent(
         BTile(Modifier.fillMaxWidth()) {
             Column {
                 ChartHead("Altitude", "${u.alt(alt.min().toDouble())} – ${u.alt(alt.max().toDouble())} ${u.alt}")
-                BentoChart(alt, c.sky, "Altitude through the flight", marks)
+                StressAltitudeChart(alt, body, marks)
                 TimeAxis(s.durationS)
             }
         }
@@ -203,6 +214,8 @@ fun DebriefContent(
             }
         }
 
+        StressSection(f, body, onMoment)
+
         if (s.avgHr != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BTile(Modifier.weight(1f)) {
@@ -226,8 +239,9 @@ fun DebriefContent(
             }
         }
 
+        VoiceNotesCard(f, latest)
         Spacer(Modifier.height(4.dp))
-        WidePill("Share IGC track", onShareIgc, strong = true)
+        WidePill("Share IGC track", onShareIgc)
         WidePill("Share full data (CSV)", onShareCsv)
         WidePill("Delete flight", onDelete, color = c.pulse)
         Spacer(Modifier.height(16.dp))
