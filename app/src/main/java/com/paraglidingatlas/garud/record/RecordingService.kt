@@ -114,6 +114,7 @@ class RecordingService : Service() {
         this.journal = journal
         FlightRecorder.start(hasBarometer = pressure != null, journal = journal)
         VarioSound.start()
+        Speech.start(this)
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
@@ -151,6 +152,7 @@ class RecordingService : Service() {
 
     private fun release() {
         VarioSound.stop()
+        Speech.stop()
         try {
             getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         } catch (_: Exception) {

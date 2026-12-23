@@ -58,6 +58,7 @@ import com.paraglidingatlas.garud.data.Settings
 import com.paraglidingatlas.garud.data.Sos
 import com.paraglidingatlas.garud.data.SpeedUnit
 import com.paraglidingatlas.garud.data.Wing
+import com.paraglidingatlas.garud.record.Speech
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,7 +93,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
         },
-        onTestVoice = {}
+        onTestVoice = { Speech.test(context) }
     )
 }
 

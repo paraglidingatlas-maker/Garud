@@ -127,7 +127,7 @@ fun HomeScreen(
     val c = bentoColors(dark)
 
     fun onStart() {
-        if (demo) DemoFlight.start()
+        if (demo) DemoFlight.start(context)
         else if (context.has(Manifest.permission.ACCESS_FINE_LOCATION)) startFlight()
         else flightLauncher.launch(flightPermissions())
     }
