@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.paraglidingatlas.garud.record.LiveState
 import com.paraglidingatlas.garud.record.StrapState
 
@@ -18,8 +19,11 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onMap = { router.open(Screen.Map) },
             onSettings = { router.open(Screen.Settings) }
         )
-        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back)
-        is Screen.Finding -> DebriefScreen(screen.id, onBack = back)
+        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) })
+        // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
+        is Screen.Finding -> key(screen.key) {
+            FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
+        }
         Screen.Strap -> StrapScreen(strap, live.hr, demo, onBack = back)
         Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) })
         Screen.Map -> MapScreen(onBack = back)

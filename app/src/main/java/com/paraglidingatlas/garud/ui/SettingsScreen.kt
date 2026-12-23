@@ -134,7 +134,7 @@ fun SettingsContent(
                 NumberField("Highest pulse, bpm", prefs.maxHr?.toDouble(), { v -> onChange { it.copy(maxHr = v?.toInt()) } },
                     0, 120.0..230.0, Modifier.weight(1f))
             }
-            Kicker("Pulse values are optional. They help compare a flight with your own body.")
+            Note("Pulse values are optional. They help compare a flight with your own body.")
         }
 
         Section("Units") {
@@ -146,7 +146,7 @@ fun SettingsContent(
 
         Section("Sound and voice") {
             Toggle("Vario sound", "Beeps in lift, low tone in strong sink", prefs.varioSound) { v -> onChange { it.copy(varioSound = v) } }
-            Toggle("Voice", if (prefs.voice) "Says take-off and landing" else "Off. Nothing is spoken in flight", prefs.voice) { v -> onChange { it.copy(voice = v) } }
+            Toggle("Voice", if (prefs.voice) "On. Take-off and landing for now" else "Off. Nothing is spoken in flight", prefs.voice) { v -> onChange { it.copy(voice = v) } }
             if (prefs.voice) {
                 Choice("Every", Prefs.VOICE_INTERVALS.map { "$it min" }, Prefs.VOICE_INTERVALS.indexOf(prefs.voiceEveryMin)) { i ->
                     onChange { it.copy(voiceEveryMin = Prefs.VOICE_INTERVALS[i]) }
@@ -162,7 +162,7 @@ fun SettingsContent(
                 Toggle("Voice over the vario", "Turns the beeps right down while speaking", prefs.voiceOverVario) { v -> onChange { it.copy(voiceOverVario = v) } }
             }
             Pill("Test voice", onTestVoice, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-            Kicker("Muted in flight means silent: no beeps and no voice.")
+            Note("Muted in flight means silent: no beeps and no voice.")
         }
 
         Section("Reminders") {
@@ -172,11 +172,11 @@ fun SettingsContent(
             Toggle("Fatigue", if (prefs.fatigueOn) "After ${fmt(prefs.fatigueAfterH, 1)} h in the air" else "Off", prefs.fatigueOn) { v -> onChange { it.copy(fatigueOn = v) } }
             if (prefs.fatigueOn) NumberField("After, hours", prefs.fatigueAfterH,
                 { v -> v?.let { h -> onChange { it.copy(fatigueAfterH = h) } } }, 1, 0.5..12.0, allowEmpty = false)
-            Kicker("Shown and spoken in flight once reminders are built.")
+            Note("Stored now; shown and spoken in flight once reminders are built.")
         }
 
         Section("Retrieve") {
-            TextSetting("Driver's name", prefs.retrieveName, "Name") { t -> onChange { it.copy(retrieveName = t) } }
+            TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }
             TextSetting("Driver's number", prefs.retrieveNumber, "+254 700 000000", KeyboardType.Phone) { t ->
                 onChange { it.copy(retrieveNumber = t.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' }) }
             }
@@ -185,7 +185,7 @@ fun SettingsContent(
                     onChange { it.copy(retrieveName = sosContact.name, retrieveNumber = sosContact.number) }
                 }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
-            Kicker("Gets your landing spot after a flight, once retrieve is built.")
+            Note("Gets your landing spot after a flight, once retrieve is built.")
         }
 
         Section("Demo") {
@@ -217,8 +217,9 @@ private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> 
     Section("Wing and polar") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(w.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Kicker(if (w.generic) "Until you enter your wing" else w.cert.label)
+                Text(if (w.generic) "No wing entered yet" else w.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                    fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Kicker(if (w.generic) "A typical EN-B polar until you enter yours" else w.cert.label)
             }
             if (w.generic) Badge("Generic EN-B", c.warn)
         }
@@ -231,7 +232,7 @@ private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> 
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Kicker("at ${u.speed(bgKmh / 3.6)} ${u.speed}", Color.White)
-                        Kicker("Min sink ${u.climb(-msSink.toFloat())} ${u.climb} at ${u.speed(msKmh / 3.6)}", Color(0xFF9BA3AF))
+                        Kicker("Min sink ${String.format(Locale.US, "%.1f", u.climbOf(msSink))} ${u.climb} at ${u.speed(msKmh / 3.6)} ${u.speed}", Color(0xFF9BA3AF))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -240,15 +241,15 @@ private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> 
         }
         androidx.compose.runtime.key(reset, w.generic) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextSetting("Make", w.make, "Advance", modifier = Modifier.weight(1f)) { t -> edit { it.copy(make = t) } }
-                TextSetting("Model", w.model, "Iota 2", modifier = Modifier.weight(1f)) { t -> edit { it.copy(model = t) } }
+                TextSetting("Make", w.make, "e.g. Advance", modifier = Modifier.weight(1f)) { t -> edit { it.copy(make = t) } }
+                TextSetting("Model", w.model, "e.g. Iota 2", modifier = Modifier.weight(1f)) { t -> edit { it.copy(model = t) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextSetting("Size", w.size, "26", modifier = Modifier.weight(1f)) { t -> edit { it.copy(size = t) } }
+                TextSetting("Size", w.size, "e.g. 26", modifier = Modifier.weight(1f)) { t -> edit { it.copy(size = t) } }
                 NumberField("Hours before Garud", w.hoursOffset, { v -> onChange { it.copy(wing = it.wing.copy(hoursOffset = v ?: 0.0)) } }, 0, 0.0..10000.0, Modifier.weight(1f))
             }
             Choice("Class", Cert.entries.map { it.label }, w.cert.ordinal) { i -> edit { it.copy(cert = Cert.entries[i]) } }
-            Kicker("Polar: airspeed km/h and sink m/s, from the wing's manual")
+            Note("Polar: airspeed in km/h and sink in m/s at three points, from the wing's manual or a test report.")
             PolarRow("Min sink", w.minSinkKmh, w.minSink, { v -> edit { it.copy(minSinkKmh = v) } }, { s -> edit { it.copy(minSink = s) } })
             PolarRow("Trim", w.trimKmh, w.trimSink, { v -> edit { it.copy(trimKmh = v) } }, { s -> edit { it.copy(trimSink = s) } })
             PolarRow("Full bar", w.fullBarKmh, w.fullBarSink, { v -> edit { it.copy(fullBarKmh = v) } }, { s -> edit { it.copy(fullBarSink = s) } })
@@ -280,15 +281,16 @@ private fun PolarCurve(prefs: Prefs, modifier: Modifier) {
         .map { (v, s) -> v * polar.load to s * polar.load } else emptyList()
     val (bg, _) = polar.bestGlide
     Canvas(modifier.semantics { contentDescription = "Polar curve" }) {
-        val v0 = 0.0
-        val v1 = polar.maxKmh + 6
-        val sMax = polar.sink(polar.maxKmh) * 1.15
+        // Sink grows downwards, as on a printed polar. The view starts a little below the slowest point.
+        val v0 = polar.minKmh - 10
+        val v1 = polar.maxKmh + 4
+        val s0 = polar.minSink.second * 0.6
+        val s1 = polar.sink(polar.maxKmh) * 1.1
         fun x(v: Double) = (size.width * (v - v0) / (v1 - v0)).toFloat()
-        fun y(s: Double) = (size.height * s / sMax).toFloat()
-        drawLine(Color.White.copy(alpha = 0.25f), Offset(0f, 0f), Offset(size.width, 0f), 1.5.dp.toPx())
-        // Best-glide tangent from the origin.
+        fun y(s: Double) = (size.height * (s - s0) / (s1 - s0)).toFloat()
+        // Best-glide tangent, a line from the origin touching the curve.
         val sBg = polar.sink(bg)
-        drawLine(Color(0xFFC6F432).copy(alpha = 0.8f), Offset(x(0.0), y(0.0)), Offset(x(v1), y(sBg * v1 / bg)), 2.dp.toPx(),
+        drawLine(Color(0xFFC6F432).copy(alpha = 0.8f), Offset(x(v0), y(sBg * v0 / bg)), Offset(x(v1), y(sBg * v1 / bg)), 2.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
         val p = Path()
         var v = polar.minKmh
@@ -317,6 +319,9 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
         verticalArrangement = Arrangement.spacedBy(12.dp), content = content
     )
 }
+
+@Composable
+private fun Note(text: String) = Body(text, LocalBento.current.mu, 12.sp)
 
 @Composable
 private fun Badge(text: String, color: Color) {

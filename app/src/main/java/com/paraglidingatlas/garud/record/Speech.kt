@@ -1,5 +1,6 @@
 package com.paraglidingatlas.garud.record
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
@@ -23,11 +24,13 @@ import java.util.Locale
  * Nothing is said when voice is off in settings or the in-flight sound switch is muted. Later features
  * call [say]; in Wave 0 only take-off and landing are spoken (and the settings test).
  */
+@SuppressLint("StaticFieldLeak") // holds only the application context
 object Speech {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val queue = SpeechQueue()
     private val climbs = ArrayDeque<Float>()
 
+    /** Always the application context, never an activity. */
     private var app: Context? = null
     private var tts: TextToSpeech? = null
     @Volatile private var ready = false
