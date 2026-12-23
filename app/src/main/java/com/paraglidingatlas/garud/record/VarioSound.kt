@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.record
 
 import android.content.Context
+import com.paraglidingatlas.garud.data.Settings
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -42,7 +43,6 @@ object VarioTone {
  * recorder directly, so it keeps sounding with the screen off.
  */
 object VarioSound {
-    private const val KEY = "varioSound"
     private const val RATE = 22050
 
     private val _on = MutableStateFlow(true)
@@ -51,14 +51,12 @@ object VarioSound {
     @Volatile private var running = false
     private var thread: Thread? = null
 
-    fun load(context: Context) {
-        _on.value = context.getSharedPreferences("garud", Context.MODE_PRIVATE).getBoolean(KEY, true)
-    }
+    /** The sound switch is stored by [Settings] under its original key. */
+    fun load(context: Context) = Settings.load(context)
 
-    fun set(context: Context, value: Boolean) {
-        _on.value = value
-        context.getSharedPreferences("garud", Context.MODE_PRIVATE).edit().putBoolean(KEY, value).apply()
-    }
+    fun set(context: Context, value: Boolean) = Settings.update(context) { it.copy(varioSound = value) }
+
+    internal fun mirror(value: Boolean) { _on.value = value }
 
     @Synchronized
     fun start() {

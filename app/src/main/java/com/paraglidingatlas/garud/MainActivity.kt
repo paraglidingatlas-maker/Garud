@@ -40,9 +40,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        DemoMode.load(this)
-        Look.load(this)
-        VarioSound.load(this)
+        com.paraglidingatlas.garud.data.Settings.load(this)
         com.paraglidingatlas.garud.data.Places.load(this)
         com.paraglidingatlas.garud.data.Sos.load(this)
         com.paraglidingatlas.garud.ui.Maps.init(this)
@@ -92,7 +90,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            CompositionLocalProvider(LocalBento provides colors, LocalContentColor provides colors.tx) {
+            val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
+            CompositionLocalProvider(LocalBento provides colors, LocalContentColor provides colors.tx,
+                com.paraglidingatlas.garud.ui.LocalUnits provides com.paraglidingatlas.garud.ui.Units(prefs)) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -107,8 +107,9 @@ class MainActivity : ComponentActivity() {
                         page == "goal" -> com.paraglidingatlas.garud.ui.GoalScreen(onBack = { page = null }, onMap = { page = "map" })
                         page == "map" -> com.paraglidingatlas.garud.ui.MapScreen(onBack = { page = "goal" })
                         page == "sos" -> com.paraglidingatlas.garud.ui.SosScreen(onBack = { page = null })
+                        page == "settings" -> com.paraglidingatlas.garud.ui.SettingsScreen(onBack = { page = null })
                         else -> HomeScreen(live, strap, onOpen = { openId = it }, onStrap = { strapOpen = true },
-                            onGoal = { page = "goal" }, onSos = { page = "sos" }, onMap = { page = "map" })
+                            onGoal = { page = "goal" }, onSos = { page = "sos" }, onMap = { page = "map" }, onSettings = { page = "settings" })
                     }
                 }
             }

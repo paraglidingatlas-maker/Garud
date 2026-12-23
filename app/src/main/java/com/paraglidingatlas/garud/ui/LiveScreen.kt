@@ -126,6 +126,7 @@ fun LiveScreen(live: LiveState) {
         while (true) { now = System.currentTimeMillis(); delay(1000) }
     }
     val sound by VarioSound.on.collectAsStateWithLifecycle()
+    val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
 
     LiveContent(
         live = live,
@@ -137,7 +138,8 @@ fun LiveScreen(live: LiveState) {
         onEnd = { if (live.demo) DemoFlight.stop(context) else RecordingService.stop(context) },
         onSosText = { msg -> contact?.let { if (!SosActions.text(context, it.number, msg)) SosActions.share(context, msg) } },
         onSosShare = { msg -> SosActions.share(context, msg) },
-        onSosCall = { SosActions.dial(context) }
+        onSosCall = { SosActions.dial(context) },
+        trimSink = prefs.polar().trimSink
     )
 }
 
@@ -155,7 +157,9 @@ fun LiveContent(
     onSosShare: (String) -> Unit = {},
     onSosCall: () -> Unit = {},
     startPage: Int = 0,
-    sosOpen: Boolean = false
+    sosOpen: Boolean = false,
+    /** Sink at trim from the pilot's polar, used for goal and take-off glides until a glide is measured. */
+    trimSink: Double = Glide.TRIM_SINK
 ) {
     val c = LocalBento.current
     val pager = rememberPagerState(initialPage = startPage) { 3 }
@@ -207,8 +211,8 @@ fun LiveContent(
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
             when (page) {
                 0 -> ThermalPage(live, trends)
-                1 -> GlidePage(live, trends, nav.goal)
-                else -> MapPage(live, trends, nav)
+                1 -> GlidePage(live, trends, nav.goal, trimSink)
+                else -> MapPage(live, trends, nav, trimSink)
             }
         }
 
@@ -247,6 +251,7 @@ fun LiveContent(
 @Composable
 private fun ThermalPage(live: LiveState, t: Trends) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     val air = airOf(live.vario)
     val tileColor by animateColorAsState(
         when (air) { Air.LIFT -> LiftGreen; Air.SINK -> c.orange; Air.NEUTRAL -> c.hero }, tween(400), label = "air"
@@ -261,23 +266,23 @@ private fun ThermalPage(live: LiveState, t: Trends) {
                         color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp, fontWeight = FontWeight.Bold,
                         fontFamily = InterTight, modifier = Modifier.weight(1f)
                     )
-                    Text("m/s", color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
+                    Text(u.climb, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                 }
                 VarioRing(live.vario, Modifier.fillMaxSize().padding(top = 26.dp, bottom = 4.dp))
                 Column(Modifier.align(Alignment.Center).padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        formatVario(live.vario), color = Color.White, fontSize = 100.sp, lineHeight = 100.sp,
+                        u.climb(live.vario), color = Color.White, fontSize = 100.sp, lineHeight = 100.sp,
                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-3).sp,
                         textAlign = TextAlign.Center, maxLines = 1
                     )
                     Text(
-                        "30 s average  " + (avg30?.let { formatVario(it) } ?: "—"),
+                        "30 s average  " + (avg30?.let { u.climb(it) } ?: "—"),
                         color = Color.White.copy(alpha = 0.85f), fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
                     )
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 30.dp)) {
-                    Text("−4", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                    Text("+4", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                    Text(u.climbScale(-4), color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    Text(u.climbScale(4), color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 }
             }
         }
@@ -286,19 +291,15 @@ private fun ThermalPage(live: LiveState, t: Trends) {
             BTile(Modifier.weight(1f).height(112.dp)) {
                 Column {
                     Kicker("Altitude")
-                    ValueUnit(if (live.hasFix) formatThousands(live.altM.roundToInt()) else "—", "m", 40.sp, c.sky)
-                    val gain = avg30?.let { (it * 60).roundToInt() }
+                    ValueUnit(if (live.hasFix) u.alt(live.altM) else "—", u.alt, 40.sp, c.sky)
                     if (!live.hasBarometer) Kicker("Climb from GPS", c.warn)
-                    else if (gain != null) Kicker(
-                        (if (gain >= 0) "+" else "−") + "${kotlin.math.abs(gain)} m/min",
-                        if (gain >= 0) c.ok else c.pulse
-                    )
+                    else if (avg30 != null) Kicker(u.perMinute(avg30.toDouble()), if (avg30 >= 0) c.ok else c.pulse)
                 }
             }
             BTile(Modifier.weight(1f).height(112.dp)) {
                 Column {
                     Kicker("Ground speed")
-                    ValueUnit(if (live.hasFix) "${(live.speedMs * 3.6f).roundToInt()}" else "—", "km/h", 40.sp)
+                    ValueUnit(if (live.hasFix) u.speed(live.speedMs.toDouble()) else "—", u.speed, 40.sp)
                     WindLine(live.wind)
                 }
             }
@@ -376,17 +377,18 @@ private fun PulseTile(hr: Int?, trend: List<Float>) {
 @Composable
 private fun WindLine(wind: Wind?) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     if (wind == null) Kicker("Wind: circle once", c.mu)
-    else Kicker("Wind ${(wind.speed * 3.6).roundToInt()} km/h from ${compass(wind.fromDeg)}", c.sky)
+    else Kicker("Wind ${u.speed(wind.speed)} ${u.speed} from ${compass(wind.fromDeg)}", c.sky)
 }
 
 /** The numbers both the Glide and Map pages use: legs to the goal and to take-off, with the wind. */
 private class Legs(val goal: Glide.Leg?, val home: Glide.Leg?, val assumedSink: Boolean)
 
-private fun legs(live: LiveState, t: Trends, goal: Place?): Legs {
+private fun legs(live: LiveState, t: Trends, goal: Place?, trimSink: Double): Legs {
     if (!live.hasFix) return Legs(null, null, false)
     val air = Glide.airspeed(t.speed.takeLast(30), t.track.takeLast(30), live.wind)
-    val (sink, measured) = Glide.planningSink(t.climb.takeLast(30))
+    val (sink, measured) = Glide.planningSink(t.climb.takeLast(30), trimSink)
     val g = goal?.let { Glide.leg(live.lat, live.lon, live.altM, it.lat, it.lon, it.alt, air, sink, live.wind) }
     val tLat = live.takeoffLat; val tLon = live.takeoffLon; val tAlt = live.takeoffAlt
     val h = if (tLat != null && tLon != null && tAlt != null)
@@ -395,12 +397,13 @@ private fun legs(live: LiveState, t: Trends, goal: Place?): Legs {
 }
 
 @Composable
-private fun GlidePage(live: LiveState, t: Trends, goal: Place?) {
+private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     val ratio = Glide.ratio(t.speed.takeLast(30), t.climb.takeLast(30))
     val sink30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
     val speed30 = t.speed.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
-    val l = legs(live, t, goal)
+    val l = legs(live, t, goal, trimSink)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = Color.White, pad = 16.dp) {
             Column(Modifier.fillMaxSize()) {
@@ -429,8 +432,8 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?) {
                     Text(
                         when {
                             g.arrivalM == null -> "No progress into this wind"
-                            g.arrivalM >= 0 -> "Arrive ${formatThousands(g.arrivalM.roundToInt())} m above ${goal.name}"
-                            else -> "${formatThousands((-g.arrivalM).roundToInt())} m short of ${goal.name}"
+                            g.arrivalM >= 0 -> "Arrive ${u.height(g.arrivalM)} above ${goal.name}"
+                            else -> "${u.height(g.arrivalM)} short of ${goal.name}"
                         } + if (l.assumedSink) " · at trim" else "",
                         color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1
                     )
@@ -438,7 +441,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?) {
                     GlideSide(ratio, Modifier.fillMaxWidth().height(64.dp))
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        ratio?.let { "Each km forward costs ${(1000 / it).roundToInt()} m of height" } ?: " ",
+                        ratio?.let { "Each ${u.dist} forward costs ${u.height((if (u.distUnit == com.paraglidingatlas.garud.data.DistUnit.MI) Units.M_PER_MI else 1000.0) / it)} of height" } ?: " ",
                         color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
                     )
                 }
@@ -449,14 +452,14 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?) {
             BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
                     Kicker(if ((sink30 ?: -1f) > 0f) "Climb · 30 s" else "Sink · 30 s")
-                    ValueUnit(sink30?.let { formatVario(it) } ?: "—", "m/s", 36.sp, if ((sink30 ?: 0f) <= -2.5f) c.orange else c.tx)
-                    Kicker("Now " + formatVario(live.vario))
+                    ValueUnit(sink30?.let { u.climb(it) } ?: "—", u.climb, 36.sp, if ((sink30 ?: 0f) <= -2.5f) c.orange else c.tx)
+                    Kicker("Now " + u.climb(live.vario))
                 }
             }
             BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
                     Kicker("Ground speed · 30 s")
-                    ValueUnit(speed30?.let { "${(it * 3.6f).roundToInt()}" } ?: "—", "km/h", 36.sp)
+                    ValueUnit(speed30?.let { u.speed(it.toDouble()) } ?: "—", u.speed, 36.sp)
                     WindLine(live.wind)
                 }
             }
@@ -533,6 +536,7 @@ private fun GoalHorizon(leg: Glide.Leg, modifier: Modifier) {
 @Composable
 private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     BTile(Modifier.fillMaxWidth().height(96.dp)) {
         if (leg == null) { Column { Kicker("Goal · ${goal.name}"); Body("Waiting for GPS.", c.mu, 15.sp) }; return@BTile }
         val (verdict, col) = when (leg.reach) {
@@ -545,7 +549,7 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Kicker("Goal · ${goal.name}")
-                ValueUnit(String.format(Locale.US, "%.1f", leg.distM / 1000), "km", 34.sp)
+                ValueUnit(u.dist(leg.distM), u.dist, 34.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(verdict, color = col, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
@@ -585,6 +589,7 @@ private fun TurnArrow(turnDeg: Float?, modifier: Modifier) {
 @Composable
 private fun TakeoffTile(live: LiveState, leg: Glide.Leg?, compact: Boolean) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     BTile(Modifier.fillMaxWidth().height(if (compact) 72.dp else 96.dp)) {
         if (leg == null) {
             Column { Kicker("Back to take-off"); Body("Waiting for GPS.", c.mu, 15.sp) }
@@ -599,13 +604,13 @@ private fun TakeoffTile(live: LiveState, leg: Glide.Leg?, compact: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Kicker("Back to take-off" + if (live.wind == null) " · still air" else " · with wind")
-                ValueUnit(String.format(Locale.US, "%.1f", leg.distM / 1000), "km", if (compact) 26.sp else 34.sp)
+                ValueUnit(u.dist(leg.distM), u.dist, if (compact) 26.sp else 34.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(verdict, color = col, fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 Kicker(
-                    "${formatThousands(kotlin.math.abs(leg.heightM).roundToInt())} m ${if (leg.heightM >= 0) "above" else "below"}" +
-                        (leg.arrivalM?.takeIf { leg.distM >= 300 }?.let { a -> if (a >= 0) " · +${a.roundToInt()} m" else " · ${(-a).roundToInt()} m short" } ?: "")
+                    "${u.height(leg.heightM)} ${if (leg.heightM >= 0) "above" else "below"}" +
+                        (leg.arrivalM?.takeIf { leg.distM >= 300 }?.let { a -> if (a >= 0) " · +${u.height(a)}" else " · ${u.height(a)} short" } ?: "")
                 )
             }
         }
@@ -615,13 +620,14 @@ private fun TakeoffTile(live: LiveState, leg: Glide.Leg?, compact: Boolean) {
 // ---------- Map ----------
 
 @Composable
-private fun MapPage(live: LiveState, t: Trends, nav: Nav) {
+private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     var follow by remember { mutableStateOf(true) }
     var recentre by remember { mutableStateOf(0) }
     val me = if (live.hasFix) GeoPoint(live.lat, live.lon) else null
     val takeoff = live.takeoffLat?.let { la -> live.takeoffLon?.let { GeoPoint(la, it) } }
-    val l = legs(live, t, nav.goal)
+    val l = legs(live, t, nav.goal, trimSink)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) {
         FlightMap(
             MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places),
@@ -631,11 +637,11 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val g = l.goal
             if (nav.goal != null && g != null) MapChip(
-                "${nav.goal.name}  " + String.format(Locale.US, "%.1f km", g.distM / 1000) + "  " +
-                    (g.arrivalM?.let { if (it >= 0) "+${it.roundToInt()} m" else "${(-it).roundToInt()} m short" } ?: "no progress"),
+                "${nav.goal.name}  ${u.dist(g.distM)} ${u.dist}  " +
+                    (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: "no progress"),
                 if (g.reach == Glide.Reach.NO) c.pulse else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
-            live.wind?.let { MapChip("Wind ${(it.speed * 3.6).roundToInt()} km/h from ${compass(it.fromDeg)}", c.sky) }
+            live.wind?.let { MapChip("Wind ${u.speed(it.speed)} ${u.speed} from ${compass(it.fromDeg)}", c.sky) }
             if (!live.hasFix) MapChip("Waiting for GPS", c.warn)
         }
         if (!follow) Box(

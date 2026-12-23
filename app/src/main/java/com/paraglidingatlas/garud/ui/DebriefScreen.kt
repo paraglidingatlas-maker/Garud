@@ -92,6 +92,7 @@ fun DebriefContent(
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
+    val u = LocalUnits.current
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -123,9 +124,9 @@ fun DebriefContent(
                 ValueUnit(airtime(s.durationS), "h:mm", 60.sp, Color.White, Color(0xFF9BA3AF))
                 Spacer(Modifier.height(14.dp))
                 Row {
-                    HeroStat("Distance", String.format(Locale.US, "%.1f", s.distanceKm), "km", Color.White, Modifier.weight(1f))
-                    HeroStat("Max alt", formatThousands(s.maxAltM), "m", c.sky, Modifier.weight(1.2f))
-                    HeroStat("Best climb", formatVario(s.maxClimb), "m/s", c.lime, Modifier.weight(1.1f))
+                    HeroStat("Distance", u.dist(s.distanceKm * 1000.0), u.dist, Color.White, Modifier.weight(1f))
+                    HeroStat("Max alt", u.alt(s.maxAltM.toDouble()), u.alt, c.sky, Modifier.weight(1.2f))
+                    HeroStat("Best climb", u.climb(s.maxClimb), if (u.climbUnit == com.paraglidingatlas.garud.data.ClimbUnit.MS) "m/s" else "×100", c.lime, Modifier.weight(1.1f))
                 }
             }
         }
@@ -162,7 +163,7 @@ fun DebriefContent(
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
         BTile(Modifier.fillMaxWidth()) {
             Column {
-                ChartHead("Altitude", "${formatThousands(alt.min().roundToInt())} – ${formatThousands(alt.max().roundToInt())} m")
+                ChartHead("Altitude", "${u.alt(alt.min().toDouble())} – ${u.alt(alt.max().toDouble())} ${u.alt}")
                 BentoChart(alt, c.sky, "Altitude through the flight", marks)
                 TimeAxis(s.durationS)
             }

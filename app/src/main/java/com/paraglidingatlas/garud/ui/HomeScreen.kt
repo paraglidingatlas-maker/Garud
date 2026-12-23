@@ -85,16 +85,13 @@ private fun Context.has(permission: String) =
 @Composable
 fun HomeScreen(
     live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onStrap: () -> Unit,
-    onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}
+    onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}, onSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
     var notice by remember { mutableStateOf<String?>(null) }
     var logbookVersion by remember { mutableIntStateOf(0) }
     val flights = remember(logbookVersion) { FlightStore.list(context) }
-    val hasSamples = flights.any { DemoFlights.isDemo(it.id) }
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
 
     // On first run the logbook starts with sample flights, so there is something to look at.
     // Once removed they stay removed.
@@ -102,9 +99,7 @@ fun HomeScreen(
         if (!prefs.getBoolean("samplesOffered", false)) {
             prefs.edit().putBoolean("samplesOffered", true).apply()
             if (flights.isEmpty()) {
-                busy = true
                 withContext(Dispatchers.IO) { DemoFlights.addSamples(context) }
-                busy = false
                 logbookVersion++
             }
         }
@@ -185,10 +180,20 @@ fun HomeScreen(
                 // Header
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Kicker(formatToday() + if (demo) "  ·  Demo" else "", if (demo) c.sky else c.mu)
-                        Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
+                        Kicker(formatToday())
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
+                            if (demo) {
+                                Spacer(Modifier.width(8.dp))
+                                Text("Demo mode on", color = c.sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(c.sky.copy(alpha = 0.14f))
+                                        .clickable(onClick = onSettings).padding(horizontal = 8.dp, vertical = 4.dp))
+                            }
+                        }
                     }
                     RoundButton(if (dark) "☀" else "☾", "Light or dark") { Look.set(context, !dark) }
+                    Spacer(Modifier.width(8.dp))
+                    RoundButton("⚙", "Settings", onSettings)
                     Spacer(Modifier.width(8.dp))
                     Pill(if (edit) "Done" else "Edit", { edit = !edit }, strong = edit)
                 }
@@ -291,38 +296,11 @@ fun HomeScreen(
                     }
                 }
 
-                // Demo mode and samples
+                // Strap and settings
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Demo mode", fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                            Kicker(if (demo) "On. Readings, strap and flights are invented." else "Off. Uses the real GPS, barometer and strap.")
-                        }
-                        Pill(if (demo) "Turn off" else "Turn on", { DemoMode.set(context, !demo) }, strong = !demo)
-                    }
-                    Pill(
-                        when {
-                            busy -> "Working…"
-                            hasSamples -> "Remove sample flights"
-                            else -> "Add sample flights"
-                        },
-                        {
-                            if (!busy) {
-                                busy = true
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        if (hasSamples) DemoFlights.removeSamples(context) else DemoFlights.addSamples(context)
-                                    }
-                                    busy = false
-                                    logbookVersion++
-                                }
-                            }
-                        },
-                        Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
-                    )
                     Pill(
                         when {
                             demo -> "Heart rate strap"
@@ -333,6 +311,7 @@ fun HomeScreen(
                         onStrap,
                         Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
                     )
+                    Pill("Settings: wing, units, voice, demo", onSettings, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
                 Spacer(Modifier.height(20.dp))
             }

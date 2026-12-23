@@ -196,7 +196,7 @@ fun GoalContent(
                     Kicker(Coords.format(goal.lat, goal.lon) + "  ·  ${formatThousands(goal.alt.roundToInt())} m", Color(0xFF9BA3AF))
                     here?.let { (la, lo) ->
                         val d = Stats.haversine(la, lo, goal.lat, goal.lon)
-                        Kicker(String.format(Locale.US, "%.1f km from here", d / 1000), Color(0xFF9BA3AF))
+                        Kicker("${LocalUnits.current.dist(d)} ${LocalUnits.current.dist} from here", Color(0xFF9BA3AF))
                     }
                     Spacer(Modifier.height(4.dp))
                     Pill("Clear goal", onClear)

@@ -102,6 +102,9 @@ fun bentoColors(dark: Boolean) = if (dark) BentoColors(
 
 val LocalBento = staticCompositionLocalOf { bentoColors(false) }
 
+/** The pilot's units, from settings. Metric unless provided. */
+val LocalUnits = staticCompositionLocalOf { Units.METRIC }
+
 @Composable
 fun Kicker(text: String, color: Color = LocalBento.current.mu, modifier: Modifier = Modifier) =
     Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,

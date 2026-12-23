@@ -1,0 +1,404 @@
+package com.paraglidingatlas.garud.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.AltUnit
+import com.paraglidingatlas.garud.data.Cert
+import com.paraglidingatlas.garud.data.ClimbUnit
+import com.paraglidingatlas.garud.data.DemoFlights
+import com.paraglidingatlas.garud.data.DistUnit
+import com.paraglidingatlas.garud.data.FlightStore
+import com.paraglidingatlas.garud.data.Prefs
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.Sos
+import com.paraglidingatlas.garud.data.SpeedUnit
+import com.paraglidingatlas.garud.data.Wing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val sos by Sos.contact.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var logbook by remember { mutableIntStateOf(0) }
+    val hasSamples = remember(logbook) { FlightStore.list(context).any { DemoFlights.isDemo(it.id) } }
+    SettingsContent(
+        prefs = prefs,
+        onChange = { change -> Settings.update(context, change) },
+        onBack = onBack,
+        sosContact = sos,
+        hasSamples = hasSamples,
+        busy = busy,
+        onSamples = {
+            if (!busy) {
+                busy = true
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        if (hasSamples) DemoFlights.removeSamples(context) else DemoFlights.addSamples(context)
+                    }
+                    busy = false
+                    logbook++
+                }
+            }
+        },
+        onTestVoice = {}
+    )
+}
+
+/** The settings layout, apart from storage, so it can be checked without a phone. */
+@Composable
+fun SettingsContent(
+    prefs: Prefs,
+    onChange: ((Prefs) -> Prefs) -> Unit,
+    onBack: () -> Unit,
+    sosContact: Sos.Contact? = null,
+    hasSamples: Boolean = true,
+    busy: Boolean = false,
+    onSamples: () -> Unit = {},
+    onTestVoice: () -> Unit = {},
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
+) {
+    val c = LocalBento.current
+    val u = Units(prefs)
+    Column(
+        Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ScreenHeader("Garud", "Settings", onBack)
+        Spacer(Modifier.height(2.dp))
+
+        WingSection(prefs, u, onChange)
+
+        Section("Pilot") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NumberField("Body weight, kg", prefs.bodyKg, { v -> v?.let { w -> onChange { it.copy(bodyKg = w) } } },
+                    0, 30.0..200.0, Modifier.weight(1f), allowEmpty = false)
+                NumberField("Born (year)", prefs.birthYear?.toDouble(), { v -> onChange { it.copy(birthYear = v?.toInt()) } },
+                    0, 1920.0..2020.0, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NumberField("Resting pulse, bpm", prefs.restingHr?.toDouble(), { v -> onChange { it.copy(restingHr = v?.toInt()) } },
+                    0, 30.0..120.0, Modifier.weight(1f))
+                NumberField("Highest pulse, bpm", prefs.maxHr?.toDouble(), { v -> onChange { it.copy(maxHr = v?.toInt()) } },
+                    0, 120.0..230.0, Modifier.weight(1f))
+            }
+            Kicker("Pulse values are optional. They help compare a flight with your own body.")
+        }
+
+        Section("Units") {
+            Choice("Height", AltUnit.entries.map { it.label }, prefs.alt.ordinal) { i -> onChange { it.copy(alt = AltUnit.entries[i]) } }
+            Choice("Climb", listOf("m/s", "ft/min ×100"), prefs.climb.ordinal) { i -> onChange { it.copy(climb = ClimbUnit.entries[i]) } }
+            Choice("Speed", SpeedUnit.entries.map { it.label }, prefs.speed.ordinal) { i -> onChange { it.copy(speed = SpeedUnit.entries[i]) } }
+            Choice("Distance", DistUnit.entries.map { it.label }, prefs.dist.ordinal) { i -> onChange { it.copy(dist = DistUnit.entries[i]) } }
+        }
+
+        Section("Sound and voice") {
+            Toggle("Vario sound", "Beeps in lift, low tone in strong sink", prefs.varioSound) { v -> onChange { it.copy(varioSound = v) } }
+            Toggle("Voice", if (prefs.voice) "Says take-off and landing" else "Off. Nothing is spoken in flight", prefs.voice) { v -> onChange { it.copy(voice = v) } }
+            if (prefs.voice) {
+                Choice("Every", Prefs.VOICE_INTERVALS.map { "$it min" }, Prefs.VOICE_INTERVALS.indexOf(prefs.voiceEveryMin)) { i ->
+                    onChange { it.copy(voiceEveryMin = Prefs.VOICE_INTERVALS[i]) }
+                }
+                Kicker("What to say")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("Altitude", prefs.sayAltitude, Modifier.weight(1f)) { onChange { it.copy(sayAltitude = !it.sayAltitude) } }
+                    Chip("Climb", prefs.sayClimb, Modifier.weight(1f)) { onChange { it.copy(sayClimb = !it.sayClimb) } }
+                    Chip("Goal", prefs.sayGoal, Modifier.weight(1f)) { onChange { it.copy(sayGoal = !it.sayGoal) } }
+                    Chip("Wind", prefs.sayWind, Modifier.weight(1f)) { onChange { it.copy(sayWind = !it.sayWind) } }
+                }
+                Toggle("Quiet in strong climbs", "Waits while climbing over +1.5 m/s", prefs.quietInClimb) { v -> onChange { it.copy(quietInClimb = v) } }
+                Toggle("Voice over the vario", "Turns the beeps right down while speaking", prefs.voiceOverVario) { v -> onChange { it.copy(voiceOverVario = v) } }
+            }
+            Pill("Test voice", onTestVoice, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Kicker("Muted in flight means silent: no beeps and no voice.")
+        }
+
+        Section("Reminders") {
+            Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
+            if (prefs.drinkOn) NumberField("Every, minutes", prefs.drinkEveryMin.toDouble(),
+                { v -> v?.let { m -> onChange { it.copy(drinkEveryMin = m.toInt()) } } }, 0, 10.0..240.0, allowEmpty = false)
+            Toggle("Fatigue", if (prefs.fatigueOn) "After ${fmt(prefs.fatigueAfterH, 1)} h in the air" else "Off", prefs.fatigueOn) { v -> onChange { it.copy(fatigueOn = v) } }
+            if (prefs.fatigueOn) NumberField("After, hours", prefs.fatigueAfterH,
+                { v -> v?.let { h -> onChange { it.copy(fatigueAfterH = h) } } }, 1, 0.5..12.0, allowEmpty = false)
+            Kicker("Shown and spoken in flight once reminders are built.")
+        }
+
+        Section("Retrieve") {
+            TextSetting("Driver's name", prefs.retrieveName, "Name") { t -> onChange { it.copy(retrieveName = t) } }
+            TextSetting("Driver's number", prefs.retrieveNumber, "+254 700 000000", KeyboardType.Phone) { t ->
+                onChange { it.copy(retrieveNumber = t.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' }) }
+            }
+            if (sosContact != null && sosContact.number != prefs.retrieveNumber) {
+                Pill("Use SOS contact (${sosContact.name.ifBlank { sosContact.number }})", {
+                    onChange { it.copy(retrieveName = sosContact.name, retrieveNumber = sosContact.number) }
+                }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            }
+            Kicker("Gets your landing spot after a flight, once retrieve is built.")
+        }
+
+        Section("Demo") {
+            Toggle("Demo mode", if (prefs.demo) "Readings, strap and flights are invented" else "Uses the real GPS, barometer and strap", prefs.demo) { v ->
+                onChange { it.copy(demo = v) }
+            }
+            Pill(
+                when { busy -> "Working…"; hasSamples -> "Remove sample flights"; else -> "Add sample flights" },
+                onSamples, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+// ---------- wing ----------
+
+@Composable
+private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> Unit) {
+    val c = LocalBento.current
+    val w = prefs.wing
+    // Fields start again from the stored values when the wing is reset to generic.
+    var reset by remember { mutableIntStateOf(0) }
+    fun edit(change: (Wing) -> Wing) = onChange { it.copy(wing = change(it.wing).copy(generic = false)) }
+    val polar = prefs.polar()
+    val (bgKmh, bgRatio) = polar.bestGlide
+    val (msKmh, msSink) = polar.minSink
+
+    Section("Wing and polar") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(w.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Kicker(if (w.generic) "Until you enter your wing" else w.cert.label)
+            }
+            if (w.generic) Badge("Generic EN-B", c.warn)
+        }
+        BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 14.dp) {
+            Column {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Kicker("Best glide", Color(0xFF9BA3AF))
+                        ValueUnit(String.format(Locale.US, "%.1f", bgRatio), ": 1", 40.sp, Color.White, Color(0xFF9BA3AF))
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Kicker("at ${u.speed(bgKmh / 3.6)} ${u.speed}", Color.White)
+                        Kicker("Min sink ${u.climb(-msSink.toFloat())} ${u.climb} at ${u.speed(msKmh / 3.6)}", Color(0xFF9BA3AF))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                PolarCurve(prefs, Modifier.fillMaxWidth().height(110.dp))
+            }
+        }
+        androidx.compose.runtime.key(reset, w.generic) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextSetting("Make", w.make, "Advance", modifier = Modifier.weight(1f)) { t -> edit { it.copy(make = t) } }
+                TextSetting("Model", w.model, "Iota 2", modifier = Modifier.weight(1f)) { t -> edit { it.copy(model = t) } }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextSetting("Size", w.size, "26", modifier = Modifier.weight(1f)) { t -> edit { it.copy(size = t) } }
+                NumberField("Hours before Garud", w.hoursOffset, { v -> onChange { it.copy(wing = it.wing.copy(hoursOffset = v ?: 0.0)) } }, 0, 0.0..10000.0, Modifier.weight(1f))
+            }
+            Choice("Class", Cert.entries.map { it.label }, w.cert.ordinal) { i -> edit { it.copy(cert = Cert.entries[i]) } }
+            Kicker("Polar: airspeed km/h and sink m/s, from the wing's manual")
+            PolarRow("Min sink", w.minSinkKmh, w.minSink, { v -> edit { it.copy(minSinkKmh = v) } }, { s -> edit { it.copy(minSink = s) } })
+            PolarRow("Trim", w.trimKmh, w.trimSink, { v -> edit { it.copy(trimKmh = v) } }, { s -> edit { it.copy(trimSink = s) } })
+            PolarRow("Full bar", w.fullBarKmh, w.fullBarSink, { v -> edit { it.copy(fullBarKmh = v) } }, { s -> edit { it.copy(fullBarSink = s) } })
+            NumberField("Polar measured at, kg all-up (blank: my weight)", w.referenceKg,
+                { v -> edit { it.copy(referenceKg = v) } }, 0, 40.0..250.0)
+        }
+        if (!w.polarValid) Body("These points do not make a polar: speeds must rise from min sink to full bar. Using the generic one.", c.orange, 13.sp)
+        if (!w.generic) Pill("Use generic EN-B again", {
+            onChange { it.copy(wing = Wing(hoursOffset = it.wing.hoursOffset)) }; reset++
+        }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+    }
+}
+
+@Composable
+private fun PolarRow(label: String, kmh: Double, sink: Double, onKmh: (Double) -> Unit, onSink: (Double) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.width(72.dp).padding(bottom = 16.dp))
+        NumberField("km/h", kmh, { v -> v?.let(onKmh) }, 0, 10.0..100.0, Modifier.weight(1f), allowEmpty = false)
+        NumberField("sink m/s", sink, { v -> v?.let(onSink) }, 2, 0.3..6.0, Modifier.weight(1f), allowEmpty = false)
+    }
+}
+
+/** Sink against airspeed, with the three points and the best-glide line from the origin. */
+@Composable
+private fun PolarCurve(prefs: Prefs, modifier: Modifier) {
+    val polar = prefs.polar()
+    val w = prefs.wing
+    val pts = if (w.polarValid) listOf(w.minSinkKmh to w.minSink, w.trimKmh to w.trimSink, w.fullBarKmh to w.fullBarSink)
+        .map { (v, s) -> v * polar.load to s * polar.load } else emptyList()
+    val (bg, _) = polar.bestGlide
+    Canvas(modifier.semantics { contentDescription = "Polar curve" }) {
+        val v0 = 0.0
+        val v1 = polar.maxKmh + 6
+        val sMax = polar.sink(polar.maxKmh) * 1.15
+        fun x(v: Double) = (size.width * (v - v0) / (v1 - v0)).toFloat()
+        fun y(s: Double) = (size.height * s / sMax).toFloat()
+        drawLine(Color.White.copy(alpha = 0.25f), Offset(0f, 0f), Offset(size.width, 0f), 1.5.dp.toPx())
+        // Best-glide tangent from the origin.
+        val sBg = polar.sink(bg)
+        drawLine(Color(0xFFC6F432).copy(alpha = 0.8f), Offset(x(0.0), y(0.0)), Offset(x(v1), y(sBg * v1 / bg)), 2.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+        val p = Path()
+        var v = polar.minKmh
+        var first = true
+        while (v <= polar.maxKmh + 0.01) {
+            val px = x(v); val py = y(polar.sink(v))
+            if (first) p.moveTo(px, py) else p.lineTo(px, py)
+            first = false
+            v += 0.5
+        }
+        drawPath(p, Color.White, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        for ((pv, ps) in pts) drawCircle(Color(0xFFFF5F00), 5.dp.toPx(), Offset(x(pv), y(ps)))
+        drawCircle(Color(0xFFC6F432), 5.dp.toPx(), Offset(x(bg), y(sBg)))
+    }
+}
+
+// ---------- parts ----------
+
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val c = LocalBento.current
+    Spacer(Modifier.height(4.dp))
+    Text(title, color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = content
+    )
+}
+
+@Composable
+private fun Badge(text: String, color: Color) {
+    Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp))
+}
+
+/** A row with a label, a short line under it, and a Bento switch. */
+@Composable
+fun Toggle(title: String, sub: String, on: Boolean, onSet: (Boolean) -> Unit) {
+    val c = LocalBento.current
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Switch) { onSet(!on) }.semantics { contentDescription = "$title, ${if (on) "on" else "off"}" },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+            Kicker(sub)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.size(52.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(if (on) c.orange else c.mu.copy(alpha = 0.35f)).padding(3.dp),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
+        ) { Box(Modifier.size(24.dp).clip(CircleShape).background(Color.White)) }
+    }
+}
+
+/** A labelled segmented choice. */
+@Composable
+private fun Choice(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    val c = LocalBento.current
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Kicker(label)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
+            options.forEachIndexed { i, o ->
+                val on = i == selected
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) c.tx else Color.Transparent)
+                        .clickable(role = Role.RadioButton) { onPick(i) }.padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(o, color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalBento.current
+    Box(
+        modifier.clip(RoundedCornerShape(12.dp)).background(if (on) c.orange else c.bg)
+            .clickable(role = Role.Checkbox, onClick = onClick).padding(vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (on) Color.White else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
+}
+
+@Composable
+private fun TextSetting(
+    label: String, value: String, hint: String, keyboard: KeyboardType = KeyboardType.Text,
+    modifier: Modifier = Modifier, onValue: (String) -> Unit
+) {
+    var text by remember { mutableStateOf(value) }
+    BentoField(label, text, { text = it; onValue(it.trim()) }, hint, keyboard, modifier, onTile = true)
+}
+
+/**
+ * A number box that saves as soon as the text reads as a number in [range]. Blank saves null when
+ * [allowEmpty]; anything else unreadable is shown in orange and not saved.
+ */
+@Composable
+private fun NumberField(
+    label: String, value: Double?, onValue: (Double?) -> Unit, decimals: Int,
+    range: ClosedFloatingPointRange<Double>, modifier: Modifier = Modifier, allowEmpty: Boolean = true
+) {
+    var text by remember { mutableStateOf(value?.let { fmt(it, decimals) } ?: "") }
+    val parsed = text.trim().replace(',', '.').toDoubleOrNull()
+    val ok = (text.isBlank() && allowEmpty) || (parsed != null && parsed in range)
+    BentoField(label, text, { t ->
+        text = t.filter { it.isDigit() || it == '.' || it == ',' }
+        val p = text.trim().replace(',', '.').toDoubleOrNull()
+        if (text.isBlank() && allowEmpty) onValue(null) else if (p != null && p in range) onValue(p)
+    }, "", if (decimals > 0) KeyboardType.Decimal else KeyboardType.Number, modifier, onTile = true, error = !ok)
+}
+
+private fun fmt(v: Double, decimals: Int): String =
+    if (decimals == 0) v.roundToInt().toString() else String.format(Locale.US, "%.${decimals}f", v).trimEnd('0').trimEnd('.')
