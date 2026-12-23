@@ -9,7 +9,7 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 
 ## How the work runs
 
-1. **Spec first.** Wave 0 spec: `docs/specs/wave0.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
+1. **Spec first.** Specs: `docs/specs/wave0.md`, `docs/specs/wave1.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
    the lead (the chat) expands that wave's items into a short design note in `docs/specs/<id>.md`: screens, data,
    maths, edge cases, tests. Owner decisions that block a feature are asked once, together, before the wave.
 2. **Foundations before features.** Wave 0 builds the shared pieces every later feature needs, by one agent, in order,
@@ -47,12 +47,12 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| F1 | **Settings and pilot profile** screen: units, wing and polar (trim speed, sink, best glide), body weight, resting pulse, sound and voice options, demo mode moved here | Every later feature reads its options from one settings store; unit tests for polar maths | Built, in review |
-| F2 | **Screen router**: one place for all screens and back behaviour, replacing the `page` strings in `MainActivity` | New screens are added without editing several files | Built, in review |
-| F3 | **Flight file v2**: extra channels (accelerometer peaks, events, annotations, self-rating, voice notes, wind estimates) stored with each flight, old flights still open | Loader reads v1 and v2; tests | Built, in review |
-| F4 | **Event bus in the recorder**: thermal entered and left, glide started, take-off and landing detected, used by voice, alerts, replay | Detection tested on the simulated flight | Built, in review |
-| F5 | **Speech and alert engine**: text-to-speech queue with priorities, quiet periods, works with the screen off, respects the sound switch | Tested with the simulated flight | Built, in review |
-| F6 | **Single-finding view** (open from the brief): tap a debrief finding to see that moment on the chart and map | Done on debrief | Built, in review |
+| F1 | **Settings and pilot profile** screen: units, wing and polar (trim speed, sink, best glide), body weight, resting pulse, sound and voice options, demo mode moved here | Every later feature reads its options from one settings store; unit tests for polar maths | Done (0.1.20) |
+| F2 | **Screen router**: one place for all screens and back behaviour, replacing the `page` strings in `MainActivity` | New screens are added without editing several files | Done (0.1.20) |
+| F3 | **Flight file v2**: extra channels (accelerometer peaks, events, annotations, self-rating, voice notes, wind estimates) stored with each flight, old flights still open | Loader reads v1 and v2; tests | Done (0.1.20) |
+| F4 | **Event bus in the recorder**: thermal entered and left, glide started, take-off and landing detected, used by voice, alerts, replay | Detection tested on the simulated flight | Done (0.1.20) |
+| F5 | **Speech and alert engine**: text-to-speech queue with priorities, quiet periods, works with the screen off, respects the sound switch | Tested with the simulated flight | Done (0.1.20) |
+| F6 | **Single-finding view** (open from the brief): tap a debrief finding to see that moment on the chart and map | Done on debrief | Done (0.1.20) |
 
 ## Wave 1: before the Kenya tours (target: build in the owner's hands by 10 Jan 2027)
 
