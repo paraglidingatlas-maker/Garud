@@ -161,6 +161,9 @@ object DemoFlights {
         }
 
         val landed get() = phase == Phase.LANDED
+
+        /** What the simulation is doing this second, for checking the event detector against it. */
+        val phaseName: String get() = phase.name
     }
 
     /** Builds a whole flight starting at [startMs]. */
@@ -196,7 +199,7 @@ object DemoFlights {
                 set(Calendar.MILLISECOND, 0)
             }
             val (samples, rr) = build(seed, cal.timeInMillis, seconds)
-            FlightStore.save(context, samples, rr, demo = true)
+            FlightStore.save(context, samples, rr, demo = true, extras = FlightExtras(events = EventDetector.run(samples)))
         }
     }
 
