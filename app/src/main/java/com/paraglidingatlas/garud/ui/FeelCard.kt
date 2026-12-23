@@ -90,7 +90,7 @@ fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTime
             } else {
                 Body("You rated stress ${r.stress} of 5. No pulse on this flight to compare with.", c.tx, 17.sp, FontWeight.Bold)
             }
-            Kicker("Confidence ${r.confidence} of 5 · fatigue ${r.fatigue} of 5")
+            Kicker("StressConfidence ${r.confidence} of 5 · fatigue ${r.fatigue} of 5")
             if (r.text.isNotBlank()) Body("“${r.text}”", c.tx, 14.sp)
             // Over flights: this one (when it has pulse) and the earlier rated real flights.
             val pairs = buildList {
@@ -116,7 +116,7 @@ private fun FeelQuestion(start: SelfRating?, onSave: (SelfRating) -> Unit, onSki
             Text("How did it feel?", color = c.tx, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Body("Rate it before you look at the numbers. 1 is low, 5 is high.", c.mu, 14.sp)
             Scale("Stress", stress) { stress = it }
-            Scale("Confidence", confidence) { confidence = it }
+            Scale("StressConfidence", confidence) { confidence = it }
             Scale("Fatigue", fatigue) { fatigue = it }
             BentoField("Note (optional)", note, { note = it.take(140) }, "One line on the flight", onTile = true)
             Spacer(Modifier.height(2.dp))

@@ -7,9 +7,9 @@ import kotlin.math.roundToInt
 /** Where the calm pulse used for the stress index came from. */
 enum class BaselineSource { RESTING, PAST_FLIGHTS, THIS_FLIGHT }
 
-data class Baseline(val bpm: Double, val source: BaselineSource, val flights: Int = 0)
+data class StressBaseline(val bpm: Double, val source: BaselineSource, val flights: Int = 0)
 
-enum class Confidence(val label: String) { LOW("low"), MEDIUM("medium") }
+enum class StressConfidence(val label: String) { LOW("low"), MEDIUM("medium") }
 
 /** One of the tensest moments of a flight. [level] is the smoothed stress index, 0 to 1. */
 data class StressMoment(
@@ -18,7 +18,7 @@ data class StressMoment(
 )
 
 data class StressResult(
-    val baseline: Baseline,
+    val baseline: StressBaseline,
     val maxHr: Int,
     /** Smoothed stress index per sample, 0 to 1; null where there was no pulse. */
     val index: List<Double?>,
@@ -28,7 +28,7 @@ data class StressResult(
     val peak: Double,
     /** Share of the samples that carry a pulse. */
     val coverage: Double,
-    val confidence: Confidence,
+    val confidence: StressConfidence,
     /** Stress from pulse on the same 1 to 5 scale as the pilot's own rating. */
     val measured: Int
 ) {
@@ -65,12 +65,12 @@ object Stress {
      * Resting pulse from settings if set, else the 10th percentile of pulse over the past flights
      * (each list one flight's pulses), else this flight's own 10th percentile.
      */
-    fun baseline(restingHr: Int?, past: List<List<Int>>, own: List<Int>): Baseline? {
-        if (restingHr != null && restingHr in 30..120) return Baseline(restingHr.toDouble(), BaselineSource.RESTING)
+    fun baseline(restingHr: Int?, past: List<List<Int>>, own: List<Int>): StressBaseline? {
+        if (restingHr != null && restingHr in 30..120) return StressBaseline(restingHr.toDouble(), BaselineSource.RESTING)
         val used = past.filter { it.isNotEmpty() }
         val pooled = used.flatten()
-        if (pooled.size >= MIN_PAST_PULSE) return Baseline(percentile(pooled, 10.0)!!, BaselineSource.PAST_FLIGHTS, used.size)
-        return percentile(own, 10.0)?.let { Baseline(it, BaselineSource.THIS_FLIGHT) }
+        if (pooled.size >= MIN_PAST_PULSE) return StressBaseline(percentile(pooled, 10.0)!!, BaselineSource.PAST_FLIGHTS, used.size)
+        return percentile(own, 10.0)?.let { StressBaseline(it, BaselineSource.THIS_FLIGHT) }
     }
 
     /** Max pulse from settings, else 220 minus age, else 190. */
@@ -210,10 +210,10 @@ object Stress {
         val peak = idx.filterNotNull().maxOrNull() ?: 0.0
         val coverage = own.size.toDouble() / s.size
         val confidence = when {
-            coverage < 0.8 -> Confidence.LOW
-            base.source == BaselineSource.RESTING -> Confidence.MEDIUM
-            base.source == BaselineSource.PAST_FLIGHTS && base.flights >= 3 -> Confidence.MEDIUM
-            else -> Confidence.LOW
+            coverage < 0.8 -> StressConfidence.LOW
+            base.source == BaselineSource.RESTING -> StressConfidence.MEDIUM
+            base.source == BaselineSource.PAST_FLIGHTS && base.flights >= 3 -> StressConfidence.MEDIUM
+            else -> StressConfidence.LOW
         }
         val moments = peaks(s, idx).map { i ->
             StressMoment(i, s[i].t, (s[i].t - s.first().t) / 1000, idx[i]!!, s[i].hr ?: 0, s[i].gpsAlt, phaseAt(s, flight.events, i))
@@ -225,7 +225,7 @@ object Stress {
     }
 
     /** Text for where the baseline came from. */
-    fun baselineText(b: Baseline): String = when (b.source) {
+    fun baselineText(b: StressBaseline): String = when (b.source) {
         BaselineSource.RESTING -> "baseline: your resting pulse in settings"
         BaselineSource.PAST_FLIGHTS -> "baseline: your last ${b.flights} flight${if (b.flights == 1) "" else "s"}"
         BaselineSource.THIS_FLIGHT -> "baseline: this flight only"

@@ -99,7 +99,7 @@ fun MomentContent(
                         (level?.let { ", stress from pulse ${(it * 100).roundToInt()} of 100" } ?: "") + ".",
                     c.tx, 16.sp, FontWeight.SemiBold
                 )
-                stress?.let { Kicker("Confidence ${it.confidence.label} · ${Stress.baselineText(it.baseline)}", c.softTx) }
+                stress?.let { Kicker("StressConfidence ${it.confidence.label} · ${Stress.baselineText(it.baseline)}", c.softTx) }
             }
         }
 
