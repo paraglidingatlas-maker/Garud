@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.16** (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before it 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: 0.1.21** (`test-21`; app as 0.1.20, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -323,6 +323,8 @@ To check on the phone with this build:
 - He installs 0.1.9 and reports how the Bento home screen and the icon look on the phone.
 - He installs 0.1.14 and reports on the Thermal and Glide pages and the vario sound (simulated flight, then a
   real ground test: lift the phone and listen for beeps).
+
+**Chat 4, 23 Dec 2026:** Wave 0 done and merged (build 0.1.21, spec `docs/specs/wave0.md`, reviewed cold, review fixes in). Wave 1 spec written (`docs/specs/wave1.md`); four agents building it on branches `wave1-a` to `wave1-d`. Owner's 0.1.16 test report not yet received.
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
