@@ -139,7 +139,8 @@ fun LiveScreen(live: LiveState) {
         onSosText = { msg -> contact?.let { if (!SosActions.text(context, it.number, msg)) SosActions.share(context, msg) } },
         onSosShare = { msg -> SosActions.share(context, msg) },
         onSosCall = { SosActions.dial(context) },
-        trimSink = prefs.polar().trimSink
+        trimSink = prefs.polar().trimSink,
+        reminder = rememberReminderBanner()
     )
 }
 
@@ -159,7 +160,9 @@ fun LiveContent(
     startPage: Int = 0,
     sosOpen: Boolean = false,
     /** Sink at trim from the pilot's polar, used for goal and take-off glides until a glide is measured. */
-    trimSink: Double = Glide.TRIM_SINK
+    trimSink: Double = Glide.TRIM_SINK,
+    /** A drinking or fatigue reminder to show under the status row, or null. */
+    reminder: String? = null
 ) {
     val c = LocalBento.current
     val pager = rememberPagerState(initialPage = startPage) { 3 }
@@ -207,6 +210,8 @@ fun LiveContent(
                     fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             }
         }
+
+        if (reminder != null) ReminderBanner(reminder)
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
             when (page) {
