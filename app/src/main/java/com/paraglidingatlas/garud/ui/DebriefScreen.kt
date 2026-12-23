@@ -45,7 +45,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}) {
+fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}) {
     val context = LocalContext.current
     var flight by remember { mutableStateOf<Flight?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -63,7 +63,8 @@ fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {})
         onShareIgc = { flight?.let { share(context, id, "flight.igc", "Garud flight ${it.summary.id}.igc") } },
         onShareCsv = { flight?.let { share(context, id, "samples.csv", "Garud flight ${it.summary.id}.csv") } },
         onDelete = { confirmDelete = true },
-        onFinding = onFinding
+        onFinding = onFinding,
+        onMoment = onMoment
     )
 
     if (confirmDelete) {
@@ -92,6 +93,7 @@ fun DebriefContent(
     onShareCsv: () -> Unit,
     onDelete: () -> Unit,
     onFinding: (Int) -> Unit = {},
+    onMoment: (Long) -> Unit = {},
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -115,6 +117,8 @@ fun DebriefContent(
         }
         val s = f.summary
         val sample = DemoFlights.isDemo(s.id)
+        val body = rememberFlightBody(f)
+        FeelCard(f, body)
 
         // The flight at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
@@ -174,7 +178,7 @@ fun DebriefContent(
         BTile(Modifier.fillMaxWidth()) {
             Column {
                 ChartHead("Altitude", "${u.alt(alt.min().toDouble())} – ${u.alt(alt.max().toDouble())} ${u.alt}")
-                BentoChart(alt, c.sky, "Altitude through the flight", marks)
+                StressAltitudeChart(alt, body, marks)
                 TimeAxis(s.durationS)
             }
         }
@@ -202,6 +206,8 @@ fun DebriefContent(
                 }
             }
         }
+
+        StressSection(f, body, onMoment)
 
         if (s.avgHr != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
