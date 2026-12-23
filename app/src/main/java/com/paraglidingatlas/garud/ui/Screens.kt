@@ -19,7 +19,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onMap = { router.open(Screen.Map) },
             onSettings = { router.open(Screen.Settings) }
         )
-        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) })
+        is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
+            onMoment = { router.open(Screen.Moment(screen.id, it)) })
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -29,5 +30,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
         Screen.Settings -> SettingsScreen(onBack = back)
+        is Screen.Moment -> key(screen.key) {
+            MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
+        }
     }
 }
