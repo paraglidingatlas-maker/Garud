@@ -47,12 +47,12 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| F1 | **Settings and pilot profile** screen: units, wing and polar (trim speed, sink, best glide), body weight, resting pulse, sound and voice options, demo mode moved here | Every later feature reads its options from one settings store; unit tests for polar maths | To do |
-| F2 | **Screen router**: one place for all screens and back behaviour, replacing the `page` strings in `MainActivity` | New screens are added without editing several files | To do |
-| F3 | **Flight file v2**: extra channels (accelerometer peaks, events, annotations, self-rating, voice notes, wind estimates) stored with each flight, old flights still open | Loader reads v1 and v2; tests | To do |
-| F4 | **Event bus in the recorder**: thermal entered and left, glide started, take-off and landing detected, used by voice, alerts, replay | Detection tested on the simulated flight | To do |
-| F5 | **Speech and alert engine**: text-to-speech queue with priorities, quiet periods, works with the screen off, respects the sound switch | Tested with the simulated flight | To do |
-| F6 | **Single-finding view** (open from the brief): tap a debrief finding to see that moment on the chart and map | Done on debrief | To do |
+| F1 | **Settings and pilot profile** screen: units, wing and polar (trim speed, sink, best glide), body weight, resting pulse, sound and voice options, demo mode moved here | Every later feature reads its options from one settings store; unit tests for polar maths | Built, in review |
+| F2 | **Screen router**: one place for all screens and back behaviour, replacing the `page` strings in `MainActivity` | New screens are added without editing several files | Built, in review |
+| F3 | **Flight file v2**: extra channels (accelerometer peaks, events, annotations, self-rating, voice notes, wind estimates) stored with each flight, old flights still open | Loader reads v1 and v2; tests | Built, in review |
+| F4 | **Event bus in the recorder**: thermal entered and left, glide started, take-off and landing detected, used by voice, alerts, replay | Detection tested on the simulated flight | Built, in review |
+| F5 | **Speech and alert engine**: text-to-speech queue with priorities, quiet periods, works with the screen off, respects the sound switch | Tested with the simulated flight | Built, in review |
+| F6 | **Single-finding view** (open from the brief): tap a debrief finding to see that moment on the chart and map | Done on debrief | Built, in review |
 
 ## Wave 1: before the Kenya tours (target: build in the owner's hands by 10 Jan 2027)
 

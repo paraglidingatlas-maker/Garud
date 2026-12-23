@@ -3,6 +3,8 @@ package com.paraglidingatlas.garud.record
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.paraglidingatlas.garud.data.FlightEvent
@@ -115,10 +117,16 @@ object Speech {
         releaseWhenIdle = true
     }
 
+    /** The engine, created on the main thread; null while it is being made from another thread. */
     @Synchronized
     private fun ensure(): TextToSpeech? {
         tts?.let { return it }
         val ctx = app ?: return null
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            // Only if still recording by the time the main thread gets to it.
+            Handler(Looper.getMainLooper()).post { synchronized(this) { if (loop != null) ensure() } }
+            return null
+        }
         ready = false
         val engine = TextToSpeech(ctx) { status -> onInit(status) }
         tts = engine
