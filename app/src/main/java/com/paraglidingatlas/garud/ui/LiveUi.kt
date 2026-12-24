@@ -1,0 +1,215 @@
+package com.paraglidingatlas.garud.ui
+
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.Flight
+import com.paraglidingatlas.garud.data.FlightStore
+import com.paraglidingatlas.garud.data.Live
+import com.paraglidingatlas.garud.data.LiveIdentity
+import com.paraglidingatlas.garud.data.LiveSession
+import com.paraglidingatlas.garud.data.Prefs
+import com.paraglidingatlas.garud.record.LiveFeed
+import com.paraglidingatlas.garud.record.LiveStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// Wave 3, S2: live tracking on screen: the in-flight chip, the settings section and the debrief line.
+
+const val LIVE_PRIVACY =
+    "Who can see it: anyone you give the link to (and your guide when you are in a tour group). " +
+        "What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being " +
+        "recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. " +
+        "Nothing else is sent. Stop sharing deletes it at once."
+
+/** The in-flight chip: "Live", "Live: no signal, 12 queued". Shows nothing when live tracking is off. Tap does nothing. */
+@Composable
+fun LiveChip(modifier: Modifier = Modifier) {
+    val status by LiveFeed.status.collectAsStateWithLifecycle()
+    LiveChipContent(status, modifier)
+}
+
+@Composable
+fun LiveChipContent(status: LiveStatus, modifier: Modifier = Modifier) {
+    val text = status.chip ?: return
+    val c = LocalBento.current
+    val dot = when (status.kind) {
+        LiveStatus.Kind.SENDING -> c.ok
+        LiveStatus.Kind.QUEUED -> c.warn
+        else -> c.mu
+    }
+    Row(
+        modifier.clip(RoundedCornerShape(16.dp)).background(c.tile).padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics { contentDescription = text },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = c.tx, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The debrief line "Live tracking: N points sent, battery X% to Y%", when tracking was on for this flight. */
+@Composable
+fun LiveDebriefLine(f: Flight) {
+    val context = LocalContext.current
+    var session by remember(f.summary.id) { mutableStateOf<LiveSession?>(null) }
+    LaunchedEffect(f.summary.id) {
+        session = withContext(Dispatchers.IO) {
+            try {
+                val dir = FlightStore.file(context, f.summary.id, LiveSession.FILE).parentFile
+                if (dir == null) null else LiveSession.forFlight(context.filesDir, dir, f.summary.startMs)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    val s = session ?: return
+    val c = LocalBento.current
+    BTile(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Kicker("Live tracking (beta)")
+            Body(s.text, c.tx, 15.sp, FontWeight.Bold)
+        }
+    }
+}
+
+/** Settings: "Live tracking (beta)". */
+@Composable
+fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
+    val c = LocalBento.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val status by LiveFeed.status.collectAsStateWithLifecycle()
+    var linkVersion by remember { mutableIntStateOf(0) }
+    var link by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(linkVersion) { link = withContext(Dispatchers.IO) { LiveIdentity.get(context).link } }
+    var confirm by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf(prefs.pilotName) }
+    val setUp = Live.configured
+
+    Spacer(Modifier.height(4.dp))
+    Text("Live tracking (beta)", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("BETA", color = c.orange, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.orange.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp))
+            Spacer(Modifier.width(8.dp))
+            Body("${Live.BETA_TEXT}. Not an emergency service.", c.mu, 13.sp)
+        }
+        if (!setUp) Body("${Live.NOT_SET_UP_TEXT}. The switch is kept for when it is.", c.orange, 14.sp, FontWeight.Bold)
+        Toggle(
+            "Live tracking",
+            when {
+                !prefs.liveOn -> "Off. Nothing is sent"
+                !setUp -> Live.NOT_SET_UP_TEXT
+                else -> "Sends your position every ${prefs.liveEverySec} s while recording"
+            },
+            prefs.liveOn
+        ) { v -> onChange { it.copy(liveOn = v) } }
+        BentoField("Your name", name, { t -> name = t.take(40); onChange { it.copy(pilotName = name.trim()) } },
+            "Shown on your link and to a tour guide", onTile = true)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Kicker("A point every")
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
+                Prefs.LIVE_INTERVALS.forEach { s ->
+                    val on = s == prefs.liveEverySec
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) c.tx else Color.Transparent)
+                            .clickable(role = Role.RadioButton) { onChange { it.copy(liveEverySec = s) } }.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Text("$s s", color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
+                }
+            }
+            Body("More often shows the flight better and uses a little more battery.", c.mu, 12.sp)
+        }
+        liveStatusLine(status)?.let { Body(it, c.mu, 13.sp, FontWeight.Bold) }
+        link?.let { Body(it, c.tx, 13.sp, FontWeight.Bold) }
+        Pill("Share link", {
+            val l = link ?: return@Pill
+            shareLink(context, l)
+        }, Modifier.fillMaxWidth(), strong = setUp)
+        Pill("Stop sharing and make a new link", { confirm = true },
+            Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Body(LIVE_PRIVACY, c.mu, 12.sp)
+    }
+
+    if (confirm) {
+        BentoConfirm(
+            title = "Stop sharing?",
+            text = "Your track is deleted from the server and the old link stops working. You get a new link to share.",
+            confirm = "Stop sharing",
+            dismiss = "Keep the link",
+            onConfirm = {
+                confirm = false
+                scope.launch {
+                    withContext(Dispatchers.IO) { LiveIdentity.newLink(context, Live.api) }
+                    linkVersion++
+                    Toast.makeText(context, "New link made. The old link no longer works.", Toast.LENGTH_LONG).show()
+                }
+            },
+            onDismiss = { confirm = false }
+        )
+    }
+}
+
+/** "Last sent 14:02, 3 queued", or null when there is nothing to say. */
+fun liveStatusLine(s: LiveStatus): String? {
+    val last = s.lastSentAt?.let { "Last sent " + SimpleDateFormat("HH:mm", Locale.UK).format(Date(it)) }
+    val queued = if (s.queued > 0) "${s.queued} queued" else null
+    val signal = if (s.offline) "no signal" else null
+    return listOfNotNull(last, signal, queued).joinToString(", ").ifEmpty { null }?.replaceFirstChar { it.uppercase() }
+}
+
+private fun shareLink(context: Context, link: String) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, "Follow my flight on Garud")
+        .putExtra(Intent.EXTRA_TEXT, "Follow my paragliding flight live on Garud (beta, not an emergency service): $link")
+    context.startActivity(Intent.createChooser(send, "Share live link"))
+}

@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
         Sos.load(this)
         Maps.init(this)
         com.paraglidingatlas.garud.ui.AirspaceRefresh.onAppOpen(this) // I2: airspace kept fresh in the background
+        com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // Wave 3, S2: live service, only when the build has its URL and key
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()

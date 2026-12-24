@@ -1,0 +1,101 @@
+# Garud live service (Supabase)
+
+The small online part of Garud: live positions for the share link (S2), crash and SOS alerts (S3) and tour groups
+(T1). One file, `schema.sql`, holds everything. The app and the web viewer talk to it with plain HTTPS calls to
+`https://<project>.supabase.co/rest/v1/rpc/<function>`; no Supabase SDK.
+
+## How to apply it
+
+1. In the Supabase dashboard open the project, then **SQL Editor**, **New query**.
+2. Paste the whole of `schema.sql` and press **Run**. It is safe to run again after an update: tables are only
+   created when missing and every function is replaced.
+3. Optional: **Database, Extensions**, turn on `pg_cron`, then run `schema.sql` once more. It then schedules
+   `cleanup()` every hour. Without pg_cron, the phones' own pushes run the cleanup now and then, which is enough.
+4. Put the **Project URL** and the **publishable key** (Project Settings, API) in `gradle.properties`
+   (`garud.supabaseUrl`, `garud.supabaseKey`) and in `web/live/config.js`. Both are public by design.
+
+## Who can do what
+
+The publishable key acts as the database role `anon`. Every table has row level security on and **no policies**,
+and all table rights are revoked from `anon` and `authenticated`, so the key cannot read or write a table directly.
+It can only call the functions below. They run as the owner (`security definer`), check every input and check the
+caller's token. Tokens are never stored, only their SHA-256.
+
+- A phone makes, once, a random **track id** (12 characters, a-z and 0-9: the share link) and a **write token**
+  (32 characters). Anyone with the id can read that track; only the phone with the token can write to it.
+- "Stop sharing" deletes the track and the phone makes a new id and token, so old links stop working.
+- A tour group has a 6-character **join code** (no 0, O, 1 or I) and a **guide token**. Only the guide token reads
+  the whole group or changes a pilot's state.
+
+## Tables
+
+| Table | What it holds |
+|---|---|
+| `tracks` | One row per phone: id, token hash, pilot name (at most 40 characters), state (`ground`, `flying`, `landed_ok`, `need_pickup`, `picked_up`, `sos`, `crash`), battery %, group code, when it was made and last used. |
+| `positions` | Live points: track id, time, latitude, longitude, height, climb, speed. |
+| `groups` | Tour groups: join code, guide token hash, name, when made and last used. |
+| `alerts` | Crash and SOS alerts: track, kind, time, position, when cancelled, and the state before it (so "I'm OK" puts it back). |
+
+## Functions
+
+| Function | Who | What |
+|---|---|---|
+| `register_track(p_id, p_token, p_name)` | phone | Creates the track, or renames it with the right token. |
+| `push_positions(p_id, p_token, p_points, p_state, p_battery)` | phone | Up to 500 points `[{t (epoch ms), lat, lon, alt, vario, speed}]`; returns how many were new. Duplicates are ignored, so a retry is safe. One bad point refuses the whole call. |
+| `set_state(p_id, p_token, p_state)` | phone | E.g. `landed_ok`, `need_pickup`. |
+| `delete_track(p_id, p_token)` | phone | Stop sharing: the track, its points and alerts are deleted. |
+| `get_track(p_id, p_since_ms)` | anyone with the id | Name, state, battery, last update, points newer than `p_since_ms` (at most 2000, newest kept), active alert. |
+| `raise_alert(p_id, p_token, p_kind, p_lat, p_lon, p_alt)` | phone | `crash` or `sos`; returns the alert id and sets the state. A repeat within 10 minutes returns the same alert. |
+| `cancel_alert(p_id, p_token, p_alert)` | phone | "I'm OK". State goes back to what it was (flying or ground). |
+| `create_group(p_code, p_guide_token, p_name)` | guide | Error `code_taken` if the code is in use. |
+| `join_group(p_code, p_id, p_token)` | pilot | Returns `{name}`; error `no_group`. |
+| `leave_group(p_id, p_token)` | pilot | |
+| `set_pilot_state(p_code, p_guide_token, p_id, p_state)` | guide | E.g. `picked_up`; error `not_in_group`. |
+| `get_group(p_code, p_guide_token)` | guide | Every pilot's state, battery, last position and active alert. |
+| `delete_group(p_code, p_guide_token)` | guide | Ends the group; the pilots stay, without a group. |
+| `cleanup()` | anyone | Retention, see below. |
+
+State rules: a push does not overwrite `crash` or `sos` while the alert is active, and a push saying `ground` does
+not overwrite `landed_ok`, `need_pickup` or `picked_up` (a push saying `flying`, a new take-off, does).
+
+Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001", "message": "<code>"}`. Codes:
+`bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`.
+
+## Retention
+
+- Positions and alerts older than **3 days** are deleted (each push deletes that track's old points; `cleanup()`
+  deletes everything older).
+- Groups and tracks not used for **14 days** are deleted. A phone whose track was removed registers it again with
+  the same id the next time it sends, so its link keeps working.
+
+## Tested
+
+Tested on plain **PostgreSQL 16** (not on Supabase itself) with `test.sql`, which creates the `anon` and
+`authenticated` roles, takes away the default schema access (like a project with "Grant API access to new tables
+automatically" off), applies `schema.sql` twice, checks that anon has no right on any table and may call each public
+function and no helper, then calls every function as `anon`: good calls, wrong tokens, bad input, state rules, the
+2000-point limit, retention and stop sharing. The schema does not rely on Supabase's automatic grants: it grants
+schema usage and each function to anon itself, and revokes the default EXECUTE from PUBLIC. To run it yourself on an empty
+scratch database:
+
+```sh
+createdb garud_test
+psql -v ON_ERROR_STOP=1 -d garud_test -f backend/supabase/test.sql   # last line: ALL GARUD TESTS PASSED
+```
+
+Do not run `test.sql` on the real project.
+
+## How to wipe it
+
+Everything (in the SQL editor):
+
+```sql
+select cron.unschedule('garud-cleanup');  -- only if pg_cron is on
+drop table if exists public.alerts, public.positions, public.tracks, public.groups cascade;
+```
+
+Then run `schema.sql` again for a clean start. To delete only the data and keep the setup:
+
+```sql
+truncate public.alerts, public.positions, public.tracks, public.groups;
+```

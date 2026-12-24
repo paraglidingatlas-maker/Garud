@@ -210,6 +210,7 @@ fun LiveContent(
                 }
                 Spacer(Modifier.width(8.dp))
                 SosChip { sos = true }
+                LiveChip(Modifier.padding(start = 8.dp).weight(4f, fill = false)) // Wave 3, S2: nothing when tracking is off
                 Spacer(Modifier.weight(1f))
                 if (live.demo) {
                     Text(

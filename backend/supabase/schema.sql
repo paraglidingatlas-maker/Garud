@@ -1,0 +1,531 @@
+-- Garud live service (Wave 3: S2 live tracking, S3 crash alerts, T1 tour groups).
+--
+-- Paste this whole file into the Supabase SQL editor and press Run. It is safe to run again: tables are created
+-- only if missing and every function is replaced. Tested on plain PostgreSQL 16 with backend/supabase/test.sql.
+--
+-- Security model: the app and the web page hold only the public (publishable) key, which acts as the role `anon`.
+-- Every table has row level security on and NO policies, and all table rights are revoked from anon and
+-- authenticated, so the key cannot read or write any table directly. It can only call the functions below,
+-- which are SECURITY DEFINER and check their own inputs and tokens. Tokens are never stored: only their SHA-256.
+--
+-- Errors are raised as plain exceptions whose message is a short code the app understands:
+--   bad_input, bad_token, no_track, no_group, code_taken, not_in_group, no_alert
+
+-- The project may have "Grant API access to new tables automatically" off, so nothing below relies on default
+-- grants: the schema is opened to anon explicitly, every function's default EXECUTE for PUBLIC is revoked, and only
+-- the public functions are granted to anon.
+grant usage on schema public to anon;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------------------------------------------------
+
+create table if not exists public.groups (
+    code        text primary key,
+    guide_hash  text not null,
+    name        text not null default '',
+    created_at  timestamptz not null default now(),
+    last_at     timestamptz not null default now()
+);
+
+create table if not exists public.tracks (
+    id          text primary key,
+    token_hash  text not null,
+    name        text not null default '',
+    created_at  timestamptz not null default now(),
+    last_at     timestamptz not null default now(),
+    group_code  text null references public.groups (code) on delete set null,
+    state       text not null default 'ground',
+    battery     int null
+);
+
+create table if not exists public.positions (
+    track_id    text not null references public.tracks (id) on delete cascade,
+    t           timestamptz not null,
+    lat         double precision not null,
+    lon         double precision not null,
+    alt         real null,
+    vario       real null,
+    speed       real null,
+    primary key (track_id, t)
+);
+
+create table if not exists public.alerts (
+    id            bigserial primary key,
+    track_id      text not null references public.tracks (id) on delete cascade,
+    kind          text not null check (kind in ('crash', 'sos')),
+    t             timestamptz not null default now(),
+    lat           double precision null,
+    lon           double precision null,
+    alt           real null,
+    cancelled_at  timestamptz null,
+    -- The state the track had before the alert, so a cancel puts it back (flying or ground).
+    prev_state    text null
+);
+
+create index if not exists positions_t_idx on public.positions (t);
+create index if not exists tracks_group_idx on public.tracks (group_code);
+create index if not exists tracks_last_idx on public.tracks (last_at);
+create index if not exists groups_last_idx on public.groups (last_at);
+create index if not exists alerts_track_idx on public.alerts (track_id, t desc);
+
+alter table public.groups enable row level security;
+alter table public.tracks enable row level security;
+alter table public.positions enable row level security;
+alter table public.alerts enable row level security;
+
+revoke all on table public.groups, public.tracks, public.positions, public.alerts from public;
+revoke all on table public.groups, public.tracks, public.positions, public.alerts from anon, authenticated;
+revoke all on sequence public.alerts_id_seq from public;
+revoke all on sequence public.alerts_id_seq from anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Private helpers (not callable with the public key)
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- Hex SHA-256 of a token. sha256() is built into PostgreSQL 11 and later, so no extension is needed.
+create or replace function public._garud_hash(p text) returns text
+language sql immutable strict
+set search_path = public
+as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+
+create or replace function public._garud_fail(p_code text) returns void
+language plpgsql
+set search_path = public
+as $$ begin raise exception '%', p_code using errcode = 'P0001'; end $$;
+
+-- How long positions and alerts are kept, and when idle groups and tracks are removed.
+create or replace function public._garud_keep() returns interval
+language sql immutable as $$ select interval '3 days' $$;
+
+create or replace function public._garud_idle() returns interval
+language sql immutable as $$ select interval '14 days' $$;
+
+create or replace function public._garud_check_id(p_id text) returns void
+language plpgsql
+set search_path = public
+as $$ begin
+    if p_id is null or p_id !~ '^[a-z0-9]{12}$' then perform public._garud_fail('bad_input'); end if;
+end $$;
+
+create or replace function public._garud_check_token(p_token text) returns void
+language plpgsql
+set search_path = public
+as $$ begin
+    if p_token is null or p_token !~ '^[A-Za-z0-9_-]{32,64}$' then perform public._garud_fail('bad_input'); end if;
+end $$;
+
+create or replace function public._garud_check_code(p_code text) returns void
+language plpgsql
+set search_path = public
+as $$ begin
+    if p_code is null or p_code !~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$' then perform public._garud_fail('bad_input'); end if;
+end $$;
+
+create or replace function public._garud_check_state(p_state text) returns void
+language plpgsql
+set search_path = public
+as $$ begin
+    if p_state is null or p_state not in ('ground', 'flying', 'landed_ok', 'need_pickup', 'picked_up', 'sos', 'crash') then
+        perform public._garud_fail('bad_input');
+    end if;
+end $$;
+
+-- A display name: control characters removed, trimmed, at most 40 characters.
+create or replace function public._garud_clean_name(p_name text) returns text
+language sql immutable
+set search_path = public
+as $$ select left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', ' ', 'g')), 40) $$;
+
+create or replace function public._garud_ms(p timestamptz) returns bigint
+language sql immutable strict
+as $$ select (extract(epoch from p) * 1000)::bigint $$;
+
+create or replace function public._garud_ts(p_ms bigint) returns timestamptz
+language sql immutable strict
+as $$ select timestamptz 'epoch' + p_ms * interval '1 millisecond' $$;
+
+-- Checks a track's write token and returns the track row (locked for the rest of the call).
+create or replace function public._garud_track(p_id text, p_token text) returns public.tracks
+language plpgsql
+set search_path = public
+as $$
+declare r public.tracks;
+begin
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_token(p_token);
+    select * into r from public.tracks where id = p_id for update;
+    if not found then perform public._garud_fail('no_track'); end if;
+    if r.token_hash <> public._garud_hash(p_token) then perform public._garud_fail('bad_token'); end if;
+    return r;
+end $$;
+
+-- Checks a group's guide token and returns the group row.
+create or replace function public._garud_group(p_code text, p_guide_token text) returns public.groups
+language plpgsql
+set search_path = public
+as $$
+declare g public.groups;
+begin
+    perform public._garud_check_code(p_code);
+    perform public._garud_check_token(p_guide_token);
+    select * into g from public.groups where code = p_code for update;
+    if not found then perform public._garud_fail('no_group'); end if;
+    if g.guide_hash <> public._garud_hash(p_guide_token) then perform public._garud_fail('bad_token'); end if;
+    return g;
+end $$;
+
+-- The latest alert of a track that is not cancelled, as {id, kind, t, lat, lon}, or null.
+create or replace function public._garud_alert(p_id text) returns jsonb
+language sql stable
+set search_path = public
+as $$
+    select jsonb_build_object('id', a.id, 'kind', a.kind, 't', public._garud_ms(a.t), 'lat', a.lat, 'lon', a.lon)
+    from public.alerts a
+    where a.track_id = p_id and a.cancelled_at is null
+    order by a.t desc, a.id desc
+    limit 1
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Public functions (the only things the publishable key can call)
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- Creates a track, or with the right token renames it (and marks it as used, so it is not removed as idle).
+create or replace function public.register_track(p_id text, p_token text, p_name text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare h text;
+begin
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_token(p_token);
+    h := public._garud_hash(p_token);
+    insert into public.tracks (id, token_hash, name) values (p_id, h, public._garud_clean_name(p_name))
+    on conflict (id) do nothing;
+    if not found then
+        update public.tracks set name = public._garud_clean_name(p_name), last_at = now()
+        where id = p_id and token_hash = h;
+        if not found then perform public._garud_fail('bad_token'); end if;
+    end if;
+end $$;
+
+-- Adds up to 500 points. Duplicates (same track and time) are ignored, so a retry is safe. Returns rows accepted.
+-- The state is not overwritten by a push while an alert is active (crash, sos), and "ground" does not overwrite
+-- a state the pilot or guide set after landing (landed_ok, need_pickup, picked_up). "flying" does: a new flight.
+create or replace function public.push_positions(p_id text, p_token text, p_points jsonb, p_state text, p_battery int)
+returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    n int := 0;
+    bad boolean;
+begin
+    r := public._garud_track(p_id, p_token);
+    if p_state is not null then perform public._garud_check_state(p_state); end if;
+    if p_battery is not null and (p_battery < 0 or p_battery > 100) then perform public._garud_fail('bad_input'); end if;
+    if p_points is null or jsonb_typeof(p_points) <> 'array' or jsonb_array_length(p_points) > 500 then
+        perform public._garud_fail('bad_input');
+    end if;
+
+    -- Read and check every point first: one bad point refuses the whole call, so nothing is half stored.
+    begin
+        select exists (
+            select 1 from jsonb_to_recordset(p_points)
+                as x(t bigint, lat double precision, lon double precision, alt real, vario real, speed real)
+            where x.t is null or x.lat is null or x.lon is null
+               or x.lat < -90 or x.lat > 90 or x.lon < -180 or x.lon > 180
+               or x.t < 0 or x.t > public._garud_ms(now() + interval '10 minutes')
+               or (x.alt is not null and (x.alt < -1000 or x.alt > 15000))
+               or (x.vario is not null and (x.vario < -100 or x.vario > 100))
+               or (x.speed is not null and (x.speed < 0 or x.speed > 300))
+        ) into bad;
+    exception when others then
+        bad := true; -- not numbers, wrong shape
+    end;
+    if bad then perform public._garud_fail('bad_input'); end if;
+
+    -- Points already older than the retention time are dropped, not stored.
+    insert into public.positions (track_id, t, lat, lon, alt, vario, speed)
+    select p_id, public._garud_ts(x.t), x.lat, x.lon, x.alt, x.vario, x.speed
+    from jsonb_to_recordset(p_points)
+        as x(t bigint, lat double precision, lon double precision, alt real, vario real, speed real)
+    where public._garud_ts(x.t) >= now() - public._garud_keep()
+    on conflict (track_id, t) do nothing;
+    get diagnostics n = row_count;
+
+    update public.tracks set
+        last_at = now(),
+        battery = coalesce(p_battery, battery),
+        state = case
+            when p_state is null then state
+            when state in ('crash', 'sos') then state
+            when p_state = 'ground' and state in ('landed_ok', 'need_pickup', 'picked_up') then state
+            else p_state
+        end
+    where id = p_id;
+
+    -- Retention: this track's old points every time; everything else now and then.
+    delete from public.positions where track_id = p_id and t < now() - public._garud_keep();
+    if random() < 0.02 then perform public.cleanup(); end if;
+    return n;
+end $$;
+
+create or replace function public.set_state(p_id text, p_token text, p_state text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_track(p_id, p_token);
+    perform public._garud_check_state(p_state);
+    update public.tracks set state = p_state, last_at = now() where id = p_id;
+end $$;
+
+-- "Stop sharing": removes the track, its positions and its alerts.
+create or replace function public.delete_track(p_id text, p_token text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_track(p_id, p_token);
+    delete from public.tracks where id = p_id;
+end $$;
+
+-- What the share link shows. No token: knowing the 12-character id is the permission to read.
+create or replace function public.get_track(p_id text, p_since_ms bigint) returns jsonb
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    pts jsonb;
+begin
+    perform public._garud_check_id(p_id);
+    select * into r from public.tracks where id = p_id;
+    if not found then perform public._garud_fail('no_track'); end if;
+    select coalesce(jsonb_agg(jsonb_build_object(
+               't', public._garud_ms(q.t), 'lat', q.lat, 'lon', q.lon, 'alt', q.alt, 'vario', q.vario, 'speed', q.speed
+           ) order by q.t), '[]'::jsonb)
+    into pts
+    from (
+        select * from public.positions
+        where track_id = p_id and t > public._garud_ts(greatest(coalesce(p_since_ms, 0), 0))
+        order by t desc
+        limit 2000
+    ) q;
+    return jsonb_build_object(
+        'name', r.name, 'state', r.state, 'battery', r.battery, 'last_at', public._garud_ms(r.last_at),
+        'points', pts, 'alert', public._garud_alert(p_id)
+    );
+end $$;
+
+-- Raises a crash or SOS alert and sets the track's state to it. A repeat within 10 minutes (a retry from the
+-- phone's queue) returns the same alert instead of making a new one.
+create or replace function public.raise_alert(p_id text, p_token text, p_kind text, p_lat double precision,
+                                              p_lon double precision, p_alt double precision) returns bigint
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    a bigint;
+begin
+    r := public._garud_track(p_id, p_token);
+    if p_kind is null or p_kind not in ('crash', 'sos') then perform public._garud_fail('bad_input'); end if;
+    if (p_lat is null) <> (p_lon is null) then perform public._garud_fail('bad_input'); end if;
+    if p_lat is not null and (p_lat < -90 or p_lat > 90 or p_lon < -180 or p_lon > 180) then
+        perform public._garud_fail('bad_input');
+    end if;
+    if p_alt is not null and (p_alt < -1000 or p_alt > 15000) then perform public._garud_fail('bad_input'); end if;
+
+    select id into a from public.alerts
+    where track_id = p_id and kind = p_kind and cancelled_at is null and t > now() - interval '10 minutes'
+    order by t desc limit 1;
+    if a is not null then return a; end if;
+
+    insert into public.alerts (track_id, kind, lat, lon, alt, prev_state)
+    values (p_id, p_kind, p_lat, p_lon, p_alt, r.state)
+    returning id into a;
+    update public.tracks set state = p_kind, last_at = now() where id = p_id;
+    return a;
+end $$;
+
+-- "I'm OK": cancels an alert (a repeat is fine). With no other alert active, the state goes back to what it was
+-- before (flying or ground).
+create or replace function public.cancel_alert(p_id text, p_token text, p_alert bigint) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    al public.alerts;
+begin
+    perform public._garud_track(p_id, p_token);
+    select * into al from public.alerts where id = p_alert and track_id = p_id;
+    if not found then perform public._garud_fail('no_alert'); end if;
+    if al.cancelled_at is null then
+        update public.alerts set cancelled_at = now() where id = p_alert;
+    end if;
+    if not exists (select 1 from public.alerts where track_id = p_id and cancelled_at is null) then
+        update public.tracks set
+            state = case when al.prev_state = 'flying' then 'flying' else 'ground' end,
+            last_at = now()
+        where id = p_id and state in ('crash', 'sos');
+    end if;
+end $$;
+
+create or replace function public.create_group(p_code text, p_guide_token text, p_name text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_check_code(p_code);
+    perform public._garud_check_token(p_guide_token);
+    insert into public.groups (code, guide_hash, name)
+    values (p_code, public._garud_hash(p_guide_token), public._garud_clean_name(p_name))
+    on conflict (code) do nothing;
+    if not found then perform public._garud_fail('code_taken'); end if;
+end $$;
+
+create or replace function public.join_group(p_code text, p_id text, p_token text) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare g public.groups;
+begin
+    perform public._garud_track(p_id, p_token);
+    perform public._garud_check_code(p_code);
+    select * into g from public.groups where code = p_code;
+    if not found then perform public._garud_fail('no_group'); end if;
+    update public.tracks set group_code = p_code, last_at = now() where id = p_id;
+    update public.groups set last_at = now() where code = p_code;
+    return jsonb_build_object('name', g.name);
+end $$;
+
+create or replace function public.leave_group(p_id text, p_token text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_track(p_id, p_token);
+    update public.tracks set group_code = null where id = p_id;
+end $$;
+
+-- Guide only: set one pilot's state, e.g. picked_up.
+create or replace function public.set_pilot_state(p_code text, p_guide_token text, p_id text, p_state text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_state(p_state);
+    update public.tracks set state = p_state where id = p_id and group_code = p_code;
+    if not found then perform public._garud_fail('not_in_group'); end if;
+    update public.groups set last_at = now() where code = p_code;
+end $$;
+
+-- Guide only: every pilot in the group with the last position, state and any active alert.
+create or replace function public.get_group(p_code text, p_guide_token text) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    g public.groups;
+    pilots jsonb;
+begin
+    g := public._garud_group(p_code, p_guide_token);
+    update public.groups set last_at = now() where code = p_code;
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'id', t.id, 'name', t.name, 'state', t.state, 'battery', t.battery,
+               'last_at', public._garud_ms(t.last_at),
+               't', public._garud_ms(p.t), 'lat', p.lat, 'lon', p.lon, 'alt', p.alt, 'vario', p.vario, 'speed', p.speed,
+               'alert', public._garud_alert(t.id)
+           ) order by t.name, t.id), '[]'::jsonb)
+    into pilots
+    from public.tracks t
+    left join lateral (
+        select * from public.positions where track_id = t.id order by t desc limit 1
+    ) p on true
+    where t.group_code = p_code;
+    return jsonb_build_object('name', g.name, 'pilots', pilots);
+end $$;
+
+-- Guide only: ends the group. Pilots stay, with no group.
+create or replace function public.delete_group(p_code text, p_guide_token text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    update public.tracks set group_code = null where group_code = p_code;
+    delete from public.groups where code = p_code;
+end $$;
+
+-- Retention: positions and alerts older than 3 days, groups and tracks idle for 14 days.
+create or replace function public.cleanup() returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    delete from public.positions where t < now() - public._garud_keep();
+    delete from public.alerts where t < now() - public._garud_keep();
+    delete from public.groups where last_at < now() - public._garud_idle();
+    delete from public.tracks where last_at < now() - public._garud_idle();
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Who may call what: the public functions to anon only, the helpers to nobody but the owner.
+-- ---------------------------------------------------------------------------------------------------------------
+
+revoke all on function
+    public._garud_hash(text), public._garud_fail(text), public._garud_keep(), public._garud_idle(),
+    public._garud_check_id(text), public._garud_check_token(text), public._garud_check_code(text),
+    public._garud_check_state(text), public._garud_clean_name(text), public._garud_ms(timestamptz),
+    public._garud_ts(bigint), public._garud_track(text, text), public._garud_group(text, text),
+    public._garud_alert(text),
+    public.register_track(text, text, text),
+    public.push_positions(text, text, jsonb, text, int),
+    public.set_state(text, text, text),
+    public.delete_track(text, text),
+    public.get_track(text, bigint),
+    public.raise_alert(text, text, text, double precision, double precision, double precision),
+    public.cancel_alert(text, text, bigint),
+    public.create_group(text, text, text),
+    public.join_group(text, text, text),
+    public.leave_group(text, text),
+    public.set_pilot_state(text, text, text, text),
+    public.get_group(text, text),
+    public.delete_group(text, text),
+    public.cleanup()
+from public, anon, authenticated;
+
+grant execute on function
+    public.register_track(text, text, text),
+    public.push_positions(text, text, jsonb, text, int),
+    public.set_state(text, text, text),
+    public.delete_track(text, text),
+    public.get_track(text, bigint),
+    public.raise_alert(text, text, text, double precision, double precision, double precision),
+    public.cancel_alert(text, text, bigint),
+    public.create_group(text, text, text),
+    public.join_group(text, text, text),
+    public.leave_group(text, text),
+    public.set_pilot_state(text, text, text, text),
+    public.get_group(text, text),
+    public.delete_group(text, text),
+    public.cleanup()
+to anon;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Hourly cleanup with pg_cron, only if the extension is turned on (Supabase: Database, Extensions, pg_cron).
+-- Without it, the pushes do the cleanup now and then.
+-- ---------------------------------------------------------------------------------------------------------------
+
+do $$
+begin
+    if exists (select 1 from pg_extension where extname = 'pg_cron') then
+        execute $cron$ select cron.schedule('garud-cleanup', '17 * * * *', 'select public.cleanup()') $cron$;
+    end if;
+end $$;

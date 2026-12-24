@@ -255,6 +255,8 @@ fun DebriefContent(
         // Speed to fly (A4).
         StfDebriefSection(f)
 
+        LiveDebriefLine(f) // Wave 3, S2: points sent and battery, when live tracking was on
+
         VoiceNotesCard(f, latest)
         Spacer(Modifier.height(4.dp))
         WidePill("Share IGC track", onShareIgc)
