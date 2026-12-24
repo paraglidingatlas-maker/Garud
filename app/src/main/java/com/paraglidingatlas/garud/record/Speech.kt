@@ -86,6 +86,7 @@ object Speech {
         LiveFeed.start(context) // Wave 3, S2: live tracking (beta)
         CrashWatch.start(context) // Wave 3, S3: crash detection (beta)
         TourWatch.start(context) // Wave 3, T1: the guide hears crash, SOS and pickup alerts from the group
+        TaskWatch.start(context) // Wave 4, I4-task: turnpoints, start and goal
     }
 
     /** Ends with the recording: stops listening and frees the speech engine. */
@@ -96,6 +97,7 @@ object Speech {
         LiveFeed.stop() // Wave 3, S2
         CrashWatch.stop() // Wave 3, S3
         TourWatch.stop() // Wave 3, T1
+        TaskWatch.stop() // Wave 4, I4-task
         recording = false
         listeners.forEach { it.cancel() }; listeners = emptyList()
         loop?.cancel(); loop = null

@@ -42,6 +42,8 @@ sealed interface Screen {
     data class WeatherAt(val place: com.paraglidingatlas.garud.data.WeatherPlace) : Screen {
         override val key = "weatherat/${place.lat},${place.lon},${place.elevM}/${place.name}"
     }
+    // Wave 4, I4-task: the task for the next flight.
+    data object Task : Screen { override val key = "task" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -88,6 +90,7 @@ sealed interface Screen {
                     if (n != null && n.size == 3 && n[0] != null && n[1] != null && !name.isNullOrEmpty())
                         WeatherAt(com.paraglidingatlas.garud.data.WeatherPlace(name, n[0]!!, n[1]!!, n[2] ?: Double.NaN)) else null
                 }
+                "task" -> Task // Wave 4, I4-task
                 else -> null
             }
         }

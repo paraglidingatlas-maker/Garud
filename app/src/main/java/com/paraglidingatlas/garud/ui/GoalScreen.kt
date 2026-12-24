@@ -101,7 +101,7 @@ private fun landingsFrom(context: Context): List<Landing> {
 
 /** Before take-off: pick the goal or landing field for the next flight, and keep the map for offline use. */
 @Composable
-fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
+fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) { // Wave 4, I4-task: onTask
     val context = LocalContext.current
     val goal by Places.goal.collectAsStateWithLifecycle()
     val places by Places.all.collectAsStateWithLifecycle()
@@ -178,7 +178,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
         airspaceState = airState,
         airspaceAge = airAge,
         onSaveAirspace = ::saveAirspace,
-        weatherLine = goalWeather?.let { weatherLine(it, units) }
+        weatherLine = goalWeather?.let { weatherLine(it, units) },
+        onTask = onTask // Wave 4, I4-task
     )
 
     dialog?.let { (start, typed) ->
@@ -212,7 +213,9 @@ fun GoalContent(
     airspaceAge: String? = null,
     onSaveAirspace: () -> Unit = {},
     /** A short forecast line for the goal, or null. */
-    weatherLine: String? = null
+    weatherLine: String? = null,
+    /** Wave 4, I4-task: opens the Task screen; null hides the button. */
+    onTask: (() -> Unit)? = null
 ) {
     val c = LocalBento.current
     Column(
@@ -251,6 +254,8 @@ fun GoalContent(
             Box(Modifier.weight(1f)) { WidePill("Type coordinates", onType) }
         }
         notice?.let { Body(it, c.orange, 14.sp) }
+        // Wave 4, I4-task: a task with turnpoints, start and goal, built here or imported from XCTrack.
+        onTask?.let { WidePill("Task: turnpoints, start and goal", it) }
 
         if (places.isNotEmpty()) {
             Kicker("Saved places")

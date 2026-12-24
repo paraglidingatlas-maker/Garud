@@ -192,6 +192,8 @@ fun DebriefContent(
 
         // Wave 2, A1 and A2: time split and thermals.
         FlightMadeOfSection(f, onThermal)
+        // Wave 4, I4-task: the task flown, for flights saved with one.
+        FlightTaskTile(f)
 
         // Altitude.
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }

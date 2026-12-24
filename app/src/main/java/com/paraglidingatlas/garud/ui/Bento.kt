@@ -155,7 +155,8 @@ enum class TileId(val label: String, val sizes: List<Sz>) {
     MONTH("This month", listOf(Sz.S, Sz.M)),
     LAST("Last flight", listOf(Sz.W)),
     STRAP("Strap", listOf(Sz.S)),
-    TOUR("Tour", listOf(Sz.S, Sz.M)) // Wave 3, T1
+    TOUR("Tour", listOf(Sz.S, Sz.M)), // Wave 3, T1
+    TASK("Task", listOf(Sz.S, Sz.M)) // Wave 4, I4-task
 }
 
 enum class Moment(val label: String) { MORNING("Morning"), LAUNCH("At launch"), LANDED("Just landed") }
@@ -551,6 +552,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             }
         }
         TileId.TOUR -> TourTileContent(s == Sz.M) // Wave 3, T1
+        TileId.TASK -> TaskTileContent(s == Sz.M) // Wave 4, I4-task
     }
 }
 

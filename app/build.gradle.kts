@@ -76,6 +76,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Map page: OpenTopoMap tiles drawn by osmdroid, cached on the phone for flying without signal.
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Wave 4, I4-task: reading XCTrack task QR codes (Apache 2.0, no Play Services).
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     testImplementation("junit:junit:4.13.2")
     // The real org.json for unit tests (Android's copy is only a stub on the JVM).
