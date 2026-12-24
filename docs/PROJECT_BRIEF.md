@@ -51,7 +51,7 @@ Everything below reflects decisions and work up to that date.
 | Platform | Google Play Store: a Wear OS watch app plus an Android phone app |
 | Purpose | Scientifically help pilots understand their flight, body and brain; a training companion and personal AI for better flying |
 | Look | Sci-fi and futuristic, up to modern standards, not AI-looking. Then (Dec 2026) chose the **Bento** look for the home screen: rounded tiles, Inter Tight, light or dark, solid orange actions (https://claude.ai/artifact/2JzxbXxQcPr4KAU4RtBsM7). He rejected thin type: keep heavy weights as in the mockup |
-| App icon | White eagle soaring, seen from below, on orange, with a solid sky-blue tail (22 Dec 2026). Keep the eagle's shape and position; no gradients or lighting effects on it |
+| App icon | **Night flight** (24 Dec 2026, chat 11: owner asked to change back): orange eagle soaring, seen from below, on deep navy with a soft blue glow behind it (from commit 5b984a4). Replaces the white eagle with blue tail on orange (22 Dec 2026). Keep the eagle's shape and position |
 | Chats | From 22 Dec 2026 the app is built only in **Garud Flight Companion 2** and its successors. "Garud Flight Companion" (1) and the design chat "Paragliding App UI" are retired for app work |
 | Design method | Real screens built in the design canvas, with generated renders setting the visual direction |
 | Starting point | Phone app first, since he has only the phone; watch and strap later |
