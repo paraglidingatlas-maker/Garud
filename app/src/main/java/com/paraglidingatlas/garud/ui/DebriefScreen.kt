@@ -195,6 +195,8 @@ fun DebriefContent(
         // Wave 4, I4-task: the task flown, for flights saved with one.
         FlightTaskTile(f)
 
+        XcDebriefSection(f) // Wave 4, I4-score: the cross-country score
+
         // Altitude.
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
         BTile(Modifier.fillMaxWidth()) {

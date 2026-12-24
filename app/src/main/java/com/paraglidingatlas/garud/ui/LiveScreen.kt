@@ -758,6 +758,9 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
                 if (g.reach == Glide.Reach.NO) c.pulse else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
             live.wind?.let { MapChip("Wind ${u.speed(it.speed)} ${u.speed} from ${compass(it.fromDeg)}", c.sky) }
+            // Wave 4, I4-score: the live cross-country score
+            val xc by com.paraglidingatlas.garud.record.XcWatch.live.collectAsStateWithLifecycle()
+            xcChipText(xc, u)?.let { MapChip(it, c.orange) }
             if (!live.hasFix) MapChip("Waiting for GPS", c.warn)
         }
         if (!follow) Box(

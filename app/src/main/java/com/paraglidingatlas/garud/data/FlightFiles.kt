@@ -55,6 +55,8 @@ object FlightFiles {
     const val NOTES = "notes.json"
     /** Wave 4, I4-task: the task flown, when one was active (optional, see [TaskJson]). */
     const val TASK = "task.json"
+    /** Wave 4, I4-score: the cross-country score, a cache worked out again when missing or from older rules. */
+    const val XC = "xc.json"
 
     const val EVENTS_HEADER = "t_ms,type,value\n"
     const val ACCEL_HEADER = "t_ms,peak_g\n"

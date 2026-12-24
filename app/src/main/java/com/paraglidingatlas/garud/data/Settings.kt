@@ -90,7 +90,9 @@ data class Prefs(
     val crashG: Double = 4.0,
     val crashCountdownS: Int = 60,
     // Wave 4, I4-task: height kept in hand over the goal for the final glide, m
-    val finalGlideMarginM: Double = 200.0
+    val finalGlideMarginM: Double = 200.0,
+    // Wave 4, I4-score: the cross-country score in the routine voice line
+    val sayScore: Boolean = false
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -127,7 +129,9 @@ data class Prefs(
         // Wave 3, S3
         "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS,
         // Wave 4, I4-task
-        "set.fgMargin" to finalGlideMarginM.toString()
+        "set.fgMargin" to finalGlideMarginM.toString(),
+        // Wave 4, I4-score
+        "set.sayScore" to sayScore
     )
 
     companion object {
@@ -186,7 +190,9 @@ data class Prefs(
                 crashG = f("set.crashG")?.takeIf { it in CRASH_G_RANGE } ?: d.crashG,
                 crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS,
                 // Wave 4, I4-task
-                finalGlideMarginM = f("set.fgMargin")?.takeIf { it in FINAL_GLIDE_MARGINS } ?: d.finalGlideMarginM
+                finalGlideMarginM = f("set.fgMargin")?.takeIf { it in FINAL_GLIDE_MARGINS } ?: d.finalGlideMarginM,
+                // Wave 4, I4-score
+                sayScore = b("set.sayScore", d.sayScore)
             )
         }
 
