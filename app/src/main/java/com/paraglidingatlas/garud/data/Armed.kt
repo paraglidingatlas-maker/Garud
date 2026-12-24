@@ -3,8 +3,11 @@ package com.paraglidingatlas.garud.data
 /** Wave 5, R4: where an armed recording ("start at take-off") is. */
 enum class ArmPhase { ARMED, FLYING, LANDED_WAIT, STOP, TIMED_OUT }
 
-/** What the recorder must do after feeding [Armed] a fix or a tick. */
-enum class ArmStep { NONE, BEGIN, STOP, TIMED_OUT }
+/**
+ * What the recorder must do after feeding [Armed] a fix or a tick. REARM: the "flight" that began was not one (a
+ * cable car, a drive or a walk up): drop what was kept since its take-off and wait for the real take-off again.
+ */
+enum class ArmStep { NONE, BEGIN, STOP, TIMED_OUT, REARM }
 
 /**
  * Wave 5, R4: the armed mode's state machine. Pure, so it can be run on recorded and simulated flights in tests.
@@ -13,8 +16,9 @@ enum class ArmStep { NONE, BEGIN, STOP, TIMED_OUT }
  * The detector's take-off gives BEGIN: the recording proper starts, keeping [KEEP_BEFORE_TAKEOFF_MS] before it.
  * FLYING: with [autoStop], the detector's landing moves to LANDED_WAIT. A flight started by hand never gets here
  * (the recorder drops the machine).
- * LANDED_WAIT: [AFTER_LANDING_MS] more on the ground (each fix under [GROUND_SPEED] and not climbing) gives STOP.
- * A new take-off goes back to FLYING. Armed for [MAX_ARMED_MS] without take-off gives TIMED_OUT.
+ * LANDED_WAIT: [AFTER_LANDING_MS] more on the ground (each fix under [GROUND_SPEED] and not climbing) gives STOP,
+ * but only after a real flight ([isFlight]); anything else gives REARM and the machine is ARMED again, its 4 h count
+ * going on. A new take-off goes back to FLYING. Armed for [MAX_ARMED_MS] without take-off gives TIMED_OUT.
  */
 class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPhase.ARMED, takeOffT: Long? = null) {
 
@@ -27,22 +31,36 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
 
     private var groundSince: Long? = null
 
+    // Wave 5 fix: what the flight since take-off looked like, to tell a flight from a ride up ([isFlight]).
+    /** Fixes of the last [KEEP_ARMED_MS] while armed, to find the take-off point (the detector reports it late). */
+    private val recent = ArrayDeque<Sample>()
+    private var track: Track? = null
+    private var landingT: Long? = null
+
     /** Feeds one fix with the events the detector found on it. */
     fun onFix(s: Sample, events: List<FlightEvent>): ArmStep {
         when (phase) {
             ArmPhase.ARMED -> {
+                recent.addLast(s)
+                while (recent.isNotEmpty() && s.t - recent.first().t > KEEP_ARMED_MS) recent.removeFirst()
                 val t = events.firstOrNull { it is FlightEvent.TakeOff } ?: return ArmStep.NONE
                 takeOffT = t.t
                 phase = ArmPhase.FLYING
+                if (autoStop) replay(recent.toList())
+                recent.clear()
                 return ArmStep.BEGIN
             }
             ArmPhase.FLYING -> {
-                if (!autoStop || events.none { it is FlightEvent.Landing }) return ArmStep.NONE
+                track?.add(s)
+                val landing = events.firstOrNull { it is FlightEvent.Landing }
+                if (!autoStop || landing == null) return ArmStep.NONE
                 phase = ArmPhase.LANDED_WAIT
+                landingT = landing.t
                 groundSince = null
                 return ground(s)
             }
             ArmPhase.LANDED_WAIT -> {
+                track?.add(s)
                 if (events.any { it is FlightEvent.TakeOff }) {
                     phase = ArmPhase.FLYING
                     groundSince = null
@@ -58,8 +76,68 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
         if (!onGround(s)) { groundSince = null; return ArmStep.NONE }
         val since = groundSince ?: s.t.also { groundSince = it }
         if (s.t - since < AFTER_LANDING_MS) return ArmStep.NONE
+        if (!wasFlight()) {
+            // Not a flight: a cable car, a drive or a walk up. Armed again; the 4 h count from arming goes on.
+            phase = ArmPhase.ARMED
+            takeOffT = null; track = null; landingT = null; groundSince = null
+            recent.clear()
+            return ArmStep.REARM
+        }
         phase = ArmPhase.STOP
         return ArmStep.STOP
+    }
+
+    /**
+     * Whether what was flown since take-off counts as a flight. When nothing is known about it (a machine set up
+     * without the fixes), it counts: a real flight is never thrown away for want of data.
+     */
+    fun wasFlight(): Boolean {
+        val tr = track ?: return true
+        val start = takeOffT ?: return true
+        val end = landingT ?: tr.lastT
+        return isFlight(end - start, tr.maxAwayM, tr.pathM, tr.riseM, tr.maxDipM)
+    }
+
+    /**
+     * Feeds the fixes since the take-off again, after [takeOffT] is set: the start of an armed flight, or a recording
+     * picked back up after Android stopped it. [landedAt]: the detector's landing, when the machine is waiting on
+     * the ground.
+     */
+    fun replay(samples: List<Sample>, landedAt: Long? = null) {
+        val from = takeOffT ?: return
+        val tr = Track()
+        for (x in samples) if (x.t >= from) tr.add(x)
+        if (tr.lastT == Long.MIN_VALUE) {
+            // The take-off was before the first fix kept: start from the first one there is.
+            samples.lastOrNull()?.let { tr.add(it) }
+        }
+        track = tr.takeIf { it.lastT != Long.MIN_VALUE }
+        if (landedAt != null) landingT = landedAt
+    }
+
+    /** Height and distance since take-off. Heights from the barometer when the take-off fix had one, else GPS. */
+    private class Track {
+        private var useBaro: Boolean? = null
+        private var startAlt = 0.0
+        private var high = 0.0
+        private var lat = 0.0
+        private var lon = 0.0
+        var lastT = Long.MIN_VALUE
+        var pathM = 0.0
+        var maxAwayM = 0.0
+        var maxDipM = 0.0
+        var riseM = 0.0
+
+        fun add(s: Sample) {
+            val baro = useBaro ?: (s.baroAlt != null).also { useBaro = it; startAlt = s.baroAlt ?: s.gpsAlt; high = startAlt; lat = s.lat; lon = s.lon }
+            if (lastT != Long.MIN_VALUE) pathM += Stats.haversine(lat, lon, s.lat, s.lon)
+            lat = s.lat; lon = s.lon; lastT = s.t
+            val alt = if (baro) s.baroAlt ?: return else s.gpsAlt
+            maxAwayM = maxOf(maxAwayM, kotlin.math.abs(alt - startAlt))
+            high = maxOf(high, alt)
+            maxDipM = maxOf(maxDipM, high - alt)
+            riseM = alt - startAlt
+        }
     }
 
     /** Wall clock check, also with no fix at all: armed too long without take-off. */
@@ -86,6 +164,34 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
         const val AFTER_LANDING_MS = 60_000L
         /** Armed this long without take-off: disarmed. */
         const val MAX_ARMED_MS = 4 * 3600_000L
+
+        // Wave 5 fix: what an armed flight must be before it stops by itself. A pilot who armed before the cable car,
+        // the drive or the walk up would otherwise have the ride saved as the flight and the real one not recorded.
+        /** At least this long from take-off to landing (a short lift or a car park shuffle is shorter). */
+        const val MIN_FLIGHT_MS = 3 * 60_000L
+        /** And at least this much height lost or gained, at any time, from the take-off point ... */
+        const val MIN_HEIGHT_M = 50.0
+        /** ... or at least this far flown (along the track: a ridge soaring flight that top lands still counts). */
+        const val MIN_PATH_M = 1_000.0
+        /**
+         * A ride up: ended at least this much above the take-off point ... ([RIDE_UP_M]) without ever going down
+         * more than [RIDE_DIP_M] on the way. A cable car, a drive or a walk climbs all the way; a flight that lands
+         * above its launch has glided somewhere on the way, so it is still a flight.
+         */
+        const val RIDE_UP_M = 100.0
+        const val RIDE_DIP_M = 50.0
+
+        /**
+         * Whether a "flight" from take-off to landing was a real one: [durationMs] long, [maxAwayM] the most height
+         * away from the take-off point, [pathM] the distance along the track, [riseM] the height at the end above
+         * the take-off point and [maxDipM] the most height lost below the highest point so far.
+         */
+        fun isFlight(durationMs: Long, maxAwayM: Double, pathM: Double, riseM: Double, maxDipM: Double): Boolean {
+            if (durationMs < MIN_FLIGHT_MS) return false
+            if (maxAwayM < MIN_HEIGHT_M && pathM < MIN_PATH_M) return false
+            if (riseM >= RIDE_UP_M && maxDipM < RIDE_DIP_M) return false
+            return true
+        }
         const val GROUND_SPEED = 2f
         const val NO_CLIMB = 0.5f
 
@@ -124,9 +230,18 @@ object RecordingHealth {
     /** The barometer has not sent for this long. */
     const val BARO_STALE_MS = 10_000L
 
-    fun problem(gpsOn: Boolean, lastFixMs: Long?, hasBarometer: Boolean, lastBaroMs: Long?, nowMs: Long): String? = when {
+    /** Wave 5 fix: no fix at all this long after a recording was picked back up. */
+    const val NO_FIX_AFTER_RESUME_MS = 60_000L
+
+    /**
+     * [resumedAtMs]: when the recording was picked back up after Android stopped it, if it was. A resumed service
+     * may get no location at all (started from the background), so no fix for a minute after it is a problem too.
+     */
+    fun problem(gpsOn: Boolean, lastFixMs: Long?, hasBarometer: Boolean, lastBaroMs: Long?, nowMs: Long, resumedAtMs: Long? = null): String? = when {
         !gpsOn -> "Location is off: turn it on to keep recording"
         lastFixMs != null && nowMs - lastFixMs >= NO_FIX_MS -> "No GPS fix for ${since(nowMs - lastFixMs)}"
+        lastFixMs == null && resumedAtMs != null && nowMs - resumedAtMs >= NO_FIX_AFTER_RESUME_MS ->
+            "No GPS since the recording was picked back up"
         hasBarometer && lastBaroMs != null && nowMs - lastBaroMs >= BARO_STALE_MS -> "Barometer stopped: climb from GPS"
         else -> null
     }

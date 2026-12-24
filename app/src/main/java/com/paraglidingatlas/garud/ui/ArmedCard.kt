@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.data.Prefs
+import com.paraglidingatlas.garud.data.Sos
 import com.paraglidingatlas.garud.record.DemoFlight
 import com.paraglidingatlas.garud.record.LiveState
 import com.paraglidingatlas.garud.record.RecordingService
@@ -45,12 +46,22 @@ import kotlinx.coroutines.delay
 
 /**
  * Wave 5, R4: the in-flight screen while armed. Big and plain: armed since when, GPS, "Start now" and a held
- * "Disarm". [nowMs] fixes the clock for screenshots.
+ * "Disarm". [nowMs] fixes the clock for screenshots. Wave 5 fix: SOS, as on the in-flight screen ([sosOpen] opens
+ * its sheet for checks without a phone).
  */
 @Composable
-fun ArmedCard(live: LiveState, onStartNow: () -> Unit, onDisarm: () -> Unit, nowMs: Long? = null) {
+fun ArmedCard(
+    live: LiveState, onStartNow: () -> Unit, onDisarm: () -> Unit, nowMs: Long? = null,
+    contact: Sos.Contact? = null,
+    onSosText: (String) -> Unit = {},
+    onSosShare: (String) -> Unit = {},
+    onSosCall: () -> Unit = {},
+    sosOpen: Boolean = false
+) {
     val c = LocalBento.current
     val u = LocalUnits.current
+    var sos by remember { mutableStateOf(sosOpen) }
+    Box(Modifier.fillMaxSize()) {
     var now by remember { mutableLongStateOf(nowMs ?: System.currentTimeMillis()) }
     if (nowMs == null) LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     Column(
@@ -67,6 +78,8 @@ fun ArmedCard(live: LiveState, onStartNow: () -> Unit, onDisarm: () -> Unit, now
                 Text("Armed  ${formatDuration(((now - live.armedAtMs) / 1000).coerceAtLeast(0))}", color = c.tx, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, fontFamily = InterTight)
             }
+            Spacer(Modifier.width(8.dp))
+            SosChip { sos = true } // Wave 5 fix: SOS always works
             Spacer(Modifier.weight(1f))
             if (live.demo) {
                 Text(
@@ -90,6 +103,7 @@ fun ArmedCard(live: LiveState, onStartNow: () -> Unit, onDisarm: () -> Unit, now
                     c.heroTx.copy(alpha = 0.8f), 16.sp, FontWeight.SemiBold
                 )
                 Body("Stops by itself after 4 h without take-off.", c.heroTx.copy(alpha = 0.6f), 14.sp)
+                Body(ARM_ON_LAUNCH, c.heroTx.copy(alpha = 0.6f), 14.sp) // Wave 5 fix
             }
         }
 
@@ -125,7 +139,12 @@ fun ArmedCard(live: LiveState, onStartNow: () -> Unit, onDisarm: () -> Unit, now
         }
         HoldButton("Hold to disarm", onDone = onDisarm)
     }
+    if (sos) LiveSosSheet(live, contact, onSosText, onSosShare, onSosCall) { sos = false }
+    }
 }
+
+/** Wave 5 fix: arming before the cable car or the drive up records the ride; said on the card and by the Arm button. */
+const val ARM_ON_LAUNCH = "Arm on launch, not before the lift or the drive up."
 
 /** Wave 5, R3: what is wrong with the recording, as a solid orange line (readable in sun). */
 @Composable
@@ -147,7 +166,9 @@ fun StartProblemNote() {
     BTile(Modifier.fillMaxWidth().border(2.dp, c.orange, RoundedCornerShape(22.dp))) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(p, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-            Body("Open Garud and start again. If it happens again, check location and battery saving for Garud.", c.mu, 13.sp)
+            if (p.startsWith("Could not start")) { // Wave 5 fix: a start tapped while saving needs no advice
+                Body("Open Garud and start again. If it happens again, check location and battery saving for Garud.", c.mu, 13.sp)
+            }
             Pill("OK", { RecordingService.clearStartProblem() })
         }
     }

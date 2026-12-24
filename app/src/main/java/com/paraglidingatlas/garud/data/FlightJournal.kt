@@ -13,11 +13,11 @@ import java.util.Locale
  */
 class FlightJournal private constructor(private val dir: File, append: Boolean = false) {
     // Wave 5, R3: a resumed journal appends to the same files.
-    private val samples: Writer = writer(SAMPLES, append)
-    private val rr: Writer = writer(RR, append)
-    private val events: Writer = writer(FlightFiles.EVENTS, append)
-    private val accel: Writer = writer(FlightFiles.ACCEL, append)
-    private val wind: Writer = writer(FlightFiles.WIND, append)
+    private var samples: Writer = writer(SAMPLES, append)
+    private var rr: Writer = writer(RR, append)
+    private var events: Writer = writer(FlightFiles.EVENTS, append)
+    private var accel: Writer = writer(FlightFiles.ACCEL, append)
+    private var wind: Writer = writer(FlightFiles.WIND, append)
 
     private fun writer(name: String, append: Boolean): Writer =
         java.io.FileOutputStream(File(dir, name), append).bufferedWriter()
@@ -28,6 +28,29 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
         val tmp = File(dir, "$ACTIVE.tmp")
         tmp.writeText(a.toJson())
         if (!tmp.renameTo(File(dir, ACTIVE))) { File(dir, ACTIVE).writeText(a.toJson()); tmp.delete() }
+    }
+
+    /**
+     * Wave 5 fix: empties the flight's files (samples, beats, events, peaks, wind); active.json stays. For an armed
+     * "flight" that was a ride up: armed again, nothing of it is kept.
+     */
+    @Synchronized
+    fun clearFlight() {
+        for (w in listOf(samples, rr, events, accel, wind)) try { w.close() } catch (_: Exception) {}
+        samples = writer(SAMPLES, false)
+        rr = writer(RR, false)
+        events = writer(FlightFiles.EVENTS, false)
+        accel = writer(FlightFiles.ACCEL, false)
+        wind = writer(FlightFiles.WIND, false)
+    }
+
+    /**
+     * Wave 5 fix: the flight is in the logbook as [id]. Written right after the save and before [discard], so a kill
+     * between the two never saves it twice: recovery drops a journal with this marker whose flight is there.
+     */
+    @Synchronized
+    fun markSaved(id: String) {
+        File(dir, SAVED).writeText(id)
     }
 
     /** Wave 5, R3: the recording has ended: what is left is recovered, never resumed. */
@@ -86,6 +109,11 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
     companion object {
         private const val SAMPLES = "samples.csv"
         private const val RR = "rr.csv"
+        /** Wave 5 fix: holds the logbook id once the flight is saved ([markSaved]). */
+        const val SAVED = "saved.txt"
+
+        /** The logbook id a journal folder [d] was saved as, if it was. */
+        fun savedId(d: File): String? = try { File(d, SAVED).takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
 
         private fun dir(context: Context) = File(context.filesDir, "in-flight")
 
@@ -134,8 +162,9 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
             if (!d.isDirectory || d.listFiles().isNullOrEmpty()) return Plan.NONE
             val a = readActive(d) ?: return Plan.RECOVER
             if (a.demo) return Plan.RECOVER
-            val last = maxOf(a.updatedMs, lastSampleT(d) ?: 0L)
-            return if (nowMs - last in 0 until RESUME_WITHIN_MS) Plan.RESUME else Plan.RECOVER
+            if (savedId(d) != null) return Plan.RECOVER // Wave 5 fix: saved already, only left to clear away
+            // Wave 5 fix: the phone's clock only (updatedMs is written about once a minute); fixes carry GPS time.
+            return if (nowMs - a.updatedMs in 0 until RESUME_WITHIN_MS) Plan.RESUME else Plan.RECOVER
         }
 
         fun plan(context: Context, nowMs: Long): Plan = if (inUse) Plan.NONE else plan(dir(context), nowMs)
@@ -238,11 +267,14 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
          * tried again. A journal is deleted only once [save] has returned; if it throws, the folder stays for
          * the next start. Journals with too little in them are dropped. Returns the ids saved, oldest first.
          */
-        fun recoverAll(d: File, recordingNow: Boolean, save: (Contents) -> String): List<String> {
+        fun recoverAll(d: File, recordingNow: Boolean, isSaved: (String) -> Boolean = { false }, save: (Contents) -> String): List<String> {
             if (!recordingNow) stash(d)
             val left = d.parentFile?.listFiles { f -> f.isDirectory && f.name.startsWith(RECOVERING) }?.sortedBy { it.name } ?: return emptyList()
             val ids = ArrayList<String>()
             for (r in left) {
+                // Wave 5 fix: stopped between saving and clearing the journal: the flight is in the logbook already.
+                val saved = savedId(r)
+                if (saved != null && isSaved(saved)) { r.deleteRecursively(); continue }
                 val j = try { read(r) } catch (e: Exception) { continue }
                 if (j.samples.size < 10) { r.deleteRecursively(); continue }
                 val id = try { save(j) } catch (e: Exception) { continue }
@@ -262,7 +294,9 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
             val d = dir(context)
             synchronized(lock) { if (!keepLive && owner == null) stash(d) }
             return synchronized(recovering) {
-                recoverAll(d, recordingNow = true) { j -> FlightStore.save(context, j.samples, j.rr, extras = j.extras) }.lastOrNull()
+                recoverAll(d, recordingNow = true, isSaved = { id -> FlightStore.exists(context, id) }) { j ->
+                    FlightStore.save(context, j.samples, j.rr, extras = j.extras)
+                }.lastOrNull()
             }
         }
     }

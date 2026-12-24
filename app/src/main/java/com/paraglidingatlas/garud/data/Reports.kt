@@ -89,6 +89,8 @@ object Reports {
 
     @Volatile
     private var installed = false
+    @Volatile private var recordingNow: () -> Boolean = { false }
+    @Volatile private var namesNow: () -> List<String> = { emptyList() }
 
     fun dir(context: Context) = File(context.filesDir, "reports").apply { mkdirs() }
 
@@ -99,6 +101,10 @@ object Reports {
      * being recorded; [names] gives the names to scrub (pilot, contacts), read only when a crash happens.
      */
     fun install(context: Context, recording: () -> Boolean, names: () -> List<String> = { emptyList() }) {
+        // Wave 5 fix: a later install (the app after the recording service, or the other way) gives the latest
+        // lambdas; the handler itself is installed once.
+        recordingNow = recording
+        namesNow = names
         if (installed) return
         synchronized(this) {
             if (installed) return
@@ -107,8 +113,8 @@ object Reports {
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, e ->
                 try {
-                    val rec = runCatching { recording() }.getOrDefault(false)
-                    val n = runCatching { names() }.getOrDefault(emptyList())
+                    val rec = runCatching { recordingNow() }.getOrDefault(false)
+                    val n = runCatching { namesNow() }.getOrDefault(emptyList())
                     writeCrash(dir(app), crashText(e, thread.name, appVersion(), osText(), deviceText(), rec, System.currentTimeMillis(), n), System.currentTimeMillis())
                 } catch (_: Throwable) {
                     // Never let the report stop the crash from being handled.

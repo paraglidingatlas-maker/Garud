@@ -99,20 +99,20 @@ class Wave5RecordingTest {
 
     // ---------- R4 the state machine ----------
 
-    private fun s(t: Long, speed: Float = 0f, vario: Float = 0f) = Sample(t, 0.67, 35.5, 1200.0, 1200.0, speed, vario, null)
+    private fun s(t: Long, speed: Float = 0f, vario: Float = 0f, alt: Double = 1200.0) = Sample(t, 0.67, 35.5, alt, alt, speed, vario, null)
 
     @Test fun armedBeginsAtTakeOffAndStopsAMinuteAfterLanding() {
         val a = Armed(0, autoStop = true)
         assertEquals(ArmStep.NONE, a.onFix(s(1_000), emptyList()))
         assertEquals(ArmStep.BEGIN, a.onFix(s(20_000, 8f), listOf(FlightEvent.TakeOff(10_000))))
         assertEquals(10_000L, a.takeOffT)
-        assertEquals(ArmStep.NONE, a.onFix(s(500_000), listOf(FlightEvent.Landing(440_000))))
+        assertEquals(ArmStep.NONE, a.onFix(s(500_000, alt = 700.0), listOf(FlightEvent.Landing(440_000))))
         assertEquals(ArmPhase.LANDED_WAIT, a.phase)
-        assertEquals(ArmStep.NONE, a.onFix(s(530_000), emptyList()))
-        assertEquals(ArmStep.NONE, a.onFix(s(540_000, speed = 3f), emptyList())) // walking fast: the wait starts again
-        assertEquals(ArmStep.NONE, a.onFix(s(560_000), emptyList()))
-        assertEquals(ArmStep.NONE, a.onFix(s(619_000), emptyList()))
-        assertEquals(ArmStep.STOP, a.onFix(s(620_000, speed = 1.2f), emptyList()))
+        assertEquals(ArmStep.NONE, a.onFix(s(530_000, alt = 700.0), emptyList()))
+        assertEquals(ArmStep.NONE, a.onFix(s(540_000, speed = 3f, alt = 700.0), emptyList())) // walking fast: the wait starts again
+        assertEquals(ArmStep.NONE, a.onFix(s(560_000, alt = 700.0), emptyList()))
+        assertEquals(ArmStep.NONE, a.onFix(s(619_000, alt = 700.0), emptyList()))
+        assertEquals(ArmStep.STOP, a.onFix(s(620_000, speed = 1.2f, alt = 700.0), emptyList()))
         assertEquals(ArmPhase.STOP, a.phase)
     }
 
@@ -300,7 +300,8 @@ class Wave5RecordingTest {
         samples.forEach { j.add(it) }
         // No active.json: a journal from before Wave 5, or one whose recording ended: recovered.
         assertEquals(FlightJournal.Companion.Plan.RECOVER, FlightJournal.plan(dir, now))
-        j.writeActive(ActiveFlight(startMs = samples.first().t, updatedMs = samples.first().t))
+        // Wave 5 fix: freshness from the phone's clock only (updatedMs, about once a minute), not the fixes' GPS time.
+        j.writeActive(ActiveFlight(startMs = samples.first().t, updatedMs = samples.last().t))
         assertEquals(samples.last().t, FlightJournal.lastSampleT(dir))
         assertEquals(FlightJournal.Companion.Plan.RESUME, FlightJournal.plan(dir, samples.last().t + 14 * 60_000))
         assertEquals(FlightJournal.Companion.Plan.RECOVER, FlightJournal.plan(dir, samples.last().t + 16 * 60_000))
@@ -384,6 +385,184 @@ class Wave5RecordingTest {
         assertTrue(rec.extras.events.any { it is FlightEvent.Landing })
         // The journal holds the same single flight, should the save fail.
         assertEquals(samples.size, FlightJournal.read(dir).samples.size)
+    }
+
+    // ---------- Wave 5 fixes ----------
+
+    @Test fun whatCountsAsAFlight() {
+        val min = Armed.MIN_FLIGHT_MS
+        assertTrue(Armed.isFlight(min, 300.0, 5_000.0, -300.0, 400.0)) // an ordinary flight down to the landing field
+        assertFalse(Armed.isFlight(min - 1, 300.0, 5_000.0, -300.0, 400.0)) // too short
+        assertFalse(Armed.isFlight(10 * 60_000, 20.0, 400.0, 5.0, 10.0)) // hardly moved: a shuffle on launch
+        assertTrue(Armed.isFlight(30 * 60_000, 40.0, 6_000.0, 2.0, 40.0)) // ridge soaring, top landed at launch
+        assertTrue(Armed.isFlight(10 * 60_000, 60.0, 300.0, -60.0, 60.0)) // a short sled ride
+        assertFalse(Armed.isFlight(8 * 60_000, 1_400.0, 2_500.0, 1_400.0, 10.0)) // a cable car up
+        assertFalse(Armed.isFlight(20 * 60_000, 900.0, 12_000.0, 900.0, 30.0)) // the drive up
+        assertTrue(Armed.isFlight(60 * 60_000, 800.0, 20_000.0, 300.0, 500.0)) // landed high above launch after a glide
+    }
+
+    /** A cable car from 1 400 m below the demo launch up to it: [rideS] s at about 6 m/s, then [stillS] s still at the top. */
+    private fun cableCar(base: Long, rideS: Int = 480, stillS: Int = 200): List<Sample> {
+        val out = ArrayList<Sample>()
+        val climb = 1_400.0
+        for (i in 0 until 60) out += Sample(base + i * 1000L, DemoFlights.LAUNCH_LAT - 0.02, DemoFlights.LAUNCH_LON, 950.0, 950.0 - 28, 0f, 0f, 90)
+        for (i in 0..rideS) {
+            val f = i.toDouble() / rideS
+            val alt = 950.0 + climb * f
+            out += Sample(base + (60 + i) * 1000L, DemoFlights.LAUNCH_LAT - 0.02 * (1 - f), DemoFlights.LAUNCH_LON, alt, alt - 28,
+                6f, (climb / rideS).toFloat(), 95)
+        }
+        val top = out.last()
+        for (i in 1..stillS) out += top.copy(t = top.t + i * 1000L, speed = 0f, vario = 0f)
+        return out
+    }
+
+    private fun feed(sm: Sample, rr: List<Int> = emptyList()) {
+        FlightRecorder.onBaro(sm.baroAlt ?: sm.gpsAlt, sm.vario.toDouble())
+        if (rr.isNotEmpty()) FlightRecorder.onHeartRate(sm.hr ?: 0, rr)
+        FlightRecorder.onLocation(sm.t, sm.lat, sm.lon, sm.gpsAlt, sm.speed)
+    }
+
+    @Test fun cableCarRideGoesBackToArmedThenTheRealFlightIsKept() {
+        val base = System.currentTimeMillis() - 4 * 3600_000L
+        val ride = cableCar(base)
+        val dir = File(tmp.root, "in-flight")
+        val signals = ArrayList<ArmSignal>()
+        FlightRecorder.onArm = { signals += it }
+        FlightRecorder.start(hasBarometer = true, journal = FlightJournal.openIn(dir), armed = true, autoStop = true)
+        val armedAt = FlightRecorder.state.value.armedAtMs
+        for (sm in ride) feed(sm)
+        // The ride began a "flight", which was then found not to be one: armed again, nothing of it kept.
+        assertTrue(signals[0] is ArmSignal.Began)
+        assertEquals(listOf(ArmSignal.Rearmed), signals.drop(1))
+        val st = FlightRecorder.state.value
+        assertTrue(st.armed)
+        assertTrue(st.recording)
+        assertEquals(armedAt, st.armedAtMs) // the 4 h count goes on from arming
+        assertTrue(FlightJournal.read(dir).samples.isEmpty())
+        assertTrue(FlightJournal.read(dir).extras.events.isEmpty())
+        assertTrue(FlightJournal.readActive(dir)!!.armed)
+        assertNull(FlightJournal.readActive(dir)!!.takeOffMs)
+
+        // Then the real flight from the top: found, kept and stopped by itself after landing.
+        signals.clear()
+        val flight = armedDemoFlight(ride.last().t + 1000, groundS = 90, plannedS = 600)
+        for ((sm, rr) in flight) {
+            feed(sm, rr)
+            if (signals.any { it is ArmSignal.AutoStop }) break
+        }
+        assertTrue(signals.first() is ArmSignal.Began)
+        assertTrue(signals.any { it is ArmSignal.AutoStop })
+        assertFalse(signals.any { it is ArmSignal.Rearmed })
+        val takeOff = (signals.first() as ArmSignal.Began).takeOff!!.t
+        val rec = FlightRecorder.stop()
+        assertFalse(rec.armed)
+        assertTrue("nothing from the ride", rec.samples.first().t > ride.last().t)
+        assertTrue(takeOff - rec.samples.first().t <= Armed.KEEP_BEFORE_TAKEOFF_MS)
+        assertEquals(1, rec.extras.events.count { it is FlightEvent.TakeOff })
+        assertEquals(rec.samples.size, FlightJournal.read(dir).samples.size) // the journal holds the real flight only
+        assertTrue(FlightJournal.read(dir).samples.first().t > ride.last().t)
+    }
+
+    @Test fun stateMachineRideThenFlight() {
+        val a = Armed(0, autoStop = true)
+        val d = EventDetector()
+        var rearmed = 0
+        var stopped = false
+        val ride = cableCar(1_000)
+        for (x in ride) if (a.onFix(x, d.add(x, 0.0)) == ArmStep.REARM) rearmed++
+        assertEquals(1, rearmed)
+        assertEquals(ArmPhase.ARMED, a.phase)
+        assertNull(a.takeOffT)
+        assertEquals(ArmStep.TIMED_OUT, a.tick(Armed.MAX_ARMED_MS)) // the count from arming went on
+        val b = Armed(0, autoStop = true)
+        val d2 = EventDetector()
+        var track: Double? = null
+        val flight = armedDemoFlight(1_000, plannedS = 600).map { it.first }
+        for ((i, x) in flight.withIndex()) {
+            if (i > 0) {
+                val q = flight[i - 1]
+                if (Stats.haversine(q.lat, q.lon, x.lat, x.lon) > 2.0) track = WindEstimator.bearing(q.lat, q.lon, x.lat, x.lon)
+            }
+            when (b.onFix(x, d2.add(x, track))) { ArmStep.STOP -> { stopped = true; break }; ArmStep.REARM -> rearmed++; else -> {} }
+        }
+        assertTrue(stopped)
+        assertEquals(1, rearmed)
+    }
+
+    @Test fun aResumedArmedFlightIsStillAFlight() {
+        // Picked back up after Android stopped it, landed: the check sees the whole flight, so it stops, not rearms.
+        val base = System.currentTimeMillis() - 3 * 3600_000L
+        val dir = File(tmp.root, "in-flight")
+        val signals = ArrayList<ArmSignal>()
+        FlightRecorder.onArm = { signals += it }
+        FlightRecorder.start(hasBarometer = true, journal = FlightJournal.openIn(dir), armed = true, autoStop = true)
+        val flight = armedDemoFlight(base, plannedS = 600)
+        val cut = flight.indexOfFirst { it.first.t > base + 300_000 }
+        for ((sm, rr) in flight.take(cut)) feed(sm, rr)
+        assertFalse(FlightRecorder.state.value.armed)
+        FlightRecorder.stop()
+        val r = FlightJournal.resumeIn(dir, System.currentTimeMillis())!!
+        assertFalse(FlightRecorder.resume(r.contents, r.active, true, r.journal))
+        assertTrue(FlightRecorder.state.value.autoStop)
+        signals.clear()
+        for ((sm, rr) in flight.drop(cut)) {
+            feed(sm, rr)
+            if (signals.any { it is ArmSignal.AutoStop }) break
+        }
+        assertEquals(listOf(ArmSignal.AutoStop), signals)
+    }
+
+    @Test fun noFixAfterAResumeIsAProblem() {
+        val now = 10_000_000L
+        assertNull(RecordingHealth.problem(true, null, false, null, now, resumedAtMs = now - 59_000))
+        assertEquals("No GPS since the recording was picked back up", RecordingHealth.problem(true, null, false, null, now, resumedAtMs = now - 60_000))
+        assertNull(RecordingHealth.problem(true, now - 1_000, false, null, now, resumedAtMs = now - 600_000)) // a fix came
+    }
+
+    @Test fun aSavedJournalIsNotSavedTwice() {
+        val now = System.currentTimeMillis()
+        val live = File(tmp.root, "in-flight")
+        val j = FlightJournal.openIn(live)
+        flightSamples(now - 300_000).take(200).forEach { j.add(it) }
+        j.markSaved("20261224-101010")
+        j.close() // killed before discard
+        assertEquals(FlightJournal.Companion.Plan.RECOVER, FlightJournal.plan(live, now))
+        var saves = 0
+        assertTrue(FlightJournal.recoverAll(live, recordingNow = false, isSaved = { it == "20261224-101010" }) { saves++; "x" }.isEmpty())
+        assertEquals(0, saves)
+        assertTrue(tmp.root.listFiles()!!.none { it.name.startsWith(FlightJournal.RECOVERING) })
+        // The marker without its flight (deleted since): saved from the journal as usual.
+        val j2 = FlightJournal.openIn(live)
+        flightSamples(now - 300_000).take(200).forEach { j2.add(it) }
+        j2.markSaved("gone")
+        j2.close()
+        assertEquals(listOf("y"), FlightJournal.recoverAll(live, recordingNow = false, isSaved = { false }) { "y" })
+    }
+
+    @Test fun clearFlightEmptiesTheJournalAndGoesOnWriting() {
+        val dir = File(tmp.root, "in-flight")
+        val j = FlightJournal.openIn(dir)
+        val samples = flightSamples(1_000_000).take(50)
+        samples.take(30).forEach { j.add(it) }
+        j.addEvent(FlightEvent.TakeOff(1_000_000))
+        j.writeActive(ActiveFlight(startMs = 1_000_000))
+        j.clearFlight()
+        samples.drop(30).forEach { j.add(it) }
+        j.close()
+        val back = FlightJournal.read(dir)
+        assertEquals(samples.drop(30).map { it.t }, back.samples.map { it.t })
+        assertTrue(back.extras.events.isEmpty())
+        assertNotNull(FlightJournal.readActive(dir))
+    }
+
+    @Test fun beatsAreOnTheSamplesClock() {
+        FlightRecorder.start(hasBarometer = false)
+        val gps = System.currentTimeMillis() + 3_600_000L // a phone clock an hour behind GPS time
+        FlightRecorder.onLocation(gps, 0.67, 35.5, 1000.0, 0f)
+        FlightRecorder.onHeartRate(80, listOf(750))
+        val rec = FlightRecorder.stop()
+        assertTrue(kotlin.math.abs(rec.rr.single().t - gps) < 5_000)
     }
 
     @Test fun anArmedJournalIsArmedAgain() {

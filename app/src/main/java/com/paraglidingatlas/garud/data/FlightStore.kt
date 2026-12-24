@@ -67,6 +67,9 @@ object FlightStore {
         Gear.airtimeS(list, f.startMs + f.durationS * 1000)?.let { f.id to it }
     }.toMap()
 
+    /** Wave 5 fix: a flight folder [id] with its summary is in the logbook. */
+    fun exists(context: Context, id: String): Boolean = File(File(root(context), id), FlightFiles.SUMMARY).exists()
+
     fun delete(context: Context, id: String) {
         File(root(context), id).deleteRecursively()
     }

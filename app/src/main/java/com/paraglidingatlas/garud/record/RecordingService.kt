@@ -63,15 +63,30 @@ class RecordingService : Service() {
 
     // Wave 5, R3 and R4
     private val main = android.os.Handler(Looper.getMainLooper())
+    /**
+     * Wave 5 fix: the resume's continuation, on its own handler so [release] (which clears [main]) never drops it:
+     * a dropped one would leave [resuming] set and the journal held for good.
+     */
+    private val resumeHandler = android.os.Handler(Looper.getMainLooper())
+    @Volatile private var destroyed = false
     /** True while a journal is being read back to resume it; a new start waits. */
     private var resuming = false
+    /**
+     * Wave 5 fix: Android restarted the service by itself and it resumed; when (phone's clock). With no fix in the
+     * first [NO_FIX_AFTER_RESUME_MS] it most likely gets no location from the background: it stops and asks the
+     * pilot to open Garud, which resumes from the foreground.
+     */
+    private var stickyResumeAt = 0L
+    /** Wave 5 fix: armed again after a ride up that was not a flight; the notification says so. */
+    private var stillArmed = false
     /** When "Land and save" was first tapped (elapsed realtime), 0 when not. */
     private var landTapAt = 0L
     private var shownNote: String? = null
     private val ticker = object : Runnable {
         override fun run() {
             checkNow()
-            main.postDelayed(this, TICK_MS)
+            // Wave 5 fix: not after a stop inside checkNow (release() has cleared the handler by then).
+            if (FlightRecorder.state.value.recording && !destroyed) main.postDelayed(this, TICK_MS)
         }
     }
 
@@ -102,8 +117,24 @@ class RecordingService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Wave 5 fix: Android can start this process for the service alone (a restart after it stopped it), with no
+     * MainActivity: what the recording and the save need is loaded here too. Loading again is harmless.
+     */
+    override fun onCreate() {
+        super.onCreate()
+        destroyed = false
+        com.paraglidingatlas.garud.data.Reports.install(this, { FlightRecorder.state.value.recording }, { com.paraglidingatlas.garud.ui.personalNames() }) // Wave 5, R8
+        try {
+            Settings.load(this)
+            com.paraglidingatlas.garud.data.Places.load(this)
+            com.paraglidingatlas.garud.data.Sos.load(this)
+            com.paraglidingatlas.garud.data.LiveStatePrefs.of(this) // moves the live keys before the tour and alerts read them
+            com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // live tracking on a resumed flight
+        } catch (_: Exception) {}
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        com.paraglidingatlas.garud.data.Reports.install(this, { FlightRecorder.state.value.recording }) // Wave 5, R8: once per process
         when (intent?.action) {
             null -> resume(explicit = false) // Wave 5, R3: Android restarted the service after stopping it
             ACTION_STOP -> finish()
@@ -126,6 +157,29 @@ class RecordingService : Service() {
         )
     }
 
+    /**
+     * Wave 5 fix: Android stopped the recording and Garud could not carry it on from the background. A normal,
+     * high priority notification on its own channel; a tap opens Garud, which resumes it from the foreground.
+     */
+    private fun alertStopped() {
+        try {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, "Recording problems", NotificationManager.IMPORTANCE_HIGH))
+            val open = PendingIntent.getActivity(
+                this, 3, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
+            )
+            val n = Notification.Builder(this, CHANNEL_ALERT)
+                .setContentTitle("Recording stopped by Android: open Garud to continue")
+                .setContentText("Your flight so far is kept. Open Garud within 15 min to carry on in the same flight.")
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setCategory(Notification.CATEGORY_ERROR)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .build()
+            nm.notify(ALERT_ID, n)
+        } catch (_: Exception) {}
+    }
+
     /** Wave 5, R3: the notification for the current state: armed, recording, a problem, or a pending "Land and save". */
     private fun notification(armed: Boolean = FlightRecorder.state.value.armed, text: String? = null): Notification {
         val open = PendingIntent.getActivity(
@@ -136,6 +190,7 @@ class RecordingService : Service() {
         val line = text ?: when {
             landPending -> "Tap Land and save again within 5 s to save"
             st.problem != null -> st.problem
+            armed && stillArmed -> "That was not a flight, so nothing was kept. Disarm here or in the app."
             armed -> "Disarm here or in the app."
             else -> "Open the app to stop and save."
         }
@@ -145,7 +200,11 @@ class RecordingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle(if (armed) "Garud is armed: recording starts at take-off" else "Garud is recording your flight")
+            .setContentTitle(when {
+                armed && stillArmed -> "Still armed: recording starts at take-off" // Wave 5 fix
+                armed -> "Garud is armed: recording starts at take-off"
+                else -> "Garud is recording your flight"
+            })
             .setContentText(line)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setOngoing(true)
@@ -161,7 +220,7 @@ class RecordingService : Service() {
     private fun refreshNotification(force: Boolean = false) {
         val st = FlightRecorder.state.value
         if (!st.recording || saving) return
-        val key = "${st.armed}|${st.problem}|${landTapAt}"
+        val key = "${st.armed}|${st.problem}|${landTapAt}|$stillArmed"
         if (!force && key == shownNote) return
         shownNote = key
         try { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification()) } catch (_: Exception) {}
@@ -170,8 +229,31 @@ class RecordingService : Service() {
     /** Wave 5, R3: problems, the armed time-out and the journal's freshness, every few seconds. */
     private fun checkNow() {
         val gpsOn = try { getSystemService(LocationManager::class.java).isProviderEnabled(LocationManager.GPS_PROVIDER) } catch (_: Exception) { true }
-        FlightRecorder.tick(System.currentTimeMillis(), gpsOn)
+        val now = System.currentTimeMillis()
+        FlightRecorder.tick(now, gpsOn)
+        // Wave 5 fix: resumed by Android in the background and still no fix after a minute: most likely no location
+        // is given to a service started from the background. Stop, keep the journal fresh to resume, and ask.
+        if (stickyResumeAt != 0L) {
+            if (FlightRecorder.state.value.hasFix) stickyResumeAt = 0L
+            else if (now - stickyResumeAt >= NO_FIX_AFTER_RESUME_MS) { stickyResumeAt = 0L; standDown(); return }
+        }
         refreshNotification()
+    }
+
+    /**
+     * Wave 5 fix: stops without ending the recording: everything is in the journal, which stays active and fresh,
+     * so opening Garud resumes it from the foreground (or recovers it after 15 min). The pilot is asked to open it.
+     */
+    private fun standDown() {
+        if (saving) return
+        release()
+        FlightRecorder.stop()
+        val j = journal
+        journal = null
+        try { j?.close() } catch (_: Exception) {}
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        alertStopped()
+        stopSelf()
     }
 
     /** Wave 5, R3: null when the service is now in the foreground, else why not, in a few words. */
@@ -183,6 +265,9 @@ class RecordingService : Service() {
         }
         null
     } catch (e: Exception) {
+        // Wave 5 fix: started with startForegroundService, the service must still call startForeground or Android
+        // stops the app (API 26 to 30 above all): a plain one, taken away again by the caller.
+        try { startForeground(NOTIFICATION_ID, n) } catch (_: Exception) {}
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is android.app.ForegroundServiceStartNotAllowedException ->
                 "Android did not allow it while Garud was in the background"
@@ -191,11 +276,35 @@ class RecordingService : Service() {
         }
     }
 
+    /** Wave 5 fix: a start that is not taken still answers startForegroundService, with what shows now. */
+    private fun keepForeground(text: String?) {
+        try { goForeground(notification(text = text)) } catch (_: Exception) {}
+    }
+
+    /**
+     * Wave 5 fix: the accelerometer's rate: slow while armed (only one peak a second is kept, and the crash watch
+     * is off), the crash watch's rate once the recording proper has begun.
+     */
+    private fun accelRate(crashOn: Boolean = Settings.state.value.crashOn): Int =
+        if (FlightRecorder.state.value.armed) SensorManager.SENSOR_DELAY_NORMAL else CrashWatch.accelRate(crashOn)
+
+    /** Listens to the accelerometer again at [accelRate] (armed or not, crash watch on or off). */
+    private fun relistenAccel() {
+        try {
+            val sm = getSystemService(SensorManager::class.java)
+            val a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+            sm.unregisterListener(accelListener)
+            sm.registerListener(accelListener, a, accelRate())
+        } catch (_: Exception) {}
+    }
+
     /** Wave 5, R4: the recording proper began (take-off or "Start now"): sound and voice start, then hear the take-off. */
     private fun onArmSignal(sig: ArmSignal) {
         main.post {
             when (sig) {
                 is ArmSignal.Began -> {
+                    stillArmed = false
+                    relistenAccel() // Wave 5 fix: the crash watch's rate from now on
                     VarioSound.start()
                     Speech.start(this)
                     sig.takeOff?.let { e -> main.postDelayed({ FlightRecorder.announce(e) }, ANNOUNCE_AFTER_MS) }
@@ -203,18 +312,33 @@ class RecordingService : Service() {
                 }
                 ArmSignal.AutoStop -> finish()
                 ArmSignal.TimedOut -> disarm("Armed for 4 h without take-off: stopped")
+                ArmSignal.Rearmed -> { // Wave 5 fix: a ride up, not a flight: armed again
+                    VarioSound.stop()
+                    Speech.stop()
+                    relistenAccel()
+                    stillArmed = true
+                    refreshNotification(force = true)
+                }
             }
         }
     }
 
     @SuppressLint("MissingPermission", "WakelockTimeout")
     private fun begin(armed: Boolean) {
-        if (FlightRecorder.state.value.recording || saving || resuming) return
+        if (FlightRecorder.state.value.recording) { keepForeground(null); return }
+        if (saving || resuming) {
+            // Wave 5 fix: said on home and the pre-flight screen, not dropped without a word; cleared once done.
+            _startProblem.value = BUSY
+            keepForeground(if (saving) "Saving the last flight" else "Picking the recording back up")
+            return
+        }
+        stillArmed = false
 
         channel()
         // Wave 5, R3: a refused start is said on the home screen.
         goForeground(notification(armed = armed))?.let { why ->
             _startProblem.value = "Could not start recording: $why"
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
         }
@@ -246,14 +370,15 @@ class RecordingService : Service() {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
         sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-            sm.registerListener(accelListener, it, CrashWatch.accelRate()) // Wave 3, S3: faster (game rate) only with crash detection on
+            // Wave 3, S3: faster (game rate) only with crash detection on. Wave 5 fix: slow while armed.
+            sm.registerListener(accelListener, it, accelRate())
             // Wave 3, S3: crash detection switched on or off mid-flight: listen again at the matching rate.
             rateWatch?.cancel()
             rateWatch = CoroutineScope(Dispatchers.Main).launch {
                 Settings.state.map { p -> p.crashOn }.distinctUntilChanged().drop(1).collect { on ->
                     try {
                         sm.unregisterListener(accelListener)
-                        sm.registerListener(accelListener, it, CrashWatch.accelRate(on))
+                        sm.registerListener(accelListener, it, accelRate(on))
                     } catch (_: Exception) {}
                 }
             }
@@ -280,10 +405,20 @@ class RecordingService : Service() {
      * service by itself and it fails, the journal stays for the app.
      */
     private fun resume(explicit: Boolean) {
-        if (FlightRecorder.state.value.recording || saving || resuming) return
+        if (FlightRecorder.state.value.recording || saving || resuming) {
+            if (explicit) keepForeground(null) // Wave 5 fix: answers startForegroundService
+            return
+        }
         channel()
         goForeground(notification(armed = false, text = "Picking the recording back up"))?.let { why ->
             if (explicit) { _startProblem.value = "Could not start recording: $why"; recoverNow() }
+            else {
+                // Wave 5 fix: Android 14 and later refuse a location service started from the background. The
+                // journal stays fresh to resume; the pilot is asked to open Garud.
+                _startProblem.value = "Could not carry on the recording: $why"
+                alertStopped()
+            }
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
         }
@@ -291,34 +426,45 @@ class RecordingService : Service() {
         val app = applicationContext
         Thread({
             val r = try { FlightJournal.claimForResume(app, System.currentTimeMillis()) } catch (e: Exception) { null }
-            main.post {
+            // Wave 5 fix: its own handler, never cleared by release(), so this always runs and always lets go.
+            resumeHandler.post {
                 resuming = false
+                if (_startProblem.value == BUSY) _startProblem.value = null
+                if (destroyed) { try { r?.journal?.close() } catch (_: Exception) {}; return@post }
                 if (r == null) {
                     if (explicit) recoverNow()
                     if (!FlightRecorder.state.value.recording) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                     return@post
                 }
-                startResumed(r)
+                startResumed(r, explicit)
             }
         }, "garud-resume").start()
     }
 
-    private fun startResumed(r: FlightJournal.Companion.Resumed) {
+    private fun startResumed(r: FlightJournal.Companion.Resumed, explicit: Boolean) {
         // A simulated flight started meanwhile: leave the journal for recovery at the next open.
-        if (FlightRecorder.state.value.recording) { r.journal.close(); return }
+        if (FlightRecorder.state.value.recording) {
+            r.journal.close()
+            stopForeground(STOP_FOREGROUND_REMOVE) // Wave 5 fix: the service has nothing of its own to record
+            stopSelf()
+            return
+        }
         _startProblem.value = null
+        try { getSystemService(NotificationManager::class.java).cancel(ALERT_ID) } catch (_: Exception) {} // Wave 5 fix
         val sm = getSystemService(SensorManager::class.java)
         val pressure = sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
         baroFilter.reset()
         journal = r.journal
         FlightRecorder.onArm = ::onArmSignal
         val armed = FlightRecorder.resume(r.contents, r.active, pressure != null, r.journal)
+        stillArmed = false
         if (!armed) {
             VarioSound.start()
             Speech.start(this)
         }
         FlightRecorder.resumed.value = true
         if (!startSensors(sm, pressure)) return
+        stickyResumeAt = if (explicit) 0L else System.currentTimeMillis() // Wave 5 fix
         landTapAt = 0L
         main.removeCallbacks(ticker); main.postDelayed(ticker, TICK_MS)
         refreshNotification(force = true)
@@ -394,7 +540,10 @@ class RecordingService : Service() {
             try { journal?.endActive() } catch (_: Exception) {}
             if (rec.samples.size >= MIN_SAMPLES) {
                 try {
-                    FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras, task = task)
+                    val id = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras, task = task)
+                    // Wave 5 fix: marked saved before the journal goes, so a kill in between never saves it twice.
+                    try { journal?.markSaved(id) } catch (_: Exception) {}
+                    FlightRecorder.lastSavedId.value = id
                 } catch (e: Exception) {
                     ok = false
                 }
@@ -404,6 +553,7 @@ class RecordingService : Service() {
             if (ok) journal?.discard() else journal?.close()
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 saving = false
+                if (_startProblem.value == BUSY) _startProblem.value = null // Wave 5 fix
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -412,6 +562,7 @@ class RecordingService : Service() {
 
     private fun release() {
         main.removeCallbacksAndMessages(null) // Wave 5, R3: the ticker and any pending notification change
+        stickyResumeAt = 0L
         rateWatch?.cancel(); rateWatch = null // Wave 3, S3
         VarioSound.stop()
         Speech.stop()
@@ -431,6 +582,7 @@ class RecordingService : Service() {
     }
 
     override fun onDestroy() {
+        destroyed = true // Wave 5 fix: a resume still reading its journal lets it go
         release()
         super.onDestroy()
     }
@@ -445,6 +597,12 @@ class RecordingService : Service() {
         private const val ACTION_ARM = "com.paraglidingatlas.garud.ARM"
         private const val ACTION_RESUME = "com.paraglidingatlas.garud.RESUME"
         private const val NOTE_ID = 2
+        // Wave 5 fix
+        private const val CHANNEL_ALERT = "recording-alert"
+        private const val ALERT_ID = 3
+        private const val NO_FIX_AFTER_RESUME_MS = 60_000L
+        /** A start tapped while the last flight is still being saved (or picked back up). */
+        const val BUSY = "Still saving the last flight. Try again in a moment."
         private const val TICK_MS = 5_000L
         private const val LAND_AGAIN_MS = 5_000L
         /** The voice and helpers start listening first, then hear the armed flight's take-off. */

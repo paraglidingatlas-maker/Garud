@@ -57,6 +57,9 @@ import com.paraglidingatlas.garud.record.RecordingService
 import com.paraglidingatlas.garud.record.StrapState
 import kotlinx.coroutines.delay
 
+/** Wave 5 fix: said by the Arm button when the phone has no barometer. */
+const val NO_BARO_ARM = "No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure."
+
 /** Wave 5, R3: what the phone says right now, read by [PreflightScreen] and shown by [PreflightContent]. */
 data class PreflightFacts(
     val locationAllowed: Boolean = false,
@@ -228,6 +231,9 @@ fun PreflightContent(
         WidePill(if (demo) "Start simulated flight" else "Start flight", { onStart(false) }, strong = true)
         WidePill(if (demo) "Arm simulated flight: start at take-off" else "Arm: start at take-off", { onStart(true) })
         Body("Armed, GPS and the barometer run and recording starts by itself at take-off, keeping the minute before.", c.mu, 12.sp)
+        Body(ARM_ON_LAUNCH, c.mu, 12.sp) // Wave 5 fix
+        // Wave 5 fix: without a barometer, take-off is found from ground speed only.
+        if (!facts.hasBarometer) Body(NO_BARO_ARM, c.orange, 12.sp, FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
     }
 }

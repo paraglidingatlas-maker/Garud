@@ -36,6 +36,7 @@ object DemoFlight {
                     }
                     ArmSignal.AutoStop -> stop(app)
                     ArmSignal.TimedOut -> stop(app)
+                    ArmSignal.Rearmed -> { VarioSound.stop(); Speech.stop() } // Wave 5 fix: not a flight, armed again
                 }
             }
         }

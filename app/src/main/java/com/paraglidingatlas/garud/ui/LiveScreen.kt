@@ -102,7 +102,16 @@ class Nav(
 fun LiveScreen(live: LiveState) {
     val context = LocalContext.current
     // Wave 5, R4: armed, waiting for take-off: the armed card instead of the pages.
-    if (live.armed) { ArmedCard(live, onStartNow = { FlightRecorder.startNow() }, onDisarm = { if (live.demo) DemoFlight.stop(context) else RecordingService.disarm(context) }); return }
+    if (live.armed) {
+        // Wave 5 fix: SOS works while armed too.
+        val armedContact by Sos.contact.collectAsStateWithLifecycle()
+        ArmedCard(live, onStartNow = { FlightRecorder.startNow() }, onDisarm = { if (live.demo) DemoFlight.stop(context) else RecordingService.disarm(context) },
+            contact = armedContact,
+            onSosText = { msg -> armedContact?.let { if (!SosActions.text(context, it.number, msg)) SosActions.share(context, msg) } },
+            onSosShare = { msg -> SosActions.share(context, msg) },
+            onSosCall = { SosActions.dial(context) })
+        return
+    }
     val view = LocalView.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val climb = remember { mutableStateListOf<Float>() }
@@ -230,9 +239,13 @@ fun LiveContent(
             if (safetyBanner != null) {
                 SosChip(glove) { sos = true }
                 Spacer(Modifier.width(8.dp))
+                LockChip(locked, glove) { locked = true } // Wave 5 fix: the lock stays in reach under a banner
+                Spacer(Modifier.width(8.dp))
                 SafetyBanner(safetyBanner, Modifier.weight(1f).fillMaxHeight())
             } else if (reminder != null) {
                 SosChip(glove) { sos = true }
+                Spacer(Modifier.width(8.dp))
+                LockChip(locked, glove) { locked = true } // Wave 5 fix
                 Spacer(Modifier.width(8.dp))
                 ReminderBanner(reminder, Modifier.weight(1f).fillMaxHeight())
             } else {
@@ -308,21 +321,28 @@ fun LiveContent(
         if (locked) HoldButton("Hold to unlock", holdMs = 1000) { locked = false }
         else HoldButton("Hold to land and save", onDone = onEnd)
     }
-    if (sos) {
-        val msg = Sos.message(
-            live.lat.takeIf { live.hasFix }, live.lon.takeIf { live.hasFix }, live.altM.takeIf { live.hasFix },
-            System.currentTimeMillis(), 0, test = live.demo
-        )
-        val line = if (live.hasFix) String.format(Locale.US, "%.5f, %.5f · %s m", live.lat, live.lon, formatThousands(live.altM.roundToInt()))
-            else "No GPS fix yet: the text will say the position is not known."
-        SosSheet(nav.contact, (if (live.demo) "Simulated flight. " else "") + line,
-            onText = { onSosText(msg) }, onShare = { onSosShare(msg) }, onCall = onSosCall, onClose = { sos = false })
-    }
+    if (sos) LiveSosSheet(live, nav.contact, onSosText, onSosShare, onSosCall) { sos = false }
     }
 }
 
+/** The SOS sheet of the in-flight screen and the armed card: the position now, text, share or call. */
 @Composable
-private fun SosChip(glove: Boolean = false, onClick: () -> Unit) {
+internal fun LiveSosSheet(
+    live: LiveState, contact: Sos.Contact?, onSosText: (String) -> Unit, onSosShare: (String) -> Unit, onSosCall: () -> Unit,
+    onClose: () -> Unit
+) {
+    val msg = Sos.message(
+        live.lat.takeIf { live.hasFix }, live.lon.takeIf { live.hasFix }, live.altM.takeIf { live.hasFix },
+        System.currentTimeMillis(), 0, test = live.demo
+    )
+    val line = if (live.hasFix) String.format(Locale.US, "%.5f, %.5f · %s m", live.lat, live.lon, formatThousands(live.altM.roundToInt()))
+        else "No GPS fix yet: the text will say the position is not known."
+    SosSheet(contact, (if (live.demo) "Simulated flight. " else "") + line,
+        onText = { onSosText(msg) }, onShare = { onSosShare(msg) }, onCall = onSosCall, onClose = onClose)
+}
+
+@Composable
+internal fun SosChip(glove: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier.then(if (glove) Modifier.height(GLOVE_H) else Modifier) // Wave 5, R10: glove mode
             .clip(RoundedCornerShape(16.dp)).background(SosRed)
