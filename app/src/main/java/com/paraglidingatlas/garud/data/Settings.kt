@@ -109,7 +109,16 @@ data class Prefs(
     // thermal assistant (AssistMode key; track up unless north up)
     val flightPages: String = "",
     val thermalAssist: String = "circling",
-    val thermalAssistNorthUp: Boolean = false
+    val thermalAssistNorthUp: Boolean = false,
+    // Wave 7, 7.1 (Agent D): personal limits for go or no-go; null means the default for the wing class
+    val limWindKmh: Double? = null,
+    val limGustKmh: Double? = null,
+    val limSpreadKmh: Double? = null,
+    val limWindAloftKmh: Double? = null,
+    /** A [WeatherThermals] ordinal, 1 (weak) to 3 (strong). */
+    val limThermals: Int? = null,
+    val limBaseM: Double? = null,
+    val limRainPct: Double? = null
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -154,7 +163,11 @@ data class Prefs(
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
         "set.contrast" to contrastInFlight,
         // Wave 6, 6.2 and 6.3 (Agent B)
-        "set.flightPages" to flightPages, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp
+        "set.flightPages" to flightPages, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp,
+        // Wave 7, 7.1 (Agent D)
+        "set.lim.wind" to limWindKmh?.toString(), "set.lim.gust" to limGustKmh?.toString(),
+        "set.lim.spread" to limSpreadKmh?.toString(), "set.lim.aloft" to limWindAloftKmh?.toString(),
+        "set.lim.therm" to limThermals, "set.lim.base" to limBaseM?.toString(), "set.lim.rain" to limRainPct?.toString()
     )
 
     companion object {
@@ -181,6 +194,7 @@ data class Prefs(
             }?.takeIf { !it.isNaN() && !it.isInfinite() }
             fun s(k: String, def: String) = m[k] as? String ?: def
             fun <E : Enum<E>> e(k: String, values: Array<E>, def: E) = values.firstOrNull { it.name == m[k] } ?: def
+            fun lim(k: String, kind: LimitKind): Double? = f(k)?.takeIf { it in PersonalLimits.RANGES.getValue(kind) } // Wave 7, 7.1
             val w = d.wing
             return Prefs(
                 alt = e("set.alt", AltUnit.entries.toTypedArray(), d.alt),
@@ -230,7 +244,12 @@ data class Prefs(
                 // Wave 6, 6.2 and 6.3 (Agent B)
                 flightPages = s("set.flightPages", d.flightPages),
                 thermalAssist = AssistMode.of(m["set.thAssist"] as? String).key,
-                thermalAssistNorthUp = b("set.thAssistNorth", d.thermalAssistNorthUp)
+                thermalAssistNorthUp = b("set.thAssistNorth", d.thermalAssistNorthUp),
+                // Wave 7, 7.1 (Agent D): a value outside its range is dropped (back to the default)
+                limWindKmh = lim("set.lim.wind", LimitKind.WIND), limGustKmh = lim("set.lim.gust", LimitKind.GUST),
+                limSpreadKmh = lim("set.lim.spread", LimitKind.SPREAD), limWindAloftKmh = lim("set.lim.aloft", LimitKind.WIND_ALOFT),
+                limThermals = i("set.lim.therm")?.takeIf { it.toDouble() in PersonalLimits.RANGES.getValue(LimitKind.THERMALS) },
+                limBaseM = lim("set.lim.base", LimitKind.BASE), limRainPct = lim("set.lim.rain", LimitKind.RAIN)
             )
         }
 

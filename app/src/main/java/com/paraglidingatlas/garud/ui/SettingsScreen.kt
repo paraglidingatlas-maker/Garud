@@ -109,7 +109,8 @@ fun SettingsScreen(
         onBattery = onBattery, // Wave 5, R3
         onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
         onFeedback = onFeedback, // Wave 5, R8
-        onFlightPages = onFlightPages // Wave 6, 6.3
+        onFlightPages = onFlightPages, // Wave 6, 6.3
+        onLimits = onLimits // Wave 7, 7.1
     )
 }
 
@@ -132,7 +133,8 @@ fun SettingsContent(
     onFlightPages: () -> Unit = {}, // Wave 6, 6.3
     onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
-    onWelcome: () -> Unit = {} // Wave 5, R1
+    onWelcome: () -> Unit = {}, // Wave 5, R1
+    onLimits: () -> Unit = {} // Wave 7, 7.1
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -145,6 +147,7 @@ fun SettingsContent(
 
         WingSection(prefs, u, onChange)
         Pill("Gear log: wing hours, line check, reserve repack", onGear, Modifier.fillMaxWidth())
+        LimitsSettingsSection(prefs, onLimits) // Wave 7, 7.1
 
         Section("Pilot") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

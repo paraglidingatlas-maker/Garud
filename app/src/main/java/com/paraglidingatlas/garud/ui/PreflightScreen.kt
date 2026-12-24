@@ -73,7 +73,8 @@ data class PreflightFacts(
     val batteryPercent: Int? = null,
     val charging: Boolean = false,
     val ignoringBatteryOptimisation: Boolean = false,
-    val notificationsAllowed: Boolean = false
+    val notificationsAllowed: Boolean = false,
+    val currency: CheckRow? = null // Wave 7, 7.2
 ) {
     fun rows(): List<CheckRow> = listOf(
         Preflight.location(locationAllowed, gpsOn),
@@ -83,7 +84,7 @@ data class PreflightFacts(
         Preflight.battery(batteryPercent, charging),
         Preflight.batterySaving(ignoringBatteryOptimisation),
         Preflight.notifications(notificationsAllowed)
-    )
+    ) + listOfNotNull(currency) // Wave 7, 7.2
 }
 
 /**
@@ -157,7 +158,9 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
         onDispose { try { sm?.unregisterListener(listener) } catch (_: Exception) {} }
     }
 
+    val currencyRow = rememberCurrencyRow() // Wave 7, 7.2
     val facts = sys.copy(
+        currency = currencyRow, // Wave 7, 7.2
         locationAllowed = locationAllowed,
         accuracyM = accuracy,
         waitedMs = now - openedAt,

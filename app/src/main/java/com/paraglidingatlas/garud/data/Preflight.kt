@@ -63,6 +63,13 @@ object Preflight {
         if (allowed) CheckRow("Notifications", Grade.GREEN, "Allowed")
         else CheckRow("Notifications", Grade.AMBER, "Off: you will not see that recording is on")
 
+    // Wave 7, 7.2: currency from the logbook and gear log; a flag is amber (to think about), never red.
+    fun currency(c: CurrencyFacts): CheckRow = when (c.flags.size) {
+        0 -> CheckRow("Currency", Grade.GREEN, c.summary)
+        1 -> CheckRow("Currency", Grade.AMBER, c.flags[0].line)
+        else -> CheckRow("Currency", Grade.AMBER, c.flags[0].line + " (+${c.flags.size - 1} more)")
+    }
+
     /** The worst grade of the rows. */
     fun overall(rows: List<CheckRow>): Grade = rows.maxOfOrNull { it.grade } ?: Grade.GREEN
 
