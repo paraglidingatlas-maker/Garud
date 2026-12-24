@@ -149,7 +149,7 @@ object SafetyFeed {
             val flying = s.phase != FlightPhase.ON_GROUND && takeoffMs != null && !landed
             TerrainStore.ensureAround(s.lat, s.lon)
             val offset = geoidOffset(ctx, s.lat, s.lon, s.altM)
-            val msl = s.altM - (offset ?: 0.0)
+            val msl = if (s.altMsl) s.altM else s.altM - (offset ?: 0.0) // Wave 6, 6.4: the altimeter may give sea level already
             val ground = TerrainStore.heightAt(s.lat, s.lon)
             val agl = Terrain.agl(msl, ground)
 
@@ -173,7 +173,7 @@ object SafetyFeed {
                     }
                     null -> {}
                 }
-                val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, AirspaceOptions(p.airspaceEfg, p.alt, p.dist))
+                val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, AirspaceOptions(p.airspaceEfg, p.alt, p.dist, qnhHpa = s.qnhHpa.takeIf { s.altMsl })) // Wave 6, 6.4
                 if (flying) for (a in alerts) Speech.say(a.spoken, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air." + a.airspace.id)
                 alerts.firstOrNull()?.let { show(it.text, Kind.AIRSPACE, this) }
             }

@@ -125,7 +125,19 @@ data class Prefs(
     val licenceLevel: String = "",
     val licenceNumber: String = "",
     val licenceSchool: String = "",
-    val licenceSkills: String = ""
+    val licenceSkills: String = "",
+    // Wave 6, Agent A: Bluetooth vario (6.1) and altimeter setting (6.4)
+    val extVarioAddress: String = "",
+    val extVarioName: String = "",
+    val extVarioClassic: Boolean = false,
+    val altMode: AltMode = AltMode.AUTO,
+    val qnhHpa: Double = Altimeter.STD_HPA,
+    val qnhAtMs: Long = 0L,
+    val qnhFromWeb: Boolean = false,
+    val takeoffHeightM: Double? = null,
+    val takeoffName: String = "",
+    val takeoffLat: Double? = null,
+    val takeoffLon: Double? = null
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -177,7 +189,12 @@ data class Prefs(
         "set.lim.therm" to limThermals, "set.lim.base" to limBaseM?.toString(), "set.lim.rain" to limRainPct?.toString(),
         // Wave 7, 7.4 (Agent F)
         "set.licFed" to licenceFederation, "set.licLevel" to licenceLevel, "set.licNumber" to licenceNumber,
-        "set.licSchool" to licenceSchool, "set.licSkills" to licenceSkills
+        "set.licSchool" to licenceSchool, "set.licSkills" to licenceSkills,
+        // Wave 6, Agent A (6.1, 6.4). The fetch time is text: the store keeps no Long.
+        "set.extVarioAddr" to extVarioAddress, "set.extVarioName" to extVarioName, "set.extVarioClassic" to extVarioClassic,
+        "set.altMode" to altMode.name, "set.qnh" to qnhHpa.toString(), "set.qnhAt" to qnhAtMs.toString(),
+        "set.qnhWeb" to qnhFromWeb, "set.toHeight" to takeoffHeightM?.toString(), "set.toName" to takeoffName,
+        "set.toLat" to takeoffLat?.toString(), "set.toLon" to takeoffLon?.toString()
     )
 
     companion object {
@@ -263,7 +280,17 @@ data class Prefs(
                 // Wave 7, 7.4 (Agent F)
                 licenceFederation = s("set.licFed", d.licenceFederation).takeIf { f -> f.isEmpty() || Licence.federation(f) != null } ?: d.licenceFederation,
                 licenceLevel = s("set.licLevel", d.licenceLevel), licenceNumber = s("set.licNumber", d.licenceNumber),
-                licenceSchool = s("set.licSchool", d.licenceSchool), licenceSkills = s("set.licSkills", d.licenceSkills)
+                licenceSchool = s("set.licSchool", d.licenceSchool), licenceSkills = s("set.licSkills", d.licenceSkills),
+                // Wave 6, Agent A (6.1, 6.4)
+                extVarioAddress = s("set.extVarioAddr", d.extVarioAddress), extVarioName = s("set.extVarioName", d.extVarioName),
+                extVarioClassic = b("set.extVarioClassic", d.extVarioClassic),
+                altMode = e("set.altMode", AltMode.entries.toTypedArray(), d.altMode),
+                qnhHpa = f("set.qnh")?.takeIf { it in Altimeter.QNH_RANGE } ?: d.qnhHpa,
+                qnhAtMs = f("set.qnhAt")?.toLong()?.takeIf { it >= 0 } ?: d.qnhAtMs,
+                qnhFromWeb = b("set.qnhWeb", d.qnhFromWeb),
+                takeoffHeightM = f("set.toHeight")?.takeIf { it in Altimeter.HEIGHT_RANGE },
+                takeoffName = s("set.toName", d.takeoffName),
+                takeoffLat = f("set.toLat")?.takeIf { it in -90.0..90.0 }, takeoffLon = f("set.toLon")?.takeIf { it in -180.0..180.0 }
             )
         }
 

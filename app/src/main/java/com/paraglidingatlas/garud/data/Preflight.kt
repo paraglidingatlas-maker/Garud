@@ -70,6 +70,23 @@ object Preflight {
         else -> CheckRow("Currency", Grade.AMBER, c.flags[0].line + " (+${c.flags.size - 1} more)")
     }
 
+    // Wave 6, 6.1: the Bluetooth vario. [remembered] the saved device's name, blank for none.
+    fun vario(remembered: String, connectedName: String?, fresh: Boolean) = when {
+        connectedName != null && fresh -> CheckRow("Vario", Grade.GREEN, "$connectedName connected")
+        connectedName != null -> CheckRow("Vario", Grade.AMBER, "$connectedName connected, no data yet")
+        remembered.isNotBlank() -> CheckRow("Vario", Grade.AMBER, "$remembered not connected, phone barometer")
+        else -> CheckRow("Vario", Grade.GREEN, "None: phone barometer")
+    }
+
+    // Wave 6, 6.4: the altimeter setting. Amber for an old QNH, or a setting that cannot apply.
+    fun altimeter(s: AltSetup, qnhAtMs: Long, nowMs: Long, takeoffName: String, hasBarometer: Boolean): CheckRow {
+        val line = Altimeter.describe(s, qnhAtMs, nowMs, takeoffName, hasBarometer)
+        val amber = (!hasBarometer && s.mode != AltMode.AUTO) ||
+            (s.mode == AltMode.QNH && Altimeter.isOld(qnhAtMs, nowMs)) ||
+            (s.mode == AltMode.TAKEOFF && s.takeoffM == null)
+        return CheckRow("Altimeter", if (amber) Grade.AMBER else Grade.GREEN, line + if (s.mode == AltMode.QNH && amber && hasBarometer) ": get a new one" else "")
+    }
+
     /** The worst grade of the rows. */
     fun overall(rows: List<CheckRow>): Grade = rows.maxOfOrNull { it.grade } ?: Grade.GREEN
 

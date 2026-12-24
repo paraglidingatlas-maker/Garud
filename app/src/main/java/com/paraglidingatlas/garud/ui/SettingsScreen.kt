@@ -111,7 +111,8 @@ fun SettingsScreen(
         onFeedback = onFeedback, // Wave 5, R8
         onFlightPages = onFlightPages, // Wave 6, 6.3
         onLimits = onLimits, // Wave 7, 7.1
-        onLicence = onLicence // Wave 7, 7.4
+        onLicence = onLicence, // Wave 7, 7.4
+        onExtVario = onExtVario, onAltimeter = onAltimeter // Wave 6, 6.1 and 6.4
     )
 }
 
@@ -136,7 +137,8 @@ fun SettingsContent(
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onWelcome: () -> Unit = {}, // Wave 5, R1
     onLimits: () -> Unit = {}, // Wave 7, 7.1
-    onLicence: () -> Unit = {} // Wave 7, 7.4
+    onLicence: () -> Unit = {}, // Wave 7, 7.4
+    onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {} // Wave 6, 6.1 and 6.4
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -199,6 +201,7 @@ fun SettingsContent(
         }
 
         RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
+        VarioAltimeterSections(prefs, onExtVario, onAltimeter) // Wave 6, 6.1 and 6.4 (ui/ExtVarioScreen.kt)
 
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }

@@ -107,7 +107,7 @@ object TaskWatch {
         val p = Settings.state.value
         val mc = StfMaths.mcFor(p.mcSetting, st.lastThermalClimb)
         // GPS height is above the ellipsoid, the goal's above sea level: the same correction as height above ground.
-        val msl = st.altM - (geoidOffset(ctx, st.lat, st.lon, st.altM) ?: 0.0)
+        val msl = if (st.altMsl) st.altM else st.altM - (geoidOffset(ctx, st.lat, st.lon, st.altM) ?: 0.0) // Wave 6, 6.4
         return FinalGlide.compute(st.lat, st.lon, msl, s.route.drop(1), goalAlt,
             p.finalGlideMarginM, p.polar(), mc, st.wind)
     }
