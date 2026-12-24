@@ -10,7 +10,8 @@ The small online part of Garud: live positions for the share link (S2), crash an
 2. Paste the whole of `schema.sql` and press **Run**. It is safe to run again after an update: tables are only
    created when missing and every function is replaced.
 3. Optional: **Database, Extensions**, turn on `pg_cron`, then run `schema.sql` once more. It then schedules
-   `cleanup()` every hour. Without pg_cron, the phones' own pushes run the cleanup now and then, which is enough.
+   `cleanup()` every hour. Without pg_cron, about one push in 50 runs a small slice of the cleanup (at most 500
+   rows of each kind, and only one such slice at a time), which is enough.
 4. Put the **Project URL** and the **publishable key** (Project Settings, API) in `gradle.properties`
    (`garud.supabaseUrl`, `garud.supabaseKey`) and in `web/live/config.js`. Both are public by design.
 
@@ -25,16 +26,20 @@ caller's token. Tokens are never stored, only their SHA-256.
   (32 characters). Anyone with the id can read that track; only the phone with the token can write to it.
 - "Stop sharing" deletes the track and the phone makes a new id and token, so old links stop working.
 - A tour group has a 6-character **join code** (no 0, O, 1 or I) and a **guide token**. Only the guide token reads
-  the whole group or changes a pilot's state.
+  the whole group or changes a pilot's state. The guide never sees a pilot's track id (their private share link):
+  each pilot has a **handle** in the group, the first 16 hex characters of SHA-256 of `code:track id`.
+- **Abuse limits:** `register_track` refuses a new track with `busy` when 300 tracks were made in the last hour across
+  the whole service, and `create_group` refuses with `busy` after 50 new groups in an hour. The app treats `busy`
+  like no signal and tries again later.
 
 ## Tables
 
 | Table | What it holds |
 |---|---|
-| `tracks` | One row per phone: id, token hash, pilot name (at most 40 characters), state (`ground`, `flying`, `landed_ok`, `need_pickup`, `picked_up`, `sos`, `crash`), battery %, group code, when it was made and last used. |
+| `tracks` | One row per phone: id, token hash, pilot name (at most 40 characters, control and bidirectional override characters removed), when it joined its group, state (`ground`, `flying`, `landed_ok`, `need_pickup`, `picked_up`, `sos`, `crash`), battery %, group code, when it was made and last used. |
 | `positions` | Live points: track id, time, latitude, longitude, height, climb, speed. |
 | `groups` | Tour groups: join code, guide token hash, name, when made and last used. |
-| `alerts` | Crash and SOS alerts: track, kind, time, position, when cancelled, and the state before it (so "I'm OK" puts it back). |
+| `alerts` | Crash and SOS alerts: track, kind, time, position, when cancelled, and the state before it (kept for reference). |
 
 ## Functions
 
@@ -46,25 +51,28 @@ caller's token. Tokens are never stored, only their SHA-256.
 | `delete_track(p_id, p_token)` | phone | Stop sharing: the track, its points and alerts are deleted. |
 | `get_track(p_id, p_since_ms)` | anyone with the id | Name, state, battery, last update, points newer than `p_since_ms` (at most 2000, newest kept), active alert. |
 | `raise_alert(p_id, p_token, p_kind, p_lat, p_lon, p_alt)` | phone | `crash` or `sos`; returns the alert id and sets the state. A repeat within 10 minutes returns the same alert. |
-| `cancel_alert(p_id, p_token, p_alert)` | phone | "I'm OK". State goes back to what it was (flying or ground). |
+| `cancel_alert(p_id, p_token, p_alert)` | phone | "I'm OK" for one alert. If another alert is still open the state is that one's; when the last closes the state becomes `flying` if the newest position is under 2 minutes old and faster than 3 m/s, else `ground`. |
+| `cancel_alerts(p_id, p_token)` | phone | "I'm OK" for every open alert of the track (also clears a stuck `crash` or `sos` state); safe with none open. |
 | `create_group(p_code, p_guide_token, p_name)` | guide | Error `code_taken` if the code is in use. |
 | `join_group(p_code, p_id, p_token)` | pilot | Returns `{name}`; error `no_group`. |
 | `leave_group(p_id, p_token)` | pilot | |
-| `set_pilot_state(p_code, p_guide_token, p_id, p_state)` | guide | E.g. `picked_up`; error `not_in_group`. |
-| `get_group(p_code, p_guide_token)` | guide | Every pilot's state, battery, last position and active alert. |
+| `set_pilot_state(p_code, p_guide_token, p_id, p_state)` | guide | `p_id` is the pilot's handle. E.g. `picked_up`; error `not_in_group`. |
+| `remove_pilot(p_code, p_guide_token, p_pilot)` | guide | Takes a pilot (by handle) out of the group; error `not_in_group`. |
+| `get_group(p_code, p_guide_token)` | guide | Every pilot's handle (as `id`), name, state, battery, when they joined (`joined_at`), last position and active alert. |
 | `delete_group(p_code, p_guide_token)` | guide | Ends the group; the pilots stay, without a group. |
-| `cleanup()` | anyone | Retention, see below. |
+| `cleanup()` | owner only (pg_cron, SQL editor) | Retention, see below. Not callable with the publishable key. |
 
 State rules: a push does not overwrite `crash` or `sos` while the alert is active, and a push saying `ground` does
 not overwrite `landed_ok`, `need_pickup` or `picked_up` (a push saying `flying`, a new take-off, does).
 
 Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001", "message": "<code>"}`. Codes:
-`bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`.
+`bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`, `busy`.
 
 ## Retention
 
 - Positions and alerts older than **3 days** are deleted (each push deletes that track's old points; `cleanup()`
   deletes everything older).
+- A track left in `crash` or `sos` with no open alert (for example its alert aged out) is set back to `ground`.
 - Groups and tracks not used for **14 days** are deleted. A phone whose track was removed registers it again with
   the same id the next time it sends, so its link keeps working.
 
@@ -74,7 +82,10 @@ Tested on plain **PostgreSQL 16** (not on Supabase itself) with `test.sql`, whic
 `authenticated` roles, takes away the default schema access (like a project with "Grant API access to new tables
 automatically" off), applies `schema.sql` twice, checks that anon has no right on any table and may call each public
 function and no helper, then calls every function as `anon`: good calls, wrong tokens, bad input, state rules, the
-2000-point limit, retention and stop sharing. The schema does not rely on Supabase's automatic grants: it grants
+2000-point limit, cancelling one or all alerts, guide handles (never the track id), removing a pilot, the hourly
+limits, retention (including the state reset and small batches), that anon cannot call `cleanup`, and stop
+sharing. Applying the new `schema.sql` over the first release's was also checked (the new column is added and
+anon loses `cleanup`). The schema does not rely on Supabase's automatic grants: it grants
 schema usage and each function to anon itself, and revokes the default EXECUTE from PUBLIC. To run it yourself on an empty
 scratch database:
 

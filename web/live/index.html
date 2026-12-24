@@ -213,9 +213,21 @@
     }
   }
 
+  // The link no longer works: take away the alert banner and everything the map and tiles still show.
+  function clearTrack() {
+    $("alert").className = "";
+    points = []; lastT = 0; lastAt = null; fitted = false;
+    line.setLatLngs([]);
+    if (marker) { map.removeLayer(marker); marker = null; }
+    ["alt", "vario", "speed", "battery"].forEach(function (k) { setVal(k, null); });
+    $("pos").textContent = "";
+    $("ago").textContent = "-";
+  }
+
   var busy = false;
   function poll() {
-    if (busy) return;
+    // A hidden tab does not poll; it polls at once when it is shown again.
+    if (busy || document.hidden) return;
     busy = true;
     fetch(base + "/rest/v1/rpc/get_track", {
       method: "POST",
@@ -225,11 +237,15 @@
     }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, j: j }; });
     }).then(function (res) {
-      if (res.ok && res.j) { render(res.j); return; }
+      if (res.ok && res.j) {
+        try { render(res.j); } catch (e) { message("Could not show the track just now. Trying again."); }
+        return;
+      }
       var code = res.j && res.j.message;
       if (code === "no_track") {
         $("name").textContent = "Not shared";
         $("state").textContent = " ";
+        clearTrack();
         message("This link is no longer shared. The pilot may have stopped sharing or made a new link.");
       } else {
         message("Could not load the track just now. Trying again.");

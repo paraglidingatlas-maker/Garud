@@ -28,6 +28,20 @@ object LiveIdentity {
     private const val K_REG_NAME = "regName"
     private const val K_REG_OK = "regOk"
     private const val K_OLD = "pendingDelete"
+    private const val K_LOST = "lostOnServer"
+
+    /**
+     * Called (on the caller's thread, usually IO) after this phone's live identity changed or the server lost the
+     * track: after [newLink], after a clash made a new id, and after the track was registered again because the
+     * server said `no_track` (it was removed, and with it its tour group membership). T1 sets this to join its
+     * group again. Must not throw or block for long; exceptions are swallowed.
+     */
+    @Volatile
+    var onNewIdentity: (Context) -> Unit = {}
+
+    private fun notifyNewIdentity(context: Context) {
+        try { onNewIdentity(context.applicationContext) } catch (_: Exception) {}
+    }
 
     private val random = SecureRandom()
 
@@ -58,7 +72,7 @@ object LiveIdentity {
 
     /** Forget that the server knows the track (it said `no_track`, e.g. removed after 14 idle days); the next [ensureRegistered] registers again. */
     fun markUnregistered(context: Context) {
-        prefs(context).edit().putBoolean(K_REG_OK, false).apply()
+        prefs(context).edit().putBoolean(K_REG_OK, false).putBoolean(K_LOST, true).apply()
     }
 
     /**
@@ -73,13 +87,18 @@ object LiveIdentity {
         val clean = name.trim().take(40)
         if (p.getBoolean(K_REG_OK, false) && p.getString(K_REG_NAME, null) == clean) return LiveResult.Ok(Unit)
         var r = api.registerTrack(me.id, me.token, clean)
+        var renewed = false
         if (r is LiveResult.Failed && r.code == LiveResult.BAD_TOKEN && !p.getBoolean(K_REG_OK, false)) {
             // A brand-new id that someone else already holds (very unlikely): make another one and try once more.
             reset(context)
             val again = get(context)
+            renewed = true
             r = api.registerTrack(again.id, again.token, clean)
         }
-        if (r.ok) p.edit().putBoolean(K_REG_OK, true).putString(K_REG_NAME, clean).apply()
+        val lost = p.getBoolean(K_LOST, false)
+        if (r.ok) p.edit().putBoolean(K_REG_OK, true).putString(K_REG_NAME, clean).remove(K_LOST).apply()
+        // A new id, or the server had lost the track (and its group): let T1 join again.
+        if (renewed || (r.ok && lost)) notifyNewIdentity(context)
         return r
     }
 
@@ -93,11 +112,15 @@ object LiveIdentity {
         val p = prefs(context)
         val known = p.getBoolean(K_REG_OK, false)
         reset(context)
+        // Points still waiting belong to the old link: they must not appear on the new one.
+        try { LiveQueue.shared(context).clear() } catch (_: Exception) {}
         if (known || api != null) {
             p.edit().putString(K_OLD, old.id + ":" + old.token).apply()
             if (api != null) flushPendingDelete(context, api)
         }
-        return get(context)
+        val made = get(context)
+        notifyNewIdentity(context)
+        return made
     }
 
     private suspend fun flushPendingDelete(context: Context, api: LiveApi) {
@@ -113,6 +136,6 @@ object LiveIdentity {
     @android.annotation.SuppressLint("ApplySharedPref")
     @Synchronized
     private fun reset(context: Context) {
-        prefs(context).edit().remove(K_ID).remove(K_TOKEN).putBoolean(K_REG_OK, false).remove(K_REG_NAME).commit()
+        prefs(context).edit().remove(K_ID).remove(K_TOKEN).putBoolean(K_REG_OK, false).remove(K_REG_NAME).remove(K_LOST).commit()
     }
 }

@@ -37,6 +37,17 @@ begin
     raise exception 'expected % but it worked: %', p_code, p_sql;
 end $$;
 
+-- A pilot's handle as get_group shows it (computed here the same way, without the private helper).
+create or replace function pg_temp.handle(p_code text, p_id text) returns text language sql as $$
+    select left(encode(sha256(convert_to(p_code || ':' || p_id, 'UTF8')), 'hex'), 16)
+$$;
+
+-- A point at "now plus s seconds" with a given speed: the newest point decides flying or ground after an alert.
+create or replace function pg_temp.at(s int, speed real) returns jsonb language sql as $$
+    select jsonb_build_object('t', (extract(epoch from now() + make_interval(secs => s)) * 1000)::bigint,
+                              'lat', 0.5, 'lon', 35.5, 'speed', speed)
+$$;
+
 -- A point at "now minus s seconds", as the app sends it.
 create or replace function pg_temp.pt(s int, lat double precision default 0.5, lon double precision default 35.5)
 returns jsonb language sql as $$
@@ -54,6 +65,9 @@ select pg_temp.expect_fail('insert into public.groups(code, guide_hash) values (
 select pg_temp.expect_fail('select * from public.alerts', 'permission denied for table alerts');
 select pg_temp.expect_fail('select public._garud_hash(''x'')', 'permission denied for function _garud_hash');
 select pg_temp.expect_fail('select public._garud_track(''aaaaaaaaaaa1'', ''x'')', 'permission denied for function _garud_track');
+-- cleanup is for pg_cron and the owner only.
+select pg_temp.expect_fail('select public.cleanup()', 'permission denied for function cleanup');
+select pg_temp.expect_fail('select public._garud_cleanup(10)', 'permission denied for function _garud_cleanup');
 reset role;
 set role authenticated;
 select pg_temp.expect_fail('select public.get_track(''aaaaaaaaaaa1'', 0)', 'permission denied');
@@ -72,8 +86,8 @@ declare
     t text;
     f regprocedure;
     pub text[] := array['register_track', 'push_positions', 'set_state', 'delete_track', 'get_track', 'raise_alert',
-                        'cancel_alert', 'create_group', 'join_group', 'leave_group', 'set_pilot_state', 'get_group',
-                        'delete_group', 'cleanup'];
+                        'cancel_alert', 'cancel_alerts', 'create_group', 'join_group', 'leave_group',
+                        'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group'];
     seen int := 0;
 begin
     foreach t in array array['tracks', 'positions', 'groups', 'alerts'] loop
@@ -98,6 +112,7 @@ begin
     end loop;
     assert seen = array_length(pub, 1), 'expected ' || array_length(pub, 1) || ' public functions, found ' || seen;
     assert has_schema_privilege('anon', 'public', 'USAGE'), 'anon needs usage on schema public';
+    assert not has_function_privilege('anon', 'public.cleanup()', 'EXECUTE'), 'anon must not call cleanup';
 end $$;
 \echo 'lock-down ok'
 
@@ -111,6 +126,8 @@ select pg_temp.expect_fail('select public.register_track(''aaaaaaaaaaa2'', ''sho
 select pg_temp.expect_fail('select public.register_track(null, ''tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA'', ''x'')', 'bad_input');
 -- A long name with control characters is cleaned and cut to 40 characters.
 select public.register_track('bbbbbbbbbbb2', 'tokenBBBBBBBBBBBBBBBBBBBBBBBBBBB', E'Bo\nb ' || repeat('x', 100));
+-- Bidirectional override characters are removed (they could make a name read backwards).
+select public.register_track('dddddddddd44', 'tokenDDDDDDDDDDDDDDDDDDDDDDDDDDD', E'\u202EDan\u2066a\u2069\u202A');
 do $$ declare j jsonb; begin
     j := public.get_track('aaaaaaaaaaa1', 0);
     assert j->>'name' = 'Anna K', 'renamed';
@@ -119,9 +136,15 @@ do $$ declare j jsonb; begin
     assert j->'alert' = 'null'::jsonb, 'no alert';
     j := public.get_track('bbbbbbbbbbb2', 0);
     assert length(j->>'name') = 40 and position(E'\n' in j->>'name') = 0, 'name cleaned: ' || (j->>'name');
+    j := public.get_track('dddddddddd44', 0);
+    assert j->>'name' = 'Dana', 'bidi characters removed: ' || (j->>'name');
 end $$;
 select pg_temp.expect_fail('select public.get_track(''zzzzzzzzzzz9'', 0)', 'no_track');
 select pg_temp.expect_fail('select public.get_track(''bad id'', 0)', 'bad_input');
+-- A since time far in the future is refused, not an overflow; a negative one reads from the start.
+select pg_temp.expect_fail('select public.get_track(''aaaaaaaaaaa1'', 9223372036854775807)', 'bad_input');
+select pg_temp.expect_fail('select public.get_track(''aaaaaaaaaaa1'', 4102444800001)', 'bad_input');
+do $$ begin assert jsonb_typeof(public.get_track('aaaaaaaaaaa1', -5)->'points') = 'array', 'negative since'; end $$;
 \echo 'register_track and get_track ok'
 
 -- ------------------------------------------------------------- push_positions
@@ -207,6 +230,8 @@ select pg_temp.expect_fail($q$select public.set_state('aaaaaaaaaaa1', 'tokenAAAA
 
 -- ------------------------------------------------------------- alerts
 do $$ declare a bigint; a2 bigint; j jsonb; begin
+    -- The newest point is fast and fresh: after the alert the pilot counts as flying.
+    perform public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', jsonb_build_array(pg_temp.at(2, 9.5)), 'flying', 80);
     a := public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'crash', 0.51, 35.51, 1800);
     assert a > 0, 'alert id';
     -- A retry returns the same alert.
@@ -219,19 +244,61 @@ do $$ declare a bigint; a2 bigint; j jsonb; begin
     -- Pushes while the alert is active do not overwrite the state.
     perform public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', '[]', 'flying', 79);
     assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'crash', 'push keeps crash';
-    -- I'm OK: back to flying (the state before the alert). A second cancel is fine.
+    -- I'm OK: flying again (newest point fast and fresh). A second cancel is fine.
     perform public.cancel_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', a);
     perform public.cancel_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', a);
     j := public.get_track('aaaaaaaaaaa1', 0);
     assert j->>'state' = 'flying', 'cancel restores flying, got ' || (j->>'state');
     assert j->'alert' = 'null'::jsonb, 'no active alert';
-    -- SOS on the ground without a position; cancel goes back to ground.
+    -- SOS on the ground without a position; the newest point is slow, so cancel goes back to ground.
     perform public.set_state('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'ground');
+    perform public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', jsonb_build_array(pg_temp.at(3, 0.2)), 'ground', 80);
     a := public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'sos', null, null, null);
     assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'sos', 'state sos';
     perform public.cancel_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', a);
     assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'ground', 'cancel restores ground';
 end $$;
+-- Two alerts open: cancelling one keeps the other's state; the last one closing settles the state.
+do $$ declare c bigint; o bigint; j jsonb; begin
+    c := public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'crash', 0.5, 35.5, null);
+    o := public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'sos', 0.5, 35.5, null);
+    assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'sos', 'newest alert sets the state';
+    perform public.cancel_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', o);
+    j := public.get_track('aaaaaaaaaaa1', 0);
+    assert j->>'state' = 'crash', 'the crash alert is still open, got ' || (j->>'state');
+    assert (j->'alert'->>'id')::bigint = c, 'crash alert shown';
+    -- The other order: the sos (raised again) stays when the crash is cancelled.
+    o := public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'sos', 0.5, 35.5, null);
+    perform public.cancel_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', c);
+    assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'sos', 'sos still open';
+    perform public.cancel_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', o);
+    assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'ground', 'last alert closed: ground (newest point slow)';
+end $$;
+-- cancel_alerts closes everything, whatever ids the phone lost; safe with none open.
+do $$ declare j jsonb; begin
+    perform public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'crash', 0.5, 35.5, null);
+    perform public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'sos', null, null, null);
+    -- A fresh fast point: the pilot is flying again.
+    perform public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', jsonb_build_array(pg_temp.at(4, 8)), 'flying', 80);
+    perform public.cancel_alerts('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+    j := public.get_track('aaaaaaaaaaa1', 0);
+    assert j->>'state' = 'flying', 'cancel_alerts settles to flying, got ' || (j->>'state');
+    assert j->'alert' = 'null'::jsonb, 'no alert left open';
+    perform public.cancel_alerts('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+    assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'flying', 'with none open nothing changes';
+    -- A crash state with no alert at all (stuck) is cleared too.
+    perform public.set_state('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'crash');
+    perform public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', jsonb_build_array(pg_temp.at(5, 0)), 'ground', 80);
+    perform public.cancel_alerts('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+    assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'ground', 'stuck crash cleared';
+    -- It does not touch a state the pilot set after landing.
+    perform public.set_state('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'need_pickup');
+    perform public.cancel_alerts('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+    assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'need_pickup', 'need_pickup kept';
+    perform public.set_state('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'ground');
+end $$;
+select pg_temp.expect_fail($q$select public.cancel_alerts('aaaaaaaaaaa1', 'tokenBBBBBBBBBBBBBBBBBBBBBBBBBBB')$q$, 'bad_token');
+select pg_temp.expect_fail($q$select public.cancel_alerts('zzzzzzzzzzz9', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA')$q$, 'no_track');
 select pg_temp.expect_fail($q$select public.raise_alert('aaaaaaaaaaa1', 'tokenBBBBBBBBBBBBBBBBBBBBBBBBBBB', 'crash', 0, 0, 0)$q$, 'bad_token');
 select pg_temp.expect_fail($q$select public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'fire', 0, 0, 0)$q$, 'bad_input');
 select pg_temp.expect_fail($q$select public.raise_alert('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'crash', 95, 0, 0)$q$, 'bad_input');
@@ -258,25 +325,50 @@ do $$ declare j jsonb; g jsonb; begin
     g := public.get_group('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG');
     assert g->>'name' = 'Kerio Valley, Jan 2027', 'group name';
     assert jsonb_array_length(g->'pilots') = 2, 'two pilots';
-    assert (select count(*) from jsonb_array_elements(g->'pilots') p where p->>'id' = 'aaaaaaaaaaa1' and p->>'lat' is not null
-            and p->>'state' = 'ground' and p->'alert' = 'null'::jsonb) = 1, 'pilot A with last position';
-    assert (select count(*) from jsonb_array_elements(g->'pilots') p where p->>'id' = 'bbbbbbbbbbb2' and p->'alert'->>'kind' = 'sos') = 1,
-           'pilot B with active sos';
-    -- Guide marks A picked up.
-    perform public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'aaaaaaaaaaa1', 'picked_up');
+    -- The guide sees a handle per pilot, never the track id (the pilot's private share link).
+    assert not exists (select 1 from jsonb_array_elements(g->'pilots') p
+                       where p->>'id' in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2') or p::text like '%aaaaaaaaaaa1%'
+                          or p::text like '%bbbbbbbbbbb2%'), 'no track id in get_group';
+    assert (select bool_and(p->>'id' ~ '^[0-9a-f]{16}$') from jsonb_array_elements(g->'pilots') p), 'handles are 16 hex';
+    assert (select count(*) from jsonb_array_elements(g->'pilots') p where p->>'id' = pg_temp.handle('KENYA2', 'aaaaaaaaaaa1')
+            and p->>'lat' is not null and p->>'state' = 'ground' and p->'alert' = 'null'::jsonb) = 1, 'pilot A with last position';
+    assert (select count(*) from jsonb_array_elements(g->'pilots') p where p->>'id' = pg_temp.handle('KENYA2', 'bbbbbbbbbbb2')
+            and p->'alert'->>'kind' = 'sos') = 1, 'pilot B with active sos';
+    assert (select bool_and((p->>'joined_at')::bigint > (extract(epoch from now() - interval '1 minute') * 1000)::bigint)
+            from jsonb_array_elements(g->'pilots') p), 'joined_at for every pilot';
+    -- Joining the same group again keeps the first joined_at.
+    perform public.join_group('KENYA2', 'aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+    -- Guide marks A picked up, by handle; a track id is not accepted.
+    perform public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', pg_temp.handle('KENYA2', 'aaaaaaaaaaa1'), 'picked_up');
     assert public.get_track('aaaaaaaaaaa1', 0)->>'state' = 'picked_up', 'guide set picked_up';
+    perform pg_temp.expect_fail($q$select public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'aaaaaaaaaaa1', 'ground')$q$, 'bad_input');
+    -- A handle from another group does not reach this one.
+    perform pg_temp.expect_fail(format($q$select public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', %L, 'ground')$q$,
+        pg_temp.handle('OTHER2', 'aaaaaaaaaaa1')), 'not_in_group');
     -- A leaves; the guide no longer sees A and cannot set A's state.
     perform public.leave_group('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA');
     g := public.get_group('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG');
     assert jsonb_array_length(g->'pilots') = 1, 'one pilot after leaving';
-    perform pg_temp.expect_fail($q$select public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'aaaaaaaaaaa1', 'ground')$q$, 'not_in_group');
+    perform pg_temp.expect_fail(format($q$select public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', %L, 'ground')$q$,
+        pg_temp.handle('KENYA2', 'aaaaaaaaaaa1')), 'not_in_group');
+    -- The guide removes D (joined by mistake).
+    perform public.join_group('KENYA2', 'dddddddddd44', 'tokenDDDDDDDDDDDDDDDDDDDDDDDDDDD');
+    assert jsonb_array_length(public.get_group('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG')->'pilots') = 2, 'D joined';
+    perform pg_temp.expect_fail(format($q$select public.remove_pilot('KENYA2', 'guideHHHHHHHHHHHHHHHHHHHHHHHHHHH', %L)$q$,
+        pg_temp.handle('KENYA2', 'dddddddddd44')), 'bad_token');
+    perform pg_temp.expect_fail($q$select public.remove_pilot('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'dddddddddd44')$q$, 'bad_input');
+    perform public.remove_pilot('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', pg_temp.handle('KENYA2', 'dddddddddd44'));
+    g := public.get_group('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG');
+    assert jsonb_array_length(g->'pilots') = 1, 'D removed';
+    perform pg_temp.expect_fail(format($q$select public.remove_pilot('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', %L)$q$,
+        pg_temp.handle('KENYA2', 'dddddddddd44')), 'not_in_group');
 end $$;
 select pg_temp.expect_fail($q$select public.join_group('ZZZZ22', 'aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA')$q$, 'no_group');
 select pg_temp.expect_fail($q$select public.join_group('KENYA2', 'aaaaaaaaaaa1', 'tokenBBBBBBBBBBBBBBBBBBBBBBBBBBB')$q$, 'bad_token');
 select pg_temp.expect_fail($q$select public.get_group('KENYA2', 'guideHHHHHHHHHHHHHHHHHHHHHHHHHHH')$q$, 'bad_token');
 select pg_temp.expect_fail($q$select public.get_group('ZZZZ22', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG')$q$, 'no_group');
-select pg_temp.expect_fail($q$select public.set_pilot_state('KENYA2', 'guideHHHHHHHHHHHHHHHHHHHHHHHHHHH', 'bbbbbbbbbbb2', 'picked_up')$q$, 'bad_token');
-select pg_temp.expect_fail($q$select public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'bbbbbbbbbbb2', 'gone')$q$, 'bad_input');
+select pg_temp.expect_fail(format($q$select public.set_pilot_state('KENYA2', 'guideHHHHHHHHHHHHHHHHHHHHHHHHHHH', %L, 'picked_up')$q$, pg_temp.handle('KENYA2', 'bbbbbbbbbbb2')), 'bad_token');
+select pg_temp.expect_fail(format($q$select public.set_pilot_state('KENYA2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', %L, 'gone')$q$, pg_temp.handle('KENYA2', 'bbbbbbbbbbb2')), 'bad_input');
 select pg_temp.expect_fail($q$select public.delete_group('KENYA2', 'guideHHHHHHHHHHHHHHHHHHHHHHHHHHH')$q$, 'bad_token');
 select pg_temp.expect_fail($q$select public.leave_group('aaaaaaaaaaa1', 'tokenBBBBBBBBBBBBBBBBBBBBBBBBBBB')$q$, 'bad_token');
 do $$ begin
@@ -297,21 +389,40 @@ do $$ declare n int; begin
     insert into public.tracks (id, token_hash, name, last_at) values ('cccccccccc33', 'x', 'Idle', now() - interval '15 days');
     insert into public.positions (track_id, t, lat, lon) values ('bbbbbbbbbbb2', now() - interval '5 days', 1, 1);
     update public.alerts set t = now() - interval '4 days' where track_id = 'bbbbbbbbbbb2';
+    -- B is in sos; once its alert ages out, cleanup sets B back to ground. D is stuck in crash with no alert.
+    assert (select state from public.tracks where id = 'bbbbbbbbbbb2') = 'sos', 'B in sos before cleanup';
+    update public.tracks set state = 'crash' where id = 'dddddddddd44';
 end $$;
 set role anon;
 do $$ declare n int; before int; begin
     -- A push removes that track's own old points.
     n := public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', '[]', 'flying', 60);
-    assert jsonb_array_length(public.get_track('aaaaaaaaaaa1', 0)->'points') = 5, 'old points of A removed, left '
+    -- Left: the 505 recent ones minus those aged, i.e. the 5 newest of the first pushes and the 4 alert-test points.
+    assert jsonb_array_length(public.get_track('aaaaaaaaaaa1', 0)->'points') = 9, 'old points of A removed, left '
         || jsonb_array_length(public.get_track('aaaaaaaaaaa1', 0)->'points');
     -- A point already older than three days is not stored.
     n := public.push_positions('aaaaaaaaaaa1', 'tokenAAAAAAAAAAAAAAAAAAAAAAAAAAA', jsonb_build_array(pg_temp.pt(4 * 86400)), 'flying', 60);
     assert n = 0, 'old point refused quietly';
-    -- cleanup() does the rest.
-    perform public.cleanup();
+end $$;
+-- cleanup() does the rest (as the owner: pg_cron or the SQL editor).
+reset role;
+select public.cleanup();
+set role anon;
+do $$ begin
     perform pg_temp.expect_fail($q$select public.get_track('cccccccccc33', 0)$q$, 'no_track');
     perform pg_temp.expect_fail($q$select public.get_group('STALE2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG')$q$, 'no_group');
     assert public.get_track('bbbbbbbbbbb2', 0)->'alert' = 'null'::jsonb, 'old alert removed';
+    assert public.get_track('bbbbbbbbbbb2', 0)->>'state' = 'ground', 'sos with no open alert set back to ground';
+    assert public.get_track('dddddddddd44', 0)->>'state' = 'ground', 'stuck crash set back to ground';
+end $$;
+reset role;
+-- Small batches: a limit of 1 removes one old row of each kind at a time.
+do $$ begin
+    insert into public.positions (track_id, t, lat, lon)
+    select 'bbbbbbbbbbb2', now() - interval '5 days' - make_interval(secs => g), 1, 1 from generate_series(1, 3) g;
+    perform public._garud_cleanup(1);
+    assert (select count(*) from public.positions where t < now() - interval '3 days') = 2, 'one old row removed';
+    perform public._garud_cleanup(1000);
 end $$;
 reset role;
 do $$ begin
@@ -336,7 +447,32 @@ do $$ begin
 end $$;
 \echo 'delete_track ok'
 
+-- ------------------------------------------------------------- abuse limits
+reset role;
+insert into public.tracks (id, token_hash, name)
+select 'cap' || lpad(g::text, 9, '0'), 'x', 'cap' from generate_series(1, 300) g;
+insert into public.groups (code, guide_hash, name)
+select 'CAP' || substr('ABCDEFGHJKLMNPQRSTUVWXYZ', 1 + g / 24, 1) || substr('ABCDEFGHJKLMNPQRSTUVWXYZ', 1 + g % 24, 1) || 'Z', 'x', 'cap'
+from generate_series(0, 49) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.register_track('eeeeeeeeeee5', 'tokenEEEEEEEEEEEEEEEEEEEEEEEEEEE', 'Eve')$q$, 'busy');
+-- Renaming your own track is never limited.
+select public.register_track('bbbbbbbbbbb2', 'tokenBBBBBBBBBBBBBBBBBBBBBBBBBBB', 'Bob');
+select pg_temp.expect_fail($q$select public.create_group('NEWGR2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'New')$q$, 'busy');
+select pg_temp.expect_fail($q$select public.create_group('CAPAAZ', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'Taken')$q$, 'code_taken');
+reset role;
+-- Older than an hour no longer counts.
+update public.tracks set created_at = now() - interval '2 hours' where id like 'cap%';
+update public.groups set created_at = now() - interval '2 hours' where code like 'CAP%';
+set role anon;
+select public.register_track('eeeeeeeeeee5', 'tokenEEEEEEEEEEEEEEEEEEEEEEEEEEE', 'Eve');
+select public.create_group('NEWGR2', 'guideGGGGGGGGGGGGGGGGGGGGGGGGGGG', 'New');
+reset role;
+delete from public.tracks where id like 'cap%' or id = 'eeeeeeeeeee5';
+delete from public.groups where code like 'CAP%' or code = 'NEWGR2';
+\echo 'abuse limits ok'
+
 -- ------------------------------------------------------------- tidy up
-delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33');
+delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');
 delete from public.groups where code in ('KENYA2', 'STALE2');
 \echo 'ALL GARUD TESTS PASSED'

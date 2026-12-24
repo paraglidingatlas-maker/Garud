@@ -25,7 +25,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -47,12 +50,11 @@ data class LiveStatus(
     val chip: String?
         get() = when (kind) {
             Kind.OFF -> null
-            Kind.NOT_SET_UP -> "Live: not set up"
+            Kind.NOT_SET_UP -> "Live · not set up"
             Kind.SENDING -> "Live"
             Kind.QUEUED -> when {
-                offline && queued > 0 -> "Live: no signal, $queued queued"
-                offline -> "Live: no signal"
-                else -> "Live: $queued queued"
+                offline -> "Live · no signal"
+                else -> "Live · $queued queued"
             }
         }
 }
@@ -96,6 +98,15 @@ class LiveFeedLogic(val everyMs: Long, val sendEveryMs: Long = SEND_EVERY_MS) {
         return lastTryMs == null || nowMs - lastTryMs >= sendEveryMs
     }
 
+    /**
+     * When [sendDue] next becomes true, epoch ms (may be in the past: due now), or null when there is nothing to send
+     * (then wait for a new point or state). The feed sleeps until then instead of waking every few seconds.
+     */
+    fun nextSendAt(lastTryMs: Long?, queued: Int, stateDirty: Boolean, notBeforeMs: Long): Long? {
+        if (queued == 0 && !stateDirty) return null
+        return maxOf(notBeforeMs, lastTryMs?.plus(sendEveryMs) ?: Long.MIN_VALUE)
+    }
+
     companion object {
         const val SEND_EVERY_MS = 30_000L
         /** Fixes come once a second; take the one nearest the interval rather than the one after it. */
@@ -116,12 +127,42 @@ class LiveFeedLogic(val everyMs: Long, val sendEveryMs: Long = SEND_EVERY_MS) {
  * Never slows a flight: everything runs on [Dispatchers.IO]; without signal points wait in the queue file and are
  * sent later (backoff 30 s, 1, 2, then 5 min). At the end it stores battery and points sent for the debrief.
  */
+/**
+ * Wave 3, S2: sends what is waiting in a [LiveQueue] in batches of [LiveQueue.BATCH]. Every send on a queue goes
+ * through [lock], so the last send of a recording that just stopped and the first of a new one never overlap (they
+ * would both peek the same batch). Each accepted batch is confirmed by its points, not by a count.
+ */
+object LiveSender {
+    val lock = Mutex()
+
+    /** What [drain] did: points the server took, and the refusal that stopped it (null when all went). */
+    data class Outcome(val sent: Int, val failure: LiveResult.Failed?, val lastBatch: Int)
+
+    suspend fun drain(q: LiveQueue, push: suspend (List<LivePoint>) -> LiveResult<Int>, onBatch: (Int) -> Unit = {}): Outcome =
+        lock.withLock {
+            var sent = 0
+            do {
+                val batch = q.peek(LiveQueue.BATCH)
+                val r = push(batch)
+                if (r is LiveResult.Failed) {
+                    // A batch the server refuses as bad would be refused forever: take it out, never send it again.
+                    if (r.code == LiveResult.BAD_INPUT) q.confirm(batch)
+                    return@withLock Outcome(sent, r, batch.size)
+                }
+                q.confirm(batch)
+                sent += batch.size
+                onBatch(batch.size)
+                // A full batch means more are waiting (back from no signal): send them straight away.
+            } while (batch.size == LiveQueue.BATCH && q.size > 0)
+            Outcome(sent, null, 0)
+        }
+}
+
 @SuppressLint("StaticFieldLeak") // holds only the application context
 object LiveFeed {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     private var app: Context? = null
-    @Volatile private var queue: LiveQueue? = null
 
     private val _status = MutableStateFlow(LiveStatus())
     val status: StateFlow<LiveStatus> = _status
@@ -131,9 +172,10 @@ object LiveFeed {
     var forceOn: (Context) -> Boolean = { com.paraglidingatlas.garud.data.Tour.forcesLiveTracking(it) } // Wave 3: pilots in a tour group are always tracked
 
     /** The one queue file, shared with whoever needs it. */
-    @Synchronized
-    fun queue(context: Context): LiveQueue =
-        queue ?: LiveQueue(File(context.applicationContext.filesDir, LiveQueue.FILE)).also { queue = it }
+    fun queue(context: Context): LiveQueue = LiveQueue.shared(context)
+
+    /** Wakes the send loop: a new point or a new state. */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
 
     /** True when this recording should be tracked: the switch in settings, or a tour group. */
     fun wanted(context: Context): Boolean = Settings.state.value.liveOn || try { forceOn(context) } catch (_: Exception) { false }
@@ -156,19 +198,26 @@ object LiveFeed {
             run.batteryStart = battery(ctx)
             val q = queue(ctx)
             launch {
-                FlightRecorder.events.collect { e -> synchronized(run) { if (logic.onEvent(e)) run.dirty = true } }
+                FlightRecorder.events.collect { e ->
+                    if (synchronized(run) { logic.onEvent(e).also { if (it) run.dirty = true } }) wake.trySend(Unit)
+                }
             }
             launch {
                 FlightRecorder.state.filter { it.recording && it.hasFix }.distinctUntilChangedBy { it.samples }.collect { s ->
                     val pt = synchronized(run) {
                         logic.onFix(s.fixMs, s.lat, s.lon, s.altM, s.vario.toDouble(), s.speedMs.toDouble())
                     }
-                    if (pt != null) { q.add(pt); publish(run, q) }
+                    if (pt != null) { q.add(pt); publish(run, q); wake.trySend(Unit) }
                 }
             }
             while (isActive) {
-                try { run.trySend(q, Live.api ?: break) } catch (_: Exception) {}
-                delay(LOOP_MS)
+                try { run.trySend(q, Live.api ?: break) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
+                // Sleep until the next send is due, or until a new point or state arrives when nothing waits.
+                val at = run.nextSendAt(q)
+                val wait = at?.let { it - System.currentTimeMillis() }
+                if (wait == null) wake.receive()
+                else if (wait > 0) withTimeoutOrNull(wait) { wake.receive() }
+                else delay(MIN_LOOP_MS) // due now but the try did not send (e.g. a refusal): never spin
             }
         }
     }
@@ -243,23 +292,21 @@ object LiveFeed {
             }
         }
 
+        fun nextSendAt(q: LiveQueue): Long? = synchronized(this) { logic.nextSendAt(lastTry, q.size, dirty, notBefore) }
+
         suspend fun trySend(q: LiveQueue, api: LiveApi, force: Boolean = false) {
             val now = System.currentTimeMillis()
             val (due, state) = synchronized(this) {
                 (force || logic.sendDue(now, lastTry, q.size, dirty, notBefore)) to (stateOverride ?: logic.state)
             }
             if (!due) return
-            lastTry = now
+            synchronized(this) { lastTry = now }
             val reg = LiveIdentity.ensureRegistered(ctx, api, name)
-            if (reg is LiveResult.Failed) { failed(reg, q, 0); return }
+            if (reg is LiveResult.Failed) { failed(reg); return }
             val me = LiveIdentity.get(ctx)
-            do {
-                val batch = q.peek(LiveQueue.BATCH)
-                val r = api.pushPositions(me.id, me.token, batch, state, battery(ctx))
-                if (r is LiveResult.Failed) { failed(r, q, batch.size); return }
-                q.confirm(batch.size)
+            val out = LiveSender.drain(q, { batch -> api.pushPositions(me.id, me.token, batch, state, battery(ctx)) }) { n ->
                 synchronized(this) {
-                    sent += batch.size
+                    sent += n
                     dirty = false
                     offline = false
                     failures = 0
@@ -267,11 +314,11 @@ object LiveFeed {
                 }
                 backoff.reset()
                 publish(this, q)
-                // A full batch means more are waiting (back from no signal): send them straight away.
-            } while (batch.size == LiveQueue.BATCH && q.size > 0)
+            }
+            out.failure?.let { failed(it) } // a bad batch was already taken out by the sender: never sent again
         }
 
-        private fun failed(r: LiveResult.Failed, q: LiveQueue, batchSize: Int) {
+        private fun failed(r: LiveResult.Failed) {
             val now = System.currentTimeMillis()
             synchronized(this) {
                 failures++
@@ -279,14 +326,15 @@ object LiveFeed {
                 when {
                     r.offline -> notBefore = now + backoff.next()
                     r.code == LiveResult.NO_TRACK -> { LiveIdentity.markUnregistered(ctx); notBefore = now }
-                    r.code == LiveResult.BAD_INPUT -> { q.confirm(batchSize); notBefore = now } // never send it again
+                    r.code == LiveResult.BAD_INPUT -> notBefore = now
                     else -> notBefore = now + backoff.next()
                 }
             }
-            publish(this, q)
+            publish(this, q = queue(ctx))
         }
     }
 
-    private const val LOOP_MS = 2_000L
+    /** The shortest sleep of the send loop, so a try that sends nothing can never spin. */
+    private const val MIN_LOOP_MS = 1_000L
     private const val FINAL_MS = 20_000L
 }

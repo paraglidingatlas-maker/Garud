@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -61,9 +62,11 @@ const val LIVE_PRIVACY =
     "Who can see it: anyone you give the link to (and your guide when you are in a tour group). " +
         "What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being " +
         "recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. " +
-        "Nothing else is sent. Stop sharing deletes it at once."
+        "Nothing else is sent. Stop sharing deletes it at once. " +
+        "Even with live tracking off, a crash alert (if crash detection is on) or an SOS (when tracking is on or you " +
+        "are in a tour group) sends your name and position to the live service."
 
-/** The in-flight chip: "Live", "Live: no signal, 12 queued". Shows nothing when live tracking is off. Tap does nothing. */
+/** The in-flight chip: "Live", "Live · 12 queued", "Live · no signal". Sits on its own line under the status row. Shows nothing when live tracking is off. Tap does nothing. */
 @Composable
 fun LiveChip(modifier: Modifier = Modifier) {
     val status by LiveFeed.status.collectAsStateWithLifecycle()
@@ -80,7 +83,8 @@ fun LiveChipContent(status: LiveStatus, modifier: Modifier = Modifier) {
         else -> c.mu
     }
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(c.tile).padding(horizontal = 10.dp, vertical = 8.dp)
+        modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(16.dp)).background(c.tile)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
             .semantics { contentDescription = text },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -111,7 +115,8 @@ fun LiveDebriefLine(f: Flight) {
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Kicker("Live tracking (beta)")
-            Body(s.text, c.tx, 15.sp, FontWeight.Bold)
+            // The kicker already says "Live tracking": the body starts with the figures.
+            Body(s.text.removePrefix("Live tracking: ").replaceFirstChar { it.uppercase() }, c.tx, 15.sp, FontWeight.Bold)
         }
     }
 }
@@ -147,7 +152,7 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             "Live tracking",
             when {
                 !prefs.liveOn -> "Off. Nothing is sent"
-                !setUp -> Live.NOT_SET_UP_TEXT
+                !setUp -> "On, waiting for the service"
                 else -> "Sends your position every ${prefs.liveEverySec} s while recording"
             },
             prefs.liveOn
@@ -169,13 +174,15 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             Body("More often shows the flight better and uses a little more battery.", c.mu, 12.sp)
         }
         liveStatusLine(status)?.let { Body(it, c.mu, 13.sp, FontWeight.Bold) }
-        link?.let { Body(it, c.tx, 13.sp, FontWeight.Bold) }
-        Pill("Share link", {
-            val l = link ?: return@Pill
-            shareLink(context, l)
-        }, Modifier.fillMaxWidth(), strong = setUp)
-        Pill("Stop sharing and make a new link", { confirm = true },
-            Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        // The link and its buttons only once the service is set up: before that there is nothing to share.
+        if (setUp) {
+            link?.let { l ->
+                Body(l, c.tx, 13.sp, FontWeight.Bold)
+                Pill("Share link", { shareLink(context, l) }, Modifier.fillMaxWidth(), strong = true)
+            }
+            Pill("Stop sharing and make a new link", { confirm = true },
+                Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        }
         Body(LIVE_PRIVACY, c.mu, 12.sp)
     }
 

@@ -210,7 +210,6 @@ fun LiveContent(
                 }
                 Spacer(Modifier.width(8.dp))
                 SosChip { sos = true }
-                LiveChip(Modifier.padding(start = 8.dp).weight(4f, fill = false)) // Wave 3, S2: nothing when tracking is off
                 Spacer(Modifier.weight(1f))
                 if (live.demo) {
                     Text(
@@ -229,6 +228,9 @@ fun LiveContent(
                 }
             }
         }
+        // Wave 3, S2: the live tracking chip on its own line, so it stays readable next to SOS, Sim and Sound.
+        // Shows nothing (and takes no room) when tracking is off; it is fixed for the whole recording.
+        LiveChip()
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
             when (page) {
