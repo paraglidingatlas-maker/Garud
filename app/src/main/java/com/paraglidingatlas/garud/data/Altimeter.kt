@@ -38,10 +38,12 @@ data class AltSetup(
     val qnhHpa: Double = Altimeter.STD_HPA,
     val takeoffM: Double? = null,
     val takeoffLat: Double? = null,
-    val takeoffLon: Double? = null
+    val takeoffLon: Double? = null,
+    /** When the QNH was typed or fetched, epoch ms; 0 when not known (review fix: an old QNH is not flown on). */
+    val qnhAtMs: Long = 0L
 ) {
     companion object {
-        fun of(p: Prefs) = AltSetup(p.altMode, p.qnhHpa, p.takeoffHeightM, p.takeoffLat, p.takeoffLon)
+        fun of(p: Prefs) = AltSetup(p.altMode, p.qnhHpa, p.takeoffHeightM, p.takeoffLat, p.takeoffLon, p.qnhAtMs)
     }
 }
 
@@ -94,13 +96,34 @@ object Altimeter {
 
     fun isOld(atMs: Long, nowMs: Long) = atMs <= 0 || nowMs - atMs > QNH_OLD_MS
 
-    /** The take-off height is for the place where the recording is ([lat], [lon]); true when it has no place. */
+    /**
+     * The take-off height is for the place where the recording is ([lat], [lon]): within [APPLIES_M] of the place it
+     * was saved with. Review fix: a height with no place never applies (it would be used at every site for good).
+     */
     fun takeoffApplies(s: AltSetup, lat: Double, lon: Double): Boolean {
         val tl = s.takeoffLat; val tn = s.takeoffLon
-        if (s.takeoffM == null) return false
-        if (tl == null || tn == null) return true
+        if (s.takeoffM == null || tl == null || tn == null) return false
         return Stats.haversine(tl, tn, lat, lon) <= APPLIES_M
     }
+
+    /**
+     * Review fix: a typed take-off height, saved with where the phone is now ([here], lat and lon), so the 1 km rule
+     * applies; null when there is no position yet (then it is not saved: the screen says why).
+     */
+    fun typedTakeoff(p: Prefs, heightM: Double, here: DoubleArray?): Prefs? {
+        if (here == null || here.size < 2 || heightM !in HEIGHT_RANGE) return null
+        return p.copy(takeoffHeightM = heightM, takeoffName = "", takeoffLat = here[0], takeoffLon = here[1])
+    }
+
+    /**
+     * Review fix: the QNH is too old to fly on, so the height falls back to Auto (display and the safety maths).
+     * One limit everywhere: older than [QNH_OLD_MS] (6 h), or of unknown age. Judged on the ground up to take-off and
+     * kept once airborne, so the height never jumps in the air.
+     */
+    fun qnhTooOld(s: AltSetup, nowMs: Long): Boolean = s.mode == AltMode.QNH && isOld(s.qnhAtMs, nowMs)
+
+    /** The in-flight label when an old QNH was set aside for Auto. */
+    const val QNH_OLD_LABEL = "QNH old"
 
     /** The nearest of [known] within [NEAR_M] of here, or null. */
     fun nearest(lat: Double, lon: Double, known: List<KnownHeight>): KnownHeight? =
@@ -183,9 +206,11 @@ class AltimeterTracker {
     private var flown = false
     private var setup = AltSetup()
     private var toApplies = false
+    /** Review fix: QNH mode with an old QNH: Auto is used instead, labelled [Altimeter.QNH_OLD_LABEL]. */
+    private var qnhOld = false
 
     fun reset(s: AltSetup = AltSetup()) {
-        anchor.reset(); toQnh = null; flown = false; setup = s; toApplies = false
+        anchor.reset(); toQnh = null; flown = false; setup = s; toApplies = false; qnhOld = false
     }
 
     val anchored: Boolean get() = anchor.complete
@@ -196,7 +221,13 @@ class AltimeterTracker {
      */
     fun onFix(tMs: Long, lat: Double, lon: Double, gpsM: Double?, vAccM: Float?, baroM: Double?, geoidM: Double?,
               onGround: Boolean, s: AltSetup): AltReading? {
-        if (s != setup) { if (s.mode != setup.mode || s.takeoffM != setup.takeoffM) toQnh = null; setup = s }
+        if (s != setup) {
+            if (s.mode != setup.mode || s.takeoffM != setup.takeoffM) toQnh = null
+            // The pilot's own new QNH (or mode) counts at once, also in the air.
+            val qnhChanged = s.mode != setup.mode || s.qnhHpa != setup.qnhHpa || s.qnhAtMs != setup.qnhAtMs
+            setup = s
+            if (qnhChanged) qnhOld = Altimeter.qnhTooOld(s, tMs)
+        }
         update(tMs, lat, lon, gpsM, vAccM, baroM, onGround)
         return reading(gpsM, baroM, geoidM)
     }
@@ -205,6 +236,7 @@ class AltimeterTracker {
     fun update(tMs: Long, lat: Double, lon: Double, gpsM: Double?, vAccM: Float?, baroM: Double?, onGround: Boolean) {
         if (!onGround) flown = true
         anchor.add(tMs, gpsM, vAccM, baroM, onGround)
+        if (!flown) qnhOld = Altimeter.qnhTooOld(setup, tMs)
         if (setup.mode == AltMode.TAKEOFF && !flown) {
             toApplies = Altimeter.takeoffApplies(setup, lat, lon)
             val h = setup.takeoffM
@@ -219,7 +251,7 @@ class AltimeterTracker {
         val gpsMsl = gpsM?.let { it - (geoidM ?: 0.0) }
         if (baroM == null) return gpsMsl?.let { AltReading(it, "GPS", geoidM != null, null) }
         when (setup.mode) {
-            AltMode.QNH -> return AltReading(Altimeter.heightFromStd(baroM, setup.qnhHpa), AltMode.QNH.label, true, setup.qnhHpa)
+            AltMode.QNH -> if (!qnhOld) return AltReading(Altimeter.heightFromStd(baroM, setup.qnhHpa), AltMode.QNH.label, true, setup.qnhHpa)
             AltMode.TAKEOFF -> toQnh?.let { q -> return AltReading(Altimeter.heightFromStd(baroM, q), AltMode.TAKEOFF.label, true, q) }
             AltMode.AUTO -> {}
         }
@@ -227,7 +259,8 @@ class AltimeterTracker {
         val h = if (off != null) baroM + off - (geoidM ?: 0.0) else gpsMsl ?: return null
         val msl = geoidM != null
         // The QNH only when the height is above sea level; an ellipsoid height would give a wrong one.
-        return AltReading(h, AltMode.AUTO.label, msl, if (msl && off != null) Altimeter.qnhFromStd(baroM, h) else null)
+        val label = if (setup.mode == AltMode.QNH && qnhOld) Altimeter.QNH_OLD_LABEL else AltMode.AUTO.label
+        return AltReading(h, label, msl, if (msl && off != null) Altimeter.qnhFromStd(baroM, h) else null)
     }
 }
 
@@ -259,5 +292,36 @@ class BaroJoin {
         val out = altM + shift[i]
         lastOut = out; lastVario = vario; lastMs = nowMs
         return out
+    }
+}
+
+/**
+ * Review fix: the geoid (ellipsoid minus sea level) per quarter degree, looked up once per cell by [lookup] on
+ * [execute] (off the recorder's thread). While a new cell is being looked up, or where it has no value, the last known
+ * value is given instead of null, so the height does not jump by the geoid (tens of metres) at each cell crossing.
+ * Neighbouring cells differ by a metre or two at most. Cheap: one map read a fix.
+ */
+class GeoidCache(
+    private val lookup: (Double, Double) -> Double?,
+    private val execute: (Runnable) -> Unit
+) {
+    /** NaN where the lookup had no value. */
+    private val cells = java.util.concurrent.ConcurrentHashMap<Long, Double>()
+    private val pending = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+    /** The last value given, and its cell's row and column: reused only from a neighbouring cell. */
+    @Volatile private var last: DoubleArray? = null
+
+    fun get(lat: Double, lon: Double): Double? {
+        val row = kotlin.math.floor(lat * 4).toLong(); val col = kotlin.math.floor(lon * 4).toLong()
+        val cell = row * 10_000 + col
+        val v = cells[cell]
+        if (v != null && !v.isNaN()) { last = doubleArrayOf(v, row.toDouble(), col.toDouble()); return v }
+        if (v == null && pending.add(cell)) execute(Runnable {
+            val off = try { lookup(lat, lon) } catch (_: Exception) { null }
+            cells[cell] = off?.takeIf { it.isFinite() } ?: Double.NaN
+            pending.remove(cell)
+        })
+        val l = last ?: return null
+        return if (kotlin.math.abs(l[1] - row) <= 1 && kotlin.math.abs(l[2] - col) <= 1) l[0] else null
     }
 }

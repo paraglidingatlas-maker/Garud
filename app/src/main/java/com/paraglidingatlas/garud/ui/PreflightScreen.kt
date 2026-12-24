@@ -15,6 +15,7 @@ import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Looper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -272,7 +274,10 @@ private fun CheckLine(row: CheckRow, action: Pair<String, () -> Unit>?) {
             }
             if (action != null) {
                 Spacer(Modifier.width(8.dp))
-                Pill(action.first, action.second, strong = row.grade == Grade.RED)
+                // Review fix (screenshots): a plain pill on a tile gets an outline, so it reads as a button.
+                val strong = row.grade == Grade.RED
+                Pill(action.first, action.second, strong = strong,
+                    modifier = if (strong) Modifier else Modifier.border(1.5.dp, LocalBento.current.tx.copy(alpha = 0.35f), RoundedCornerShape(18.dp)))
             }
         }
     }

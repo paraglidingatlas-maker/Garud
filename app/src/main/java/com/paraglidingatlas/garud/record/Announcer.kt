@@ -49,6 +49,8 @@ class Announcer(
     private val speeds = ArrayDeque<Float>()
     private val tracks = ArrayDeque<Float?>()
     private val varios = ArrayDeque<Float>()
+    /** Review fix: each trend entry's fix time, so the windows are 30 s, not 30 fixes (60 s in low-power mode). */
+    private val times = ArrayDeque<Long>()
     private var flyingSince: Long? = null
     /** Routine lines are due on a grid from take-off: since + k * every. [routineIdx] is the last k said. */
     private var routineIdx = 0L
@@ -60,7 +62,7 @@ class Announcer(
     private var goalKey: Place? = null
 
     fun reset() {
-        speeds.clear(); tracks.clear(); varios.clear()
+        speeds.clear(); tracks.clear(); varios.clear(); times.clear()
         flyingSince = null; routineIdx = 0L; routineEvery = 0L; lastThermalClimb = null
         resetGoal(null)
     }
@@ -99,7 +101,9 @@ class Announcer(
      */
     fun onFix(f: VoiceFix, goal: Place?, p: Prefs, earlyMs: Long = 0): List<Say> {
         fun <T> ArrayDeque<T>.push(v: T) { addLast(v); while (size > TREND) removeFirst() }
-        speeds.push(f.speedMs); tracks.push(f.trackDeg); varios.push(f.vario)
+        speeds.push(f.speedMs); tracks.push(f.trackDeg); varios.push(f.vario); times.push(f.t)
+        // Older than the window (fixes every 2 s in low-power mode): out of all four together.
+        while (times.size > 1 && f.t - times.first() >= TREND_MS) { times.removeFirst(); speeds.removeFirst(); tracks.removeFirst(); varios.removeFirst() }
         val since = flyingSince ?: return emptyList()
         if (goal != goalKey) resetGoal(goal)
         val out = ArrayList<Say>(2)
@@ -159,6 +163,7 @@ class Announcer(
         const val KEY_THERMAL = "thermal"
         const val KEY_REACH = "goalReach"
         private const val TREND = 30
+        private const val TREND_MS = 30_000L
         const val REACH_HOLD_MS = 15_000L
         /** Smaller gains are not worth a line. */
         const val MIN_GAIN_M = 100.0

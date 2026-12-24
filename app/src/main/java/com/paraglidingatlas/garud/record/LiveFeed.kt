@@ -22,8 +22,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -63,7 +65,11 @@ data class LiveStatus(
  * Wave 3, S2: the pure part of the live feed: which fixes become points, the pilot's state from the flight events, the
  * name shown on the link, and when a batch is due. No clock, no Android.
  */
-class LiveFeedLogic(val everyMs: Long, val sendEveryMs: Long = SEND_EVERY_MS) {
+class LiveFeedLogic(
+    /** Point spacing; followed from the settings during a recording (review fix: low power switched on mid-flight). */
+    @Volatile var everyMs: Long,
+    val sendEveryMs: Long = SEND_EVERY_MS
+) {
     var state: PilotState = PilotState.GROUND
         private set
     private var lastPointT: Long? = null
@@ -111,6 +117,10 @@ class LiveFeedLogic(val everyMs: Long, val sendEveryMs: Long = SEND_EVERY_MS) {
         const val SEND_EVERY_MS = 30_000L
         /** Fixes come once a second; take the one nearest the interval rather than the one after it. */
         const val TOLERANCE_MS = 500L
+
+        /** Point spacing for [p]: the live-tracking interval, 60 s at least in low-power mode (Wave 6, 6.5). */
+        fun pointEveryMs(p: com.paraglidingatlas.garud.data.Prefs): Long =
+            maxOf(p.liveEverySec.coerceIn(5, 600), if (p.lowPower) PureTrackFeed.LOW_POWER_EVERY_S else 0) * 1000L
 
         /** The name on the link: the pilot's name (or "Pilot"), with "TEST " in front for a simulated flight. */
         fun trackName(pilotName: String, simulated: Boolean): String =
@@ -190,13 +200,15 @@ object LiveFeed {
         if (!wanted(ctx)) { _status.value = LiveStatus(LiveStatus.Kind.OFF); return }
         if (Live.api == null) { _status.value = LiveStatus(LiveStatus.Kind.NOT_SET_UP); return }
         val p = Settings.state.value
-        val logic = LiveFeedLogic(maxOf(p.liveEverySec.coerceIn(5, 600), if (p.lowPower) PureTrackFeed.LOW_POWER_EVERY_S else 0) * 1000L) // Wave 6, 6.5: 60 s at least in low-power mode
+        val logic = LiveFeedLogic(LiveFeedLogic.pointEveryMs(p)) // Wave 6, 6.5: 60 s at least in low-power mode
         val run = Run(ctx, logic, LiveFeedLogic.trackName(p.pilotName, FlightRecorder.state.value.demo), System.currentTimeMillis())
         _status.value = LiveStatus(LiveStatus.Kind.SENDING)
         current = run
         job = scope.launch {
             run.batteryStart = battery(ctx)
             val q = queue(ctx)
+            // Review fix: the point spacing follows the settings (low power switched on or off mid-flight).
+            launch { Settings.state.map { LiveFeedLogic.pointEveryMs(it) }.distinctUntilChanged().collect { logic.everyMs = it } }
             launch {
                 FlightRecorder.events.collect { e ->
                     if (synchronized(run) { logic.onEvent(e).also { if (it) run.dirty = true } }) wake.trySend(Unit)

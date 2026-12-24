@@ -115,12 +115,14 @@ object BatteryPlan {
     }
 
     /**
-     * Sunset at [lat], [lon] on the day of [dayMs] (UTC date), epoch ms; null in polar day or night. The NOAA sunrise
-     * equation, good to a minute or two, which is plenty for "before sunset".
+     * Sunset at [lat], [lon] on the local day of [dayMs], epoch ms; null in polar day or night. The NOAA sunrise
+     * equation, good to a minute or two, which is plenty for "before sunset". Review fix: the day is the local solar
+     * date (UTC shifted by [lon] / 15 h), not the UTC date, so west of about 60° W after UTC midnight it is still
+     * today's sunset (not tomorrow's), and far east before UTC midnight not yesterday's.
      */
     fun sunsetMs(lat: Double, lon: Double, dayMs: Long): Long? {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-        cal.timeInMillis = dayMs
+        cal.timeInMillis = dayMs + (lon / 15.0 * 3_600_000).toLong()
         val doy = cal.get(Calendar.DAY_OF_YEAR)
         cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
         val midnight = cal.timeInMillis
@@ -134,6 +136,22 @@ object BatteryPlan {
         val ha = Math.toDegrees(acos(cosH))
         val minutes = 720 - 4 * (lon - ha) - eqTime
         return midnight + (minutes * 60_000).toLong()
+    }
+
+    /**
+     * Review fix: the flight screen's brightness in low-power mode, never brighter than now. [window]: the screen's own
+     * setting (0 to 1, or negative when it follows the phone). [systemAuto]: the phone's auto-brightness is on.
+     * [system]: the phone's brightness level, 0 to 1, when known. Null: leave it as it is (auto-brightness keeps
+     * working, and an unknown level is never raised).
+     */
+    fun lowPowerBrightness(window: Float, systemAuto: Boolean, system: Float?, target: Float = 0.5f): Float? {
+        val now = when {
+            window >= 0f -> window
+            systemAuto -> return null
+            system != null && system in 0f..1f -> system
+            else -> return null
+        }
+        return if (now <= target) null else target
     }
 
     // ---------- file format ----------

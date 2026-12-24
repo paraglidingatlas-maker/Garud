@@ -375,7 +375,7 @@ class RecordingService : Service() {
     /** Registers the barometer, accelerometer and GPS; false (and finished) when GPS would not start. */
     @SuppressLint("MissingPermission", "WakelockTimeout")
     private fun startSensors(sm: SensorManager, pressure: Sensor?): Boolean {
-        ExtVario.ensure(this) // Wave 6, 6.1: the remembered Bluetooth vario
+        ExtVario.ensure(this, forRecording = true) // Wave 6, 6.1: the remembered Bluetooth vario (review fix: held by the recording)
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }

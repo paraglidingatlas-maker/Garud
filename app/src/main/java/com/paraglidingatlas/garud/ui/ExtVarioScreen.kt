@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -136,7 +137,7 @@ fun ExtVarioContent(
                 Big(title, 30.sp, Color.White)
                 Spacer(Modifier.weight(1f))
                 if (state is VarioLinkState.Connected && fresh) {
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    Row(verticalAlignment = Alignment.Top) { // review fix (screenshots): the two labels on one line
                         Column(Modifier.weight(1f)) {
                             Kicker("Climb", grey)
                             ValueUnit(live.varioMs?.let { u.climb(it.toFloat()) } ?: "—", u.climb, 44.sp,
@@ -147,9 +148,9 @@ fun ExtVarioContent(
                             Kicker(if (hpa != null) "Pressure" else "Pressure altitude", grey)
                             if (hpa != null) ValueUnit(String.format(Locale.US, "%.1f", hpa), "hPa", 30.sp, Color.White, grey)
                             else ValueUnit(live.stdAltM?.let { u.alt(it) } ?: "—", u.alt, 30.sp, Color.White, grey)
+                            live.batteryPct?.let { Kicker("Vario battery $it%", grey) } // review fix: with the vario's readings, not under Climb
                         }
                     }
-                    live.batteryPct?.let { Kicker("Vario battery $it%", grey) }
                 }
             }
         }
@@ -247,8 +248,13 @@ fun varioAltimeterRows(hasBarometer: Boolean): List<CheckRow> {
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val state by ExtVario.state.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Review fix: the link the check opens by itself is let go when it closes without a recording.
+    DisposableEffect(Unit) {
+        val opened = !Settings.state.value.demo
+        if (opened) ExtVario.checkOpened(context)
+        onDispose { if (opened) ExtVario.checkClosed() }
+    }
     LaunchedEffect(Unit) {
-        if (!Settings.state.value.demo) ExtVario.ensure(context)
         while (true) { now = System.currentTimeMillis(); delay(1000) }
     }
     val connected = (state as? VarioLinkState.Connected)?.name

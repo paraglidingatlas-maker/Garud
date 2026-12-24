@@ -174,8 +174,17 @@ object ExtVario {
         open(v)
     }
 
-    /** The remembered vario, if any and if not already connected: from the recording start and the pre-flight check. */
-    fun ensure(context: Context) {
+    /** Review fix: a recording holds the link it may have opened by itself; the pre-flight check then leaves it. */
+    @Volatile private var heldByRecording = false
+    /** Pre-flight checks open now (the link a check opened is let go when the last one closes without a recording). */
+    private var checksOpen = 0
+
+    /**
+     * The remembered vario, if any and if not already connected: from the recording start ([forRecording]) and the
+     * pre-flight check.
+     */
+    fun ensure(context: Context, forRecording: Boolean = false) {
+        if (forRecording) heldByRecording = true
         val p = Settings.state.value
         if (p.extVarioAddress.isBlank() || wanted != null || !hasPermission(context)) return
         connect(context, FoundVario(p.extVarioName.ifBlank { "Vario" }, p.extVarioAddress, p.extVarioClassic, true), byPilot = false)
@@ -184,8 +193,34 @@ object ExtVario {
     /** At the end of a recording: a link the recording opened by itself is closed again. */
     fun releaseIfAuto() {
         usedThisFlight = false
-        if (auto) stop()
+        heldByRecording = false
+        if (auto && synchronized(this) { checksOpen } == 0) stop()
     }
+
+    /** The pre-flight check opened: connect the remembered vario so its row can go green. */
+    fun checkOpened(context: Context) {
+        synchronized(this) { checksOpen++ }
+        ensure(context)
+    }
+
+    /**
+     * Review fix: the pre-flight check closed. A link it opened by itself is closed again unless a recording took it
+     * over, after [CHECK_GRACE_MS] (the check usually closes just as the recording starts), so it does not keep
+     * reconnecting all day when no flight follows.
+     */
+    fun checkClosed() {
+        synchronized(this) { checksOpen = (checksOpen - 1).coerceAtLeast(0) }
+        main.postDelayed({
+            val idle = synchronized(this) { checksOpen } == 0
+            if (shouldReleaseAfterCheck(auto, heldByRecording, FlightRecorder.state.value.recording, idle)) stop()
+        }, CHECK_GRACE_MS)
+    }
+
+    /** Pure: let go of the link after the pre-flight check closed? */
+    fun shouldReleaseAfterCheck(openedByItself: Boolean, heldByRecording: Boolean, recording: Boolean, noCheckOpen: Boolean): Boolean =
+        openedByItself && !heldByRecording && !recording && noCheckOpen
+
+    const val CHECK_GRACE_MS = 15_000L
 
     fun stop() {
         wanted = null
