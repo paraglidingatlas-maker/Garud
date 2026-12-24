@@ -6,6 +6,13 @@ plugins {
 
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
+// OpenAIP airspace key: from the CI secret OPENAIP_API_KEY, or openaip.key in local.properties
+// (not committed; the repository is public). Empty means airspace is off until the pilot enters a key in settings.
+val openAipKey: String = System.getenv("OPENAIP_API_KEY")?.takeIf { it.isNotBlank() }
+    ?: rootProject.file("local.properties").takeIf { it.exists() }?.readLines()
+        ?.firstOrNull { it.startsWith("openaip.key=") }?.substringAfter("=")?.trim()
+    ?: ""
+
 android {
     namespace = "com.paraglidingatlas.garud"
     compileSdk = 35
@@ -16,6 +23,7 @@ android {
         targetSdk = 35
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        buildConfigField("String", "OPENAIP_API_KEY", "\"$openAipKey\"")
     }
 
     signingConfigs {
@@ -45,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

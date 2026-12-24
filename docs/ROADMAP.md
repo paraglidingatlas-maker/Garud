@@ -9,7 +9,7 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 
 ## How the work runs
 
-1. **Spec first.** Specs: `docs/specs/wave0.md`, `docs/specs/wave1.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
+1. **Spec first.** Specs: `docs/specs/wave0.md`, `docs/specs/wave1.md`, `docs/specs/wave2.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
    the lead (the chat) expands that wave's items into a short design note in `docs/specs/<id>.md`: screens, data,
    maths, edge cases, tests. Owner decisions that block a feature are asked once, together, before the wave.
 2. **Foundations before features.** Wave 0 builds the shared pieces every later feature needs, by one agent, in order,
@@ -32,7 +32,7 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 | # | Question | Needed for | Default if he has no view |
 |---|---|---|---|
 | D1 | A small online service for live positions (tour mode, live tracking, crash alerts). Accept a hosted backend on his own account (Supabase free tier suggested; no Google Play Services) | Wave 3 | Supabase, his account, EU region |
-| D2 | OpenAIP account for airspace data (free, needs an API key he creates) | Wave 2 | Ask; nothing else gives Europe-wide airspace freely |
+| D2 | OpenAIP account (done 24 Dec 2026: key in CI secret / local.properties, never in the repo) for airspace data (free, needs an API key he creates) | Wave 2 | Ask; nothing else gives Europe-wide airspace freely |
 | D3 | Which Atlas sites for the site guide, and whether to link podcast episodes | Wave 4 | Start with Kerio Valley and the tour destinations on paraglidingatlas.com |
 | D4 | His wing (make, model, size) for speed-to-fly and glide | Wave 0 profile | Generic EN-B polar, marked "generic" (in use; details to come) |
 | D5 | Watch model (Wear OS) | Later | Not in this programme |
@@ -72,14 +72,14 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| A1 | **Thermal centring replay**: each circle drawn and coloured by climb, with the likely core marked | Tested on invented circles with a known core | To do |
-| A2 | **Time split**: climbing, gliding, searching, per flight and per month | Trend chart over months | To do |
-| A3 | **Animated replay** of the flight on the map with altitude, climb and pulse playing alongside | Play, pause, speed, scrub | To do |
-| A4 | **Speed-to-fly**: MacCready speed from the polar (F1) and the sink around; in flight and in the debrief (how often he flew it) | Polar maths unit-tested | To do |
-| I2 | **Airspace warnings** from OpenAIP: map layer, distance and height to the next airspace, spoken warning | Needs D2; offline copy for the area; beta label | To do |
-| I3 | **Terrain clearance**: height above ground from elevation data (offline tiles for the area), warning when low and close | Beta label; tested on known terrain | To do |
-| I5 | **Weather**: forecast for the site (wind by height, thermal strength, cloud base, rain) from Open-Meteo, on home and the goal screen | Works offline with the last download | To do |
-| P1 | **Share card**: a good-looking flight summary image for Instagram, and IGC export ready for XContest | Share sheet; IGC validated | To do |
+| A1 | **Thermal centring replay**: each circle drawn and coloured by climb, with the likely core marked | Tested on invented circles with a known core | Building |
+| A2 | **Time split**: climbing, gliding, searching, per flight and per month | Trend chart over months | Building |
+| A3 | **Animated replay** of the flight on the map with altitude, climb and pulse playing alongside | Play, pause, speed, scrub | Building |
+| A4 | **Speed-to-fly**: MacCready speed from the polar (F1) and the sink around; in flight and in the debrief (how often he flew it) | Polar maths unit-tested | Building |
+| I2 | **Airspace warnings** from OpenAIP: map layer, distance and height to the next airspace, spoken warning | Needs D2; offline copy for the area; beta label | Building |
+| I3 | **Terrain clearance**: height above ground from elevation data (offline tiles for the area), warning when low and close | Beta label; tested on known terrain | Building |
+| I5 | **Weather**: forecast for the site (wind by height, thermal strength, cloud base, rain) from Open-Meteo, on home and the goal screen | Works offline with the last download | Building |
+| P1 | **Share card**: a good-looking flight summary image for Instagram, and IGC export ready for XContest | Share sheet; IGC validated | Building |
 
 ## Wave 3: online (needs D1)
 

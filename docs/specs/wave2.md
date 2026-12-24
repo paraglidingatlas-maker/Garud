@@ -1,0 +1,152 @@
+# Wave 2: analysis and the air (design note)
+
+Written 24 Dec 2026, chat 5. Implements A1 to A4, I2, I3, I5 and P1 in `docs/ROADMAP.md`. Builds on Wave 0 and
+Wave 1 (`docs/specs/wave0.md`, `docs/specs/wave1.md`): settings `data/Settings.kt` (`Prefs`, `polar()`), polar maths
+`data/Polar.kt` (`sink`, `speedToFly(mc, airmassSink, headwindKmh)`), router (`ui/Router.kt` + one line per screen in
+`ui/Screens.kt`), flight files (`data/FlightFiles.kt`, `FlightStore`), events (`FlightRecorder.events`,
+`data/FlightEvents.kt`: TakeOff, Landing, ThermalEntered/Left, GlideStarted), wind (`data/Wind.kt`), speech
+(`Speech.say(text, priority, key)`, `record/VoiceFeed.kt`), map (`ui/FlightMap.kt`, osmdroid, OpenTopoMap),
+offline map download on the Goal screen, units (`ui/Units.kt`, `LocalUnits`).
+
+Rules for every agent (same as Wave 1): own your new files; touch shared files (`HomeScreen`, `DebriefScreen`,
+`LiveScreen`, `FlightMap`, `GoalScreen`, `Screens.kt`, `Router.kt`, `Settings.kt`) only with small, clearly separated
+additions. New `Prefs` fields go at the end with defaults. Pure logic in plain Kotlin with JUnit tests. Network and
+file work off the main thread. Bento look, light and dark, heavy weights, British spelling, no em-dashes. Rule 5: in
+the air only short facts and simple alerts, no coaching. Safety layers (I2, I3) carry a "Beta: do not rely on it"
+label wherever they show. Never block a flight because data is missing: say what is missing and carry on.
+
+## Agent A: what the flight was made of (A1, A2)
+
+**A1 Thermal centring replay.** `data/Circles.kt` (pure): split each thermal (ThermalEntered to ThermalLeft, or turning
+segments found from heading change when a flight has no events) into full 360 degree turns. Per circle: centre and
+radius (least-squares circle fit on positions in a local metric frame, with the wind drift removed using the
+flight's wind estimate so circles do not smear downwind), average climb, and climb per sector (8 sectors around the
+centre). Likely core: the position, drift-corrected, where climb was strongest, averaged over the thermal's circles
+(climb-weighted centroid of the best sector of each circle); also "core offset" per circle = distance from circle
+centre to core, and the direction to shift ("Core was 40 m to the NE of your circles"). Screen
+`ui/ThermalScreen.kt` (`Screen.Thermal(id, index)`), opened from a new "Thermals" tile on the debrief listing each
+thermal (start time, gain, average climb, circles, how well centred): map of the circles, each track segment
+coloured by climb (sink red to strong lift green), core marked; step through circles; a small number line of
+average climb per circle. Centring score per thermal 0 to 100 from mean core offset relative to radius (documented,
+low confidence note). Tests: invented circles round a known core with a known wind drift recover the core within
+10 m; sector climb; a thermal shorter than one turn gives no circles.
+
+**A2 Time split.** `data/TimeSplit.kt` (pure): each second of airtime (take-off to landing) classed as climbing (in a
+thermal, events or circling with average climb > 0), gliding (straight, heading change under 60 degrees in 20 s),
+or searching (the rest: turning without gain, short turns, S-turns). Debrief tile: a bar in three colours with
+minutes and percentages, and the glide ratio and average climb for those parts. Monthly view `ui/StatsScreen.kt`
+(`Screen.Stats`), opened from the 30-day panel or logbook on home: per month airtime and the three shares as stacked
+bars, the last 12 months, real flights only (samples shown only when there are no real flights, labelled sample).
+Results cached per flight in the flight's folder (`split.json`, recomputed if missing or older version). Tests: an
+invented flight with known climbing, gliding and searching seconds; monthly grouping across a month boundary.
+
+## Agent B: replay and share (A3, P1)
+
+**A3 Animated replay.** `ui/ReplayScreen.kt` (`Screen.Replay(id)`), opened from a "Replay" button on the debrief.
+Map (reuse `FlightMap` pieces) with the full track faint and the flown part bright, the glider marker with heading;
+below, altitude, climb and pulse readouts plus a small altitude chart with a moving cursor. Controls: play / pause,
+speed 1x, 10x, 30x, 60x (default 30x), a scrub bar (drag to any second), step to next or previous event (take-off,
+thermals, landing, findings). Map follows the glider unless dragged. Playback clock in a testable class
+(`data/ReplayClock.kt`: position from wall time and speed, clamps at the ends, pause keeps position). Smooth at 60x:
+interpolate between samples, draw at most 30 frames a second. Tests: clock maths, sample lookup by time
+(binary search), event stepping.
+
+**P1 Share card.** `data/ShareCard.kt` (layout maths, pure where possible) and `ui/ShareCardScreen.kt`
+(`Screen.ShareCard(id)`) from a "Share card" button on the debrief. Renders a 1080 x 1350 (Instagram portrait) and a
+1080 x 1920 (story) image with Android Canvas: the track drawn to scale on a plain background (no map tiles, so no
+licence issue), take-off and landing marks, big airtime, distance, max altitude, best climb, date and site name
+(nearest saved place, else take-off coordinates rounded), optional pulse line ("Average pulse 112") switch, Garud
+mark and the eagle icon small. Bento colours, light or dark following the app. Preview on screen, then share through
+the share sheet (FileProvider, PNG in cache). Second button "Share IGC for XContest": checks the IGC first with
+`data/IgcCheck.kt` (pure: A record, HFDTE date, at least one B record, B records in time order, valid lat/lon format,
+no gaps over 60 s flagged as a warning) and says plainly "XContest has no upload from apps: save this file and
+upload it at xcontest.org". Tests: IGC check on a good file and on broken ones; track scaling keeps aspect ratio and
+fits the box.
+
+## Agent C: safety layers (I2, I3)
+
+**I2 Airspace (beta).** `data/Airspace.kt` (pure: model, parsing, geometry), `data/AirspaceStore.kt` (download and
+cache). Source: OpenAIP core API `https://api.core.openaip.net/api/airspaces`, header `x-openaip-api-key`, key from
+`BuildConfig.OPENAIP_API_KEY`, or a key typed in Settings (new field `openAipKey` at the end of `Prefs`; the typed key
+wins when set). Query by position and radius (`pos=lat,lon&dist=metres`, paged, `limit` up to 1000), area 60 km
+around the goal or the current position. Cache as JSON in `files/airspace/` with download date; offline copy used
+when there is no signal; older than 28 days shown as "Airspace data is N days old". Download: a "Save airspace for
+this area" button next to "Save map for this area" on the Goal screen, plus an automatic refresh when the app opens
+with signal and the cache for the current area is older than 7 days. Model: name, type, ICAO class, polygon,
+lower and upper limit with unit (metres, feet, flight level) and reference (GND, MSL, STD). Heights: MSL as given; FL
+as pressure altitude (FL x 100 ft, standard atmosphere; compare with GPS altitude and say so); GND limits use terrain
+height from I3 when available, else treated as unknown and the warning says "base above ground". Geometry in a local
+metric frame: inside test, horizontal distance to the boundary, vertical margin to floor and ceiling. Warnings while
+recording: an airspace counts when horizontal distance < 2 km (or inside) and the pilot's altitude is within 300 m of
+its band or inside it. Spoken (EVENT priority, through `record/VoiceFeed.kt` or the same `Speech.say` path, spoken
+even if routine voice is off but not when the sound switch is muted) once per airspace per approach: "Airspace
+ahead: Gardermoen TMA, 1.5 kilometres, base 1500"; "Inside airspace: ..." at most every 60 s while inside. Live screen:
+a small banner in the status-row slot (as the reminder banner does, never moving the vario). Map: airspace polygons
+drawn on the flight map and ground map (outline coloured by type: restricted/danger/prohibited red, CTR/TMA blue,
+others grey), tap for name and limits. Settings: "Airspace warnings" on/off (default on when a key exists) and a switch
+"Include class E, F and G" (default off). Types warned on: CTR, TMA, CTA, restricted, danger, prohibited, TMZ, RMZ;
+others drawn on the map only. Beta label on the map legend, the Goal
+screen button and the banner the first time. Tests: parse a saved OpenAIP sample (put a small real response in
+test resources), point-in-polygon, distance to edge, FL conversion, warning rules with a fake track entering a
+polygon, once-per-approach.
+
+**I3 Terrain clearance (beta).** `data/Terrain.kt` (pure decoding and lookup), `data/TerrainStore.kt` (download and
+cache). Source: Terrarium elevation tiles (AWS open data, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/
+{z}/{x}/{y}.png`, free, no key; height = R*256 + G + B/256 - 32768 metres). Zoom 12 (about 30 m per pixel at the
+equator, finer at higher latitude). Downloaded with the "Save map for this area" button (same 10 km radius; widen to
+20 km for terrain if the tile count stays under 200) and cached in `files/terrain/`; tiles fetched lazily around the
+pilot when there is signal. Bilinear lookup. Height above ground = GPS altitude minus terrain height (minus a 10 m
+margin for GPS error, documented). Live: an "AGL" readout on the Thermal and Glide pages (dash when no tile), and a
+warning when below 150 m above ground and the terrain ahead (along the ground track, sampled every 50 m for the next
+30 s at current ground speed) rises to within 100 m of the projected altitude: banner and spoken "Terrain close"
+(EVENT, at most every 30 s). Not during the first 2 minutes after take-off nor within the last 2 minutes before a
+detected landing approach (avoid nagging on launch and landing). Glide page: the side view gets the terrain profile
+along the line to the goal when tiles exist. Tests: Terrarium decode on a tiny generated PNG (use raw RGB arrays to
+keep tests on the JVM), bilinear lookup, tile maths (lat/lon to tile and pixel), warning rules with a fake ridge.
+
+## Agent D: speed and weather (A4, I5)
+
+**A4 Speed-to-fly.** Uses `Polar.speedToFly(mc, airmassSink, headwindKmh)`. Live, on the Glide page: "Fly N km/h"
+(airspeed) with the MacCready setting (default: 0 for best glide; the pilot can pick 0, 0.5, 1, 1.5, 2 m/s on the
+Glide page and in Settings, new field `mcSetting` at the end of `Prefs`, or "Auto" = the average climb of the last
+thermal, rounded to 0.5), using the air-mass sink estimated as netto = measured vario minus the polar sink at the
+estimated airspeed (airspeed from ground speed and the wind estimate; 20 s average), and the headwind component
+along the track. Show "faster" / "slower" / "on speed" against the estimated airspeed (band 3 km/h). No sound, no
+voice (rule 5). Debrief tile "Speed to fly": share of glide time within 5 km/h of the speed-to-fly for MC 0 and for
+the average climb of the flight, and the estimated height that faster or slower gliding cost (sum over glides of
+the difference between actual and ideal sink, clearly labelled estimate, generic polar noted when the wing is
+generic). `data/SpeedToFly.kt` (pure). Tests: speed-to-fly rises with MC and with sink, falls with tailwind (check
+against hand-computed values for the generic polar), netto estimate, share-of-time maths.
+
+**I5 Weather.** `data/Weather.kt` (pure parsing and derived values), `data/WeatherStore.kt` (fetch and cache). Source:
+Open-Meteo forecast API (free, no key), for the goal or the current position (else the last take-off): hourly
+`wind_speed_10m, wind_direction_10m, wind_gusts_10m`, winds at 925, 850 and 700 hPa
+(`wind_speed_925hPa` etc. and `geopotential_height_925hPa` etc. to give heights), `temperature_2m, dew_point_2m,
+cape, boundary_layer_height, cloud_cover_low, precipitation_probability, precipitation`, plus daily sunrise/sunset;
+`timezone=auto`, 3 days. Derived: cloud base (m above ground) = 125 x (temperature - dew point), as MSL add site
+elevation; thermal strength guess from boundary layer height and CAPE (weak / moderate / strong, documented as a
+rough guess); flyable hint per hour: wind 10 m under 20 km/h, gusts under 25, rain probability under 30% (labels only:
+"Looks flyable" / "Windy" / "Gusty" / "Rain likely"; never "safe"). Home: the existing wind and thermal-window tiles
+show real data when demo mode is off (now: wind and gusts, best hours today), and open `ui/WeatherScreen.kt`
+(`Screen.Weather`): hour by hour for today and the next two days, wind by height (10 m, ~800 m, ~1500 m, ~3000 m),
+cloud base, thermal guess, rain; the place name and "Updated 07:40". Goal screen: a short weather line for the goal.
+Cache in `files/weather/` (last download per place); offline shows the last one with its age; older than 24 h marked
+stale. Refresh when opened with signal and older than 1 h. Source credit "Weather data by Open-Meteo.com" (CC BY 4.0)
+on the weather screen. Tests: parse a saved Open-Meteo response from test resources, cloud base, flyable labels,
+height levels mapping, stale age.
+
+## Gates
+
+Each agent: unit tests, `gradle -q testDebugUnitTest assembleDebug lintDebug` clean, Paparazzi screenshots (light and
+dark) of each new or changed screen copied to the scratchpad folder the lead names, then Paparazzi removed. Then a
+cold review agent over the merged wave; must-fix items fixed before the build goes to the owner.
+
+## Owner checklist for the Wave 2 build
+
+Debrief of a sample flight: Thermals tile (open one, step through circles, core marked), time split bar, Speed to fly
+tile, Replay (play at 30x, scrub, next event), Share card (both sizes, share to Instagram or yourself), Share IGC.
+Home: Stats from the 30-day panel; weather tiles and the weather screen (real data when demo mode is off). Goal screen:
+"Save map for this area" also saves terrain and airspace; airspace drawn on the map (try a goal near Oslo Gardermoen).
+Simulated flight: Glide page shows "Fly N km/h" and AGL. Real ground test near an airport: airspace banner and voice
+when walking or driving towards a boundary only if recording (start a flight, it will not detect take-off on the
+ground, so it is a check of the banner only).
