@@ -190,7 +190,7 @@ object LiveFeed {
         if (!wanted(ctx)) { _status.value = LiveStatus(LiveStatus.Kind.OFF); return }
         if (Live.api == null) { _status.value = LiveStatus(LiveStatus.Kind.NOT_SET_UP); return }
         val p = Settings.state.value
-        val logic = LiveFeedLogic(p.liveEverySec.coerceIn(5, 600) * 1000L)
+        val logic = LiveFeedLogic(maxOf(p.liveEverySec.coerceIn(5, 600), if (p.lowPower) PureTrackFeed.LOW_POWER_EVERY_S else 0) * 1000L) // Wave 6, 6.5: 60 s at least in low-power mode
         val run = Run(ctx, logic, LiveFeedLogic.trackName(p.pilotName, FlightRecorder.state.value.demo), System.currentTimeMillis())
         _status.value = LiveStatus(LiveStatus.Kind.SENDING)
         current = run

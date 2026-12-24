@@ -8,5 +8,6 @@
 <full-backup-content>
     <include domain="file" path="gear.json" />
     <include domain="file" path="readiness.json" />
+    <include domain="file" path="battery-history.json" /> <!-- Wave 6, 6.5 -->
     <include domain="sharedpref" path="garud.xml" />
 </full-backup-content>

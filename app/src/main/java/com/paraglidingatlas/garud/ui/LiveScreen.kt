@@ -236,6 +236,7 @@ fun LiveContent(
         // Status: recording time or waiting for GPS, SOS and the sound switch. A reminder covers this row
         // (all but SOS) for its 10 s, so the pages below never move or shrink.
         Row(Modifier.fillMaxWidth().height(rowH), verticalAlignment = Alignment.CenterVertically) {
+            LowPowerScreen() // Wave 6, 6.5: dims the flight screen in low-power mode; draws nothing
             if (safetyBanner != null) {
                 SosChip(glove) { sos = true }
                 Spacer(Modifier.width(8.dp))
@@ -264,6 +265,7 @@ fun LiveContent(
                 Spacer(Modifier.width(8.dp))
                 SosChip(glove) { sos = true }
                 Spacer(Modifier.weight(1f))
+                BatteryChip(glove, locked); Spacer(Modifier.width(8.dp)) // Wave 6, 6.5: battery and time left
                 if (live.demo) {
                     Text(
                         "Sim", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,

@@ -104,7 +104,13 @@ data class Prefs(
     // Wave 5, R10: glove mode (bigger SOS and mute, lock), volume keys change page, high contrast in flight
     val gloveMode: Boolean = false,
     val volumeKeysPage: Boolean = false,
-    val contrastInFlight: Boolean = false
+    val contrastInFlight: Boolean = false,
+    // ---- Wave 6, Agent C (6.5, 6.6) ----
+    // 6.5: low-power recording (GPS every 2 s, live points every 60 s at least, slower accelerometer, no map downloads in the air)
+    val lowPower: Boolean = false,
+    // 6.6: send positions to PureTrack while recording, under this device id (the pilot links it in PureTrack)
+    val puretrackOn: Boolean = false,
+    val puretrackId: String = ""
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -147,7 +153,9 @@ data class Prefs(
         // Wave 5
         "set.welcomeDone" to welcomeDone, "set.preflight" to preflightCheck, "set.autoStop" to autoStop,
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
-        "set.contrast" to contrastInFlight
+        "set.contrast" to contrastInFlight,
+        // Wave 6, Agent C (6.5, 6.6)
+        "set.lowPower" to lowPower, "set.ptOn" to puretrackOn, "set.ptId" to puretrackId
     )
 
     companion object {
@@ -219,7 +227,10 @@ data class Prefs(
                 autoStop = b("set.autoStop", d.autoStop),
                 reportsChoice = i("set.reports")?.takeIf { it in -1..1 } ?: d.reportsChoice,
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
-                contrastInFlight = b("set.contrast", d.contrastInFlight)
+                contrastInFlight = b("set.contrast", d.contrastInFlight),
+                // Wave 6, Agent C (6.5, 6.6)
+                lowPower = b("set.lowPower", d.lowPower), puretrackOn = b("set.ptOn", d.puretrackOn),
+                puretrackId = s("set.ptId", d.puretrackId)
             )
         }
 

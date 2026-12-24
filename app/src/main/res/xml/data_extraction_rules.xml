@@ -13,11 +13,13 @@
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="gear.json" />
         <include domain="file" path="readiness.json" />
+        <include domain="file" path="battery-history.json" /> <!-- Wave 6, 6.5 -->
         <include domain="sharedpref" path="garud.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="gear.json" />
         <include domain="file" path="readiness.json" />
+        <include domain="file" path="battery-history.json" /> <!-- Wave 6, 6.5 -->
         <include domain="sharedpref" path="garud.xml" />
     </device-transfer>
 </data-extraction-rules>

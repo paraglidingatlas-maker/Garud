@@ -108,7 +108,8 @@ fun SettingsScreen(
         onWelcome = onWelcome, // Wave 5, R1
         onBattery = onBattery, // Wave 5, R3
         onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
-        onFeedback = onFeedback // Wave 5, R8
+        onFeedback = onFeedback, // Wave 5, R8
+        onHealthLink = onHealthLink // Wave 6, 6.7
     )
 }
 
@@ -130,7 +131,8 @@ fun SettingsContent(
     onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
     onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
-    onWelcome: () -> Unit = {} // Wave 5, R1
+    onWelcome: () -> Unit = {}, // Wave 5, R1
+    onHealthLink: () -> Unit = {} // Wave 6, 6.7
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -192,6 +194,7 @@ fun SettingsContent(
         }
 
         RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
+        BatterySection(prefs, onChange) // Wave 6, 6.5: low-power mode (ui/BatteryUi.kt)
 
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
@@ -206,6 +209,8 @@ fun SettingsContent(
         AirspaceTerrainSection(prefs, onChange)
 
         LiveTrackingSection(prefs, onChange) // Wave 3, S2
+        PureTrackSection(prefs, onChange) // Wave 6, 6.6 (ui/BatteryUi.kt)
+        HealthLinkSection(onHealthLink) // Wave 6, 6.7: watch or ring (ui/HealthLinkScreen.kt)
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
         InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
         ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)

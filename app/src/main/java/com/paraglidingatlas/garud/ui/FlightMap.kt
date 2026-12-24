@@ -377,6 +377,9 @@ fun FlightMap(
                 }
             },
             update = { mv ->
+                // Wave 6, 6.5: in low-power mode the map uses only tiles already on the phone while recording.
+                mv.setUseDataConnection(!(com.paraglidingatlas.garud.data.Settings.state.value.lowPower &&
+                    com.paraglidingatlas.garud.record.FlightRecorder.state.value.recording))
                 overlay.marks = marks
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre
