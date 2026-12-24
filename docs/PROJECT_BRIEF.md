@@ -429,10 +429,19 @@ cost of crash detection at 50 Hz; stress colours and centring scores on real fli
 XCTrack task QR code; decide whether Kerio needs PAK membership and AMREF cover shown, and whether a 2021 fence on the
 Kerio View launch plot (reported by another directory) should be in the guide.
 
-**Next (chat 8 or this chat):** the owner's pick from `docs/MARKET_REVIEW.md` (committee order: Wave 5 ready for real
-pilots first: demo off by default and onboarding, Start in every layout, recording that survives battery saving,
-auto start/stop, IGC import, backup and export, better logbook, crash reports, glove and sunlight mode), plus the
-owner decisions listed there. His test reports on 0.1.33 and 0.1.39 first if they come.
+- XC score made exact at the owner's request: distances on the WGS84 ellipsoid (FCC formula, as XContest and
+  igc-xc-score), rules version 2; agrees with igc-xc-score within 0.02% on every reference flight (commit 6039526).
+  Not yet in a released build to the owner: the next CI build after 0.1.39 has it.
+- The owner asked mid-chat whether he had asked the committee to improve the app further: yes, his request and the
+  reply are in `docs/MARKET_REVIEW.md` (the four-agent review, Waves 5 to 8).
+- Owner said "start wave 5" (24 Dec 2026). Wave 5 (R1 to R10) is now in `docs/ROADMAP.md`. That approves demo mode
+  off by default for new installs (R1), as the committee recommended.
+
+**Next (chat 8):** run Wave 5 like Waves 1 to 4: write `docs/specs/wave5.md` from the ROADMAP Wave 5 table and
+`docs/MARKET_REVIEW.md`, builders in worktrees (expect clashes in HomeScreen, RecordingService, Settings, Router),
+lead merge, cold review, fix agents, Paparazzi check, build, file sent to the owner. Owner decisions still open
+(not needed for Wave 5): Play account type (organisation with D-U-N-S vs personal), money (free vs Pro, Play Billing
+exception), tour clients Pro free, iPhone timing. His test reports on 0.1.33 and 0.1.39 first if they come.
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
