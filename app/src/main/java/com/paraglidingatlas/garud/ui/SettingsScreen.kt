@@ -183,6 +183,8 @@ fun SettingsContent(
             Note("Stored now; shown and spoken in flight once reminders are built.")
         }
 
+        AirspaceTerrainSection(prefs, onChange)
+
         Section("Retrieve") {
             TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }
             TextSetting("Driver's number", prefs.retrieveNumber, "+254 700 000000", KeyboardType.Phone) { t ->
@@ -206,6 +208,33 @@ fun SettingsContent(
             )
         }
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+// ---------- airspace and terrain (I2, I3, beta) ----------
+
+@Composable
+private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
+    val builtIn = com.paraglidingatlas.garud.BuildConfig.OPENAIP_API_KEY.isNotEmpty()
+    val hasKey = prefs.openAipKey.isNotBlank() || builtIn
+    Section("Airspace and terrain") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Badge("BETA", LocalBento.current.orange)
+            Spacer(Modifier.width(8.dp))
+            Body("$SAFETY_BETA. Check the official charts and NOTAMs.", LocalBento.current.mu, 13.sp)
+        }
+        Toggle("Airspace warnings",
+            when { !hasKey -> "Needs an OpenAIP key"; prefs.airspaceWarn -> "Banner and voice when you get close"; else -> "Off" },
+            prefs.airspaceWarn && hasKey) { v -> onChange { it.copy(airspaceWarn = v) } }
+        Toggle("Include class E, F and G", if (prefs.airspaceEfg) "Warns about these too" else "Drawn on the map only", prefs.airspaceEfg) { v ->
+            onChange { it.copy(airspaceEfg = v) }
+        }
+        Toggle("Terrain warnings", if (prefs.terrainWarn) "\u201cTerrain close\u201d when low with rising ground ahead" else "Off. Height above ground still shows",
+            prefs.terrainWarn) { v -> onChange { it.copy(terrainWarn = v) } }
+        TextSetting("OpenAIP key", prefs.openAipKey, if (builtIn) "Optional: the app has its own" else "From openaip.net, API clients") { t ->
+            onChange { it.copy(openAipKey = t) }
+        }
+        Note("Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map.")
     }
 }
 

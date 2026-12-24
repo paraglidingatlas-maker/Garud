@@ -11,6 +11,7 @@ import android.os.CancellationSignal
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,8 +110,16 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
     var dialog by remember { mutableStateOf<Pair<Place?, Boolean>?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var mapState by remember { mutableStateOf<String?>(null) }
+    // Airspace and terrain (I2, I3, beta).
+    var airState by remember { mutableStateOf<String?>(null) }
+    var terrainState by remember { mutableStateOf<String?>(null) }
+    var airAge by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { landings = withContext(Dispatchers.IO) { landingsFrom(context) } }
+    LaunchedEffect(goal, here, airState) {
+        val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
+        airAge = centre?.let { (la, lo) -> withContext(Dispatchers.IO) { airspaceAgeLine(com.paraglidingatlas.garud.data.AirspaceStore.savedMsNear(context, la, lo)) } }
+    }
 
     fun locate() {
         locating = true
@@ -125,9 +134,18 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
         if (ok) locate() else notice = "Garud needs location permission to mark where you are."
     }
 
+    fun saveAirspace() {
+        val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
+        if (centre == null) { airState = "Set a goal or mark where you are first."; return }
+        saveAirspaceFor(context, centre.first, centre.second, goal?.name ?: "here") { airState = it }
+    }
+
     fun saveMap() {
         val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
         if (centre == null) { mapState = "Set a goal or mark where you are first."; return }
+        // The same button saves terrain for height above ground, and airspace when there is a key.
+        saveTerrainFor(context, centre.first, centre.second) { terrainState = it }
+        if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspace()
         mapState = "Starting…"
         Maps.saveArea(context, centre.first, centre.second,
             onProgress = { done, total -> mapState = "Saving map tiles: $done of $total" },
@@ -150,7 +168,11 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
         onPick = { Places.setGoal(context, it) },
         onRemove = { Places.remove(context, it) },
         onClear = { Places.setGoal(context, null) },
-        onSaveMap = ::saveMap
+        onSaveMap = ::saveMap,
+        terrainState = terrainState,
+        airspaceState = airState,
+        airspaceAge = airAge,
+        onSaveAirspace = ::saveAirspace
     )
 
     dialog?.let { (start, typed) ->
@@ -177,7 +199,12 @@ fun GoalContent(
     onPick: (Place) -> Unit,
     onRemove: (Place) -> Unit,
     onClear: () -> Unit,
-    onSaveMap: () -> Unit
+    onSaveMap: () -> Unit,
+    // Airspace and terrain (I2, I3, beta).
+    terrainState: String? = null,
+    airspaceState: String? = null,
+    airspaceAge: String? = null,
+    onSaveAirspace: () -> Unit = {}
 ) {
     val c = LocalBento.current
     Column(
@@ -241,11 +268,13 @@ fun GoalContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Kicker("Map without signal")
                 Body("Save the map for ${Maps.AREA_RADIUS_KM.roundToInt()} km around ${if (goal != null) "the goal" else "where you are"} while you still have signal. " +
-                    "Map tiles you look at are kept on the phone too.", c.tx, 14.sp)
+                    "Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it.", c.tx, 14.sp)
                 Pill("Save map for this area", onSaveMap, Modifier.fillMaxWidth(), strong = true)
                 mapState?.let { Body(it, c.sky, 13.sp) }
+                terrainState?.let { Body(it, c.sky, 13.sp) }
             }
         }
+        AirspaceTile(goal != null, airspaceState, airspaceAge, onSaveAirspace)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -278,9 +307,16 @@ fun MapScreen(onBack: () -> Unit) {
     var recentre by remember { mutableStateOf(0) }
     val c = LocalBento.current
     val me = here?.let { org.osmdroid.util.GeoPoint(it.latitude, it.longitude) }
+    // Saved airspace around the goal or here (I2, beta), read off the main thread.
+    val air by com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle()
+    LaunchedEffect(goal) {
+        val la = goal?.lat ?: here?.latitude ?: return@LaunchedEffect
+        val lo = goal?.lon ?: here?.longitude ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.AirspaceStore.loadNear(context, la, lo) }
+    }
     Box(Modifier.fillMaxSize().background(c.bg)) {
         FlightMap(
-            MapMarks(me = me, goal = goal, places = places),
+            MapMarks(me = me, goal = goal, places = places, airspaces = air?.items.orEmpty()),
             Modifier.fillMaxSize(),
             follow = false,
             zoom = 12.0,
@@ -301,5 +337,25 @@ fun MapScreen(onBack: () -> Unit) {
         PlaceDialog(start, false, "Name this place",
             onSave = { p, asGoal -> Places.add(context, p, asGoal); dialog = null },
             onDismiss = { dialog = null })
+    }
+}
+
+/** "Save airspace for this area" with its beta label, the age of the saved copy and the last result. */
+@Composable
+private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave: () -> Unit) {
+    val c = LocalBento.current
+    BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Kicker("Airspace", modifier = Modifier.weight(1f))
+                Text("BETA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.orange).padding(horizontal = 6.dp, vertical = 2.dp))
+            }
+            Body("Warns in flight near controlled and restricted airspace within ${com.paraglidingatlas.garud.data.AirspaceStore.AREA_RADIUS_M / 1000} km of " +
+                (if (hasGoal) "the goal" else "where you are") + ". Data from OpenAIP. $SAFETY_BETA. Check the official charts and NOTAMs.", c.tx, 14.sp)
+            Pill("Save airspace for this area", onSave, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            age?.let { Body(it, if (it.startsWith("Airspace data is")) c.orange else c.mu, 13.sp) }
+            state?.let { Body(it, c.sky, 13.sp) }
+        }
     }
 }
