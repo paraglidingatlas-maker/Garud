@@ -57,10 +57,14 @@ class RecordingService : Service() {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
-    /** Accelerometer at the normal (slow) rate: enough for one peak a second, light on the battery. */
+    /**
+     * Accelerometer at the normal (slow) rate: enough for one peak a second, light on the battery. With crash
+     * detection on (Wave 3, S3) it runs at the UI rate, about 15 a second, so a short impact is not missed.
+     */
     private val accelListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
             FlightRecorder.onAccel(e.values[0], e.values[1], e.values[2])
+            CrashWatch.onAccel(e.values[0], e.values[1], e.values[2], System.currentTimeMillis()) // Wave 3, S3
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -119,7 +123,7 @@ class RecordingService : Service() {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
         sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-            sm.registerListener(accelListener, it, SensorManager.SENSOR_DELAY_NORMAL)
+            sm.registerListener(accelListener, it, CrashWatch.accelRate()) // Wave 3, S3: faster (UI rate) only with crash detection on
         }
 
         val lm = getSystemService(LocationManager::class.java)

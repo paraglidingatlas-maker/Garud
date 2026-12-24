@@ -83,6 +83,7 @@ object Speech {
         kick()
         VoiceFeed.start() // announcements and reminders (I1, B6): the one place that calls say() in flight
         SafetyFeed.start(context) // airspace and terrain warnings (I2, I3, beta)
+        CrashWatch.start(context) // Wave 3, S3: crash detection (beta)
     }
 
     /** Ends with the recording: stops listening and frees the speech engine. */
@@ -90,6 +91,7 @@ object Speech {
     fun stop() {
         VoiceFeed.stop()
         SafetyFeed.stop()
+        CrashWatch.stop() // Wave 3, S3
         recording = false
         listeners.forEach { it.cancel() }; listeners = emptyList()
         loop?.cancel(); loop = null

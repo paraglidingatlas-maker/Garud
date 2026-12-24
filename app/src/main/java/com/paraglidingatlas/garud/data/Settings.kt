@@ -80,7 +80,11 @@ data class Prefs(
     val airspaceEfg: Boolean = false,
     val terrainWarn: Boolean = true,
     // Speed to fly (Wave 2, A4): MacCready setting in m/s, or StfMaths.AUTO (-1) for the last thermal's climb
-    val mcSetting: Double = 0.0
+    val mcSetting: Double = 0.0,
+    // Wave 3, S3: crash detection (beta). Off by default; impact threshold in g (3 to 6), countdown in seconds (30 to 120)
+    val crashOn: Boolean = false,
+    val crashG: Double = 4.0,
+    val crashCountdownS: Int = 60
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -111,7 +115,9 @@ data class Prefs(
         "set.retName" to retrieveName, "set.retNumber" to retrieveNumber,
         KEY_DEMO to demo, KEY_DARK to dark,
         "set.oaipKey" to openAipKey, "set.airWarn" to airspaceWarn, "set.airEfg" to airspaceEfg, "set.terrWarn" to terrainWarn,
-        "set.mc" to mcSetting.toString()
+        "set.mc" to mcSetting.toString(),
+        // Wave 3, S3
+        "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS
     )
 
     companion object {
@@ -161,11 +167,19 @@ data class Prefs(
                 demo = b(KEY_DEMO, d.demo), dark = b(KEY_DARK, d.dark),
                 openAipKey = s("set.oaipKey", d.openAipKey), airspaceWarn = b("set.airWarn", d.airspaceWarn),
                 airspaceEfg = b("set.airEfg", d.airspaceEfg), terrainWarn = b("set.terrWarn", d.terrainWarn),
-                mcSetting = f("set.mc")?.takeIf { it == StfMaths.AUTO || it in StfMaths.MC_CHOICES } ?: d.mcSetting
+                mcSetting = f("set.mc")?.takeIf { it == StfMaths.AUTO || it in StfMaths.MC_CHOICES } ?: d.mcSetting,
+                // Wave 3, S3
+                crashOn = b("set.crashOn", d.crashOn),
+                crashG = f("set.crashG")?.takeIf { it in CRASH_G_RANGE } ?: d.crashG,
+                crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS
             )
         }
 
         val VOICE_INTERVALS = listOf(1, 2, 5)
+
+        // Wave 3, S3: the crash detection limits the settings allow.
+        val CRASH_G_RANGE = 3.0..6.0
+        val CRASH_COUNTDOWN_RANGE = 30..120
     }
 }
 
