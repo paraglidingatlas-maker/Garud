@@ -104,7 +104,14 @@ data class Prefs(
     // Wave 5, R10: glove mode (bigger SOS and mute, lock), volume keys change page, high contrast in flight
     val gloveMode: Boolean = false,
     val volumeKeysPage: Boolean = false,
-    val contrastInFlight: Boolean = false
+    val contrastInFlight: Boolean = false,
+    // Wave 7, 7.4 (Agent F): licence logbook. Federation is a [Federation] name ("" not chosen); skill dates are
+    // encoded by [Licence.encodeDates].
+    val licenceFederation: String = "",
+    val licenceLevel: String = "",
+    val licenceNumber: String = "",
+    val licenceSchool: String = "",
+    val licenceSkills: String = ""
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -147,7 +154,10 @@ data class Prefs(
         // Wave 5
         "set.welcomeDone" to welcomeDone, "set.preflight" to preflightCheck, "set.autoStop" to autoStop,
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
-        "set.contrast" to contrastInFlight
+        "set.contrast" to contrastInFlight,
+        // Wave 7, 7.4 (Agent F)
+        "set.licFed" to licenceFederation, "set.licLevel" to licenceLevel, "set.licNumber" to licenceNumber,
+        "set.licSchool" to licenceSchool, "set.licSkills" to licenceSkills
     )
 
     companion object {
@@ -219,7 +229,11 @@ data class Prefs(
                 autoStop = b("set.autoStop", d.autoStop),
                 reportsChoice = i("set.reports")?.takeIf { it in -1..1 } ?: d.reportsChoice,
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
-                contrastInFlight = b("set.contrast", d.contrastInFlight)
+                contrastInFlight = b("set.contrast", d.contrastInFlight),
+                // Wave 7, 7.4 (Agent F)
+                licenceFederation = s("set.licFed", d.licenceFederation).takeIf { f -> f.isEmpty() || Licence.federation(f) != null } ?: d.licenceFederation,
+                licenceLevel = s("set.licLevel", d.licenceLevel), licenceNumber = s("set.licNumber", d.licenceNumber),
+                licenceSchool = s("set.licSchool", d.licenceSchool), licenceSkills = s("set.licSkills", d.licenceSkills)
             )
         }
 
