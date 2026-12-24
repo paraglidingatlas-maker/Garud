@@ -102,7 +102,8 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
     fun setGoal(p: SitePoint) {
         val place = sitePlace(p, landing = true) ?: run { notice = "No height on record for ${p.name}."; return }
         Places.add(context, place, makeGoal = true)
-        notice = "${p.name} is the goal. It is a reported landing: check it yourself before you rely on it."
+        notice = if (site.checked) "${p.name} is the goal."
+            else "${p.name} is the goal. It is a reported landing: check it yourself before you rely on it."
     }
 
     SiteContent(
@@ -236,14 +237,15 @@ fun SiteContent(
         }
 
         // Actions.
-        WidePill("Set landing as goal", onSetLandingGoal, strong = site.landings.isNotEmpty())
+        if (site.landings.isNotEmpty()) WidePill("Set landing as goal", onSetLandingGoal, strong = true)
         WidePill("Add take-offs and landings to my places", onAddPlaces)
         WidePill("Save map for this area", onSaveMap)
         saveLines.forEach { Body(it, c.mu, 13.sp) }
         WidePill("Weather here", onWeather)
         notice?.let { Body(it, c.orange, 14.sp) }
 
-        if (site.credit.isNotBlank()) Kicker(site.credit)
+        // A required credit: shown in full, wrapping.
+        if (site.credit.isNotBlank()) Body(site.credit, c.mu, 12.sp, FontWeight.SemiBold)
         if (site.source.isNotBlank()) Body("Sources: ${site.source}", c.mu, 12.sp)
         Spacer(Modifier.height(12.dp))
     }

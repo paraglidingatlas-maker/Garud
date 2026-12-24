@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-24",
   "note": "Site guide for Garud. Facts are from paraglidingatlas.com destination and episode pages, read 24 Dec 2026. Coordinates need two public sources that agree within 300 m. Nothing here has been checked on the ground by the Atlas guide yet. Review list: docs/sites-review.md.",
   "regions": [
@@ -8,7 +8,7 @@
       "name": "Kenya",
       "country": "Kenya",
       "season": "December to March",
-      "summary": "Explore The Cradle: six sites down the Rift, from the Elgeyo escarpment at Kerio in the north to the Chyulu Hills in the south. Thermals 1 to 2 m/s early and late, 4 to 6 m/s at the midday peaks, rare surges to 6 to 7 m/s. Expect to climb to about 4,000 m, where it is cold. Most of Kenya sits under moderate easterly winds.",
+      "summary": "Explore The Cradle: six sites down the Rift, from the Elgeyo escarpment at Kerio in the north to the Chyulu Hills in the south. Thermals 1 to 2 m/s early and late, 4 to 6 m/s at the midday peaks, rare surges to 6 to 7 m/s. Expect to climb to about 4 000 m, where it is cold. Most of Kenya sits under moderate easterly winds.",
       "tour": "https://paraglidingatlas.com/destinations/kenya.html",
       "comingSoon": false,
       "rules": "Land away from schools, markets and crowds, somewhere remote but reachable by a vehicle. Fly with live tracking and a driver you trust.",
@@ -24,7 +24,7 @@
           "id": "kerio-valley",
           "name": "Kerio Valley",
           "area": {"lat": 0.72, "lon": 35.65},
-          "summary": "Base of the Atlas Kenya tour, where the world speed records are chased. Iten sits at 2,400 m on the lip of the Elgeyo escarpment; the Kerio flows about 1,000 m below. The east face of the escarpment is the wall pilots soar, and the long flights run north and south along it. Known for big out-and-return flights.",
+          "summary": "Base of the Atlas Kenya tour, where the world speed records are chased. Iten sits at 2 400 m on the lip of the Elgeyo escarpment; the Kerio flows about 1 000 m below. The east face of the escarpment is the wall pilots soar, and the long flights run north and south along it. Known for big out-and-return flights.",
           "wind": ["E"],
           "windBad": [],
           "windNote": "Moderate easterlies are typical.",
@@ -44,7 +44,7 @@
             {"title": "Pre PWC Kenya: Nikolay Yotov", "guest": "Nikolay Yotov", "url": "https://paraglidingatlas.com/episodes/pre-pwc-kenya-nikolay-yotov.html"}
           ],
           "checked": false,
-          "source": "Facts: paraglidingatlas.com/destinations/kenya.html and the Pre PWC Kenya episode transcript. Take-off: OpenStreetMap way 1490996920 \"Paragliding Start Area\" (0.65679, 35.51129) and APPI flyappi.org take-off 18336 (0.6568, 35.5112), 10 m apart. Height: SRTM 30 m 2,338 m, ASTER 30 m 2,331 m.",
+          "source": "Facts: paraglidingatlas.com/destinations/kenya.html and the Pre PWC Kenya episode transcript. Take-off: OpenStreetMap way 1490996920 \"Paragliding Start Area\" (0.65679, 35.51129) and APPI flyappi.org take-off 18336 (0.6568, 35.5112), 10 m apart. Height: SRTM 30 m 2 338 m, ASTER 30 m 2 331 m.",
           "credit": "Take-off position: © OpenStreetMap contributors (ODbL), APPI flyappi.org. Height: SRTM and ASTER via OpenTopoData."
         },
         {
@@ -190,7 +190,7 @@
           "id": "bir-billing",
           "name": "Bir Billing",
           "area": {"lat": 32.04, "lon": 76.72},
-          "summary": "One launch at Billing, about 2,400 m, a landing field at the edge of Bir, and a front range that works for tens of kilometres either way. Front range cloud base 3 to 3.6 km. The standard day runs west along the front range to Dharamshala and back.",
+          "summary": "One launch at Billing, about 2 400 m, a landing field at the edge of Bir, and a front range that works for tens of kilometres either way. Front range cloud base 3 to 3.6 km. The standard day runs west along the front range to Dharamshala and back.",
           "wind": [],
           "windBad": [],
           "windNote": "The launch is almost always nil-wind: be able to launch cleanly forward without help from the breeze.",
@@ -200,7 +200,7 @@
           "contacts": "paraguide.in, run by Jigish Gohil who lives in Bir, has a live weather station for Bir Billing.",
           "hazards": [
             {"kind": "other", "text": "Traffic: about 800 visiting pilots in autumn 2023. The accidents pilots describe here are traffic accidents."},
-            {"kind": "cloudsuck", "text": "Autumn can overdevelop. On 17 October 2024 a pilot was carried from 3,000 m to above 7,000 m inside a storm cloud. Watch how fast clouds build, and land early rather than late."},
+            {"kind": "cloudsuck", "text": "Autumn can overdevelop. On 17 October 2024 a pilot was carried from 3 000 m to above 7 000 m inside a storm cloud. Watch how fast clouds build, and land early rather than late."},
             {"kind": "powerlines", "text": "Landing out away from Bir: terraces and power lines show up late. Keep looking until your feet are on the ground."},
             {"kind": "other", "text": "Over the back: altitude, thermal strength, roughness and cold all step up at once, and help can take until the next day."}
           ],
@@ -216,7 +216,7 @@
             {"title": "Navigating India: Jigish Gohil (Bonus Ep)", "guest": "Jigish Gohil", "url": "https://paraglidingatlas.com/episodes/navigating-india-jigish-gohil.html"}
           ],
           "checked": false,
-          "source": "Facts: paraglidingatlas.com/destinations/india.html. Take-off: OpenStreetMap way 1328544291 \"Billing Upper Paragliding Takeoff\" (32.05958, 76.74434) and APPI flyappi.org take-off 12970 (32.0598, 76.7445), about 25 m apart. Landing: OpenStreetMap way 493669071 \"Bir Paragliding Landing Zone\" (32.04227, 76.70857) and APPI flyappi.org landing 9665 (32.0423, 76.7084), about 20 m apart. Heights: SRTM 30 m 2,444 m and 1,410 m, ASTER 30 m 2,446 m and 1,399 m.",
+          "source": "Facts: paraglidingatlas.com/destinations/india.html. Take-off: OpenStreetMap way 1328544291 \"Billing Upper Paragliding Takeoff\" (32.05958, 76.74434) and APPI flyappi.org take-off 12970 (32.0598, 76.7445), about 25 m apart. Landing: OpenStreetMap way 493669071 \"Bir Paragliding Landing Zone\" (32.04227, 76.70857) and APPI flyappi.org landing 9665 (32.0423, 76.7084), about 20 m apart. Heights: SRTM 30 m 2 444 m and 1 410 m, ASTER 30 m 2 446 m and 1 399 m.",
           "credit": "Take-off and landing positions: © OpenStreetMap contributors (ODbL), APPI flyappi.org. Heights: SRTM and ASTER via OpenTopoData."
         }
       ]
@@ -239,13 +239,13 @@
           "id": "panchgani",
           "name": "Panchgani",
           "area": {"lat": 17.90, "lon": 73.80},
-          "summary": "Take-off at Harrison's Folly, about 1,100 to 1,200 m. In the peak of the season pilots climb to 3,000 to 4,000 m. Far more technical than Bir: the cliffs throw up strong thermals, and every evening the sea breeze comes in from the coast. The longest local line runs about 100 km north west to Kamshet.",
+          "summary": "Take-off at Harrison's Folly, about 1 100 to 1 200 m. In the peak of the season pilots climb to 3 000 to 4 000 m. Far more technical than Bir: the cliffs throw up strong thermals, and every evening the sea breeze comes in from the coast. The longest local line runs about 100 km north west to Kamshet.",
           "wind": [],
           "windBad": [],
           "windNote": "The wind starts from the north-north-east and turns south-east towards spring, so the take-off is chosen to match. Inversions at several layers; the wind can change direction every thousand metres, and each valley and bowl has its own wind.",
           "season": "November to March",
           "rating": "Pilots who can take off in strong wind and strong thermic conditions. An SIV course is advised. On the lee side the site is not forgiving.",
-          "rules": "Local rule: below 1,800 m, start looking for a safe landing, and stay off the terrain unless you know exactly what the wind is doing.",
+          "rules": "Local rule: below 1 800 m, start looking for a safe landing, and stay off the terrain unless you know exactly what the wind is doing.",
           "contacts": "",
           "hazards": [
             {"kind": "crops", "text": "In the valleys, land near a road in a field that has been cut. Never standing crops or sugarcane."},
@@ -261,7 +261,7 @@
             {"title": "Navigating Panchgani (Pre PWC India)", "guest": "Vistasp Kharas", "url": "https://paraglidingatlas.com/episodes/navigating-panchgani-vistasp-kharas.html"}
           ],
           "checked": false,
-          "source": "Facts: paraglidingatlas.com/destinations/panchgani.html. Take-off: Airtribune, Panchgani Paragliding Open 2018 and Panchgani Open 2025 pages, \"Harisson's Folly (Panchgani East)\" 17.9435, 73.8316, and APPI flyappi.org take-off 12973, the same point. Height: SRTM 30 m 1,104 m, ASTER 30 m 1,107 m, Airtribune 1,100 m.",
+          "source": "Facts: paraglidingatlas.com/destinations/panchgani.html. Take-off: Airtribune, Panchgani Paragliding Open 2018 and Panchgani Open 2025 pages, \"Harisson's Folly (Panchgani East)\" 17.9435, 73.8316, and APPI flyappi.org take-off 12973, the same point. Height: SRTM 30 m 1 104 m, ASTER 30 m 1 107 m, Airtribune 1 100 m.",
           "credit": "Take-off position: Airtribune, APPI flyappi.org. Height: SRTM and ASTER via OpenTopoData."
         }
       ]

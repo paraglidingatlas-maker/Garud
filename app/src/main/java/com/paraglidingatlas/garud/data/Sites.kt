@@ -224,10 +224,17 @@ object SiteGeo {
         nearest(sites, lat, lon).firstOrNull()?.takeIf { it.distanceM <= AT_SITE_M }?.site
 
     /** "850 m" or "12 km" or "1,240 km". */
+    /** A position fix this old or newer counts as "where the pilot is now" (for "You are at"). */
+    const val FRESH_MS = 60 * 60 * 1000L
+
+    /** True when a fix taken at [fixMs] is recent enough at [nowMs]; a fix from the future (clock change) counts. */
+    fun isFresh(fixMs: Long, nowMs: Long): Boolean = fixMs > 0 && nowMs - fixMs <= FRESH_MS
+
     fun distanceText(m: Double): String = when {
         m < 1000 -> "${(m / 50).toInt() * 50} m"
         m < 100_000 -> "${(m / 1000).toInt().coerceAtLeast(1)} km"
-        else -> String.format(java.util.Locale.UK, "%,d km", (m / 1000).toInt())
+        // Thousands with a space, as everywhere else in the app (2 150 m).
+        else -> String.format(java.util.Locale.US, "%,d km", (m / 1000).toInt()).replace(',', ' ')
     }
 }
 
@@ -311,6 +318,24 @@ object SiteStore {
         }
     }
 
+    /** The guide is about 20 kB; anything over this is not the guide and is not read. */
+    const val MAX_BYTES = 1L shl 20
+
+    /** Reads at most [max] bytes as UTF-8; throws if the stream holds more. */
+    fun readCapped(input: java.io.InputStream, max: Long): String {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > max) throw java.io.IOException("Guide too large")
+            out.write(buf, 0, n)
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
     private fun download(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
@@ -318,7 +343,8 @@ object SiteStore {
         c.setRequestProperty("User-Agent", "Garud")
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
-            return c.inputStream.bufferedReader().use { it.readText() }
+            if (c.contentLengthLong > MAX_BYTES) throw java.io.IOException("Guide too large")
+            return c.inputStream.use { readCapped(it, MAX_BYTES) }
         } finally { c.disconnect() }
     }
 }

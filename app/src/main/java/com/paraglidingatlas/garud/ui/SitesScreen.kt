@@ -62,14 +62,21 @@ fun isOnline(context: Context): Boolean {
     return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
-/** The guide (loaded and refreshed off the main thread) and the phone's last known position, if any. */
+/**
+ * The guide (loaded and refreshed off the main thread) and the phone's last known position, if any. With [freshOnly],
+ * a position older than [SiteGeo.FRESH_MS] counts as none (the last fix may be from days ago, somewhere else).
+ */
 @Composable
-private fun rememberAtlasAndHere(): Pair<Atlas?, Pair<Double, Double>?> {
+private fun rememberAtlasAndHere(freshOnly: Boolean = false): Pair<Atlas?, Pair<Double, Double>?> {
     val context = LocalContext.current
     val atlas by SiteStore.atlas.collectAsStateWithLifecycle()
     var here by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     LaunchedEffect(Unit) {
-        here = withContext(Dispatchers.IO) { Here.lastKnown(context)?.let { it.latitude to it.longitude } }
+        here = withContext(Dispatchers.IO) {
+            Here.lastKnown(context)
+                ?.takeIf { !freshOnly || SiteGeo.isFresh(it.time, System.currentTimeMillis()) }
+                ?.let { it.latitude to it.longitude }
+        }
         SiteStore.refresh(context)
     }
     return atlas to here
@@ -79,7 +86,7 @@ private fun rememberAtlasAndHere(): Pair<Atlas?, Pair<Double, Double>?> {
 @Composable
 fun SitesHomeTile(onSites: () -> Unit, onSite: (String) -> Unit) {
     val c = LocalBento.current
-    val (atlas, here) = rememberAtlasAndHere()
+    val (atlas, here) = rememberAtlasAndHere(freshOnly = true)
     val at = remember(atlas, here) { if (atlas != null && here != null) SiteGeo.atSite(atlas.sites, here.first, here.second) else null }
     BTile(Modifier.fillMaxWidth().height(84.dp), onClick = { if (at != null) onSite(at.id) else onSites() }) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -114,15 +121,29 @@ fun SitesContent(atlas: Atlas?, here: Pair<Double, Double>?, onBack: () -> Unit,
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Loading the site guide…", c.mu) }
             return@Column
         }
-        Body("Facts from paraglidingatlas.com. Not yet checked on the ground by the Atlas guide: always ask locally before you fly.", c.mu, 13.sp)
+        Body(sitesNote(atlas.sites), c.mu, 13.sp)
         // Regions ordered by their nearest site when the position is known; sites inside each region likewise.
         val regions = if (here == null) atlas.regions else atlas.regions.sortedBy { r ->
             r.sites.minOfOrNull { SiteGeo.distanceTo(it, here.first, here.second) } ?: Double.MAX_VALUE
         }
         regions.forEach { r -> RegionTile(r, here, onSite, onLink) }
-        Kicker("Guide version ${atlas.version}, updated ${atlas.updated}")
+        Kicker("Guide version ${atlas.version}, updated ${SiteDates.day(atlas.updated)}")
         Spacer(Modifier.height(12.dp))
     }
+}
+
+/** Dates in the guide are ISO (2026-12-24); the app shows them as 24 Dec 2026, or as given when not a date. */
+object SiteDates {
+    fun day(iso: String): String = runCatching {
+        java.time.LocalDate.parse(iso.trim()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.UK))
+    }.getOrDefault(iso)
+}
+
+/** The note above the list, following which sites the Atlas guide has checked on the ground. */
+fun sitesNote(sites: List<Site>): String = when {
+    sites.isNotEmpty() && sites.all { it.checked } -> "Facts from paraglidingatlas.com, checked on the ground by the Atlas guide. Always ask locally before you fly."
+    sites.any { it.checked } -> "Facts from paraglidingatlas.com. Some sites are not yet checked on the ground by the Atlas guide: always ask locally before you fly."
+    else -> "Facts from paraglidingatlas.com. Not yet checked on the ground by the Atlas guide: always ask locally before you fly."
 }
 
 @Composable
@@ -132,12 +153,13 @@ private fun RegionTile(r: SiteRegion, here: Pair<Double, Double>?, onSite: (Stri
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Kicker(r.country)
+                    if (!r.country.equals(r.name, ignoreCase = true)) Kicker(r.country)
                     Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 }
                 if (r.comingSoon) Kicker("Coming soon", c.orange)
             }
-            if (r.season.isNotBlank()) Kicker("Season: ${r.season}", c.tx)
+            if (r.season.isNotBlank()) Text("Season: ${r.season}", color = c.tx, fontSize = 12.sp, lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold, fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (r.comingSoon) Body("No site details yet.", c.mu, 14.sp)
             val sites = if (here == null) r.sites else r.sites.sortedBy { SiteGeo.distanceTo(it, here.first, here.second) }
             sites.forEach { s -> SiteRow(s, here, onSite) }
@@ -162,7 +184,7 @@ private fun SiteRow(s: Site, here: Pair<Double, Double>?, onSite: (String) -> Un
             Kicker(when {
                 s.takeoffs.isEmpty() -> "No take-off position yet"
                 else -> "${s.takeoffs.size} take-off" + (if (s.takeoffs.size == 1) "" else "s") +
-                    if (s.landings.isNotEmpty()) " · ${s.landings.size} reported landing" + (if (s.landings.size == 1) "" else "s") else ""
+                    if (s.landings.isNotEmpty()) " · ${s.landings.size} ${if (s.checked) "landing" else "reported landing"}" + (if (s.landings.size == 1) "" else "s") else ""
             })
         }
         here?.let { Kicker(SiteGeo.distanceText(SiteGeo.distanceTo(s, it.first, it.second)), c.tx) }

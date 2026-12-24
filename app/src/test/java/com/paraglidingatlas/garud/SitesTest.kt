@@ -111,7 +111,7 @@ class SitesTest {
         assertNull(SiteGeo.atSite(a.sites, -1.286, 36.817))
         assertEquals("850 m", SiteGeo.distanceText(870.0))
         assertEquals("12 km", SiteGeo.distanceText(12_400.0))
-        assertEquals("1,240 km", SiteGeo.distanceText(1_240_400.0))
+        assertEquals("1 240 km", SiteGeo.distanceText(1_240_400.0))
     }
 
     @Test fun windSectors() {
