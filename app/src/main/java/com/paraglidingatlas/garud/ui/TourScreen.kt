@@ -205,7 +205,7 @@ private fun StartOrJoin(session: TourSession, busy: Boolean, onStart: (String) -
     val c = LocalBento.current
     var groupName by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf(session.pilotName) }
+    var name by remember { mutableStateOf(session.pilotName.ifBlank { com.paraglidingatlas.garud.data.Settings.state.value.pilotName }) }
 
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -221,7 +221,7 @@ private fun StartOrJoin(session: TourSession, busy: Boolean, onStart: (String) -
             Kicker("Pilot")
             Text("Join a group", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             BentoField("Code from your guide", code, { code = it.take(9).uppercase() }, "K7P 2QX", onTile = true)
-            // Wave 3, T1: replace with LiveIdentity / Prefs.pilotName at merge.
+            // Wave 3: the name is kept as Prefs.pilotName (shared with live tracking).
             BentoField("Your name", name, { name = it.take(40) }, "As the guide knows you", onTile = true)
             WidePill(if (busy) "Joining…" else "Join", { if (!busy) onJoin(code, name) }, strong = true)
             Body("While you are in a group, live tracking is on for every flight. You can leave at any time.", c.mu, 13.sp)

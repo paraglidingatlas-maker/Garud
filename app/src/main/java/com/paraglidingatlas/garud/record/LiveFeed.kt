@@ -128,7 +128,7 @@ object LiveFeed {
 
     /** T1 sets this so every flight is tracked while the pilot is in a tour group. */
     @Volatile
-    var forceOn: (Context) -> Boolean = { false }
+    var forceOn: (Context) -> Boolean = { com.paraglidingatlas.garud.data.Tour.forcesLiveTracking(it) } // Wave 3: pilots in a tour group are always tracked
 
     /** The one queue file, shared with whoever needs it. */
     @Synchronized

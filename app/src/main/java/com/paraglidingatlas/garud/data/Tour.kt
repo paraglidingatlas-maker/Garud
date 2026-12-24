@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.security.SecureRandom
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.asin
@@ -52,7 +51,7 @@ object TourCodes {
     const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     const val LENGTH = 6
 
-    fun generate(random: java.util.Random = SecureRandom()): String =
+    fun generate(random: java.util.Random = java.security.SecureRandom()): String =
         String(CharArray(LENGTH) { ALPHABET[random.nextInt(ALPHABET.length)] })
 
     /** Upper case, with spaces and dashes dropped ("k7p-2qx" reads as "K7P2QX"). */
@@ -273,35 +272,12 @@ object TourSample {
     }
 }
 
-// Wave 3, T1: replace with LiveIdentity / Prefs.pilotName at merge.
-/** This phone's live track id and write token, made once and kept in the `garud` preferences. */
+/** This phone's live track, shared with live tracking (S2) and crash alerts (S3): one identity per phone. */
 object TourIdentity {
-    private const val ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789"
-    private const val TOKEN_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-    const val KEY_ID = "live.id"
-    const val KEY_TOKEN = "live.token"
+    fun get(context: Context): Pair<String, String> = LiveIdentity.get(context).let { it.id to it.token }
 
-    fun random(chars: String, n: Int, r: java.util.Random = SecureRandom()) = String(CharArray(n) { chars[r.nextInt(chars.length)] })
-
-    fun newId(r: java.util.Random = SecureRandom()) = random(ID_CHARS, 12, r)
-    fun newToken(r: java.util.Random = SecureRandom()) = random(TOKEN_CHARS, 32, r)
-
-    @Synchronized
-    fun get(context: Context): Pair<String, String> {
-        val p = context.getSharedPreferences("garud", Context.MODE_PRIVATE)
-        var id = p.getString(KEY_ID, null)
-        var token = p.getString(KEY_TOKEN, null)
-        if (id.isNullOrEmpty() || token.isNullOrEmpty()) {
-            id = newId(); token = newToken()
-            p.edit().putString(KEY_ID, id).putString(KEY_TOKEN, token).apply()
-        }
-        return id to token
-    }
-
-    suspend fun ensureRegistered(context: Context, api: LiveApi, name: String): LiveResult<Unit> {
-        val (id, token) = get(context)
-        return api.registerTrack(id, token, name)
-    }
+    suspend fun ensureRegistered(context: Context, api: LiveApi, name: String): LiveResult<Unit> =
+        LiveIdentity.ensureRegistered(context, api, name)
 }
 
 /** The outcome of a tour action, for the screen to show. */
@@ -364,7 +340,7 @@ object Tour {
     /** Starts a group as guide; a new code is tried if one is taken. */
     suspend fun startGroup(context: Context, api: LiveApi, name: String): TourOutcome {
         ensureLoaded(context)
-        val token = TourIdentity.newToken()
+        val token = LiveIdentity.newToken()
         repeat(5) {
             val code = TourCodes.generate()
             when (val r = api.createGroup(code, token, name.trim().ifBlank { "Tour group" })) {
@@ -384,6 +360,7 @@ object Tour {
         val code = TourCodes.normalise(rawCode)
         if (!TourCodes.isValid(code)) return TourOutcome.Problem("A code has 6 letters and numbers, for example K7P2QX.")
         if (pilotName.isBlank()) return TourOutcome.Problem("Type your name, so the guide knows who you are.")
+        if (pilotName.isNotBlank()) Settings.update(context) { it.copy(pilotName = pilotName.trim().take(40)) } // Wave 3: one pilot name
         val reg = TourIdentity.ensureRegistered(context, api, pilotName.trim())
         if (reg is LiveResult.Failed) return problem(reg)
         val (id, token) = TourIdentity.get(context)

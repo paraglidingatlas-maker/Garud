@@ -10,7 +10,7 @@ import com.paraglidingatlas.garud.data.Tour
 import com.paraglidingatlas.garud.data.TourAlertTracker
 import com.paraglidingatlas.garud.data.TourCodes
 import com.paraglidingatlas.garud.data.TourGeo
-import com.paraglidingatlas.garud.data.TourIdentity
+import com.paraglidingatlas.garud.data.LiveIdentity
 import com.paraglidingatlas.garud.data.TourRole
 import com.paraglidingatlas.garud.data.TourRules
 import com.paraglidingatlas.garud.data.TourSample
@@ -57,8 +57,8 @@ class TourTest {
     @Test
     fun identityHasTheAgreedShape() {
         val r = Random(3)
-        val id = TourIdentity.newId(r)
-        val token = TourIdentity.newToken(r)
+        val id = LiveIdentity.newId(r)
+        val token = LiveIdentity.newToken(r)
         assertTrue(id, Regex("[a-z0-9]{12}").matches(id))
         assertTrue(token, Regex("[A-Za-z0-9]{32}").matches(token))
     }

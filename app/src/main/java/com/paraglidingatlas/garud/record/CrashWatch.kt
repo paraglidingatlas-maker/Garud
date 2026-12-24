@@ -15,6 +15,7 @@ import android.widget.Toast
 import com.paraglidingatlas.garud.MainActivity
 import com.paraglidingatlas.garud.R
 import com.paraglidingatlas.garud.data.AlertStatus
+import com.paraglidingatlas.garud.data.LiveIdentity
 import com.paraglidingatlas.garud.data.CancelOutcome
 import com.paraglidingatlas.garud.data.CrashCountdown
 import com.paraglidingatlas.garud.data.CrashDetector
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.security.SecureRandom
 
 /**
  * Wave 3, S3 (beta): crash detection during a recording. Started and stopped by [Speech] with the recording, next
@@ -294,32 +294,12 @@ class CrashOkReceiver : BroadcastReceiver() {
     }
 }
 
-/**
- * The phone's live track id and write token, for raising a crash alert.
- * Wave 3, S3: replace with LiveIdentity at merge (`LiveIdentity.ensureRegistered(context, api, name)`, with
- * `Prefs.pilotName` and "TEST" for a simulated crash).
- */
+/** The phone's live track for a crash alert: the same identity as live tracking (S2), registered quietly (no link shared). */
 internal object CrashIdentity {
-    private const val ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789"
-    private const val TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-    private val random = SecureRandom()
-
-    @Synchronized
-    fun get(context: Context): Pair<String, String> {
-        val p = context.getSharedPreferences("garud", Context.MODE_PRIVATE)
-        val id = p.getString("live.id", null)
-        val token = p.getString("live.token", null)
-        if (id != null && token != null) return id to token
-        val newId = (1..12).map { ID_CHARS[random.nextInt(ID_CHARS.length)] }.joinToString("")
-        val newToken = (1..32).map { TOKEN_CHARS[random.nextInt(TOKEN_CHARS.length)] }.joinToString("")
-        p.edit().putString("live.id", newId).putString("live.token", newToken).apply()
-        return newId to newToken
-    }
-
-    /** Registers the track quietly (no link is shared); null when that failed, so the caller tries again later. */
+    /** Null when registering failed, so the caller tries again later. */
     suspend fun ensureRegistered(context: Context, api: LiveApi, test: Boolean): Pair<String, String>? {
-        val track = get(context)
-        val name = (if (test) "TEST " else "") + "Garud pilot"
-        return if (api.registerTrack(track.first, track.second, name).ok) track else null
+        val name = LiveFeedLogic.trackName(Settings.state.value.pilotName, test)
+        if (!LiveIdentity.ensureRegistered(context, api, name).ok) return null
+        return LiveIdentity.get(context).let { it.id to it.token }
     }
 }
