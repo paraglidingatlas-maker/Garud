@@ -42,7 +42,10 @@ data class VoiceFix(
  *
  * Nothing is produced with voice off; quiet-in-climb is left to [SpeechQueue].
  */
-class Announcer {
+class Announcer(
+    /** Wave 4, I4-score: the live cross-country score, for the optional "Score" part of the routine line. */
+    private val xcScore: () -> com.paraglidingatlas.garud.data.XcResult? = { null }
+) {
     private val speeds = ArrayDeque<Float>()
     private val tracks = ArrayDeque<Float?>()
     private val varios = ArrayDeque<Float>()
@@ -138,6 +141,7 @@ class Announcer {
         if (p.sayClimb) climbPart(u, f.phase)?.let { parts += it }
         if (p.sayGoal && goal != null && leg != null) parts += goalWords(u, leg)
         if (p.sayWind && f.wind != null) parts += windWords(u, f.wind)
+        if (p.sayScore) xcScore()?.let { parts += scoreWords(u, it) } // Wave 4, I4-score
         return parts.takeIf { it.isNotEmpty() }?.joinToString(". ")
     }
 
@@ -188,6 +192,13 @@ class Announcer {
                 else -> "arrive at goal height"
             }
             return "Goal ${distWords(u, leg.distM)}, $tail"
+        }
+
+        /** Wave 4, I4-score: "Score 23 kilometres", with the triangle type when it is one. */
+        fun scoreWords(u: Units, r: com.paraglidingatlas.garud.data.XcResult): String = "Score ${distWords(u, r.km * 1000)}" + when (r.type) {
+            com.paraglidingatlas.garud.data.XcType.FREE -> ""
+            com.paraglidingatlas.garud.data.XcType.FLAT -> " flat triangle"
+            com.paraglidingatlas.garud.data.XcType.FAI -> " FAI triangle"
         }
 
         fun windWords(u: Units, w: Wind): String {

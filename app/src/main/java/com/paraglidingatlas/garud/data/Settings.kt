@@ -88,7 +88,9 @@ data class Prefs(
     // Wave 3, S3: crash detection (beta). Off by default; impact threshold in g (3 to 6), countdown in seconds (30 to 120)
     val crashOn: Boolean = false,
     val crashG: Double = 4.0,
-    val crashCountdownS: Int = 60
+    val crashCountdownS: Int = 60,
+    // Wave 4, I4-score: the cross-country score in the routine voice line
+    val sayScore: Boolean = false
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -123,7 +125,9 @@ data class Prefs(
         // Wave 3, S2
         "set.pilotName" to pilotName, "set.liveOn" to liveOn, "set.liveEvery" to liveEverySec,
         // Wave 3, S3
-        "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS
+        "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS,
+        // Wave 4, I4-score
+        "set.sayScore" to sayScore
     )
 
     companion object {
@@ -180,7 +184,9 @@ data class Prefs(
                 // Wave 3, S3
                 crashOn = b("set.crashOn", d.crashOn),
                 crashG = f("set.crashG")?.takeIf { it in CRASH_G_RANGE } ?: d.crashG,
-                crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS
+                crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS,
+                // Wave 4, I4-score
+                sayScore = b("set.sayScore", d.sayScore)
             )
         }
 

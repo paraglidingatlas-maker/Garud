@@ -8,8 +8,8 @@ import com.paraglidingatlas.garud.data.Prefs
  * Voice announcements and reminders together, as one flight feeds them: what to say and what to show
  * on the live screen. Pure; [VoiceFeed] runs it on the recorder, tests run it on simulated flights.
  */
-class Callouts {
-    private val announcer = Announcer()
+class Callouts(xcScore: () -> com.paraglidingatlas.garud.data.XcResult? = { null }) { // Wave 4, I4-score: the live score for the voice
+    private val announcer = Announcer(xcScore)
     private val reminders = Reminders()
 
     class Out(val say: List<Say>, val banners: List<String>) {
