@@ -228,6 +228,9 @@ fun LiveContent(
                 }
             }
         }
+        // Wave 3, S2: the live tracking chip on its own line, so it stays readable next to SOS, Sim and Sound.
+        // Shows nothing (and takes no room) when tracking is off; it is fixed for the whole recording.
+        LiveChip()
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
             when (page) {

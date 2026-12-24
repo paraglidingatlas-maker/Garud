@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Garud live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #ECEEF1; --tile: #FFFFFF; --tx: #121418; --mu: #6B7280; --ln: rgba(0,0,0,.08);
+    --ok: #0E9F7E; --sky: #2B8FD6; --warn: #D99A00; --orange: #FF5F00; --red: #D92D20; --hero: #111418;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0A0B0D; --tile: #17191D; --tx: #F2F3F5; --mu: #8D939E; --ln: rgba(255,255,255,.12);
+      --ok: #3DDBB0; --sky: #5AB4F2; --warn: #FFD24D; --hero: #1E232A;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--tx); }
+  body { font-family: "Inter Tight", system-ui, sans-serif; font-weight: 500; padding: 14px 14px 28px;
+         padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  main { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+  .tile { background: var(--tile); border-radius: 22px; padding: 14px 16px; }
+  .kicker { font-size: 12px; font-weight: 700; color: var(--mu); letter-spacing: .02em; }
+  header { display: flex; align-items: flex-end; gap: 12px; }
+  header .who { flex: 1; min-width: 0; }
+  h1 { margin: 2px 0 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em;
+       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 14px; background: var(--tile); white-space: nowrap; }
+  .state.flying { color: var(--ok); }
+  .state.alert { color: #fff; background: var(--red); }
+  .state.pickup { color: #121418; background: var(--warn); }
+  .beta { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--mu); }
+  .badge { font-size: 12px; font-weight: 800; color: var(--orange); background: rgba(255,95,0,.16);
+           padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+  .test { color: var(--sky); background: rgba(43,143,214,.16); }
+  #alert { display: none; background: var(--red); color: #fff; border-radius: 22px; padding: 16px 18px; }
+  #alert.on { display: block; }
+  #alert .big { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  #alert p { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
+  #alert a { display: inline-block; margin-top: 12px; background: #fff; color: var(--red); font-weight: 800;
+             text-decoration: none; padding: 12px 16px; border-radius: 16px; font-size: 16px; }
+  #map { height: 52vh; min-height: 280px; border-radius: 22px; overflow: hidden; background: var(--tile); }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 620px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .val { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-top: 4px; }
+  .val small { font-size: 14px; font-weight: 700; color: var(--mu); letter-spacing: 0; margin-left: 3px; }
+  .up { color: var(--ok); } .down { color: var(--orange); }
+  #msg { display: none; font-size: 15px; font-weight: 700; }
+  #msg.on { display: block; }
+  footer { font-size: 12px; color: var(--mu); line-height: 1.45; }
+  footer a { color: var(--mu); }
+  .leaflet-container { font-family: inherit; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--orange); border: 3px solid #fff;
+         box-shadow: 0 1px 6px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="who">
+      <div class="kicker">Garud live tracking</div>
+      <h1 id="name">Loading</h1>
+    </div>
+    <div id="state" class="state">&nbsp;</div>
+  </header>
+
+  <div class="beta"><span class="badge">BETA</span><span>Beta: do not rely on it. Not an emergency service.</span>
+    <span id="testBadge" class="badge test" style="display:none">TEST</span></div>
+
+  <section id="alert" role="alert" aria-live="assertive">
+    <div class="big" id="alertTitle"></div>
+    <p id="alertText"></p>
+    <a id="alertMap" href="#" target="_blank" rel="noopener">Open position in Google Maps</a>
+  </section>
+
+  <div id="msg" class="tile"></div>
+
+  <div id="map" aria-label="Map of the flight"></div>
+
+  <section class="grid">
+    <div class="tile"><div class="kicker">Height</div><div class="val" id="alt">-</div></div>
+    <div class="tile"><div class="kicker">Climb</div><div class="val" id="vario">-</div></div>
+    <div class="tile"><div class="kicker">Speed</div><div class="val" id="speed">-</div></div>
+    <div class="tile"><div class="kicker">Phone battery</div><div class="val" id="battery">-</div></div>
+  </section>
+  <div class="tile"><div class="kicker">Last update</div><div class="val" id="ago" style="font-size:24px">-</div>
+    <div class="kicker" id="pos" style="margin-top:6px"></div></div>
+
+  <footer>
+    Positions come from the pilot's phone when it has signal, so they can be minutes old. If you think the pilot is
+    in danger, call the local emergency number. Positions are kept for 3 days.
+    <br>Map: <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA), data
+    &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, SRTM.
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var POLL_MS = 15000;
+  var cfg = window.GARUD_LIVE || {};
+  var base = (cfg.supabaseUrl || "").trim().replace(/\/+$/, "");
+  var key = (cfg.supabaseKey || "").trim();
+  var id = (location.hash || "").replace(/^#\/?/, "").trim();
+  var $ = function (x) { return document.getElementById(x); };
+
+  var STATES = {
+    ground: ["On the ground", ""], flying: ["Flying", "flying"], landed_ok: ["Landed OK", "flying"],
+    need_pickup: ["Needs pickup", "pickup"], picked_up: ["Picked up", ""], sos: ["SOS", "alert"],
+    crash: ["Crash detected", "alert"]
+  };
+
+  function message(text) { var m = $("msg"); m.textContent = text; m.className = text ? "tile on" : "tile"; }
+
+  if (!/^[a-z0-9]{12}$/.test(id)) { $("name").textContent = "No track"; message("This link has no track in it. Ask the pilot to share the link again."); return; }
+  if (!base || !key) { $("name").textContent = "Not set up"; message("Live service not set up yet."); return; }
+
+  var map = L.map("map", { zoomControl: true, attributionControl: true }).setView([0, 20], 3);
+  L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxZoom: 17, subdomains: "abc",
+    attribution: "Map: &copy; OpenTopoMap (CC-BY-SA), data &copy; OpenStreetMap contributors, SRTM"
+  }).addTo(map);
+  var line = L.polyline([], { color: "#FF5F00", weight: 4, opacity: 0.9 }).addTo(map);
+  var marker = null;
+  var points = [];
+  var lastT = 0;
+  var lastAt = null;
+  var follow = true;
+  var fitted = false;
+  map.on("dragstart", function () { follow = false; });
+
+  function n(v, d) { return (v === null || v === undefined || isNaN(v)) ? null : Number(v).toFixed(d); }
+  function setVal(elId, v, unit, cls) {
+    var el = $(elId);
+    el.className = "val" + (cls ? " " + cls : "");
+    el.textContent = v === null ? "-" : v;
+    if (v !== null && unit) { var s = document.createElement("small"); s.textContent = unit; el.appendChild(s); }
+  }
+  function ago(ms) {
+    if (!ms) return "-";
+    var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 60) return "Just now";
+    var m = Math.round(s / 60);
+    if (m < 60) return m + " min ago";
+    var h = Math.floor(m / 60);
+    if (h < 48) return h + " h " + (m % 60) + " min ago";
+    return Math.round(h / 24) + " days ago";
+  }
+  function clock(ms) { var d = new Date(ms); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function gmaps(lat, lon) { return "https://www.google.com/maps/search/?api=1&query=" + lat.toFixed(6) + "," + lon.toFixed(6); }
+
+  function render(t) {
+    var name = t.name || "Pilot";
+    var test = name.indexOf("TEST ") === 0;
+    $("testBadge").style.display = test ? "" : "none";
+    $("name").textContent = name;
+    document.title = name + " · Garud live";
+    var st = STATES[t.state] || STATES.ground;
+    $("state").textContent = st[0];
+    $("state").className = "state " + st[1];
+    lastAt = t.last_at || null;
+
+    var fresh = (t.points || []).filter(function (p) { return p && p.t > lastT && isFinite(p.lat) && isFinite(p.lon); });
+    if (fresh.length) {
+      points = points.concat(fresh);
+      if (points.length > 6000) points = points.slice(points.length - 6000);
+      lastT = points[points.length - 1].t;
+      line.setLatLngs(points.map(function (p) { return [p.lat, p.lon]; }));
+    }
+    var last = points.length ? points[points.length - 1] : null;
+    if (last) {
+      var ll = [last.lat, last.lon];
+      if (!marker) marker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+      else marker.setLatLng(ll);
+      if (!fitted) { fitted = true; if (points.length > 1) map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 14 }); else map.setView(ll, 13); }
+      else if (follow) map.panTo(ll);
+      setVal("alt", n(last.alt, 0), "m");
+      var v = n(last.vario, 1);
+      setVal("vario", v === null ? null : (last.vario > 0 ? "+" : "") + v, "m/s", last.vario >= 0.3 ? "up" : (last.vario <= -2.5 ? "down" : ""));
+      setVal("speed", last.speed === null || last.speed === undefined ? null : n(last.speed * 3.6, 0), "km/h");
+      $("pos").textContent = last.lat.toFixed(5) + ", " + last.lon.toFixed(5) + " at " + clock(last.t);
+    } else if (!t.alert) {
+      message("No positions in the last 3 days. They appear here once the pilot starts recording a flight with live tracking on.");
+    }
+    if (last) message("");
+    setVal("battery", t.battery === null || t.battery === undefined ? null : String(t.battery), "%", t.battery !== null && t.battery < 20 ? "down" : "");
+    $("ago").textContent = ago(lastAt);
+
+    var a = t.alert;
+    var box = $("alert");
+    if (a) {
+      var lat = a.lat, lon = a.lon;
+      if ((lat === null || lon === null) && last) { lat = last.lat; lon = last.lon; }
+      $("alertTitle").textContent = (a.kind === "crash" ? "Possible crash" : "SOS") + (test ? " (TEST)" : "");
+      $("alertText").textContent = (a.kind === "crash" ? "The phone detected a hard impact and no movement" : "The pilot pressed SOS")
+        + " at " + clock(a.t) + "." + (lat !== null && lon !== null ? " Position " + lat.toFixed(5) + ", " + lon.toFixed(5) + "." : " Position not known.");
+      var link = $("alertMap");
+      if (lat !== null && lon !== null) { link.href = gmaps(lat, lon); link.style.display = ""; } else link.style.display = "none";
+      box.className = "on";
+    } else {
+      box.className = "";
+    }
+  }
+
+  // The link no longer works: take away the alert banner and everything the map and tiles still show.
+  function clearTrack() {
+    $("alert").className = "";
+    points = []; lastT = 0; lastAt = null; fitted = false;
+    line.setLatLngs([]);
+    if (marker) { map.removeLayer(marker); marker = null; }
+    ["alt", "vario", "speed", "battery"].forEach(function (k) { setVal(k, null); });
+    $("pos").textContent = "";
+    $("ago").textContent = "-";
+  }
+
+  var busy = false;
+  function poll() {
+    // A hidden tab does not poll; it polls at once when it is shown again.
+    if (busy || document.hidden) return;
+    busy = true;
+    fetch(base + "/rest/v1/rpc/get_track", {
+      method: "POST",
+      headers: { "apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ p_id: id, p_since_ms: lastT }),
+      cache: "no-store"
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, j: j }; });
+    }).then(function (res) {
+      if (res.ok && res.j) {
+        try { render(res.j); } catch (e) { message("Could not show the track just now. Trying again."); }
+        return;
+      }
+      var code = res.j && res.j.message;
+      if (code === "no_track") {
+        $("name").textContent = "Not shared";
+        $("state").textContent = " ";
+        clearTrack();
+        message("This link is no longer shared. The pilot may have stopped sharing or made a new link.");
+      } else {
+        message("Could not load the track just now. Trying again.");
+      }
+    }).catch(function () {
+      message("No connection. Trying again every 15 seconds.");
+    }).then(function () { busy = false; });
+  }
+
+  poll();
+  setInterval(poll, POLL_MS);
+  setInterval(function () { $("ago").textContent = ago(lastAt); }, 10000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  window.addEventListener("hashchange", function () { location.reload(); });
+})();
+</script>
+</body>
+</html>

@@ -199,3 +199,30 @@ simulated flight: chip shows queued points, then they arrive. Crash detection on
 "Simulate a crash": alarm, countdown, "I'm OK" cancels; let it run out once: the link shows a red crash banner and
 the SOS screen opens with a TEST ONLY text. Tour: start a group on the phone, join it from a second phone if
 possible (or see the sample group in demo mode).
+
+## What was built and changed in review (24 Dec 2026, chat 6)
+
+Builders A (S2), B (S3), C (T1) in worktrees, lead merge (one live identity `LiveIdentity` for all three; tour pilots
+always tracked through `LiveFeed.forceOn`; SOS raises an alert when tracking is on or in a group). 306 tests after
+merge. Cold review: 1 must-fix (an SOS or crash alert could stay stuck on the track for good), 13 should-fix. Two fix
+agents:
+
+- Server and live feed: `cancel_alerts`, state reset in cleanup, sane cancel order; `cleanup()` no longer callable by
+  anon, advisory lock, batches; caps (300 new tracks / 50 groups an hour, error `busy`); guide-only `remove_pilot`;
+  `get_group` returns a per-group handle (16 hex of SHA-256 of code:id) instead of the pilot's track id, plus
+  `joined_at`; queue drops 10% at its cap and confirms by value; one mutex for all sends; "new link" clears the queue
+  and fires `LiveIdentity.onNewIdentity` (wired to `Tour.onIdentityChanged`, which re-joins the group); privacy note
+  covers crash and SOS alerts; web page pauses while hidden. SQL tested on local Postgres 16.
+- Crash, tour, SOS: open alert ids kept on the phone (`data/OpenAlerts.kt`) and closed with `cancelAlerts` at "I'm OK",
+  on the new "I'm OK: cancel the alert" button and quietly at the next recording; no real SOS alert from a simulated
+  flight. Detector: impact counts only with sink over 1 m/s or speed over 4 m/s in the 5 s before; still window allows
+  20% restless fixes or 30 m spread, needs height steady (range under 5 m), searched for up to 3 minutes; accelerometer
+  at SENSOR_DELAY_GAME (about 50 Hz) while crash detection is on, re-registered when the setting changes. Guide view and
+  crash screen loops run only while visible. Notification permission asked when crash detection is switched on.
+  Alarm volume restored at next start. Leave retried offline.
+- Screenshot check (Paparazzi, 64 shots, removed again): live chip moved to its own line under the in-flight status
+  row; solid red hold-to-send button; map labels no longer overlap; titles wrap to two lines.
+
+326 tests, lint clean. Not yet run against the real Supabase project: needs the publishable key and the schema pasted
+in. Known: crash detection at 50 Hz costs some battery (not measured); `register_track` cap can delay a crash alert's
+quiet registration during an abuse flood.

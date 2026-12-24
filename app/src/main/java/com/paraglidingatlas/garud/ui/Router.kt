@@ -33,6 +33,9 @@ sealed interface Screen {
     data class Thermal(val id: String, val index: Int) : Screen { override val key = "thermal/$index/$id" }
     /** Wave 2, A2: the monthly time split. */
     data object Stats : Screen { override val key = "stats" }
+    // Wave 3, T1: tour mode (start or join a group) and the guide view.
+    data object Tour : Screen { override val key = "tour" }
+    data object TourGuide : Screen { override val key = "tourguide" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -69,6 +72,8 @@ sealed interface Screen {
                     if (i != null && i >= 0 && !id.isNullOrEmpty()) Thermal(id, i) else null
                 }
                 "stats" -> Stats
+                "tour" -> Tour // Wave 3, T1
+                "tourguide" -> TourGuide // Wave 3, T1
                 else -> null
             }
         }

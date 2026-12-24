@@ -43,10 +43,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Settings.load(this)
+        // Wave 3, S3: a crash alarm volume left raised (the app was closed mid-alarm) is put back.
+        com.paraglidingatlas.garud.record.CrashAlarm.restoreSavedVolume(this)
         Places.load(this)
         Sos.load(this)
         Maps.init(this)
         com.paraglidingatlas.garud.ui.AirspaceRefresh.onAppOpen(this) // I2: airspace kept fresh in the background
+        com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // Wave 3, S2: live service, only when the build has its URL and key
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()
@@ -54,6 +57,7 @@ class MainActivity : ComponentActivity() {
             val prefs by Settings.state.collectAsStateWithLifecycle()
             val router = rememberSaveable(saver = RouterSaver) { Router() }
             val stack by router.stack.collectAsStateWithLifecycle()
+            val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle() // Wave 3, S3
 
             // A flight cut short by a crash or forced close is saved from its journal and opened.
             LaunchedEffect(Unit) {
@@ -71,8 +75,12 @@ class MainActivity : ComponentActivity() {
                     FlightRecorder.lastSavedId.value = null
                 }
             }
-            // While recording the in-flight screen stays put: back does nothing.
-            BackHandler(enabled = live.recording) {}
+            // Wave 3, S3: when a crash countdown runs out, the SOS screen is opened underneath the crash screen.
+            LaunchedEffect(crash.phase) {
+                if (crash.phase == com.paraglidingatlas.garud.data.CrashPhase.ALERTED && !live.recording) router.open(Screen.Sos)
+            }
+            // While recording the in-flight screen stays put: back does nothing. Nor while the crash screen shows.
+            BackHandler(enabled = live.recording || crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE) {}
             BackHandler(enabled = !live.recording && stack.size > 1) { router.back() }
 
             // Every screen follows the same light or dark look.
@@ -89,7 +97,9 @@ class MainActivity : ComponentActivity() {
                 LocalBento provides colors, LocalContentColor provides colors.tx, LocalUnits provides Units(prefs)
             ) {
                 Box(Modifier.fillMaxSize().background(colors.bg).systemBarsPadding()) {
-                    if (live.recording) LiveScreen(live)
+                    // Wave 3, S3: the crash screen wins over everything, the in-flight screen included.
+                    if (crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE) com.paraglidingatlas.garud.ui.CrashScreen(crash)
+                    else if (live.recording) LiveScreen(live)
                     else ScreenHost(stack.last(), router, live, strap, prefs.demo)
                 }
             }

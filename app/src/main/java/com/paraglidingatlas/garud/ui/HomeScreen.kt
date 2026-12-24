@@ -89,7 +89,8 @@ fun HomeScreen(
     onReadiness: () -> Unit = {}, onBreathe: () -> Unit = {},
     onGear: () -> Unit = {}, onRetrieve: (String) -> Unit = {},
     onWeather: () -> Unit = {},
-    onStats: () -> Unit = {}
+    onStats: () -> Unit = {},
+    onTour: () -> Unit = {} // Wave 3, T1
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
@@ -239,6 +240,7 @@ fun HomeScreen(
                             TileId.BREATHE -> onBreathe()
                             TileId.WIND, TileId.WINDOW -> onWeather()
                             TileId.MONTH -> onStats()
+                            TileId.TOUR -> onTour() // Wave 3, T1
                             else -> detail = id
                         }
                     },

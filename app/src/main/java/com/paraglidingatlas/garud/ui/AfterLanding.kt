@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle // Wave 3, T1
 import com.paraglidingatlas.garud.data.Flight
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.Retrieve
@@ -71,7 +73,61 @@ fun rememberIsLatest(flight: Flight): Boolean {
 @Composable
 fun RetrieveButton(latest: Boolean, onRetrieve: () -> Unit) {
     if (!latest) return
+    TourLandedButtons() // Wave 3, T1: "Landed OK" / "Need pickup" for a pilot in a tour group
     WidePill("Send to retrieve", onRetrieve, strong = true)
+}
+
+/**
+ * Wave 3, T1 (beta): for a pilot in a tour group, two big buttons that tell the guide how the landing went.
+ * The choice is saved at once and sent in the background, retried while there is no signal.
+ */
+@Composable
+fun TourLandedButtons() {
+    if (LocalInspectionMode.current) return
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.Tour.ensureLoaded(context) } }
+    val s by com.paraglidingatlas.garud.data.Tour.state.collectAsStateWithLifecycle()
+    if (s.role != com.paraglidingatlas.garud.data.TourRole.PILOT || !s.inGroup) return
+    val c = LocalBento.current
+    val chosen = s.pending ?: s.sent
+    // Wave 3 review: not over an open crash or SOS alert; that is cancelled first (the button is shown below).
+    val open by com.paraglidingatlas.garud.data.OpenAlerts.state.collectAsStateWithLifecycle()
+    val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle()
+    val alarm = open.isNotEmpty() || crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(
+            com.paraglidingatlas.garud.data.PilotState.LANDED_OK to "Landed OK",
+            com.paraglidingatlas.garud.data.PilotState.NEED_PICKUP to "Need pickup"
+        ).forEach { (state, label) ->
+            val on = chosen == state
+            // The chosen one is a quiet selected tile with a tick; orange stays for the action below.
+            Box(
+                Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(20.dp)).background(c.tile)
+                    .then(if (on) Modifier.border(2.dp, c.ok, RoundedCornerShape(20.dp)) else Modifier)
+                    .clickable(role = Role.Button, enabled = !alarm) {
+                        com.paraglidingatlas.garud.data.Tour.setOwnState(context, state, alarmOpen = crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (on) "✓ $label" else label, color = if (alarm) c.mu else c.tx, fontSize = 19.sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            }
+        }
+    }
+    if (alarm) {
+        Body("An alert from this phone is still open. Cancel it first, then tell your guide how it went.", c.orange, 13.sp, FontWeight.Bold)
+        CancelAlertPart()
+        return
+    }
+    Body(
+        when {
+            !com.paraglidingatlas.garud.data.Live.configured -> com.paraglidingatlas.garud.data.Live.NOT_SET_UP_TEXT
+            s.pending != null -> "No signal yet: Garud keeps trying to tell your guide."
+            s.sent != null -> "Your guide sees: ${stateWord(s.sent!!)}. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+            else -> "Tell your guide how it went. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+        },
+        if (s.pending != null) c.orange else c.mu, 13.sp
+    )
 }
 
 /** The recording state of one record button. */

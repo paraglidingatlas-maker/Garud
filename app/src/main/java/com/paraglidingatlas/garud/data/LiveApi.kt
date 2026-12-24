@@ -26,6 +26,12 @@ interface LiveApi {
 
     suspend fun cancelAlert(id: String, token: String, alertId: Long): LiveResult<Unit>
 
+    /**
+     * Closes every open alert of this track and puts its state back to [PilotState.GROUND] or [PilotState.FLYING]
+     * (review fix 1: an SOS, or a crash alert whose id was lost, must never stay stuck). Safe to call when none is open.
+     */
+    suspend fun cancelAlerts(id: String, token: String): LiveResult<Unit> = LiveResult.Failed(LiveResult.NOT_SET_UP)
+
     /** Fails with code [LiveResult.CODE_TAKEN] when the code is already in use. */
     suspend fun createGroup(code: String, guideToken: String, name: String): LiveResult<Unit>
 
@@ -42,6 +48,13 @@ interface LiveApi {
 
     /** Guide only: ends the group; pilots in it drop out of it. */
     suspend fun deleteGroup(code: String, guideToken: String): LiveResult<Unit>
+
+    /**
+     * Guide only: takes one pilot out of the group (review fix 12), e.g. someone who joined with the wrong code.
+     * [pilotId] is the pilot's id from [getGroup] (a per-group handle, not their track id).
+     */
+    suspend fun removePilot(code: String, guideToken: String, pilotId: String): LiveResult<Unit> =
+        LiveResult.Failed(LiveResult.NOT_SET_UP)
 }
 
 sealed class LiveResult<out T> {
@@ -62,6 +75,8 @@ sealed class LiveResult<out T> {
         const val BAD_INPUT = "bad_input"
         const val OFFLINE = "offline"
         const val NOT_SET_UP = "not_set_up"
+        /** The service refused a new track or group because too many were made in the last hour: try later. */
+        const val BUSY = "busy"
     }
 }
 
@@ -110,7 +125,10 @@ data class LiveTrack(
     val alert: LiveAlert?
 )
 
-/** One pilot in a group, with the last position only. */
+/**
+ * One pilot in a group, with the last position only. [id] is the pilot's handle in this group (not their track id,
+ * which stays their private share link); use it for [LiveApi.setPilotState] and [LiveApi.removePilot].
+ */
 data class LivePilot(
     val id: String,
     val name: String,
@@ -118,7 +136,9 @@ data class LivePilot(
     val battery: Int?,
     val lastAt: Long?,
     val last: LivePoint?,
-    val alert: LiveAlert?
+    val alert: LiveAlert?,
+    /** When the pilot joined the group, epoch ms (null from an older server). */
+    val joinedAt: Long? = null
 )
 
 data class LiveGroup(val name: String, val pilots: List<LivePilot>)

@@ -185,6 +185,9 @@ fun SettingsContent(
 
         AirspaceTerrainSection(prefs, onChange)
 
+        LiveTrackingSection(prefs, onChange) // Wave 3, S2
+        CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
+
         Section("Retrieve") {
             TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }
             TextSetting("Driver's number", prefs.retrieveNumber, "+254 700 000000", KeyboardType.Phone) { t ->

@@ -91,7 +91,8 @@ fun ScreenHeader(kicker: String, title: String, onBack: (() -> Unit)?, trailing:
         Column(Modifier.weight(1f)) {
             Kicker(kicker, c.mu)
             Text(title, color = c.tx, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold,
-                fontFamily = InterTight, letterSpacing = (-0.8).sp, maxLines = 1)
+                fontFamily = InterTight, letterSpacing = (-0.8).sp, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         trailing()
     }
