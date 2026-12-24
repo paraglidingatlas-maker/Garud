@@ -100,16 +100,21 @@ fun GoNoGoScreen(
     val (_, weatherState) = rememberWeather(enabled = !demo && chosen != null, at = chosen?.place)
     val now = System.currentTimeMillis()
     val shown: WeatherSaved? = if (demo) chosen?.let { WeatherSaved(it.place, now, sampleForecast(now)) } else weatherState.saved
-    val readiness = rememberReadinessNote(demo)
-    val currency = rememberCurrency(if (demo) null else chosen?.let { it.place.lat to it.place.lon })
+    val readiness = rememberReadinessNote()
+    val currencyRead = rememberCurrencyRead(if (demo) null else chosen?.let { it.place.lat to it.place.lon })
+    val currency = currencyRead.facts
+    // Until the logbook is read, hours are not judged: judged without currency they would show green, then turn yellow.
+    val pending = !demo && !currencyRead.done
     val limits = PersonalLimits.of(prefs)
-    val plans = remember(shown?.fetchedMs, shown?.place?.key, demo, limits, readiness, currency) {
-        shown?.let { GoNoGo.days(it.forecast, if (demo) 0.0 else it.groundM, limits, now, readiness, currency?.flags.orEmpty()) }.orEmpty()
+    val plans = remember(shown?.fetchedMs, shown?.place?.key, demo, limits, readiness, currency, pending) {
+        if (pending) emptyList()
+        else shown?.let { GoNoGo.days(it.forecast, if (demo) 0.0 else it.groundM, limits, now, readiness, currency?.flags.orEmpty()) }.orEmpty()
     }
     GoNoGoContent(
         choices = choices, chosen = chosen, onPick = { pickedKey = it.id },
         saved = shown, loading = weatherState.loading && !demo, problem = if (demo) null else weatherState.problem,
         plans = plans, readiness = readiness, currency = currency, limits = limits, prefs = prefs, demo = demo, nowMs = now,
+        pending = pending,
         onBack = onBack, onLimits = onLimits, onReadiness = onReadiness, onWeather = onWeather, onSite = onSite, onFlyable = onFlyable,
         onRefresh = { chosen?.let { c -> if (!demo) scope.launch { WeatherStore.refresh(context, c.place, force = true) } } }
     )
@@ -150,6 +155,7 @@ fun GoNoGoContent(
     prefs: Prefs,
     demo: Boolean,
     nowMs: Long,
+    pending: Boolean = false,
     onBack: () -> Unit = {},
     onLimits: () -> Unit = {},
     onReadiness: () -> Unit = {},
@@ -198,7 +204,7 @@ fun GoNoGoContent(
                                 fontWeight = if (i == 0) FontWeight.ExtraBold else FontWeight.Bold, fontFamily = InterTight)
                         }
                     }
-                    if (plans.isEmpty()) Body("The saved forecast does not cover today.", Color.White, 15.sp)
+                    if (plans.isEmpty()) Body(if (pending) "Reading your logbook…" else "The saved forecast does not cover today.", Color.White, 15.sp)
                 }
             }
 
@@ -307,7 +313,7 @@ private fun HourDetail(h: HourVerdict, limits: Limits, prefs: Prefs) {
         for (k in LimitKind.entries) {
             val v = h.values[k]
             Row {
-                Kicker(k.label, modifier = Modifier.weight(1f))
+                Kicker(if (k == LimitKind.WIND_ALOFT) GoNoGo.aloftWord(h.aloftM, prefs.alt) else k.label, modifier = Modifier.weight(1f))
                 Kicker(
                     (if (v == null) "no forecast" else GoNoGo.valueText(k, v, prefs.speed, prefs.alt)) +
                         " · limit " + GoNoGo.valueText(k, limits[k], prefs.speed, prefs.alt),

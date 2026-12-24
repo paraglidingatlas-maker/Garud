@@ -59,6 +59,7 @@ import com.paraglidingatlas.garud.data.FlightFiles
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.Gear
 import com.paraglidingatlas.garud.data.LogbookIndex
+import com.paraglidingatlas.garud.data.ReadinessStore
 import com.paraglidingatlas.garud.data.ScarePlan
 import com.paraglidingatlas.garud.data.ScarePlans
 import com.paraglidingatlas.garud.data.ScareStore
@@ -89,6 +90,8 @@ internal fun loadFeels(context: Context): List<FlightFeel> {
     val year = Calendar.getInstance().get(Calendar.YEAR)
     val root = File(context.filesDir, "flights")
     val entries = LogbookIndex.load(context).filter { !it.sample }
+    // Each flight's resting pulse (that morning's check, else the one in settings), for the launch pulse trend.
+    val checks = runCatching { ReadinessStore.load(context) }.getOrDefault(emptyList())
     feelCache.keys.retainAll(entries.map { it.id }.toSet())
     return entries.mapNotNull { e ->
         val dir = File(root, e.id)
@@ -103,6 +106,7 @@ internal fun loadFeels(context: Context): List<FlightFeel> {
             }
             FlightFeel(e.id, e.startMs, rating, launch, rough, e.site)
         }.getOrNull()?.also { feelCache[e.id] = st to it }
+            ?.let { it.copy(restingHr = ConfidenceTrend.restingFor(it.startMs, checks, p.restingHr)) }
     }.filter { it.rating != null || it.launchHr != null || it.roughHr != null }.sortedBy { it.startMs }
 }
 
@@ -173,6 +177,7 @@ fun ConfidenceContent(
                 for (m in listOf(FeelMetric.STRESS, FeelMetric.FATIGUE, FeelMetric.LAUNCH_PULSE, FeelMetric.ROUGH_PULSE)) {
                     TrendRow(trend(m), m, shown, if (m == FeelMetric.LAUNCH_PULSE && !sample) restingLine(shown, restingHr) else null)
                 }
+                Body("${ConfidenceTrend.CONFOUNDERS} Pulse at launch is read over your resting pulse that day when it is known.", c.mu, 12.sp)
                 Body("Nothing is said from fewer than ${ConfidenceTrend.MIN_FLIGHTS} flights. Ratings: your last ${ConfidenceTrend.RATING_WINDOW} rated flights. " +
                     "Pulse: your last ${ConfidenceTrend.PULSE_WINDOW} flights with a strap.", c.mu, 12.sp)
             }
@@ -207,7 +212,7 @@ fun ConfidenceContent(
 
 private fun restingLine(feels: List<FlightFeel>, restingHr: Int?): String? {
     val last = feels.lastOrNull { it.launchHr != null } ?: return null
-    return ConfidenceTrend.aboveResting(last.launchHr, restingHr)?.let { "Last flight: ${it.coerceAtLeast(0)} bpm over your resting pulse" }
+    return ConfidenceTrend.aboveResting(last.launchHr, last.restingHr?.roundToInt() ?: restingHr)?.let { "Last flight: ${it.coerceAtLeast(0)} bpm over your resting pulse" }
 }
 
 @Composable
@@ -254,26 +259,34 @@ private fun FeelChart(
             val hi = if (ratings) 5.0 else all.max() + 3
             val span = (hi - lo).coerceAtLeast(1.0)
             val n = feels.size
-            Canvas(
-                Modifier.fillMaxWidth().height(130.dp).padding(vertical = 4.dp)
-                    .semantics { contentDescription = "$title over your last $n flights. Tap a flight to see it." }
-                    .pointerInput(n) {
-                        detectTapGestures { o -> onPick(((o.x / size.width) * (n - 1)).roundToInt().coerceIn(0, n - 1)) }
+            // A minimal scale: the top and bottom values of the chart.
+            Row {
+                Column(Modifier.height(130.dp).padding(vertical = 4.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+                    Kicker(hi.roundToInt().toString())
+                    Kicker(lo.roundToInt().toString())
+                }
+                Spacer(Modifier.width(6.dp))
+                Canvas(
+                    Modifier.weight(1f).height(130.dp).padding(vertical = 4.dp)
+                        .semantics { contentDescription = "$title over your last $n flights. Tap a flight to see it." }
+                        .pointerInput(n) {
+                            detectTapGestures { o -> onPick(((o.x / size.width) * (n - 1)).roundToInt().coerceIn(0, n - 1)) }
+                        }
+                ) {
+                    fun x(i: Int) = size.width * i / (n - 1)
+                    fun y(v: Double) = (size.height - (v - lo) / span * size.height).toFloat()
+                    drawLine(c.ln, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                    picked?.let { drawLine(c.mu.copy(alpha = 0.5f), Offset(x(it), 0f), Offset(x(it), size.height), 1.5.dp.toPx(), StrokeCap.Round) }
+                    for ((m, color) in used) {
+                        val path = Path()
+                        var down = false
+                        feels.forEachIndexed { i, f ->
+                            val v = ConfidenceTrend.value(f, m) ?: return@forEachIndexed
+                            if (down) path.lineTo(x(i), y(v)) else { path.moveTo(x(i), y(v)); down = true }
+                            drawCircle(color, 3.dp.toPx(), Offset(x(i), y(v)))
+                        }
+                        drawPath(path, color, style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round))
                     }
-            ) {
-                fun x(i: Int) = size.width * i / (n - 1)
-                fun y(v: Double) = (size.height - (v - lo) / span * size.height).toFloat()
-                drawLine(c.ln, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-                picked?.let { drawLine(c.mu.copy(alpha = 0.5f), Offset(x(it), 0f), Offset(x(it), size.height), 1.5.dp.toPx(), StrokeCap.Round) }
-                for ((m, color) in used) {
-                    val path = Path()
-                    var down = false
-                    feels.forEachIndexed { i, f ->
-                        val v = ConfidenceTrend.value(f, m) ?: return@forEachIndexed
-                        if (down) path.lineTo(x(i), y(v)) else { path.moveTo(x(i), y(v)); down = true }
-                        drawCircle(color, 3.dp.toPx(), Offset(x(i), y(v)))
-                    }
-                    drawPath(path, color, style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -332,7 +345,7 @@ private fun ScarePlanCard(plan: ScarePlan, real: List<FlightFeel>, onPlan: (Scar
     val ba = remember(plan, real) { ScarePlans.beforeAfter(plan, real) }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("Return after a scare · flight of ${Gear.formatDate(plan.flightMs)}")
+            Kicker("Return after a scare · flight of ${dayText(plan.flightMs)}")
             Text(if (finished) "All steps done" else ScarePlans.progressText(plan), color = c.tx, fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.bg)) {
@@ -359,7 +372,7 @@ private fun ScarePlanCard(plan: ScarePlan, real: List<FlightFeel>, onPlan: (Scar
                         Text(step.title, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                         Body(step.detail, c.mu, 13.sp)
                         if (step.id == "normal" && day == null) Body(ScarePlans.compareText(ba, false), c.softTx, 13.sp, FontWeight.SemiBold)
-                        if (day != null) Kicker("Done ${Gear.formatDate(day)}", c.softTx)
+                        if (day != null) Kicker("Done ${dayText(day)}", c.softTx)
                     }
                 }
             }
@@ -424,3 +437,6 @@ fun ScareLine(flight: Flight, onOpenPlan: () -> Unit) {
         }
     }
 }
+
+/** "21 Dec 2026": the app's way of writing a day (the stored and typed dates stay yyyy-mm-dd). */
+internal fun dayText(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.UK).format(java.util.Date(ms))

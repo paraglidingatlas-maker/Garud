@@ -20,7 +20,12 @@ data class FlightFeel(
     val launchHr: Double? = null,
     /** Mean pulse at the flight's tensest moments in the air (Wave 1, B1), bpm. */
     val roughHr: Double? = null,
-    val site: String = ""
+    val site: String = "",
+    /**
+     * The pilot's resting pulse for this flight, bpm: the morning check on the flight's day, else the one in settings;
+     * null without either. The launch pulse trend is read against it (rule 1: the pilot's own baseline).
+     */
+    val restingHr: Double? = null
 )
 
 enum class FeelMetric(val label: String, val pulse: Boolean) {
@@ -43,7 +48,9 @@ data class FeelTrend(
     val fromMs: Long,
     val text: String,
     /** "low", "medium" or "good": from the number of flights. */
-    val confidence: String
+    val confidence: String,
+    /** Launch pulse only: the trend is of the pulse over the resting pulse, not the raw pulse. */
+    val overResting: Boolean = false
 ) {
     /** "Low confidence · 6 flights". */
     val confidenceText: String get() = "${confidence.replaceFirstChar { it.uppercase() }} confidence · $flights flights"
@@ -64,6 +71,11 @@ object ConfidenceTrend {
     const val RATING_STEP = 0.5
     /** A change smaller than this (bpm) is "steady". */
     const val PULSE_STEP = 3.0
+    /**
+     * Shown with every pulse trend (rule 2): pulse is not only nerves. The trend says nothing of where or when each
+     * flight was, so the pilot weighs that.
+     */
+    const val CONFOUNDERS = "Pulse also rises with altitude, cold, heat and the season, not only with nerves."
 
     /** Phases of a stress moment that are not "in the air" for the rough-air pulse. */
     private val GROUND = setOf("on the ground", "take-off", "landed")
@@ -87,6 +99,18 @@ object ConfidenceTrend {
     fun launchPulse(samples: List<Sample>, takeOffMs: Long): Double? {
         val hrs = samples.filter { abs(it.t - takeOffMs) <= LAUNCH_WINDOW_MS }.mapNotNull { it.hr }
         return if (hrs.size < MIN_LAUNCH_READINGS) null else hrs.average()
+    }
+
+    /**
+     * The resting pulse for a flight at [startMs]: the latest real morning check with a pulse on the same day in
+     * [zone] (demo pulses left out), else [fallback] (the one in settings); null without either or out of range.
+     */
+    fun restingFor(startMs: Long, checks: List<ReadinessCheck>, fallback: Int?, zone: TimeZone = TimeZone.getDefault()): Double? {
+        fun dayOf(ms: Long) = Calendar.getInstance(zone).apply { timeInMillis = ms }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
+        val d = dayOf(startMs)
+        val same = checks.filter { !it.sampleBody && it.pulse != null && it.pulse in 30..120 && dayOf(it.timeMs) == d }
+            .maxByOrNull { it.timeMs }?.pulse
+        return (same ?: fallback?.takeIf { it in 30..120 })?.toDouble()
     }
 
     /** Launch pulse above the pilot's resting pulse; null without either. */
@@ -124,7 +148,14 @@ object ConfidenceTrend {
      */
     fun trend(feels: List<FlightFeel>, m: FeelMetric, zone: TimeZone = TimeZone.getDefault()): FeelTrend? {
         val pts = real(feels).mapNotNull { f -> value(f, m)?.let { f.startMs to it } }.sortedBy { it.first }
-        val used = pts.takeLast(if (m.pulse) PULSE_WINDOW else RATING_WINDOW)
+        // Launch pulse is read over each flight's resting pulse when enough flights have one: a pulse that is high
+        // because the pilot's resting pulse is high that day is not more nerves.
+        val over = if (m == FeelMetric.LAUNCH_PULSE) real(feels).mapNotNull { f ->
+            val l = f.launchHr; val r = f.restingHr
+            if (l != null && r != null) f.startMs to (l - r) else null
+        }.sortedBy { it.first }.takeLast(PULSE_WINDOW) else emptyList()
+        val overResting = over.size >= MIN_FLIGHTS
+        val used = if (overResting) over else pts.takeLast(if (m.pulse) PULSE_WINDOW else RATING_WINDOW)
         if (used.size < MIN_FLIGHTS) return null
         val change = slope(used.map { it.second }) * (used.size - 1)
         val step = if (m.pulse) PULSE_STEP else RATING_STEP
@@ -136,9 +167,9 @@ object ConfidenceTrend {
         val from = used.first().first
         val text = if (m.pulse) {
             val by = if (dir == FeelDirection.STEADY) "steady" else "${dir.word} ${abs(change).roundToInt()} bpm"
-            "${m.label} $by since ${monthText(from, used.last().first, zone)}"
+            "${m.label}${if (overResting) " over resting" else ""} $by since ${monthText(from, used.last().first, zone)}"
         } else "${m.label} ${dir.word} over the last ${used.size} flights"
-        return FeelTrend(m, used.size, change, dir, from, text, confidenceLabel(used.size))
+        return FeelTrend(m, used.size, change, dir, from, text, confidenceLabel(used.size), overResting)
     }
 
     /** "October", or "October 2025" when [fromMs] is in an earlier year than [toMs]. */
@@ -172,7 +203,7 @@ object ConfidenceTrend {
             id = "${DemoFlights.PREFIX}feel-$i", startMs = t,
             rating = SelfRating(stress, conf, if (i % 3 == 0) 3 else 2),
             launchHr = 128.0 - i * 1.2 + (i % 3) * 2, roughHr = 141.0 - i * 0.9 + (i % 2) * 3,
-            site = "Sample site"
+            site = "Sample site", restingHr = 58.0 + (i % 2)
         )
     }
 

@@ -70,15 +70,37 @@ data class ManoeuvreNumbers(
 
 /**
  * The flight's motion, one value per sample: the track's turn rate (degrees a second, + to the right, from the GPS
- * track since the phone has no gyroscope data in the file), and the highest and lowest g of that second (NaN where
- * the accelerometer gave nothing, or for the lowest g on flights recorded before Wave 7).
+ * track since the phone has no gyroscope data in the file), and the highest and lowest g since the sample before
+ * (every accelerometer second up to this sample's, so a fix every 2 s in low-power mode loses none; NaN where the
+ * accelerometer gave nothing, or for the lowest g on flights recorded before Wave 7). [stepS]: the usual time between
+ * samples, seconds (1, or 2 in low-power mode), so rules written in seconds can count samples with [count].
  */
-class Motion(val samples: List<Sample>, val turn: DoubleArray, val peakG: DoubleArray, val minG: DoubleArray) {
+class Motion(
+    val samples: List<Sample>, val turn: DoubleArray, val peakG: DoubleArray, val minG: DoubleArray,
+    val stepS: Double = stepOf(samples)
+) {
     val size get() = samples.size
     val hasG: Boolean get() = peakG.any { !it.isNaN() }
     val hasMinG: Boolean get() = minG.any { !it.isNaN() }
 
+    /** How many samples cover [seconds] at this flight's spacing; at least 1. */
+    fun count(seconds: Int): Int = maxOf(1, Math.round(seconds / stepS).toInt())
+
+    /** The real length of the stretch [r] in seconds: first to last sample plus one sample's time. */
+    fun seconds(r: IntRange): Long = Math.round((samples[r.last].t - samples[r.first].t) / 1000.0 + stepS)
+
     companion object {
+        /** Accelerometer seconds further back than this from a sample are not given to it (a gap in the GPS). */
+        const val MAX_SPAN_S = 5L
+
+        /** The median time between samples, seconds, held between 1 and 10 (1 for under two samples). */
+        fun stepOf(samples: List<Sample>): Double {
+            if (samples.size < 2) return 1.0
+            val d = DoubleArray(samples.size - 1) { (samples[it + 1].t - samples[it].t) / 1000.0 }
+            d.sort()
+            return d[d.size / 2].coerceIn(1.0, 10.0)
+        }
+
         fun of(samples: List<Sample>, accel: List<AccelPeak>): Motion {
             val n = samples.size
             val turn = DoubleArray(n)
@@ -100,10 +122,22 @@ class Motion(val samples: List<Sample>, val turn: DoubleArray, val peakG: Double
             if (accel.isNotEmpty()) {
                 val bySecond = HashMap<Long, AccelPeak>(accel.size * 2)
                 for (p in accel) bySecond[Math.floorDiv(p.t, 1000L)] = p
+                var prevSec = Long.MIN_VALUE
                 for (i in 0 until n) {
-                    val p = bySecond[Math.floorDiv(samples[i].t, 1000L)] ?: continue
-                    peak[i] = p.g.toDouble()
-                    low[i] = p.minG.toDouble()
+                    val sec = Math.floorDiv(samples[i].t, 1000L)
+                    // Every accelerometer second since the sample before, this one's included.
+                    val from = if (prevSec == Long.MIN_VALUE) sec else maxOf(prevSec + 1, sec - MAX_SPAN_S)
+                    prevSec = maxOf(prevSec, sec)
+                    var hi = Double.NaN
+                    var lo = Double.NaN
+                    for (k in from..sec) {
+                        val p = bySecond[k] ?: continue
+                        val g = p.g.toDouble(); val m = p.minG.toDouble()
+                        if (!g.isNaN() && (hi.isNaN() || g > hi)) hi = g
+                        if (!m.isNaN() && (lo.isNaN() || m < lo)) lo = m
+                    }
+                    peak[i] = hi
+                    low[i] = lo
                 }
             }
             return Motion(samples, turn, peak, low)
@@ -121,8 +155,10 @@ class Motion(val samples: List<Sample>, val turn: DoubleArray, val peakG: Double
 
 object Manoeuvres {
 
+    // All durations here are seconds; they are turned into samples by the flight's spacing ([Motion.count]).
+
     // Spiral dive: a sustained turn with high sink and raised g.
-    /** Sink at or beyond this, m/s, every second (one-second gaps allowed). */
+    /** Sink at or beyond this, m/s, every sample (one-sample gaps allowed). */
     const val SPIRAL_SINK = 8.0
     const val SPIRAL_MIN_S = 10
     /** Mean turn rate over the stretch, degrees a second (a spiral turns a full circle in 3 to 6 s). */
@@ -168,14 +204,14 @@ object Manoeuvres {
 
     internal fun spirals(m: Motion): List<ManoeuvreSuggestion> {
         val s = m.samples
-        return runs(m.size, SPIRAL_MIN_S, gap = 1) { i -> -s[i].vario >= SPIRAL_SINK }.mapNotNull { r ->
+        return runs(m.size, m.count(SPIRAL_MIN_S), gap = 1) { i -> -s[i].vario >= SPIRAL_SINK }.mapNotNull { r ->
             val turn = r.map { abs(m.turn[it]) }.average()
             if (turn < SPIRAL_TURN) return@mapNotNull null
             val g = r.map { m.peakG[it] }.filter { !it.isNaN() }
             val gMedian = if (g.size * 2 >= r.count()) median(g) else null
             if (gMedian != null && gMedian < SPIRAL_G) return@mapNotNull null
             val sink = r.map { -s[it].vario.toDouble() }.average()
-            val why = "Turning ${turn.toInt()}°/s with ${fmt1(sink)} m/s sink for ${r.count()} s" +
+            val why = "Turning ${turn.toInt()}°/s with ${fmt1(sink)} m/s sink for ${m.seconds(r)} s" +
                 (if (gMedian != null) ", ${fmt1(gMedian)} g" else ", g not recorded")
             ManoeuvreSuggestion(ManoeuvreType.SPIRAL, s[r.first].t, s[r.last].t, why)
         }
@@ -183,7 +219,7 @@ object Manoeuvres {
 
     internal fun bigEars(m: Motion): List<ManoeuvreSuggestion> {
         val s = m.samples
-        return runs(m.size, EARS_MIN_S, gap = 0) { i ->
+        return runs(m.size, m.count(EARS_MIN_S), gap = 0) { i ->
             val sink = -s[i].vario
             sink >= EARS_SINK_LO - EARS_SINK_SLACK && sink <= EARS_SINK_HI + EARS_SINK_SLACK &&
                 s[i].speed >= EARS_MIN_SPEED && s[i].speed <= EARS_MAX_SPEED && abs(m.turn[i]) <= EARS_TURN_EACH
@@ -194,13 +230,13 @@ object Manoeuvres {
             if (sd(sinks) > EARS_SINK_SD) return@mapNotNull null
             if (r.map { abs(m.turn[it]) }.average() > EARS_TURN_MEAN) return@mapNotNull null
             ManoeuvreSuggestion(ManoeuvreType.BIG_EARS, s[r.first].t, s[r.last].t,
-                "Steady ${fmt1(mean)} m/s sink flying straight for ${r.count()} s")
+                "Steady ${fmt1(mean)} m/s sink flying straight for ${m.seconds(r)} s")
         }
     }
 
     internal fun reserves(m: Motion): List<ManoeuvreSuggestion> {
         val s = m.samples
-        return runs(m.size, RESERVE_MIN_S, gap = 1) { i ->
+        return runs(m.size, m.count(RESERVE_MIN_S), gap = 1) { i ->
             val sink = -s[i].vario
             sink >= RESERVE_SINK_LO - RESERVE_SINK_SLACK && sink <= RESERVE_SINK_HI + RESERVE_SINK_SLACK && s[i].speed <= RESERVE_MAX_SPEED
         }.mapNotNull { r ->
@@ -213,7 +249,7 @@ object Manoeuvres {
                     abs(m.turn[it]) >= RESERVE_EVENT_TURN
             } ?: return@mapNotNull null
             ManoeuvreSuggestion(ManoeuvreType.RESERVE, s[sharp].t, s[r.last].t,
-                "A sharp event, then ${fmt1(mean)} m/s steady descent with almost no forward speed for ${r.count()} s")
+                "A sharp event, then ${fmt1(mean)} m/s steady descent with almost no forward speed for ${m.seconds(r)} s")
         }
     }
 

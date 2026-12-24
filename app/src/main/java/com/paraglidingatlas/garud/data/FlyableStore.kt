@@ -29,8 +29,11 @@ object FlyableStore {
     private val _state = MutableStateFlow(FlyableState())
     val state: StateFlow<FlyableState> = _state
     private val lock = Mutex()
-    /** The last automatic download, so a failing one is not retried on every visit. */
-    @Volatile private var lastTryMs = 0L
+    /**
+     * The last automatic download that failed, so a failing one is not retried on every visit. Only failures wait: after
+     * a good download a newly saved place is fetched at once.
+     */
+    @Volatile private var lastFailMs = 0L
 
     /** The request for [points]: the same values as the single forecast, for every point at once. */
     fun url(points: List<Pair<Double, Double>>): String {
@@ -49,10 +52,13 @@ object FlyableStore {
     fun byKey(keys: List<String>, forecasts: List<WeatherForecast>): Map<String, WeatherForecast> =
         keys.zip(forecasts).toMap()
 
-    /** Whether to download without being asked: missing places, or the last download over an hour old. */
-    fun shouldFetch(saved: FlyableSaved?, keys: List<String>, nowMs: Long, lastTryMs: Long = 0L): Boolean {
+    /**
+     * Whether to download without being asked: missing places, or the last download over an hour old; not within an
+     * hour of a failed try ([lastFailMs]).
+     */
+    fun shouldFetch(saved: FlyableSaved?, keys: List<String>, nowMs: Long, lastFailMs: Long = 0L): Boolean {
         if (keys.isEmpty()) return false
-        if (nowMs - lastTryMs < Weather.REFRESH_MS && lastTryMs > 0) return false
+        if (nowMs - lastFailMs < Weather.REFRESH_MS && lastFailMs > 0) return false
         if (saved == null) return true
         return Weather.needsRefresh(saved.fetchedMs, nowMs) || keys.any { it !in saved.forecasts }
     }
@@ -63,9 +69,8 @@ object FlyableStore {
         _state.value = FlyableState(cached)
         val keys = places.map { it.key }
         val now = System.currentTimeMillis()
-        if (!force && !shouldFetch(cached, keys, now, lastTryMs)) return@withLock
+        if (!force && !shouldFetch(cached, keys, now, lastFailMs)) return@withLock
         if (keys.isEmpty()) return@withLock
-        lastTryMs = now
         _state.value = FlyableState(cached, loading = true)
         val fresh = withContext(Dispatchers.IO) {
             try {
@@ -75,6 +80,7 @@ object FlyableStore {
                 saved
             } catch (e: Exception) { null }
         }
+        lastFailMs = if (fresh != null) 0L else now
         _state.value = if (fresh != null) FlyableState(fresh)
             else FlyableState(cached, problem = if (cached != null) "No signal: showing the last forecast" else "No forecast yet: it needs signal once")
     }

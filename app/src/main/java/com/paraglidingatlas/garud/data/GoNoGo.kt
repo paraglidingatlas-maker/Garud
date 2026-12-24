@@ -1,7 +1,6 @@
 package com.paraglidingatlas.garud.data
 
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -13,14 +12,20 @@ enum class Verdict(val label: String, val short: String) {
     NOGO("Outside your limits", "No-go")
 }
 
-/** One reason for a verdict: a limit near or broken (with its value and the limit), or a readiness or currency note. */
+/**
+ * One reason for a verdict: a limit near or broken (with its value and the limit), a value the forecast does not give
+ * ([missing]: [value] is NaN), or a readiness or currency note. [heightM]: the real height of the wind-aloft level.
+ */
 data class Reason(
     val verdict: Verdict,
     val kind: LimitKind? = null,
     val value: Double = Double.NaN,
     val limit: Double = Double.NaN,
-    val note: String = ""
-)
+    val note: String = "",
+    val heightM: Double = Double.NaN
+) {
+    val missing: Boolean get() = kind != null && value.isNaN()
+}
 
 /** Today's readiness as go or no-go reads it: the score of today's check, and whether it is low. */
 data class ReadinessNote(val score: Int, val sample: Boolean = false) {
@@ -28,12 +33,16 @@ data class ReadinessNote(val score: Int, val sample: Boolean = false) {
     val line: String get() = "Readiness $score today" + (if (low) ", lower than usual" else "") + (if (sample) " (sample)" else "")
 }
 
-/** The verdict for one hour, its reasons (worst first) and the forecast values it was judged on (null when missing). */
+/**
+ * The verdict for one hour, its reasons (worst first) and the forecast values it was judged on (null when missing).
+ * [aloftM]: the height of the level the wind aloft was read at (null when no level is near 1500 m).
+ */
 data class HourVerdict(
     val hour: Int,
     val verdict: Verdict,
     val reasons: List<Reason>,
-    val values: Map<LimitKind, Double?>
+    val values: Map<LimitKind, Double?>,
+    val aloftM: Double? = null
 )
 
 /** A run of hours, [startHour] to [endHour] (exclusive), all at [verdict] or better. */
@@ -58,15 +67,25 @@ object GoNoGo {
     const val LOW_READINESS = 60
     const val ALOFT_M = 1500.0
 
-    /** The forecast values each limit is judged on. Thermals as a [WeatherThermals] ordinal; cloud base above the ground. */
+    /**
+     * The level the wind aloft is read at: the one nearest 1500 m and within 700 m of it, above the ground. Null when
+     * there is none (a high take-off with only the 700 hPa level above it): then the wind aloft is missing, not guessed.
+     */
+    fun aloftLevel(h: WeatherHour, groundM: Double): WeatherLevel? = Weather.levelNear(h, ALOFT_M, groundM)
+
+    /**
+     * The forecast values each limit is judged on (null when the forecast does not give one). Thermals as a
+     * [WeatherThermals] ordinal (none at night; missing in daylight without a boundary layer); cloud base above the ground.
+     */
     fun values(h: WeatherHour, day: WeatherDay?, groundM: Double): Map<LimitKind, Double?> {
-        val aloft = Weather.levelsAbove(h, groundM).minByOrNull { abs(it.heightM - ALOFT_M) }
+        val aloft = aloftLevel(h, groundM)
+        val thermals = if (Weather.daylight(h, day) && h.boundaryLayerM == null) null else Weather.thermals(h, day).ordinal.toDouble()
         return mapOf(
             LimitKind.WIND to h.windKmh,
             LimitKind.GUST to h.gustKmh,
             LimitKind.SPREAD to if (h.windKmh != null && h.gustKmh != null) max(0.0, h.gustKmh - h.windKmh) else null,
             LimitKind.WIND_ALOFT to aloft?.speedKmh,
-            LimitKind.THERMALS to Weather.thermals(h, day).ordinal.toDouble(),
+            LimitKind.THERMALS to thermals,
             LimitKind.BASE to if (h.tempC != null && h.dewPointC != null) Weather.cloudBaseAgl(h.tempC, h.dewPointC) else null,
             LimitKind.RAIN to h.rainProbPct
         )
@@ -76,31 +95,40 @@ object GoNoGo {
     fun against(kind: LimitKind, value: Double, limit: Double): Verdict = when {
         kind == LimitKind.THERMALS -> if (value.roundToInt() > limit.roundToInt()) Verdict.NOGO else Verdict.GO
         kind.isMax && value > limit -> Verdict.NOGO
-        kind.isMax && value >= limit * (1 - NEAR) -> Verdict.CLOSE
+        // A limit of 0 (no rain at all): 0 is inside it, not close to it.
+        kind.isMax && value > 0 && value >= limit * (1 - NEAR) -> Verdict.CLOSE
         !kind.isMax && value < limit -> Verdict.NOGO
         !kind.isMax && value < limit * (1 + NEAR) -> Verdict.CLOSE
         else -> Verdict.GO
     }
 
     /**
-     * Judges one forecast hour: red when any limit is broken, yellow when one is within 15% of its limit, or readiness
-     * is low, or a currency flag applies (those two never make red on their own), else green.
+     * Judges one forecast hour: red when any limit is broken, yellow when one is within 15% of its limit, or a value
+     * is missing from the forecast (an hour that cannot be checked is never green), or readiness is low, or a currency
+     * flag applies (those never make red on their own), else green. The gust spread is not reported missing on its own:
+     * it is missing only when the wind or the gusts are, which are reported.
      */
     fun judge(
         h: WeatherHour, day: WeatherDay?, groundM: Double, limits: Limits,
         readiness: ReadinessNote? = null, currency: List<CurrencyFlag> = emptyList()
     ): HourVerdict {
         val values = values(h, day, groundM)
+        val aloftM = aloftLevel(h, groundM)?.heightM
         val reasons = ArrayList<Reason>()
         for (k in LimitKind.entries) {
-            val v = values[k] ?: continue
+            val v = values[k]
+            val at = if (k == LimitKind.WIND_ALOFT) aloftM ?: Double.NaN else Double.NaN
+            if (v == null) {
+                if (k != LimitKind.SPREAD) reasons += Reason(Verdict.CLOSE, k, Double.NaN, limits[k], heightM = at)
+                continue
+            }
             val verdict = against(k, v, limits[k])
-            if (verdict != Verdict.GO) reasons += Reason(verdict, k, v, limits[k])
+            if (verdict != Verdict.GO) reasons += Reason(verdict, k, v, limits[k], heightM = at)
         }
         if (readiness != null && readiness.low) reasons += Reason(Verdict.CLOSE, note = readiness.line)
         currency.forEach { reasons += Reason(Verdict.CLOSE, note = it.line) }
         val verdict = reasons.maxOfOrNull { it.verdict } ?: Verdict.GO
-        return HourVerdict(h.hour, verdict, reasons.sortedByDescending { it.verdict }, values)
+        return HourVerdict(h.hour, verdict, reasons.sortedByDescending { it.verdict }, values, aloftM)
     }
 
     /** The best window: the longest run of green hours from [fromHour]; without one, the longest run of yellow or better. */
@@ -156,15 +184,31 @@ object GoNoGo {
 
     // ---------- words ----------
 
-    /** "Gusts 28 km/h, your limit 25", in the pilot's units; readiness and currency reasons as they are. */
+    /**
+     * "Gusts 28 km/h, your limit 25", in the pilot's units; "Gusts: no forecast" for a missing value; readiness and
+     * currency reasons as they are.
+     */
     fun text(r: Reason, speed: SpeedUnit = SpeedUnit.KMH, alt: AltUnit = AltUnit.M): String {
         val k = r.kind ?: return r.note
+        if (r.missing) return "${missingWord(k)}: no forecast"
         return when (k) {
             LimitKind.THERMALS -> "Thermals ${thermalWord(r.value)}, your limit ${thermalWord(r.limit)}"
             LimitKind.BASE -> "Cloud base ${height(r.value, alt)} above take-off, your limit ${height(r.limit, alt, false)}"
             LimitKind.RAIN -> "Rain chance ${r.value.roundToInt()}%, your limit ${r.limit.roundToInt()}"
+            LimitKind.WIND_ALOFT -> "${aloftWord(r.heightM, alt)} ${speed(r.value, speed)}, your limit ${speed(r.limit, speed, false)}"
             else -> "${word(k)} ${speed(r.value, speed)}, your limit ${speed(r.limit, speed, false)}"
         }
+    }
+
+    /** "Wind at 1 520 m": the real height of the level read (sea level), or the nominal 1500 m when unknown. */
+    fun aloftWord(heightM: Double?, alt: AltUnit = AltUnit.M): String =
+        "Wind at " + height(heightM?.takeIf { !it.isNaN() } ?: ALOFT_M, alt)
+
+    private fun missingWord(k: LimitKind) = when (k) {
+        LimitKind.THERMALS -> "Thermals"
+        LimitKind.BASE -> "Cloud base"
+        LimitKind.RAIN -> "Rain chance"
+        else -> word(k)
     }
 
     /** A value with its unit, for the hour's list: "18 km/h", "Moderate", "1 250 m", "20%". */

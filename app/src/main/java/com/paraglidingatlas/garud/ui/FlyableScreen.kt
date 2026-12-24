@@ -83,7 +83,7 @@ fun FlyableScreen(onBack: () -> Unit, onSite: (String) -> Unit, onLimits: () -> 
     }
     val state by FlyableStore.state.collectAsStateWithLifecycle()
     LaunchedEffect(inputs, demo) { inputs?.let { if (!demo) FlyableStore.refresh(context, it.places) } }
-    val readiness = rememberReadinessNote(demo)
+    val readiness = rememberReadinessNote()
     val now = System.currentTimeMillis()
     val limits = PersonalLimits.of(prefs)
     val rows = remember(inputs, state.saved, demo, limits, readiness) {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -182,12 +183,12 @@ fun ManoeuvresContent(
                         Body(sg.why + ".", c.tx, 14.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Pill("Confirm", { change { m -> m.copy(tags = m.tags + sg.toTag()) } }, strong = true)
-                            Pill("Not this", { change { m -> m.copy(dismissed = m.dismissed + sg.key) } })
-                            Pill("Show", { cursor = sg.startMs })
+                            Pill("Not this", { change { m -> m.copy(dismissed = m.dismissed + sg.key) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            Pill("Show", { cursor = sg.startMs }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                         }
                     }
                 }
-                Kicker("Found from climb, turn rate and g · a guide, you decide", c.softTx)
+                Body("Found from climb, turn rate and g · a guide, you decide", c.softTx, 12.sp)
             }
         }
 
@@ -208,8 +209,8 @@ fun ManoeuvresContent(
                         numbers[t]?.let { Body(Manoeuvres.numbersLine(it), c.mu, 13.sp) }
                         if (t.note.isNotBlank() && t.type != ManoeuvreType.OTHER) Body(t.note, c.tx, 13.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Pill("Show", { cursor = t.startMs })
-                            Pill("Remove", { removing = t })
+                            Pill("Show", { cursor = t.startMs }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            Pill("Remove", { removing = t }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                         }
                     }
                 }
@@ -301,11 +302,12 @@ private fun CollapseTile(r: CollapseResult, onTag: (Long) -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Body(Collapses.line(m, clockTime(m.tMs)), c.tx, 15.sp, FontWeight.Bold)
                         Body(Collapses.seen(m), c.mu, 13.sp)
-                        Pill("Show and tag it", { onTag(m.tMs) })
+                        Pill("Show and tag it", { onTag(m.tMs) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                     }
                 }
             }
-            Kicker(Collapses.BETA)
+            // The whole caveat, wrapped: a one-line kicker cut it off.
+            Body(Collapses.BETA, c.mu, 12.sp)
         }
     }
 }

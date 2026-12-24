@@ -154,7 +154,7 @@ class GoNoGoTest {
         assertEquals(Verdict.NOGO, judge(hour(rain = 45.0)).verdict)
         assertEquals("Rain chance 45%, your limit 30", GoNoGo.text(judge(hour(rain = 45.0)).reasons.first()))
         assertEquals(Verdict.NOGO, judge(hour(aloft = 32.0)).verdict)
-        assertEquals("Wind at 1500 m 32 km/h, your limit 25", GoNoGo.text(judge(hour(aloft = 32.0)).reasons.first()))
+        assertEquals("Wind at 1 500 m 32 km/h, your limit 25", GoNoGo.text(judge(hour(aloft = 32.0)).reasons.first()))
     }
 
     @Test fun unitsInTheReasonText() {
@@ -164,10 +164,11 @@ class GoNoGoTest {
         assertEquals("Cloud base 2 297 ft above take-off, your limit 2 625", GoNoGo.text(base, alt = AltUnit.FT))
     }
 
-    @Test fun missingValuesAreSkippedNotGuessed() {
+    @Test fun missingValuesAreNotGuessedAndNeverGreen() {
         val v = judge(hour(wind = null, gust = null, rain = null))
-        assertEquals(Verdict.GO, v.verdict)
+        assertEquals(Verdict.CLOSE, v.verdict)
         assertNull(v.values[LimitKind.WIND]); assertNull(v.values[LimitKind.SPREAD]); assertNull(v.values[LimitKind.RAIN])
+        assertEquals(listOf("Wind: no forecast", "Gusts: no forecast", "Rain chance: no forecast"), v.reasons.map { GoNoGo.text(it) })
     }
 
     @Test fun readinessAndCurrencyAddYellowNeverRed() {
@@ -400,8 +401,8 @@ class GoNoGoTest {
         assertFalse(FlyableStore.shouldFetch(saved, listOf("a"), day0 + 30 * 60_000))
         assertTrue(FlyableStore.shouldFetch(saved, listOf("a"), day0 + 61 * 60_000))
         assertTrue(FlyableStore.shouldFetch(saved, listOf("a", "b"), day0 + 60_000))
-        // A try in the last hour (even a failed one) waits.
-        assertFalse(FlyableStore.shouldFetch(null, listOf("a"), day0, lastTryMs = day0 - 10 * 60_000))
+        // A failed try in the last hour waits.
+        assertFalse(FlyableStore.shouldFetch(null, listOf("a"), day0, lastFailMs = day0 - 10 * 60_000))
         assertFalse(FlyableStore.shouldFetch(saved, emptyList(), day0 + 2 * 3_600_000))
         assertNotNull(saved.forecasts["a"])
     }

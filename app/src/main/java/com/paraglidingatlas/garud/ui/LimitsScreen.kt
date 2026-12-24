@@ -3,7 +3,9 @@ package com.paraglidingatlas.garud.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -20,7 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,19 +94,30 @@ fun LimitsContent(prefs: Prefs, onBack: () -> Unit, onChange: ((Prefs) -> Prefs)
                                 if (mine) c.orange else c.mu
                             )
                         }
-                        RoundButton("−", "Lower") { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], false, p)) } }
+                        StepButton("−", "Lower") { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], false, p)) } }
                         Spacer(Modifier.width(8.dp))
-                        RoundButton("+", "Higher") { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], true, p)) } }
+                        StepButton("+", "Higher") { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], true, p)) } }
                     }
                     if (mine) Pill("Back to the default", { onChange { p -> PersonalLimits.set(p, k, null) } },
                         Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
             }
         }
-        Kicker("Thermals: none, weak, moderate or strong, the rough guess from the forecast. Cloud base: above take-off.")
+        Body("Thermals: none, weak, moderate or strong, the rough guess from the forecast. Cloud base: above take-off.", c.mu, 12.sp)
         if (limits.setByMe.isNotEmpty()) Pill("All back to the ${prefs.wing.cert.label} defaults", { onChange { PersonalLimits.reset(it) } },
             Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         Body("Beta: a guide, you decide. The defaults are starting points, not advice for you.", c.mu, 12.sp)
         Spacer(Modifier.height(16.dp))
     }
+}
+
+/** A round − or + button that shows on a tile: the page colour inside a line (the shared round button is tile on tile). */
+@Composable
+private fun StepButton(symbol: String, label: String, onClick: () -> Unit) {
+    val c = LocalBento.current
+    Box(
+        Modifier.size(44.dp).clip(CircleShape).background(c.bg).border(1.5.dp, c.ln, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) { Text(symbol, color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
 }

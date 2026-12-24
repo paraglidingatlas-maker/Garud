@@ -47,6 +47,7 @@ import com.paraglidingatlas.garud.data.ReadinessNote
 import com.paraglidingatlas.garud.data.Settings
 import com.paraglidingatlas.garud.data.SiteStore
 import com.paraglidingatlas.garud.data.Verdict
+import com.paraglidingatlas.garud.data.Weather
 import com.paraglidingatlas.garud.data.WeatherForecast
 import com.paraglidingatlas.garud.data.Wing
 import kotlinx.coroutines.Dispatchers
@@ -80,23 +81,33 @@ fun readCurrency(context: Context, wing: Wing, at: Pair<Double, Double>?, nowMs:
     return Currency.check(entries, nowMs, wing, hours, at, sites)
 }
 
-/** Currency for flying at [at] (null: no site check), read off the main thread; null until read. */
+/** The currency read for one place: [done] once the logbook read has finished; [facts] null when it failed. */
+data class CurrencyRead(val done: Boolean, val facts: CurrencyFacts?)
+
+/**
+ * Currency for flying at [at] (null: no site check), read off the main thread. Not [CurrencyRead.done] until read,
+ * again after the place or the wing changes, so hours are not judged without it in the meantime.
+ */
 @Composable
-fun rememberCurrency(at: Pair<Double, Double>?): CurrencyFacts? {
+fun rememberCurrencyRead(at: Pair<Double, Double>?): CurrencyRead {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
     // Rounded to about 100 m, so GPS noise does not read the logbook again.
     val key = at?.let { String.format(Locale.US, "%.3f,%.3f", it.first, it.second) }
-    var v by remember { mutableStateOf<CurrencyFacts?>(null) }
+    var v by remember(key, prefs.wing) { mutableStateOf(CurrencyRead(false, null)) }
     LaunchedEffect(key, prefs.wing) {
-        v = withContext(Dispatchers.IO) { runCatching { readCurrency(context, prefs.wing, at) }.getOrNull() }
+        v = CurrencyRead(true, withContext(Dispatchers.IO) { runCatching { readCurrency(context, prefs.wing, at) }.getOrNull() })
     }
     return v
 }
 
-/** Today's readiness for go or no-go: null without a check today. Marked sample in demo mode. */
+/** Currency for flying at [at] (null: no site check), read off the main thread; null until read. */
 @Composable
-fun rememberReadinessNote(demo: Boolean): ReadinessNote? = rememberReadinessToday()?.let { ReadinessNote(it, sample = demo) }
+fun rememberCurrency(at: Pair<Double, Double>?): CurrencyFacts? = rememberCurrencyRead(at).facts
+
+/** Today's readiness for go or no-go: null without a check today. It is the pilot's own check, so never marked sample. */
+@Composable
+fun rememberReadinessNote(): ReadinessNote? = rememberReadinessToday()?.let { ReadinessNote(it) }
 
 /** Wave 7, 7.2: the pre-flight check's currency row, for where the phone is now; null until the logbook is read. */
 @Composable
@@ -140,20 +151,36 @@ fun GoNoGoTileContent(wide: Boolean, d: HomeData) {
     val saved = d.weather
     val forecast = if (d.demo) sampleForecast(now) else saved?.forecast
     val ground = if (d.demo) 0.0 else saved?.groundM ?: 0.0
-    val currency = rememberCurrency(if (d.demo || saved == null) null else saved.place.lat to saved.place.lon)
-    val readiness = d.readinessToday?.let { ReadinessNote(it, d.demo) }
-    val today = forecast?.let { GoNoGo.days(it, ground, PersonalLimits.of(prefs), now, readiness, currency?.flags.orEmpty(), count = 1).firstOrNull() }
-    val v = today?.verdict
+    val read = rememberCurrencyRead(if (d.demo || saved == null) null else saved.place.lat to saved.place.lon)
+    val currency = read.facts
+    // Hours are judged once the logbook is read, so the tile does not show green and then turn yellow.
+    val pending = !d.demo && forecast != null && !read.done
+    val readiness = d.readinessToday?.let { ReadinessNote(it) }
+    val plans = if (pending) emptyList() else forecast?.let {
+        GoNoGo.days(it, ground, PersonalLimits.of(prefs), now, readiness, currency?.flags.orEmpty(), count = 2)
+    }.orEmpty()
+    val plan = plans.firstOrNull()
+    // A saved forecast that no longer reaches today (days old) is out of date, not "later".
+    val todayDate = forecast?.let { Weather.localNow(it, now).substringBefore('T') }
+    val outOfDate = forecast != null && !pending && plan?.date != todayDate
+    val today = plan.takeIf { !outOfDate }
+    // In the evening, with no hours left today, the tile looks at tomorrow instead.
+    val tomorrow = if (today != null && today.verdict == null) plans.getOrNull(1) else null
+    val shownPlan = tomorrow ?: today
+    val v = shownPlan?.verdict
     val big = when {
-        forecast == null -> "—"
-        today?.best != null -> today.best.text.replace(" to ", "–")
+        forecast == null || pending -> "—"
+        outOfDate -> "Out of date"
+        shownPlan?.best != null -> shownPlan.best.text.replace(" to ", "–")
         v == null -> "Later"
         else -> "No window"
     }
     val sub = when {
         forecast == null -> "Needs a forecast"
+        pending -> "Reading your logbook…"
+        outOfDate -> "Forecast out of date"
         v == null -> "No hours left today"
-        else -> v.label + if (d.demo) " · sample" else ""
+        else -> (if (tomorrow != null) "Tomorrow · " else "") + v.label + if (d.demo) " · sample" else ""
     }
     @Composable fun Dot() = Box(Modifier.size(12.dp).clip(CircleShape).background(verdictColour(v)))
     if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -163,7 +190,10 @@ fun GoNoGoTileContent(wide: Boolean, d: HomeData) {
             Kicker("Go or no-go · beta")
             Text(big, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Kicker(sub, verdictColour(v))
+        Column(horizontalAlignment = Alignment.End) {
+            Kicker(sub, verdictColour(v))
+            Kicker("A guide, you decide")
+        }
     } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.CenterVertically) { Dot(); Spacer(Modifier.width(8.dp)); Kicker("Go or no-go · beta") }
         Text(big, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)

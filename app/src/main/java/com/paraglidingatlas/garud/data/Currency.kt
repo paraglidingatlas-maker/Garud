@@ -35,14 +35,15 @@ object Currency {
     /**
      * [entries]: the logbook (samples are dropped here). [wing]: the wing in settings, with [wingHours] on it from the
      * gear log. [at]: where the pilot means to fly (null when unknown: no site flag). [sites]: the Atlas, for the guide link.
+     * [zone]: the phone's time zone, for counting calendar days.
      */
     fun check(
         entries: List<LogbookEntry>, nowMs: Long, wing: Wing, wingHours: Double,
-        at: Pair<Double, Double>?, sites: List<Site> = emptyList()
+        at: Pair<Double, Double>?, sites: List<Site> = emptyList(), zone: java.util.TimeZone = java.util.TimeZone.getDefault()
     ): CurrencyFacts {
         val real = entries.filter { !it.sample }.sortedByDescending { it.startMs }
         val last = real.firstOrNull()
-        val days = last?.let { Math.floorDiv(nowMs - it.startMs, DAY_MS).toInt().coerceAtLeast(0) }
+        val days = last?.let { calendarDays(it.startMs, nowMs, zone) }
         val recent = real.filter { nowMs - it.startMs <= RECENT_DAYS * DAY_MS }
         val flags = ArrayList<CurrencyFlag>()
 
@@ -71,6 +72,17 @@ object Currency {
             }
         }
         return CurrencyFacts(real.size, days, recent.size, recent.sumOf { it.airtimeS } / 3600.0, flags)
+    }
+
+    /**
+     * Calendar days from [fromMs] to [toMs] in [zone]: a flight yesterday evening is 1 day ago ("yesterday") even when
+     * less than 24 hours have passed. Never below 0.
+     */
+    fun calendarDays(fromMs: Long, toMs: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): Int {
+        val z = zone.toZoneId()
+        val from = java.time.Instant.ofEpochMilli(fromMs).atZone(z).toLocalDate()
+        val to = java.time.Instant.ofEpochMilli(toMs).atZone(z).toLocalDate()
+        return java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt().coerceAtLeast(0)
     }
 
     /** "today", "yesterday", "3 days ago". */

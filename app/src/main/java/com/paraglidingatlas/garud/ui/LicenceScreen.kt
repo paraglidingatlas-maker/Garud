@@ -192,7 +192,7 @@ fun LicenceContent(
                 ) {
                     Text(s.label, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     val hint = suggested[s.id]?.takeIf { d == null }
-                    Text(d?.let { Gear.formatDate(it) } ?: hint?.let { "Logged ${Gear.formatDate(it)}" } ?: "Not yet",
+                    Text(d?.let { dayText(it) } ?: hint?.let { "Logged ${dayText(it)}" } ?: "Not yet",
                         color = when { d != null -> c.ok; hint != null -> c.orange; else -> c.mu }, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 }
@@ -206,20 +206,20 @@ fun LicenceContent(
             else {
                 TotalRow("Flights", "${totals.flights}")
                 TotalRow("Airtime", "${hm(totals.airtimeS)} h")
-                totals.longest?.let { TotalRow("Longest flight", "${hm(it.airtimeS)} h · ${Gear.formatDate(it.startMs)}") }
-                totals.highest?.let { TotalRow("Highest altitude", "${u.alt(it.maxAltM.toDouble())} ${u.alt} · ${Gear.formatDate(it.startMs)}") }
+                totals.longest?.let { TotalRow("Longest flight", "${hm(it.airtimeS)} h · ${dayText(it.startMs)}") }
+                totals.highest?.let { TotalRow("Highest altitude", "${u.alt(it.maxAltM.toDouble())} ${u.alt} · ${dayText(it.startMs)}") }
                 totals.xcBest?.let {
                     TotalRow("Cross-country distance", "${u.dist(totals.xcTotalKm * 1000)} ${u.dist}")
-                    TotalRow("Best cross-country", "${u.dist((it.xcKm ?: 0.0) * 1000)} ${u.dist} · ${Gear.formatDate(it.startMs)}")
+                    TotalRow("Best cross-country", "${u.dist((it.xcKm ?: 0.0) * 1000)} ${u.dist} · ${dayText(it.startMs)}")
                 }
-                if (totals.firstMs != null && totals.lastMs != null) TotalRow("First and last", "${Gear.formatDate(totals.firstMs)} to ${Gear.formatDate(totals.lastMs)}")
+                if (totals.firstMs != null && totals.lastMs != null) TotalRow("First and last", "${dayText(totals.firstMs)} to ${dayText(totals.lastMs)}")
                 Kicker("Take-offs by site")
                 totals.sites.take(8).forEach { (s, n) -> TotalRow(s, "$n") }
                 if (totals.sites.size > 8) Kicker("and ${totals.sites.size - 8} more on the PDF")
                 val ms = Licence.manoeuvreCounts(data.manoeuvres, data.flights)
                 if (ms.isNotEmpty()) {
                     Kicker("Manoeuvres logged")
-                    ms.forEach { (t, n, first) -> TotalRow(t, "$n · first ${Gear.formatDate(first)}") }
+                    ms.forEach { (t, n, first) -> TotalRow(t, "$n · first ${dayText(first)}") }
                 }
                 Body("Real flights only; sample flights are left out. Cross-country distance counts the flights with a score.", c.mu, 12.sp)
             }
@@ -281,7 +281,7 @@ private fun SkillDateDialog(s: LicenceSkill, value: Long?, suggested: Long?, onD
             BentoField("Date", text, { text = it }, "yyyy-mm-dd", error = text.isNotBlank() && parsed == null)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Today", { text = Gear.formatDate(System.currentTimeMillis()) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                suggested?.let { Pill("Logged ${Gear.formatDate(it)}", { text = Gear.formatDate(it) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
+                suggested?.let { Pill("Logged ${dayText(it)}", { text = Gear.formatDate(it) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
             }
             Box(
                 Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(if (parsed != null) c.orange else c.tile)
