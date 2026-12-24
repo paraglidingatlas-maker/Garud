@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.39** (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: 0.1.45** (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -442,6 +442,36 @@ Kerio View launch plot (reported by another directory) should be in the guide.
 lead merge, cold review, fix agents, Paparazzi check, build, file sent to the owner. Owner decisions still open
 (not needed for Wave 5): Play account type (organisation with D-U-N-S vs personal), money (free vs Pro, Play Billing
 exception), tour clients Pro free, iPhone timing. His test reports on 0.1.33 and 0.1.39 first if they come.
+
+**Chat 8, 24 Dec 2026:**
+- Wave 5 built, reviewed, fixed and merged (spec, merge notes, review fixes and the owner checklist in
+  `docs/specs/wave5.md`): R1 to R10. Four builders (A: R1 R2 R9, B: R3 R4, C: R5 R6, D: R7 R8 R10), lead merge, two
+  cold reviews (recording side, data side), two fix agents, Paparazzi check of every new screen (fine). 486 tests,
+  lint no errors. Build **0.1.45** sent to the owner as a file.
+- Decisions taken in this wave (tell the owner if he asks): Android backup keeps settings, places, tasks, gear log and
+  readiness, **not flights** (Android's 25 MB cap would stop all backup after 20 to 40 flights); the "Export all" zip
+  is the way to keep flights. An armed "flight" shorter than 3 min, or that never gets 50 m from the take-off point or
+  1 km, or a ride ending 100 m+ above take-off, goes back to armed (protects against arming before the lift).
+- Live Supabase: migration `garud_reports` applied with the owner's approval (crash reports and feedback table,
+  `report_problem` RPC, limits 10/h per install, 1000/h and 5000/day overall, 50 000 rows max, kept 90 days); checked
+  with curl. The Supabase connector's tools are now named `mcp__Supabase__*` and ask the owner to confirm migrations:
+  apply them while he is there.
+- Build environment: the Gradle init script must create the mirror repo once (`findByName('gcsMirror')` guard, then
+  move it first), otherwise Gradle says the name already exists. `XcScoreTest.liveBudgetIsFastOnAFourHourTrack` is a
+  timing test that fails when several builds share the box; rerun.
+- Paparazzi for this wave: plugin `app.cash.paparazzi` 1.3.5 in `app/build.gradle.kts`, a test in
+  `app/src/test/.../shots/`, `recordPaparazziDebug --tests '*Shots*'`; screens that ask permissions need
+  `LocalActivityResultRegistryOwner` provided. Removed again before committing.
+
+**Wave 5 checklist for the owner:** end of `docs/specs/wave5.md` (11 steps; most important: the restart test,
+swipe Garud away during a real recording and reopen it; import an IGC; export the zip).
+
+**Next (chat 9):** his reports on 0.1.45 (and 0.1.33/0.1.39 if they come) first, fixes before anything new. Then ask
+him which wave next from `docs/MARKET_REVIEW.md` (committee order: Wave 6 in the air and Wave 7 judgement and
+progress, then Wave 8 growth and business). Owner decisions still open: Play account type (organisation with D-U-N-S
+vs personal), money (free vs Pro, Play Billing exception), tour clients Pro free, iPhone timing. Known follow-ups:
+stand-down flow after a restart by Android on Android 11 and 14 (check on his S26), battery cost of crash detection,
+stress colours and centring scores on real flights, OpenAIP `pos` on the phone, airspace near Gardermoen.
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is

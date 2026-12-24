@@ -32,3 +32,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 6 | Garud Flight Companion 6 | 24 Dec 2026 (takes over from chat 5 after Wave 2, build 0.1.26; next: owner reports incl. airspace check, then Wave 3 with D1 Supabase) |
 | 7 | Garud Flight Companion 7 | 24 Dec 2026 (takes over from chat 6 after Wave 3, build 0.1.33 with the live service on; runs Wave 4) |
 | 8 | Garud Flight Companion 8 | 24 Dec 2026 (takes over from chat 7 after Wave 4, build 0.1.39, the committee review and the exact XC score; runs Wave 5) |
+| 9 | Garud Flight Companion 9 | 24 Dec 2026 (takes over from chat 8 after Wave 5, build 0.1.45; next: owner reports, then he picks the next wave) |
