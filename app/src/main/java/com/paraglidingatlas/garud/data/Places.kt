@@ -38,6 +38,15 @@ object Places {
         save(context)
     }
 
+    /** Wave 4, I4-task: adds many places with one save (a .cup import); a later place replaces one of the same name. */
+    fun addAll(context: Context, places: List<Place>) {
+        if (places.isEmpty()) return
+        val byName = LinkedHashMap<String, Place>()
+        for (p in _all.value + places) { val k = p.name.lowercase(Locale.ROOT); byName.remove(k); byName[k] = p }
+        _all.value = byName.values.toList()
+        save(context)
+    }
+
     fun remove(context: Context, place: Place) {
         _all.value = _all.value - place
         if (_goal.value == place) _goal.value = null

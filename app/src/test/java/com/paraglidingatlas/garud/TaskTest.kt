@@ -166,9 +166,11 @@ class TaskTest {
     @Test fun laterExitReplacesTheStartUntilTheNextTurnpoint() {
         val p = TaskProgress(exitStart)
         run(p, track(doubleArrayOf(0.0, 0.0), doubleArrayOf(0.0, 0.04), t0 = utc(12, 1)))
-        val first = p.startMs!!
+        val first = p.tagged[1]!!
         run(p, track(doubleArrayOf(0.0, 0.01), doubleArrayOf(0.0, 0.04), t0 = utc(12, 20)))
-        assertTrue(p.startMs!! > first)
+        assertTrue(p.tagged[1]!! > first)
+        // A race with one gate: the clock still runs from that gate.
+        assertEquals(utc(12, 0), p.startMs)
     }
 
     @Test fun enterStartCountsOnlyComingIn() {

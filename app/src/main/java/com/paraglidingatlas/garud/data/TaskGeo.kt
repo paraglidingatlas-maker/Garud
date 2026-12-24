@@ -221,9 +221,18 @@ class TaskProgress(val task: FlightTask) {
     val essMs: Long? get() = tags.getOrNull(task.essIndex)
     val goalMs: Long? get() = tags.getOrNull(task.goalIndex)
 
-    private fun gates(t: Long) = task.startGatesUtc.mapNotNull { TaskTime.onDay(it, t) }.sorted()
-    private fun firstGate(t: Long) = gates(t).firstOrNull()
-    private fun deadline(t: Long) = task.deadlineUtc?.let { TaskTime.onDay(it, t) }
+    // Gates and deadline are fixed once, against the first fix, so they stay put across UTC midnight.
+    private var times: Pair<List<Long>, Long?>? = null
+    private fun times(t: Long) = times ?: TaskTime.resolve(task, t).also { times = it }
+    /** The resolved start gates, epoch ms, earliest first (empty before the first fix when there are none). */
+    val gatesMs: List<Long> get() = times?.first.orEmpty()
+    val deadlineMs: Long? get() = times?.second
+    private fun firstGate(t: Long) = times(t).first.firstOrNull()
+    private fun deadline(t: Long) = times(t).second
+
+    /** When the speed section clock starts for a start crossing at [tc]: a race from the last gate at or before it. */
+    private fun clockStart(tc: Long): Long =
+        if (task.startType == StartType.RACE) times(tc).first.lastOrNull { it <= tc } ?: tc else tc
 
     private fun centre(i: Int) = doubleArrayOf(task.points[i].place.lat, task.points[i].place.lon)
     private fun radius(i: Int) = task.points[i].radiusM
@@ -254,7 +263,7 @@ class TaskProgress(val task: FlightTask) {
                 val i = next
                 // A later start replaces an earlier one until the next turnpoint is reached.
                 if (sss != null && startedBefore && i == sss + 1) startCrossing(p0, here, segFrom, t)?.let { (f, tc) ->
-                    if (gate == null || tc >= gate) { tags[sss] = tc; startMs = tc; out += TaskEvent.Tagged(tc, sss, TpKind.SSS) }
+                    if (gate == null || tc >= gate) { tags[sss] = tc; startMs = clockStart(tc); out += TaskEvent.Tagged(tc, sss, TpKind.SSS) }
                     segFrom = f
                 }
                 val hit = when {
@@ -264,7 +273,7 @@ class TaskProgress(val task: FlightTask) {
                 } ?: break
                 val (f, tc) = hit
                 tags[i] = tc
-                if (i == sss) startMs = tc
+                if (i == sss) startMs = clockStart(tc)
                 if (sss == null && startMs == null) startMs = tc
                 out += TaskEvent.Tagged(tc, i, task.points[i].kind)
                 next = i + 1

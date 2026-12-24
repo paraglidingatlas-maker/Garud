@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
 import java.util.zip.Inflater
+import kotlin.math.abs
 
 // Wave 4, I4-task: reading tasks and waypoints made by other apps. Pure code, tested on the JVM.
 
@@ -18,20 +19,30 @@ import java.util.zip.Inflater
  */
 object TaskImport {
 
+    /** A task read from text, and how many of its points were left out for a position out of range. */
+    data class Result(val task: FlightTask, val skipped: Int)
+
     /** Reads any of the three task forms; null when it is not a task. */
-    fun parse(text: String, name: String? = null): FlightTask? {
+    fun parse(text: String, name: String? = null): FlightTask? = read(text, name)?.task
+
+    /** As [parse], also counting points left out because their latitude or longitude is out of range. */
+    fun read(text: String, name: String? = null): Result? {
         val t = text.trim().removePrefix("\uFEFF")
-        return runCatching {
-            when {
-                t.startsWith("XCTSKZ:") -> parseV2(JSONObject(inflate(t.removePrefix("XCTSKZ:").trim()).trim().removePrefix("XCTSK:")), name)
-                t.startsWith("XCTSK:") -> parseV2(JSONObject(t.removePrefix("XCTSK:").trim()), name)
-                else -> {
-                    val o = JSONObject(t)
-                    if (o.has("turnpoints")) parseV1(o, name) else if (o.has("t")) parseV2(o, name) else null
-                }
+        val skipped = intArrayOf(0)
+        val task = runCatching {
+            val json = when {
+                t.startsWith("XCTSKZ:") -> inflate(t.removePrefix("XCTSKZ:").trim()).trim().removePrefix("XCTSK:").trim()
+                t.startsWith("XCTSK:") -> t.removePrefix("XCTSK:").trim()
+                else -> t
             }
-        }.getOrNull()?.takeIf { it.points.isNotEmpty() }
+            // The QR prefix does not fix the version: a QR may carry version 1 JSON too.
+            val o = JSONObject(json)
+            if (o.has("turnpoints")) parseV1(o, name, skipped) else if (o.has("t")) parseV2(o, name, skipped) else null
+        }.getOrNull()?.takeIf { it.points.isNotEmpty() } ?: return null
+        return Result(task, skipped[0])
     }
+
+    private fun inRange(lat: Double, lon: Double) = lat.isFinite() && lon.isFinite() && abs(lat) <= 90.0 && abs(lon) <= 180.0
 
     private fun inflate(b64: String): String {
         val bytes = Base64.getDecoder().decode(b64.replace("\n", "").replace("\r", ""))
@@ -48,33 +59,39 @@ object TaskImport {
         return out.toString("UTF-8")
     }
 
-    fun parseV1(o: JSONObject, name: String?): FlightTask {
+    fun parseV1(o: JSONObject, name: String?, skipped: IntArray = IntArray(1)): FlightTask {
         val a = o.getJSONArray("turnpoints")
-        val pts = (0 until a.length()).map { i ->
+        val pts = (0 until a.length()).mapNotNull { i ->
             val tp = a.getJSONObject(i)
             val w = tp.getJSONObject("waypoint")
             val kind = when (tp.optString("type").uppercase()) {
                 "TAKEOFF" -> TpKind.TAKEOFF; "SSS" -> TpKind.SSS; "ESS" -> TpKind.ESS; else -> TpKind.TURN
             }
-            Turnpoint(Place(w.optString("name", "TP${i + 1}"), w.getDouble("lat"), w.getDouble("lon"),
-                w.optDouble("altSmoothed", w.optDouble("alt", 0.0))), tp.optDouble("radius", 400.0), kind)
+            val lat = w.getDouble("lat"); val lon = w.getDouble("lon")
+            if (!inRange(lat, lon)) { skipped[0]++; return@mapNotNull null }
+            // No height in the file: unknown (NaN), never 0 m.
+            Turnpoint(Place(w.optString("name", "TP${i + 1}"), lat, lon,
+                w.optDouble("altSmoothed", w.optDouble("alt", Double.NaN))), tp.optDouble("radius", 400.0), kind)
         }
         val sss = o.optJSONObject("sss")
+        val type = if (sss?.optString("type")?.uppercase() == "ELAPSED-TIME") StartType.ELAPSED else StartType.RACE
         val gates = sss?.optJSONArray("timeGates")?.let { strings(it) } ?: emptyList()
         val oldDir = sss?.optString("direction")?.uppercase()?.let { if (it == "ENTER") StartDir.ENTER else if (it == "EXIT") StartDir.EXIT else null }
         val goal = o.optJSONObject("goal")
         val goalKind = if (goal?.optString("type")?.uppercase() == "LINE") GoalKind.LINE else GoalKind.CYLINDER
         val deadline = goal?.optString("deadline")?.takeIf { it.isNotEmpty() }
-        return build(name ?: "Imported task", pts, gates, oldDir, goalKind, deadline)
+        return build(name ?: "Imported task", pts, gates, oldDir, goalKind, deadline, type)
     }
 
-    fun parseV2(o: JSONObject, name: String?): FlightTask {
+    fun parseV2(o: JSONObject, name: String?, skipped: IntArray = IntArray(1)): FlightTask {
         val a = o.getJSONArray("t")
-        val pts = (0 until a.length()).map { i ->
+        val pts = (0 until a.length()).mapNotNull { i ->
             val tp = a.getJSONObject(i)
             val z = Polyline.decode(tp.getString("z"))
             val kind = when (tp.optInt("t", 0)) { 2 -> TpKind.SSS; 3 -> TpKind.ESS; else -> TpKind.TURN }
-            Turnpoint(Place(tp.optString("n", "TP${i + 1}"), z[1] / 1e5, z[0] / 1e5, z.getOrElse(2) { 0L }.toDouble()),
+            val lat = z[1] / 1e5; val lon = z[0] / 1e5
+            if (!inRange(lat, lon)) { skipped[0]++; return@mapNotNull null }
+            Turnpoint(Place(tp.optString("n", "TP${i + 1}"), lat, lon, z.getOrNull(2)?.toDouble() ?: Double.NaN),
                 z.getOrElse(3) { 400L }.toDouble(), kind)
         }.toMutableList()
         // Version 2 has no take-off mark: an unmarked first point straight before the start is the take-off.
@@ -90,21 +107,29 @@ object TaskImport {
 
     private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
 
-    private fun build(name: String, pts: List<Turnpoint>, gates: List<String>, oldDir: StartDir?, goal: GoalKind, deadline: String?): FlightTask {
+    private fun build(name: String, pts: List<Turnpoint>, gates: List<String>, oldDir: StartDir?, goal: GoalKind, deadline: String?,
+                      type: StartType = StartType.RACE): FlightTask {
         val sss = pts.indexOfFirst { it.kind == TpKind.SSS }
         val takeoff = pts.firstOrNull()?.takeIf { it.kind == TpKind.TAKEOFF }
         val dir = if (sss >= 0 && takeoff != null) {
             val s = pts[sss]
             if (Stats.haversine(takeoff.place.lat, takeoff.place.lon, s.place.lat, s.place.lon) <= s.radiusM) StartDir.EXIT else StartDir.ENTER
         } else oldDir ?: StartDir.EXIT
-        return FlightTask(name, pts, dir, gates, goal, deadline).normalised()
+        return FlightTask(name, pts, dir, gates, goal, deadline, type).normalised()
     }
 
     // ---------- SeeYou .cup ----------
 
     /** The waypoints of a SeeYou .cup file as places. Lines that do not read are skipped; tasks at the end are ignored. */
-    fun parseCup(text: String): List<Place> {
+    fun parseCup(text: String): List<Place> = readCup(text).first
+
+    /**
+     * As [parseCup], also counting waypoints left out for having no elevation: a saved place is a possible
+     * goal, and an unknown height read as 0 m would make the glide look thousands of metres better than it is.
+     */
+    fun readCup(text: String): Pair<List<Place>, Int> {
         val out = ArrayList<Place>()
+        var noHeight = 0
         for ((n, raw) in text.removePrefix("\uFEFF").lineSequence().withIndex()) {
             val line = raw.trim()
             if (line.isEmpty()) continue
@@ -114,11 +139,12 @@ object TaskImport {
             if (f.size < 6) continue
             val lat = cupAngle(f[3], 2, 'N', 'S') ?: continue
             val lon = cupAngle(f[4], 3, 'E', 'W') ?: continue
-            val elev = cupElevation(f[5]) ?: 0.0
+            val elev = cupElevation(f[5])
+            if (elev == null || !elev.isFinite()) { noHeight++; continue }
             val name = f[0].trim().ifEmpty { f[1].trim() }.ifEmpty { "WP${out.size + 1}" }
             out += Place(name, lat, lon, elev)
         }
-        return out
+        return out to noHeight
     }
 
     /** "4628.123N" (degrees then decimal minutes, [degDigits] digits of degrees) to signed degrees. */
