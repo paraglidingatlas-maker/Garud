@@ -84,7 +84,11 @@ data class Prefs(
     // Wave 3, S2: live tracking (beta). The pilot's name is also what T1 tour groups show.
     val pilotName: String = "",
     val liveOn: Boolean = false,
-    val liveEverySec: Int = 30
+    val liveEverySec: Int = 30,
+    // Wave 3, S3: crash detection (beta). Off by default; impact threshold in g (3 to 6), countdown in seconds (30 to 120)
+    val crashOn: Boolean = false,
+    val crashG: Double = 4.0,
+    val crashCountdownS: Int = 60
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -117,7 +121,9 @@ data class Prefs(
         "set.oaipKey" to openAipKey, "set.airWarn" to airspaceWarn, "set.airEfg" to airspaceEfg, "set.terrWarn" to terrainWarn,
         "set.mc" to mcSetting.toString(),
         // Wave 3, S2
-        "set.pilotName" to pilotName, "set.liveOn" to liveOn, "set.liveEvery" to liveEverySec
+        "set.pilotName" to pilotName, "set.liveOn" to liveOn, "set.liveEvery" to liveEverySec,
+        // Wave 3, S3
+        "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS
     )
 
     companion object {
@@ -170,13 +176,21 @@ data class Prefs(
                 mcSetting = f("set.mc")?.takeIf { it == StfMaths.AUTO || it in StfMaths.MC_CHOICES } ?: d.mcSetting,
                 // Wave 3, S2
                 pilotName = s("set.pilotName", d.pilotName), liveOn = b("set.liveOn", d.liveOn),
-                liveEverySec = i("set.liveEvery")?.takeIf { it in LIVE_INTERVALS } ?: d.liveEverySec
+                liveEverySec = i("set.liveEvery")?.takeIf { it in LIVE_INTERVALS } ?: d.liveEverySec,
+                // Wave 3, S3
+                crashOn = b("set.crashOn", d.crashOn),
+                crashG = f("set.crashG")?.takeIf { it in CRASH_G_RANGE } ?: d.crashG,
+                crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS
             )
         }
 
         val VOICE_INTERVALS = listOf(1, 2, 5)
         /** Wave 3, S2: seconds between live points. */
         val LIVE_INTERVALS = listOf(15, 30, 60)
+
+        // Wave 3, S3: the crash detection limits the settings allow.
+        val CRASH_G_RANGE = 3.0..6.0
+        val CRASH_COUNTDOWN_RANGE = 30..120
     }
 }
 
