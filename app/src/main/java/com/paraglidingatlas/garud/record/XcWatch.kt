@@ -34,6 +34,18 @@ object XcWatch {
     const val EVERY_MS = 60_000L
     /** Fixes this long before the take-off event are kept: the detector notices take-off a little late. */
     const val BEFORE_TAKEOFF_MS = 30_000L
+    /** With no take-off event after this much track (recording restarted in the air), score from the first fix. */
+    const val FALLBACK_AFTER_MS = 120_000L
+
+    /**
+     * Where the live score's track starts: the take-off event (less [BEFORE_TAKEOFF_MS]) when there is one, else the
+     * first fix once the track spans [FALLBACK_AFTER_MS]; null means do not score yet.
+     */
+    fun scoreFrom(takeOffT: Long?, firstFixT: Long?, lastFixT: Long?): Long? = when {
+        takeOffT != null -> takeOffT - BEFORE_TAKEOFF_MS
+        firstFixT != null && lastFixT != null && lastFixT - firstFixT >= FALLBACK_AFTER_MS -> firstFixT
+        else -> null
+    }
 
     @Synchronized
     fun start() {
@@ -53,8 +65,10 @@ object XcWatch {
             scope.launch {
                 while (isActive) {
                     delay(EVERY_MS)
-                    val from = takeOffT ?: continue
-                    val snap = synchronized(track) { track.filter { it.t >= from - BEFORE_TAKEOFF_MS } }
+                    val snap = synchronized(track) {
+                        val from = scoreFrom(takeOffT, track.firstOrNull()?.t, track.lastOrNull()?.t)
+                        if (from == null) emptyList() else track.filter { it.t >= from }
+                    }
                     if (snap.size >= 2) _live.value = XcScorer.live(snap)
                 }
             }

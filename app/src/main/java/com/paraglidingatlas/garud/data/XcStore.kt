@@ -82,13 +82,15 @@ object XcStore {
         return XcScorer.score(points(f), Budget.DEBRIEF).also { write(context, s.id, it) }
     }
 
-    private fun cached(context: Context, id: String): XcScore? {
+    /** The kept score, or null when none (or from other rules). Reads a file: call off the main thread. */
+    fun cached(context: Context, id: String): XcScore? {
         val file = FlightStore.file(context, id, FlightFiles.XC)
         if (!file.exists()) return null
         return try { XcJson.fromJson(file.readText()) } catch (e: Exception) { null }
     }
 
-    private fun write(context: Context, id: String, s: XcScore) {
+    /** Keeps a score in the flight's folder. Writes a file: call off the main thread. */
+    fun write(context: Context, id: String, s: XcScore) {
         val file = FlightStore.file(context, id, FlightFiles.XC)
         val dir = file.parentFile?.takeIf { it.isDirectory } ?: return
         try {

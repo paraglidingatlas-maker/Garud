@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,8 +58,11 @@ import com.paraglidingatlas.garud.data.XcScore
 import com.paraglidingatlas.garud.data.XcSeason
 import com.paraglidingatlas.garud.data.XcSeasons
 import com.paraglidingatlas.garud.data.XcStore
+import com.paraglidingatlas.garud.data.XcScorer
+import com.paraglidingatlas.garud.data.Budget
 import com.paraglidingatlas.garud.data.XcType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
@@ -227,7 +233,9 @@ private fun XcRouteMap(route: XcResult, track: List<DoubleArray>, modifier: Modi
                     val box = BoundingBox.fromGeoPoints(pts.map { GeoPoint(it[0], it[1]) }).increaseByScale(1.25f)
                     controller.setZoom(10.0)
                     controller.setCenter(box.centerWithDateLine)
-                    addOnFirstLayoutListener { _, _, _, _, _ -> zoomToBoundingBox(box, false) }
+                    // A border keeps every turnpoint clear of the edges and of the map credit along the bottom.
+                    val border = (32 * ctx.resources.displayMetrics.density).toInt()
+                    addOnFirstLayoutListener { _, _, _, _, _ -> zoomToBoundingBox(box, false, border) }
                     onResume()
                     holder[0] = this
                 }
@@ -247,12 +255,14 @@ private fun XcRouteMap(route: XcResult, track: List<DoubleArray>, modifier: Modi
 private fun RoutePreview(route: XcResult, track: List<DoubleArray>, modifier: Modifier) {
     Box(modifier.background(Color(0xFFE9E4D6))) {
         Canvas(Modifier.fillMaxSize()) {
-            val all = route.turnpoints.map { it.lat to it.lon } + track.map { it[0] to it[1] }
+            val all = (route.turnpoints + listOfNotNull(route.start, route.finish)).map { it.lat to it.lon } + track.map { it[0] to it[1] }
             val la0 = all.minOf { it.first }; val la1 = all.maxOf { it.first }
             val lo0 = all.minOf { it.second }; val lo1 = all.maxOf { it.second }
             val span = maxOf(la1 - la0, lo1 - lo0, 1e-4) * 1.25
-            val sc = minOf(size.width, size.height) / span.toFloat()
-            fun o(lat: Double, lon: Double) = Offset(size.width / 2 + ((lon - (lo0 + lo1) / 2) * sc).toFloat(), size.height / 2 - ((lat - (la0 + la1) / 2) * sc).toFloat())
+            // Keep a band clear at the bottom, where the live map has its credit.
+            val bottom = 24.dp.toPx(); val h = size.height - bottom
+            val sc = minOf(size.width, h) / span.toFloat()
+            fun o(lat: Double, lon: Double) = Offset(size.width / 2 + ((lon - (lo0 + lo1) / 2) * sc).toFloat(), h / 2 - ((lat - (la0 + la1) / 2) * sc).toFloat())
             if (track.size >= 2) {
                 val p = Path(); track.forEachIndexed { i, q -> val v = o(q[0], q[1]); if (i == 0) p.moveTo(v.x, v.y) else p.lineTo(v.x, v.y) }
                 drawPath(p, TrackFaint, style = Stroke(2.5.dp.toPx()))
@@ -277,11 +287,23 @@ fun XcSeasonSection() {
     var season by remember { mutableStateOf<XcSeason?>(null) }
     if (LocalInspectionMode.current) return
     LaunchedEffect(Unit) {
-        season = withContext(Dispatchers.IO) {
-            val now = System.currentTimeMillis()
-            val since = now - XcRules.SEASON_DAYS * 24L * 3600 * 1000
+        val now = System.currentTimeMillis()
+        val since = now - XcRules.SEASON_DAYS * 24L * 3600 * 1000
+        // Kept scores first, so the tile shows at once; then each unscored flight in turn, the tile updating as it goes.
+        // Leaving the screen cancels this between flights.
+        val (real, scores) = withContext(Dispatchers.IO) {
             val real = FlightStore.list(context).filter { it.startMs >= since && !DemoFlights.isDemo(it.id) }
-            XcSeasons.of(real.map { XcEntry(it.id, it.startMs, XcStore.get(context, it)?.best) }, now)
+            real to real.associate { it.id to XcStore.cached(context, it.id) }.toMutableMap()
+        }
+        fun publish() { season = XcSeasons.of(real.map { XcEntry(it.id, it.startMs, scores[it.id]?.best) }, now) }
+        publish()
+        for (s in real.filter { scores[it.id] == null }) {
+            ensureActive()
+            val f = withContext(Dispatchers.IO) { FlightStore.load(context, s.id)?.takeIf { it.samples.size >= 2 } } ?: continue
+            val score = withContext(Dispatchers.Default) { XcScorer.score(XcStore.points(f), Budget.DEBRIEF) }
+            withContext(Dispatchers.IO) { XcStore.write(context, s.id, score) }
+            scores[s.id] = score
+            publish()
         }
     }
     season?.let { XcSeasonTile(it) }
@@ -305,9 +327,11 @@ fun XcSeasonTile(s: XcSeason) {
             Kicker("Best ${s.counted.size} of ${s.scored} flight${if (s.scored == 1) "" else "s"}, last 12 months")
             val b = s.best.best!!
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Best flight", modifier = Modifier.weight(1f))
+                Kicker("Best flight")
+                Spacer(Modifier.width(10.dp))
                 Text("${pts(b.points)} · ${b.type.label} ${u.dist(b.km * 1000)} ${u.dist} · ${SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(s.best.startMs))}",
-                    color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                    color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
             Kicker(XcRules.NOTE)
         }
