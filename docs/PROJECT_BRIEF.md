@@ -381,6 +381,16 @@ from the phone (it was refused from the cloud box). Build 0.1.26 was also sent t
 the project with a direct link and numbered steps). Known follow-ups: HomeScreen logbook read during composition;
 stress colours on real strap flights; OpenAIP `pos` query on the phone; centring scores on real flights.
 
+**Chat 6, 24 Dec 2026:**
+- Wave 3 started: spec `docs/specs/wave3.md` (Supabase without SDK: plain HTTPS to security-definer SQL functions, RLS on
+  with no policies, random track id = share link, write token stored only as SHA-256; web viewer on GitHub Pages;
+  crash alert goes to the live service and opens SOS, Garud still cannot send texts itself). Contract
+  `data/LiveApi.kt`; Supabase URL and publishable key go in `gradle.properties` (public by design), empty until the
+  owner sends them. Builders A (S2), B (S3), C (T1) run in worktrees on branches `wave3-a/b/c`, merged into `wave3`.
+- Asked the owner for D1 (Supabase project, EU). Still to do by him later: paste `backend/supabase/schema.sql` into
+  the SQL editor; turn on GitHub Pages (Source: GitHub Actions).
+- Still open from 0.1.26: airspace check on the phone (see "Open for 0.1.26").
+
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
 needed for Wave 0), fix anything his report shows, then start Wave 0. Target: Wave 1 build on his phone by 10 Jan 2027,
