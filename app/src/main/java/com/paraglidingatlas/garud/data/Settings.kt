@@ -78,7 +78,9 @@ data class Prefs(
     val openAipKey: String = "",
     val airspaceWarn: Boolean = true,
     val airspaceEfg: Boolean = false,
-    val terrainWarn: Boolean = true
+    val terrainWarn: Boolean = true,
+    // Speed to fly (Wave 2, A4): MacCready setting in m/s, or StfMaths.AUTO (-1) for the last thermal's climb
+    val mcSetting: Double = 0.0
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -108,7 +110,8 @@ data class Prefs(
         "set.fatigueH" to fatigueAfterH.toString(),
         "set.retName" to retrieveName, "set.retNumber" to retrieveNumber,
         KEY_DEMO to demo, KEY_DARK to dark,
-        "set.oaipKey" to openAipKey, "set.airWarn" to airspaceWarn, "set.airEfg" to airspaceEfg, "set.terrWarn" to terrainWarn
+        "set.oaipKey" to openAipKey, "set.airWarn" to airspaceWarn, "set.airEfg" to airspaceEfg, "set.terrWarn" to terrainWarn,
+        "set.mc" to mcSetting.toString()
     )
 
     companion object {
@@ -157,7 +160,8 @@ data class Prefs(
                 retrieveName = s("set.retName", d.retrieveName), retrieveNumber = s("set.retNumber", d.retrieveNumber),
                 demo = b(KEY_DEMO, d.demo), dark = b(KEY_DARK, d.dark),
                 openAipKey = s("set.oaipKey", d.openAipKey), airspaceWarn = b("set.airWarn", d.airspaceWarn),
-                airspaceEfg = b("set.airEfg", d.airspaceEfg), terrainWarn = b("set.terrWarn", d.terrainWarn)
+                airspaceEfg = b("set.airEfg", d.airspaceEfg), terrainWarn = b("set.terrWarn", d.terrainWarn),
+                mcSetting = f("set.mc")?.takeIf { it == StfMaths.AUTO || it in StfMaths.MC_CHOICES } ?: d.mcSetting
             )
         }
 

@@ -87,7 +87,8 @@ fun HomeScreen(
     live: LiveState, strap: StrapState, onOpen: (String) -> Unit, onStrap: () -> Unit,
     onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}, onSettings: () -> Unit = {},
     onReadiness: () -> Unit = {}, onBreathe: () -> Unit = {},
-    onGear: () -> Unit = {}, onRetrieve: (String) -> Unit = {}
+    onGear: () -> Unit = {}, onRetrieve: (String) -> Unit = {},
+    onWeather: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
@@ -167,7 +168,9 @@ fun HomeScreen(
         pulseHistory = emptyList()
     }
     val readinessToday = rememberReadinessToday()
-    val data = HomeData(demo, pulseNow, pulseHistory, strap, latest, flights, checks, readinessToday = readinessToday) { k -> checks[k] = !(checks[k] ?: false) }
+    // Weather (I5): the real forecast for the wind and thermal-window tiles when demo mode is off.
+    val weather = rememberWeather(enabled = !demo).second.saved
+    val data = HomeData(demo, pulseNow, pulseHistory, strap, latest, flights, checks, readinessToday = readinessToday, weather = weather) { k -> checks[k] = !(checks[k] ?: false) }
 
     BackHandler(enabled = edit || detail != null) { if (detail != null) detail = null else edit = false }
 
@@ -233,6 +236,7 @@ fun HomeScreen(
                             TileId.CHECK -> {}
                             TileId.READY -> onReadiness()
                             TileId.BREATHE -> onBreathe()
+                            TileId.WIND, TileId.WINDOW -> onWeather()
                             else -> detail = id
                         }
                     },
@@ -350,8 +354,8 @@ private fun explain(id: TileId, demo: Boolean): String {
         TileId.PULSE -> "Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off." + sample
         TileId.HRV -> "Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested." + sample
         TileId.SLEEP -> "Sleep will come from your watch or phone once that link is built."
-        TileId.WIND -> "Wind at launch will come from a forecast once one is connected." + sample
-        TileId.WINDOW -> "When thermals are workable today, and the best part of the day. Needs a forecast; not connected yet." + sample
+        TileId.WIND -> "Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour." + sample
+        TileId.WINDOW -> "When thermals are workable today, and the best part of the day, from the forecast. A rough guess." + sample
         TileId.FOCUS -> "One thing to work on today, taken from your last flights."
         TileId.BREATHE -> "Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down."
         TileId.MONTH -> "Your airtime over the last 30 days, by week."

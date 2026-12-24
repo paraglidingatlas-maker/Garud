@@ -21,7 +21,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onReadiness = { router.open(Screen.Readiness) },
             onBreathe = { router.open(Screen.Breathing) },
             onGear = { router.open(Screen.Gear) },
-            onRetrieve = { router.open(Screen.Retrieve(it)) }
+            onRetrieve = { router.open(Screen.Retrieve(it)) },
+            onWeather = { router.open(Screen.Weather) }
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
@@ -45,5 +46,6 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Gear -> GearScreen(onBack = back)
         is Screen.Replay -> ReplayScreen(screen.id, onBack = back)
         is Screen.ShareCard -> ShareCardScreen(screen.id, onBack = back)
+        Screen.Weather -> WeatherScreen(onBack = back)
     }
 }

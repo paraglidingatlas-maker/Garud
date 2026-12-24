@@ -128,6 +128,11 @@ fun LiveScreen(live: LiveState) {
     }
     val sound by VarioSound.on.collectAsStateWithLifecycle()
     val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
+    // Speed to fly (A4): the last thermal's average climb, for MacCready "Auto".
+    var lastThermalClimb by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Double?>(null) }
+    LaunchedEffect(Unit) {
+        FlightRecorder.events.collect { if (it is com.paraglidingatlas.garud.data.FlightEvent.ThermalLeft) lastThermalClimb = it.avgClimb }
+    }
 
     // Airspace and terrain (I2, I3, beta): height above ground and the ground to the goal for the pages.
     androidx.compose.runtime.CompositionLocalProvider(LocalSafety provides rememberSafetyView()) {
@@ -144,7 +149,10 @@ fun LiveScreen(live: LiveState) {
         onSosCall = { SosActions.dial(context) },
         trimSink = prefs.polar().trimSink,
         reminder = rememberReminderBanner(),
-        safetyBanner = rememberSafetyBanner()
+        safetyBanner = rememberSafetyBanner(),
+        stf = StfSetup(prefs.polar(), prefs.mcSetting, lastThermalClimb) { mc ->
+            com.paraglidingatlas.garud.data.Settings.update(context) { it.copy(mcSetting = mc) }
+        }
     )
     }
 }
@@ -169,7 +177,9 @@ fun LiveContent(
     /** A drinking or fatigue reminder to show over the status row, or null. */
     reminder: String? = null,
     /** An airspace or terrain warning (beta); takes the status row's slot before a reminder. */
-    safetyBanner: com.paraglidingatlas.garud.record.SafetyFeed.Banner? = null
+    safetyBanner: com.paraglidingatlas.garud.record.SafetyFeed.Banner? = null,
+    /** Polar and MacCready setting for the speed to fly on the Glide page. */
+    stf: StfSetup = StfSetup()
 ) {
     val c = LocalBento.current
     val pager = rememberPagerState(initialPage = startPage) { 3 }
@@ -227,7 +237,7 @@ fun LiveContent(
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
             when (page) {
                 0 -> ThermalPage(live, trends)
-                1 -> GlidePage(live, trends, nav.goal, trimSink)
+                1 -> GlidePage(live, trends, nav.goal, trimSink, stf)
                 else -> MapPage(live, trends, nav, trimSink)
             }
         }
@@ -426,7 +436,7 @@ private fun legs(live: LiveState, t: Trends, goal: Place?, trimSink: Double): Le
 }
 
 @Composable
-private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double) {
+private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double, stf: StfSetup = StfSetup()) {
     val c = LocalBento.current
     val u = LocalUnits.current
     val ratio = Glide.ratio(t.speed.takeLast(30), t.climb.takeLast(30))
@@ -444,7 +454,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (ratio != null) Row(verticalAlignment = Alignment.Bottom) {
                         Text(String.format(Locale.US, "%.1f", ratio), color = Color.White, fontSize = if (goal != null) 84.sp else 110.sp,
-                            lineHeight = 110.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-3).sp, maxLines = 1)
+                            lineHeight = if (goal != null) 84.sp else 110.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-3).sp, maxLines = 1)
                         Text(" : 1", color = Color.White.copy(alpha = 0.7f), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
                             fontFamily = InterTight, modifier = Modifier.padding(bottom = 14.dp))
                     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -493,6 +503,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                 }
             }
         }
+        StfTile(live, t, stf, compact = goal != null)
         if (goal != null) GoalTile(live, goal, l.goal)
         TakeoffTile(live, l.home, compact = goal != null)
     }

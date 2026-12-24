@@ -28,6 +28,7 @@ sealed interface Screen {
     // Wave 2, Agent B (A3, P1).
     data class Replay(val id: String) : Screen { override val key = "replay/$id" }
     data class ShareCard(val id: String) : Screen { override val key = "sharecard/$id" }
+    data object Weather : Screen { override val key = "weather" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -57,6 +58,7 @@ sealed interface Screen {
                 "gear" -> Gear
                 "replay" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Replay(key.substringAfter('/')) }
                 "sharecard" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { ShareCard(key.substringAfter('/')) }
+                "weather" -> Weather
                 else -> null
             }
         }

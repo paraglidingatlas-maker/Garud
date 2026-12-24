@@ -50,6 +50,7 @@ import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.Place
 import com.paraglidingatlas.garud.data.Places
 import com.paraglidingatlas.garud.data.Stats
+import com.paraglidingatlas.garud.data.WeatherPlace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -152,6 +153,10 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
             onDone = { failed -> mapState = if (failed == 0) "Map saved for ${Maps.AREA_RADIUS_KM.roundToInt()} km around ${goal?.name ?: "here"}." else "Saved, but $failed tiles failed. Try again with better signal." })
     }
 
+    // Weather (I5): a short line for the goal.
+    val goalWeather = rememberWeather().second.saved?.takeIf { s -> goal?.let { WeatherPlace(it.name, it.lat, it.lon).key } == s.place.key }
+    val units = LocalUnits.current
+
     GoalContent(
         goal = goal,
         places = places,
@@ -172,7 +177,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
         terrainState = terrainState,
         airspaceState = airState,
         airspaceAge = airAge,
-        onSaveAirspace = ::saveAirspace
+        onSaveAirspace = ::saveAirspace,
+        weatherLine = goalWeather?.let { weatherLine(it, units) }
     )
 
     dialog?.let { (start, typed) ->
@@ -204,7 +210,9 @@ fun GoalContent(
     terrainState: String? = null,
     airspaceState: String? = null,
     airspaceAge: String? = null,
-    onSaveAirspace: () -> Unit = {}
+    onSaveAirspace: () -> Unit = {},
+    /** A short forecast line for the goal, or null. */
+    weatherLine: String? = null
 ) {
     val c = LocalBento.current
     Column(
@@ -225,6 +233,7 @@ fun GoalContent(
                         val d = Stats.haversine(la, lo, goal.lat, goal.lon)
                         Kicker("${LocalUnits.current.dist(d)} ${LocalUnits.current.dist} from here", Color(0xFF9BA3AF))
                     }
+                    weatherLine?.let { Body(it, Color(0xFFCDD2DA), 14.sp) }
                     Spacer(Modifier.height(4.dp))
                     Pill("Clear goal", onClear)
                 } else {
