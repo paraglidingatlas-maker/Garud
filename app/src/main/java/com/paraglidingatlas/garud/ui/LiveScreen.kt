@@ -411,7 +411,7 @@ private fun ThermalPage(live: LiveState, t: Trends) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(112.dp)) {
                 Column {
-                    Row { Kicker("Altitude", modifier = Modifier.weight(1f)); AglKicker() }
+                    Row { Kicker("Altitude · ${live.altLabel}", modifier = Modifier.weight(1f)); AglKicker() } // Wave 6, 6.4
                     ValueUnit(if (live.hasFix) u.alt(live.altM) else "—", u.alt, 40.sp, c.sky)
                     if (!live.hasBarometer) Kicker("Climb from GPS", c.warn)
                     else if (avg30 != null) Kicker(u.perMinute(avg30.toDouble()), if (avg30 >= 0) c.ok else c.pulse)

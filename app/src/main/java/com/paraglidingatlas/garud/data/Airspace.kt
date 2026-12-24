@@ -42,8 +42,10 @@ data class AirspaceLimit(val value: Double, val unit: AirspaceUnit, val ref: Air
      * a flight level as pressure altitude (standard atmosphere, so it can be off by a few hundred feet on a
      * low or high pressure day); above ground needs the terrain height [groundM], else null (unknown).
      */
-    fun mslM(groundM: Double?): Double? = when (ref) {
-        AirspaceRef.MSL, AirspaceRef.STD -> metres
+    fun mslM(groundM: Double?, qnhHpa: Double? = null): Double? = when (ref) {
+        AirspaceRef.MSL -> metres
+        // Wave 6, 6.4: a flight level is a pressure, on the standard setting; with the QNH known it has a true height.
+        AirspaceRef.STD -> if (qnhHpa != null) Altimeter.heightFromStd(metres, qnhHpa) else metres
         AirspaceRef.GND -> if (isGround) groundM ?: Double.NEGATIVE_INFINITY else groundM?.let { it + metres }
     }
 
@@ -273,7 +275,9 @@ data class AirspaceAlert(val airspace: Airspace, val inside: Boolean, val distM:
 data class AirspaceOptions(
     val includeEfg: Boolean = false,
     val alt: AltUnit = AltUnit.M,
-    val dist: DistUnit = DistUnit.KM
+    val dist: DistUnit = DistUnit.KM,
+    /** Wave 6, 6.4: the QNH the pilot's height is on, hPa; flight levels (STD) are then put at their true height. */
+    val qnhHpa: Double? = null
 )
 
 /**
@@ -298,9 +302,9 @@ class AirspaceWarner(
     fun reset() { approached.clear(); lastInside.clear() }
 
     /** Vertical position against the band, with [margin] metres of tolerance counted as "near" by the caller. */
-    fun vertical(a: Airspace, altMsl: Double, groundM: Double?): Pair<AirspaceVertical, Double> {
-        val floor = a.lower.mslM(groundM)
-        val ceil = a.upper.mslM(groundM)
+    fun vertical(a: Airspace, altMsl: Double, groundM: Double?, qnhHpa: Double? = null): Pair<AirspaceVertical, Double> {
+        val floor = a.lower.mslM(groundM, qnhHpa) // Wave 6, 6.4
+        val ceil = a.upper.mslM(groundM, qnhHpa)
         if (floor == null || ceil == null) {
             // One limit unknown: still decide on the known one when it clearly puts the pilot outside.
             if (floor != null && altMsl < floor) return AirspaceVertical.BELOW to (floor - altMsl)
@@ -326,7 +330,7 @@ class AirspaceWarner(
             val inPoly = AirspaceGeo.inside(lat, lon, a.polygon)
             val edge = AirspaceGeo.distanceToEdgeM(lat, lon, a.polygon)
             val hDist = if (inPoly) 0.0 else edge
-            val (v, vGap) = vertical(a, altMsl, groundM)
+            val (v, vGap) = vertical(a, altMsl, groundM, o.qnhHpa) // Wave 6, 6.4
             val counts = hDist < nearM && (v == AirspaceVertical.INSIDE || v == AirspaceVertical.UNKNOWN || vGap <= bandM)
             val inside = inPoly && v == AirspaceVertical.INSIDE
             if (inside) {

@@ -104,7 +104,19 @@ data class Prefs(
     // Wave 5, R10: glove mode (bigger SOS and mute, lock), volume keys change page, high contrast in flight
     val gloveMode: Boolean = false,
     val volumeKeysPage: Boolean = false,
-    val contrastInFlight: Boolean = false
+    val contrastInFlight: Boolean = false,
+    // Wave 6, Agent A: Bluetooth vario (6.1) and altimeter setting (6.4)
+    val extVarioAddress: String = "",
+    val extVarioName: String = "",
+    val extVarioClassic: Boolean = false,
+    val altMode: AltMode = AltMode.AUTO,
+    val qnhHpa: Double = Altimeter.STD_HPA,
+    val qnhAtMs: Long = 0L,
+    val qnhFromWeb: Boolean = false,
+    val takeoffHeightM: Double? = null,
+    val takeoffName: String = "",
+    val takeoffLat: Double? = null,
+    val takeoffLon: Double? = null
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -147,7 +159,12 @@ data class Prefs(
         // Wave 5
         "set.welcomeDone" to welcomeDone, "set.preflight" to preflightCheck, "set.autoStop" to autoStop,
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
-        "set.contrast" to contrastInFlight
+        "set.contrast" to contrastInFlight,
+        // Wave 6, Agent A (6.1, 6.4). The fetch time is text: the store keeps no Long.
+        "set.extVarioAddr" to extVarioAddress, "set.extVarioName" to extVarioName, "set.extVarioClassic" to extVarioClassic,
+        "set.altMode" to altMode.name, "set.qnh" to qnhHpa.toString(), "set.qnhAt" to qnhAtMs.toString(),
+        "set.qnhWeb" to qnhFromWeb, "set.toHeight" to takeoffHeightM?.toString(), "set.toName" to takeoffName,
+        "set.toLat" to takeoffLat?.toString(), "set.toLon" to takeoffLon?.toString()
     )
 
     companion object {
@@ -219,7 +236,17 @@ data class Prefs(
                 autoStop = b("set.autoStop", d.autoStop),
                 reportsChoice = i("set.reports")?.takeIf { it in -1..1 } ?: d.reportsChoice,
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
-                contrastInFlight = b("set.contrast", d.contrastInFlight)
+                contrastInFlight = b("set.contrast", d.contrastInFlight),
+                // Wave 6, Agent A (6.1, 6.4)
+                extVarioAddress = s("set.extVarioAddr", d.extVarioAddress), extVarioName = s("set.extVarioName", d.extVarioName),
+                extVarioClassic = b("set.extVarioClassic", d.extVarioClassic),
+                altMode = e("set.altMode", AltMode.entries.toTypedArray(), d.altMode),
+                qnhHpa = f("set.qnh")?.takeIf { it in Altimeter.QNH_RANGE } ?: d.qnhHpa,
+                qnhAtMs = f("set.qnhAt")?.toLong()?.takeIf { it >= 0 } ?: d.qnhAtMs,
+                qnhFromWeb = b("set.qnhWeb", d.qnhFromWeb),
+                takeoffHeightM = f("set.toHeight")?.takeIf { it in Altimeter.HEIGHT_RANGE },
+                takeoffName = s("set.toName", d.takeoffName),
+                takeoffLat = f("set.toLat")?.takeIf { it in -90.0..90.0 }, takeoffLon = f("set.toLon")?.takeIf { it in -180.0..180.0 }
             )
         }
 

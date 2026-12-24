@@ -52,7 +52,8 @@ class RecordingService : Service() {
                 lat = loc.latitude,
                 lon = loc.longitude,
                 gpsAltOrNull = if (loc.hasAltitude()) loc.altitude else null,
-                speed = if (loc.hasSpeed()) loc.speed else 0f
+                speed = if (loc.hasSpeed()) loc.speed else 0f,
+                vAccM = if (loc.hasVerticalAccuracy()) loc.verticalAccuracyMeters else null // Wave 6, 6.4
             )
         }
         override fun onProviderEnabled(provider: String) { checkNow() }
@@ -92,6 +93,7 @@ class RecordingService : Service() {
 
     private val pressureListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
+            if (ExtVario.fresh()) { baroFilter.reset(); return } // Wave 6, 6.1: the Bluetooth vario is in use
             val alt = SensorManager.getAltitude(
                 SensorManager.PRESSURE_STANDARD_ATMOSPHERE, e.values[0]
             ).toDouble()
@@ -131,6 +133,7 @@ class RecordingService : Service() {
             com.paraglidingatlas.garud.data.Sos.load(this)
             com.paraglidingatlas.garud.data.LiveStatePrefs.of(this) // moves the live keys before the tour and alerts read them
             com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // live tracking on a resumed flight
+            AltimeterFeed.install(this) // Wave 6, 6.4
         } catch (_: Exception) {}
     }
 
@@ -366,6 +369,7 @@ class RecordingService : Service() {
     /** Registers the barometer, accelerometer and GPS; false (and finished) when GPS would not start. */
     @SuppressLint("MissingPermission", "WakelockTimeout")
     private fun startSensors(sm: SensorManager, pressure: Sensor?): Boolean {
+        ExtVario.ensure(this) // Wave 6, 6.1: the remembered Bluetooth vario
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
@@ -566,6 +570,7 @@ class RecordingService : Service() {
         rateWatch?.cancel(); rateWatch = null // Wave 3, S3
         VarioSound.stop()
         Speech.stop()
+        ExtVario.releaseIfAuto() // Wave 6, 6.1
         try {
             getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         } catch (_: Exception) {

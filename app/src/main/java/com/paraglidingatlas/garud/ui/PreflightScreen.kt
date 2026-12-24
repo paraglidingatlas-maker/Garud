@@ -207,7 +207,7 @@ fun PreflightContent(
     onStart: (armed: Boolean) -> Unit = {}
 ) {
     val c = LocalBento.current
-    val rows = facts.rows()
+    val rows = facts.rows() + varioAltimeterRows(facts.hasBarometer) // Wave 6, 6.1 and 6.4
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)

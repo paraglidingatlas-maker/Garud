@@ -1,9 +1,261 @@
 package com.paraglidingatlas.garud.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.AltSetup
+import com.paraglidingatlas.garud.data.Altimeter
+import com.paraglidingatlas.garud.data.CheckRow
+import com.paraglidingatlas.garud.data.Preflight
+import com.paraglidingatlas.garud.data.Prefs
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.record.ExtVario
+import com.paraglidingatlas.garud.record.FoundVario
+import com.paraglidingatlas.garud.record.VarioLinkState
+import com.paraglidingatlas.garud.record.VarioLive
+import kotlinx.coroutines.delay
+import java.util.Locale
 
-/** Wave 6, 6.1: pair a Bluetooth vario. Agent A replaces this stub. */
+// Wave 6, 6.1: the Bluetooth vario screen, the settings sections and the pre-flight rows of Agent A.
+
+/** Pair a Bluetooth vario: state, live climb and pressure, found devices, one tap to connect, Forget. */
 @Composable
 fun ExtVarioScreen(onBack: () -> Unit) {
-    StubScreen("ExtVarioScreen", onBack)
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val state by ExtVario.state.collectAsStateWithLifecycle()
+    val found by ExtVario.found.collectAsStateWithLifecycle()
+    val live by ExtVario.live.collectAsStateWithLifecycle()
+    var notice by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val ask = rememberPermissionAsk(Perms.strap()) { ok ->
+        if (ok) { notice = null; pending?.invoke() }
+        else notice = "Garud needs Bluetooth permission to find a vario. Allow “Nearby devices” in the phone's app settings."
+        pending = null
+    }
+    fun withPermission(action: () -> Unit) {
+        if (ask.granted) action() else { pending = action; ask.ask() }
+    }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(500) } }
+
+    ExtVarioContent(
+        prefs = prefs, state = state, found = found, live = live, fresh = live.atMs != 0L && now - live.atMs < ExtVario.FRESH_MS,
+        notice = notice, onBack = onBack,
+        onSearch = { withPermission { ExtVario.search(context) } },
+        onStopSearch = { ExtVario.stopSearch() },
+        onConnect = { v ->
+            withPermission {
+                Settings.update(context) { it.copy(extVarioAddress = v.address, extVarioName = v.name, extVarioClassic = v.classic) }
+                ExtVario.connect(context, v)
+            }
+        },
+        onDisconnect = { ExtVario.stop() },
+        onForget = {
+            ExtVario.stop()
+            Settings.update(context) { it.copy(extVarioAddress = "", extVarioName = "", extVarioClassic = false) }
+        }
+    )
+}
+
+/** The layout, apart from Bluetooth, so it can be checked without a phone. */
+@Composable
+fun ExtVarioContent(
+    prefs: Prefs,
+    state: VarioLinkState,
+    found: List<FoundVario>,
+    live: VarioLive,
+    fresh: Boolean,
+    notice: String? = null,
+    onBack: () -> Unit = {},
+    onSearch: () -> Unit = {},
+    onStopSearch: () -> Unit = {},
+    onConnect: (FoundVario) -> Unit = {},
+    onDisconnect: () -> Unit = {},
+    onForget: () -> Unit = {}
+) {
+    val c = LocalBento.current
+    val u = Units(prefs)
+    val grey = Color(0xFF9BA3AF)
+    val remembered = prefs.extVarioAddress.isNotBlank()
+    val savedName = prefs.extVarioName.ifBlank { "Vario" }
+    Column(
+        Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ScreenHeader("In flight", "Bluetooth vario", onBack)
+        Spacer(Modifier.height(2.dp))
+
+        val (title, sub, dot) = when (state) {
+            is VarioLinkState.Connected ->
+                Triple(state.name, if (fresh) "Connected · climb and pressure from the vario" else "Connected, waiting for data", if (fresh) c.ok else c.warn)
+            is VarioLinkState.Connecting -> Triple(state.name, "Connecting", c.warn)
+            is VarioLinkState.Searching -> Triple("Looking for varios", "Turn the vario on, in Bluetooth mode", c.warn)
+            is VarioLinkState.Problem -> Triple("Not connected", state.message, c.warn)
+            VarioLinkState.Off -> Triple("Not connected", if (remembered) "Phone barometer · $savedName saved" else "Phone barometer in use", c.mu)
+        }
+        BTile(Modifier.fillMaxWidth().height(210.dp), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
+            Column(Modifier.fillMaxSize()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
+                    Spacer(Modifier.width(8.dp))
+                    Kicker(sub, grey)
+                }
+                Spacer(Modifier.height(6.dp))
+                Big(title, 30.sp, Color.White)
+                Spacer(Modifier.weight(1f))
+                if (state is VarioLinkState.Connected && fresh) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Column(Modifier.weight(1f)) {
+                            Kicker("Climb", grey)
+                            ValueUnit(live.varioMs?.let { u.climb(it.toFloat()) } ?: "—", u.climb, 44.sp,
+                                if ((live.varioMs ?: 0.0) >= 0.3) c.ok else Color.White, grey)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            val hpa = live.pressureHpa
+                            Kicker(if (hpa != null) "Pressure" else "Pressure altitude", grey)
+                            if (hpa != null) ValueUnit(String.format(Locale.US, "%.1f", hpa), "hPa", 30.sp, Color.White, grey)
+                            else ValueUnit(live.stdAltM?.let { u.alt(it) } ?: "—", u.alt, 30.sp, Color.White, grey)
+                        }
+                    }
+                    live.batteryPct?.let { Kicker("Vario battery $it%", grey) }
+                }
+            }
+        }
+
+        if (prefs.demo) Body("Demo mode is on: a simulated flight uses its own invented climb, not the vario.", c.sky, 13.sp, FontWeight.SemiBold)
+
+        when (state) {
+            is VarioLinkState.Connected, is VarioLinkState.Connecting -> WidePill("Disconnect", onDisconnect)
+            is VarioLinkState.Searching -> WidePill("Stop searching", onStopSearch)
+            else -> {
+                if (remembered) WidePill("Connect to $savedName",
+                    { onConnect(FoundVario(savedName, prefs.extVarioAddress, prefs.extVarioClassic, true)) }, strong = true)
+                WidePill("Search for varios", onSearch, strong = !remembered)
+            }
+        }
+        if (remembered) WidePill("Forget $savedName", onForget)
+        notice?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
+
+        if (found.isNotEmpty()) {
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Kicker("Found")
+                    for (v in found) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(v.name, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                                Kicker((if (v.classic) "Paired · classic Bluetooth" else "Bluetooth LE") + if (v.likely) " · vario" else "")
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Pill("Connect", { onConnect(v) }, strong = v.likely)
+                        }
+                    }
+                    Body("A vario on classic Bluetooth shows here once paired in the phone's Bluetooth settings.", c.mu, 12.sp)
+                }
+            }
+        }
+
+        BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Kicker("What it does")
+                Body("While the vario is connected, Garud takes its pressure and climb instead of the phone's barometer.", c.tx, 14.sp)
+                Body("If it goes quiet for 3 s the phone takes over, and the flight screen says so.", c.tx, 14.sp)
+                Body("Works with XC Tracer, BlueFly, Skytraxx, Flytec, Openvario and others that send LK8EX1, LXWP0, PRS, XCTRC, POV or PTAS1.", c.mu, 13.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** A settings section in the style of the others (an own copy: the settings screen's is private to it). */
+@Composable
+internal fun AgentASection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val c = LocalBento.current
+    Spacer(Modifier.height(4.dp))
+    Text(title, color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = content
+    )
+}
+
+/** Wave 6, 6.1 and 6.4: the "Bluetooth vario" and "Altimeter" sections, one call from the settings screen. */
+@Composable
+fun VarioAltimeterSections(prefs: Prefs, onExtVario: () -> Unit, onAltimeter: () -> Unit) {
+    val c = LocalBento.current
+    val state by ExtVario.state.collectAsStateWithLifecycle()
+    val saved = prefs.extVarioAddress.isNotBlank()
+    AgentASection("Bluetooth vario") {
+        val line = when (val s = state) {
+            is VarioLinkState.Connected -> "${s.name} connected"
+            is VarioLinkState.Connecting -> "Connecting to ${s.name}"
+            is VarioLinkState.Searching -> "Searching"
+            is VarioLinkState.Problem -> s.message
+            VarioLinkState.Off -> if (saved) "${prefs.extVarioName.ifBlank { "Vario" }} saved, not connected" else "None: phone barometer"
+        }
+        Body(line, c.tx, 15.sp, FontWeight.Bold)
+        Body("Use a vario's pressure and climb instead of the phone's barometer.", c.mu, 12.sp)
+        Pill(if (saved) "Vario" else "Connect a vario", onExtVario, Modifier.fillMaxWidth())
+    }
+    AgentASection("Altimeter") {
+        Body(Altimeter.describe(AltSetup.of(prefs), prefs.qnhAtMs, System.currentTimeMillis(), prefs.takeoffName, hasBarometer = true),
+            c.tx, 15.sp, FontWeight.Bold)
+        Body("The height the flight screen shows. The IGC file keeps the standard setting.", c.mu, 12.sp)
+        Pill("Altimeter setting", onAltimeter, Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * Wave 6, 6.1 and 6.4: the pre-flight check's "Vario" and "Altimeter" rows. Opening the check also connects the
+ * remembered vario, so its row can go green before take-off.
+ */
+@Composable
+fun varioAltimeterRows(hasBarometer: Boolean): List<CheckRow> {
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val state by ExtVario.state.collectAsStateWithLifecycle()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        if (!Settings.state.value.demo) ExtVario.ensure(context)
+        while (true) { now = System.currentTimeMillis(); delay(1000) }
+    }
+    val connected = (state as? VarioLinkState.Connected)?.name
+    val fresh = connected != null && ExtVario.fresh(now)
+    val saved = if (prefs.extVarioAddress.isNotBlank()) prefs.extVarioName.ifBlank { "Vario" } else ""
+    return listOf(
+        Preflight.vario(saved, connected, fresh),
+        Preflight.altimeter(AltSetup.of(prefs), prefs.qnhAtMs, now, prefs.takeoffName, hasBarometer || fresh)
+    )
 }
