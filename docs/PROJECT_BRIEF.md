@@ -390,10 +390,11 @@ stress colours on real strap flights; OpenAIP `pos` query on the phone; centring
   tested on local Postgres 16), RLS on with no policies. Owner made the project "Garud" (org "paraglidingatlas-maker's
   Org", free, West EU Ireland), URL `https://iwkmnclwmyhbbgifigvv.supabase.co` (in `gradle.properties` and
   `web/live/config.js`). Created with auto-grant to new tables OFF and auto-RLS ON.
-- STILL NEEDED to switch the live service on: (1) the publishable key into `gradle.properties` (`garud.supabaseKey`)
-  and `web/live/config.js`; (2) `schema.sql` run in the Supabase SQL editor (or by Claude through the Supabase
-  connector: the owner was connecting it at https://claude.ai/customize/connectors; it had not appeared in chat 6);
-  (3) GitHub Pages on, Source "GitHub Actions" (https://github.com/paraglidingatlas-maker/Garud/settings/pages). Until
+- Live service ON from build 0.1.33: Supabase connector connected (Claude can run SQL with the Supabase MCP tools);
+  schema applied as migrations `garud_live_service`, `garud_cleanup_cron` (pg_cron hourly cleanup), `garud_hardening`;
+  publishable key `sb_publishable_IzilUftvtPDMPTfPDd4dLw_cpziYyMV` (public) in `gradle.properties` and
+  `web/live/config.js`; checked from outside with curl (register, push, read, wrong token refused, tables closed).
+  STILL NEEDED: GitHub Pages on, Source "GitHub Actions" (https://github.com/paraglidingatlas-maker/Garud/settings/pages). Until
   then the app says "Live service not set up yet"; crash alarm, SOS card and the sample tour group work without it.
 - Still open from 0.1.26: airspace check on the phone (see "Open for 0.1.26").
 
