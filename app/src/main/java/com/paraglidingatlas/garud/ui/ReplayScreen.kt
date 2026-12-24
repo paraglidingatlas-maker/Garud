@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -157,10 +156,9 @@ fun ReplayContent(
 
         // The map: the whole track faint, the part flown so far bright, the glider with its heading.
         val cut = ReplayTrack.indexAt(d.pathTimes, posMs)
-        val colours = remember(d, cut) { FlownColours(d.path.size, cut) }
         Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(22.dp))) {
             FlightMap(
-                MapMarks(path = d.path, me = here, trackDeg = p.headingDeg?.toFloat(), takeoff = GeoPoint(first.lat, first.lon), pathColors = colours),
+                MapMarks(path = d.path, me = here, trackDeg = p.headingDeg?.toFloat(), takeoff = GeoPoint(first.lat, first.lon), flownTo = cut),
                 Modifier.fillMaxSize(), follow = follow, zoom = 14.0, centre = here, recentre = recentre, onDrag = onDrag
             )
             Text(
@@ -211,16 +209,6 @@ fun ReplayContent(
         SegmentPicker(ReplayClock.SPEEDS.map { "${it}x" }, ReplayClock.SPEEDS.indexOf(speed)) { onSpeed(ReplayClock.SPEEDS[it]) }
         Body("Drag the bar or the chart to any moment. The map follows the glider until you move it.", c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
-    }
-}
-
-/** Track colours for the map: bright up to and including [cut], faint after it. No list is copied per frame. */
-private class FlownColours(override val size: Int, private val cut: Int) : AbstractList<Int>() {
-    override fun get(index: Int): Int = if (index <= cut) Bright else Faint
-    companion object {
-        val Bright = Color(0xFFFF6A1A).toArgb()
-        // Opaque, so the round ends of the short segments do not stack into beads.
-        val Faint = Color(0xFFFFC7A6).toArgb()
     }
 }
 

@@ -103,6 +103,12 @@ class MapMarks(
     val places: List<Place> = emptyList(),
     /** A colour (ARGB) for each point of [path], e.g. stress from pulse; null draws the track in orange. */
     val pathColors: List<Int>? = null,
+    /**
+     * For the replay: the track is drawn faint with the part up to and including this index of [path] bright,
+     * and [pathColors] is not used. Drawn as two paths built from one projection of the track (redone only
+     * when the track or the zoom changes), so a frame costs no work per point.
+     */
+    val flownTo: Int? = null,
     /** Airspace to outline (I2, beta); tap one for its name and limits. */
     val airspaces: List<com.paraglidingatlas.garud.data.Airspace> = emptyList()
 )
@@ -111,6 +117,8 @@ private val Track = Color(0xFFFF6A1A)
 private val Goal = Color(0xFF0E9F7E)
 private val Me = Color(0xFF2B8FD6)
 private val Ink = Color(0xFF14171C)
+private val Flown = Color(0xFFFF6A1A)
+private val Unflown = Color(0xFFFFC7A6)
 
 /** Draws the track, take-off, places, goal and the glider on the osmdroid map. */
 private class MarksOverlay : Overlay() {
@@ -119,12 +127,58 @@ private class MarksOverlay : Overlay() {
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
+    private val geo = GeoPoint(0.0, 0.0)
+
+    // The replay's track (see [MapMarks.flownTo]): its points projected once, relative to the first point,
+    // which is a pure shift for as long as the zoom stays the same.
+    private var projectedFor: List<DoubleArray>? = null
+    private var projectedZoom = Double.NaN
+    private var projected = FloatArray(0)
+    private val whole = android.graphics.Path()
+    private val flown = android.graphics.Path()
+    private var flownBuiltTo = -1
+
+    private fun project(mv: MapView, path: List<DoubleArray>) {
+        val pj = mv.projection
+        if (projectedFor === path && projectedZoom == pj.zoomLevel) return
+        if (projected.size != path.size * 2) projected = FloatArray(path.size * 2)
+        geo.setCoords(path[0][0], path[0][1]); pj.toPixels(geo, pt)
+        val ox = pt.x; val oy = pt.y
+        whole.rewind()
+        for (i in path.indices) {
+            geo.setCoords(path[i][0], path[i][1]); pj.toPixels(geo, pt)
+            val x = (pt.x - ox).toFloat(); val y = (pt.y - oy).toFloat()
+            projected[2 * i] = x; projected[2 * i + 1] = y
+            if (i == 0) whole.moveTo(x, y) else whole.lineTo(x, y)
+        }
+        projectedFor = path
+        projectedZoom = pj.zoomLevel
+        flownBuiltTo = -1
+    }
+
+    private fun drawReplayTrack(c: android.graphics.Canvas, mv: MapView, path: List<DoubleArray>, cut: Int, d: Float) {
+        project(mv, path)
+        val to = cut.coerceIn(0, path.lastIndex)
+        if (flownBuiltTo != to) {
+            flown.rewind()
+            flown.moveTo(projected[0], projected[1])
+            for (i in 1..to) flown.lineTo(projected[2 * i], projected[2 * i + 1])
+            flownBuiltTo = to
+        }
+        geo.setCoords(path[0][0], path[0][1]); mv.projection.toPixels(geo, pt)
+        c.save()
+        c.translate(pt.x.toFloat(), pt.y.toFloat())
+        line.color = android.graphics.Color.WHITE; line.strokeWidth = 7 * d; c.drawPath(whole, line)
+        line.color = Unflown.toArgb(); line.strokeWidth = 4 * d; c.drawPath(whole, line)
+        if (to > 0) { line.color = Flown.toArgb(); c.drawPath(flown, line) }
+        c.restore()
+    }
 
     override fun draw(c: android.graphics.Canvas, mv: MapView, shadow: Boolean) {
         if (shadow) return
         val pj = mv.projection
         val d = mv.resources.displayMetrics.density
-        fun xy(lat: Double, lon: Double): android.graphics.Point { pj.toPixels(GeoPoint(lat, lon), pt); return pt }
+        fun xy(lat: Double, lon: Double): android.graphics.Point { geo.setCoords(lat, lon); pj.toPixels(geo, pt); return pt }
 
         // Airspace outlines (beta), under everything else.
         if (marks.airspaces.isNotEmpty()) drawAirspaces(c, mv, marks.airspaces, d)
@@ -140,7 +194,9 @@ private class MarksOverlay : Overlay() {
         }
 
         // The track flown so far.
-        if (marks.path.size >= 2) {
+        val cut = marks.flownTo
+        if (cut != null && marks.path.size >= 2) drawReplayTrack(c, mv, marks.path, cut, d)
+        else if (marks.path.size >= 2) {
             val path = android.graphics.Path()
             marks.path.forEachIndexed { i, p ->
                 val q = xy(p[0], p[1])
@@ -150,11 +206,12 @@ private class MarksOverlay : Overlay() {
             val cols = marks.pathColors
             if (cols != null && cols.size == marks.path.size) {
                 line.strokeWidth = 4 * d
-                var a = xy(marks.path[0][0], marks.path[0][1]).let { floatArrayOf(it.x.toFloat(), it.y.toFloat()) }
+                var ax = xy(marks.path[0][0], marks.path[0][1]).x.toFloat()
+                var ay = pt.y.toFloat()
                 for (i in 1 until marks.path.size) {
                     val q = xy(marks.path[i][0], marks.path[i][1])
-                    line.color = cols[i]; c.drawLine(a[0], a[1], q.x.toFloat(), q.y.toFloat(), line)
-                    a = floatArrayOf(q.x.toFloat(), q.y.toFloat())
+                    line.color = cols[i]; c.drawLine(ax, ay, q.x.toFloat(), q.y.toFloat(), line)
+                    ax = q.x.toFloat(); ay = q.y.toFloat()
                 }
             } else {
                 line.color = Track.toArgb(); line.strokeWidth = 4 * d; c.drawPath(path, line)
@@ -309,7 +366,13 @@ private fun MapPreview(marks: MapMarks, modifier: Modifier) {
                 marks.path.forEachIndexed { i, q -> val v = o(q[0], q[1]); if (i == 0) p.moveTo(v.x, v.y) else p.lineTo(v.x, v.y) }
                 drawPath(p, Color.White, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 val cols = marks.pathColors
-                if (cols != null && cols.size == marks.path.size) {
+                val cut = marks.flownTo
+                if (cut != null) {
+                    drawPath(p, Unflown, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val f = Path()
+                    for (i in 0..cut.coerceIn(0, marks.path.lastIndex)) { val v = o(marks.path[i][0], marks.path[i][1]); if (i == 0) f.moveTo(v.x, v.y) else f.lineTo(v.x, v.y) }
+                    drawPath(f, Flown, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                } else if (cols != null && cols.size == marks.path.size) {
                     for (i in 1 until marks.path.size) drawLine(Color(cols[i]), o(marks.path[i - 1][0], marks.path[i - 1][1]),
                         o(marks.path[i][0], marks.path[i][1]), 4.dp.toPx(), StrokeCap.Round)
                 } else drawPath(p, Track, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))

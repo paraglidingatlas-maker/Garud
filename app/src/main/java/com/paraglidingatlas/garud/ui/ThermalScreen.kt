@@ -133,7 +133,7 @@ fun ThermalContent(
                 }
             }
         }
-        if (a.circles.isNotEmpty()) Body("Confidence low. The core is guessed from where the climb was strongest on each circle, so it can only be found where you flew.", c.mu, 13.sp)
+        if (a.circles.isNotEmpty()) Body("The score and the strong side come from how the climb rose and fell round each circle. How far off the core was is a rough figure.", c.mu, 13.sp)
 
         // The circles from above.
         BTile(Modifier.fillMaxWidth()) {
@@ -148,7 +148,7 @@ fun ThermalContent(
                 if (circle != null) Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(c.orange))
                     Spacer(Modifier.width(6.dp))
-                    Kicker("Likely core", c.mu)
+                    Kicker("Likely core (rough)", c.mu)
                     Spacer(Modifier.width(14.dp))
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(c.tx))
                     Spacer(Modifier.width(6.dp))
@@ -231,9 +231,9 @@ private fun CircleFacts(k: ThermalCircle) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Fact("Average climb", "${u.climb(k.avgClimb.toFloat())} ${u.climb}", climbColor(k.avgClimb))
-                Fact("Strongest side", "${compass(k.bestSector * 45.0)} · ${u.climb((k.sectorClimb[k.bestSector] ?: 0.0).toFloat())} ${u.climb}", c.tx)
+                Fact("Stronger side", "${compass(k.liftDeg)} · ±${u.climb(k.amp.toFloat()).removePrefix("+")} ${u.climb}", c.tx)
                 Fact("Radius", u.height(k.radiusM), c.tx)
-                Fact("Off the core", u.height(k.coreOffsetM), c.tx)
+                Fact("Off the core, roughly", u.height(k.roughOffsetM), c.tx)
                 Fact("Turning", if (k.clockwise) "Right" else "Left", c.tx)
             }
             Spacer(Modifier.width(10.dp))
@@ -250,7 +250,7 @@ private fun Fact(label: String, value: String, color: Color) {
     }
 }
 
-/** Eight wedges round the circle's centre, each coloured by its average climb; the strongest outlined. */
+/** Eight wedges round the circle's centre, each coloured by its average climb; the one on the fitted stronger side outlined. */
 @Composable
 private fun SectorRose(k: ThermalCircle, modifier: Modifier) {
     val c = LocalBento.current
@@ -266,7 +266,7 @@ private fun SectorRose(k: ThermalCircle, modifier: Modifier) {
             drawArc(if (v == null) c.ln else climbColor(v), start + 1.5f, 42f, true,
                 topLeft = Offset(o.x - r, o.y - r), size = androidx.compose.ui.geometry.Size(2 * r, 2 * r))
         }
-        val b = k.bestSector
+        val b = Circles.sectorOf(kotlin.math.sin(Math.toRadians(k.liftDeg)), kotlin.math.cos(Math.toRadians(k.liftDeg)))
         drawArc(c.tx, -90f + b * 45f - 22.5f + 1.5f, 42f, true, topLeft = Offset(o.x - r, o.y - r),
             size = androidx.compose.ui.geometry.Size(2 * r, 2 * r), style = Stroke(2.5.dp.toPx()))
         drawCircle(c.tile, r * 0.32f, o)

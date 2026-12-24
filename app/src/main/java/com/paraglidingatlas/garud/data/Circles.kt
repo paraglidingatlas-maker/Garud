@@ -10,6 +10,9 @@ import kotlin.math.sin
 /**
  * One full 360 degree turn inside a thermal. Positions are metres east ([cx]) and north ([cy]) of the
  * thermal's first fix, in the frame that drifts with the wind (see [ThermalAnalysis]).
+ *
+ * Climb round the turn is fitted as climb(θ) = [meanClimb] + [amp] × cos(θ − [liftDeg]), θ being each fix's
+ * bearing from the fitted centre, after the vario lag is taken out (see [Circles.lagMs]).
  */
 data class ThermalCircle(
     /** First and last sample index of the turn, inclusive, in the flight's samples. */
@@ -20,20 +23,29 @@ data class ThermalCircle(
     val cx: Double,
     val cy: Double,
     val radiusM: Double,
-    /** Average climb over the turn, m/s. */
+    /** Average climb over the turn as the vario showed it, m/s. */
     val avgClimb: Double,
-    /** Average climb in each of the 8 sectors round the centre (0 = north, 1 = north-east, ...); null when no fix fell in it. */
+    /** Average climb (lag corrected) in each of the 8 sectors round the centre (0 = north, 1 = north-east, ...); null when no fix fell in it. */
     val sectorClimb: List<Double?>,
-    /** The sector with the strongest climb. */
-    val bestSector: Int,
-    /** Climb-weighted centroid of the fixes in [bestSector]. */
-    val bestX: Double,
-    val bestY: Double,
-    /** Distance from this circle's centre to the thermal's likely core, metres. */
-    val coreOffsetM: Double,
+    /** Fitted mean climb round the turn, m/s. */
+    val meanClimb: Double,
+    /** Fitted swing of climb round the turn, m/s: how much stronger one side was than the average. */
+    val amp: Double,
+    /** Bearing from the centre, degrees from north, of the side where the fitted climb was strongest. */
+    val liftDeg: Double,
+    /**
+     * Rough distance from this circle's centre to the core, metres: radius × amp / mean climb (at least
+     * 0.5), at most one radius. It assumes climb falls by about the mean climb across one radius, so it is
+     * a rough figure only.
+     */
+    val roughOffsetM: Double,
     /** True when turning right (clockwise seen from above). */
     val clockwise: Boolean
-)
+) {
+    /** Where this circle says the core was: the centre moved [roughOffsetM] towards [liftDeg]. */
+    val coreX: Double get() = cx + roughOffsetM * sin(Math.toRadians(liftDeg))
+    val coreY: Double get() = cy + roughOffsetM * cos(Math.toRadians(liftDeg))
+}
 
 /**
  * One thermal of a flight, split into full turns. Everything is in a local metric frame centred on the
@@ -59,26 +71,28 @@ data class ThermalAnalysis(
     val windNorth: Double,
     val xs: List<Double>,
     val ys: List<Double>,
-    /** Climb (vario, m/s) of every fix from [from] to [to]. */
+    /** Climb (vario, m/s, lag corrected so it sits where it was flown) of every fix from [from] to [to]. */
     val climbs: List<Double>,
     val circles: List<ThermalCircle>,
-    /** The likely core, climb-weighted over the best sector of each circle; null with no circles. */
+    /** The likely core: the average of the circles' [ThermalCircle.coreX], [ThermalCircle.coreY]; null with no circles. Rough. */
     val coreX: Double?,
     val coreY: Double?,
-    /** Mean of the circles' core offsets, metres. */
+    /** Mean of the circles' rough core offsets, metres. */
     val meanOffsetM: Double?,
-    /** How well centred, 0 to 100: 100 × (1 − mean core offset / mean radius), clamped. Low confidence. */
+    /** How well centred, 0 to 100: 100 × (1 − mean amp / max(mean climb, 0.5)), clamped. */
     val score: Int?,
-    /** From the middle of the circles to the core: distance in metres and bearing in degrees from north. */
+    /** Mean rough offset, metres, and the climb-swing-weighted mean direction of the strong side, degrees from north. */
     val shiftM: Double?,
-    val shiftDeg: Double?
+    val shiftDeg: Double?,
+    /** How steady the strong side's direction was from circle to circle, 0 (all over) to 1 (always the same). */
+    val steadiness: Double? = null
 ) {
     val durationS: Long get() = (endMs - startMs) / 1000
 }
 
 /**
- * Thermal centring: splits each thermal into full turns, fits a circle to each, finds where the climb was
- * strongest and how far the circles were from it. Pure, so it can be tested on invented flights.
+ * Thermal centring: splits each thermal into full turns, fits a circle to each, fits how the climb changed
+ * round each circle and how far the circles were from the core. Pure, so it can be tested on invented flights.
  *
  * - Thermals: ThermalEntered to ThermalLeft events; a flight without thermal events uses runs of turning
  *   (see [turningRuns]) whose average climb is above zero.
@@ -86,8 +100,13 @@ data class ThermalAnalysis(
  *   [WindEstimator], else none.
  * - A turn ends once the heading (in the drifting frame) has changed by 360 degrees. Turns with fewer than
  *   8 fixes, or a fitted radius outside 5 to 400 m, are left out.
- * - Core: the climb-weighted centroid of the best sector of each circle, averaged over the circles with
- *   weight = the best sector's climb (at least 0.05). A rough guide: it can only lie where the pilot flew.
+ * - Vario lag: the vario reading at t + lag is put at the fix at t ([lagMs]: 1.6 s with a barometer, the
+ *   0.4 s + 1.2 s filters; 4.5 s for climb from GPS height, 1.5 s + 3.0 s).
+ * - Each circle: least squares fit climb(θ) = m + A cos(θ − φ). φ is the strong side; A the swing.
+ * - Score: 100 × (1 − mean A / max(mean m, 0.5)), clamped 0 to 100. A pilot circling right on the core
+ *   feels the same climb all round (A near 0); the further off, the bigger the swing.
+ * - Core: each circle's centre moved towards φ by the rough offset R × A / max(m, 0.5) (at most R),
+ *   averaged over the circles. Rough: it assumes climb falls by about the mean climb across one radius.
  */
 object Circles {
 
@@ -236,6 +255,8 @@ object Circles {
         val k = M_PER_DEG * cos(Math.toRadians(o.lat))
         val xs = ArrayList<Double>(r.last - r.first + 1)
         val ys = ArrayList<Double>(r.last - r.first + 1)
+        val lag = lagMs(o)
+        val climbs = r.map { climbAfter(s, it, lag) }
         for (i in r) {
             val dt = (s[i].t - ref) / 1000.0
             xs += (s[i].lon - o.lon) * k - we * dt
@@ -254,36 +275,35 @@ object Circles {
             prev?.let { cum += WindEstimator.angleDiff(it, h) }
             prev = h
             if (abs(cum) >= 359.9) {
-                circle(s, r.first, xs, ys, start, j, cum > 0)?.let { circles += it }
+                circle(s, r.first, xs, ys, climbs, start, j, cum > 0)?.let { circles += it }
                 start = j
                 cum = 0.0
             }
         }
 
-        // The likely core, and each circle's offset from it.
+        // The likely core: each circle's estimate, averaged.
         var coreX: Double? = null
         var coreY: Double? = null
-        if (circles.isNotEmpty()) {
-            var sw = 0.0; var sx = 0.0; var sy = 0.0
-            for (c in circles) {
-                val w = maxOf(c.sectorClimb[c.bestSector] ?: 0.0, 0.05)
-                sw += w; sx += w * c.bestX; sy += w * c.bestY
-            }
-            coreX = sx / sw; coreY = sy / sw
-        }
-        val withOffsets = if (coreX != null && coreY != null)
-            circles.map { it.copy(coreOffsetM = hypot(it.cx - coreX, it.cy - coreY)) } else circles
-        val meanOffset = withOffsets.takeIf { it.isNotEmpty() }?.map { it.coreOffsetM }?.average()
-        val meanRadius = withOffsets.takeIf { it.isNotEmpty() }?.map { it.radiusM }?.average()
-        val score = if (meanOffset != null && meanRadius != null && meanRadius > 0)
-            (100 * (1 - meanOffset / meanRadius)).roundToInt().coerceIn(0, 100) else null
+        var meanOffset: Double? = null
+        var score: Int? = null
         var shiftM: Double? = null
         var shiftDeg: Double? = null
-        if (coreX != null && coreY != null) {
-            val mx = withOffsets.map { it.cx }.average()
-            val my = withOffsets.map { it.cy }.average()
-            shiftM = hypot(coreX - mx, coreY - my)
-            shiftDeg = (Math.toDegrees(atan2(coreX - mx, coreY - my)) + 360) % 360
+        var steadiness: Double? = null
+        if (circles.isNotEmpty()) {
+            coreX = circles.map { it.coreX }.average()
+            coreY = circles.map { it.coreY }.average()
+            meanOffset = circles.map { it.roughOffsetM }.average()
+            val meanAmp = circles.map { it.amp }.average()
+            val meanM = circles.map { it.meanClimb }.average()
+            score = (100 * (1 - meanAmp / maxOf(meanM, 0.5))).roundToInt().coerceIn(0, 100)
+            var ve = 0.0; var vn = 0.0
+            for (c in circles) {
+                ve += c.amp * sin(Math.toRadians(c.liftDeg)); vn += c.amp * cos(Math.toRadians(c.liftDeg))
+            }
+            val sumAmp = circles.sumOf { it.amp }
+            steadiness = if (sumAmp > 1e-9) hypot(ve, vn) / sumAmp else 0.0
+            shiftM = meanOffset
+            shiftDeg = (Math.toDegrees(atan2(ve, vn)) + 360) % 360
         }
 
         val e = s[r.last]
@@ -291,39 +311,85 @@ object Circles {
         val gain = alt(e) - alt(o)
         return ThermalAnalysis(
             index, r.first, r.last, o.t, e.t, gain, if (dur > 0) gain / dur else 0.0,
-            o.lat, o.lon, ref, we, wn, xs, ys, r.map { s[it].vario.toDouble() }, withOffsets, coreX, coreY, meanOffset, score, shiftM, shiftDeg
+            o.lat, o.lon, ref, we, wn, xs, ys, climbs, circles, coreX, coreY, meanOffset, score, shiftM, shiftDeg, steadiness
         )
     }
 
-    /** One turn from local index [a] to [b] (inclusive) of the thermal starting at sample [base]. */
-    private fun circle(s: List<Sample>, base: Int, xs: List<Double>, ys: List<Double>, a: Int, b: Int, cw: Boolean): ThermalCircle? {
+    /** Lag of the recorded climb behind the air it was measured in, ms: barometer 1.6 s, GPS height 4.5 s. */
+    fun lagMs(x: Sample): Long = if (x.baroAlt != null) BARO_LAG_MS else GPS_LAG_MS
+
+    const val BARO_LAG_MS = 1600L
+    const val GPS_LAG_MS = 4500L
+
+    /** The vario reading [lag] ms after sample [i], linearly between fixes; the last one past the end. */
+    fun climbAfter(s: List<Sample>, i: Int, lag: Long): Double {
+        val t = s[i].t + lag
+        var j = i
+        while (j < s.lastIndex && s[j + 1].t < t) j++
+        if (j >= s.lastIndex) return s.last().vario.toDouble()
+        val a = s[j]; val b = s[j + 1]
+        val span = (b.t - a.t).toDouble()
+        val f = if (span <= 0) 1.0 else ((t - a.t) / span).coerceIn(0.0, 1.0)
+        return a.vario + f * (b.vario - a.vario)
+    }
+
+    /**
+     * Least squares fit v = m + p cos θ + q sin θ over bearings [th] (radians from north) and climbs [v].
+     * Returns (m, amp, bearing of the strong side in degrees), or null when the bearings do not go round.
+     */
+    fun fitSwing(th: DoubleArray, v: DoubleArray): Triple<Double, Double, Double>? {
+        val n = th.size
+        if (n < 3) return null
+        // Normal equations for columns 1, cos, sin.
+        val m = Array(3) { DoubleArray(3) }
+        val rhs = DoubleArray(3)
+        for (i in 0 until n) {
+            val row = doubleArrayOf(1.0, cos(th[i]), sin(th[i]))
+            for (a in 0..2) { rhs[a] += row[a] * v[i]; for (b in 0..2) m[a][b] += row[a] * row[b] }
+        }
+        val x = solve3(m, rhs) ?: return null
+        val amp = hypot(x[1], x[2])
+        // cos(θ − φ) = cos θ cos φ + sin θ sin φ, and θ is measured from north towards east.
+        val deg = (Math.toDegrees(atan2(x[2], x[1])) + 360) % 360
+        return Triple(x[0], amp, deg)
+    }
+
+    private fun solve3(a: Array<DoubleArray>, b: DoubleArray): DoubleArray? {
+        fun det(m: Array<DoubleArray>) =
+            m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+                m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+        val d = det(a)
+        if (abs(d) < 1e-9) return null
+        return DoubleArray(3) { c -> det(Array(3) { r -> DoubleArray(3) { k -> if (k == c) b[r] else a[r][k] } }) / d }
+    }
+
+    /** One turn from local index [a] to [b] (inclusive) of the thermal starting at sample [base]; [climbs] lag corrected. */
+    private fun circle(s: List<Sample>, base: Int, xs: List<Double>, ys: List<Double>, climbs: List<Double>, a: Int, b: Int, cw: Boolean): ThermalCircle? {
         if (b - a + 1 < 8) return null
-        val pts = (a..b).map { xs[it] to ys[it] }
+        // The last fix closes the turn on the first one: leave it out of the fits so that bearing is not counted twice.
+        val last = if (b > a + 8) b - 1 else b
+        val pts = (a..last).map { xs[it] to ys[it] }
         val (cx, cy, rad) = WindEstimator.fitCircle(pts) ?: return null
         if (rad < 5.0 || rad > 400.0) return null
         val sums = DoubleArray(SECTORS)
         val counts = IntArray(SECTORS)
         var total = 0.0
-        for (j in a..b) {
-            val v = s[base + j].vario.toDouble()
-            total += v
-            val sec = sectorOf(xs[j] - cx, ys[j] - cy)
-            sums[sec] += v; counts[sec]++
+        for (j in a..b) total += s[base + j].vario
+        val th = DoubleArray(last - a + 1)
+        val v = DoubleArray(last - a + 1)
+        for (j in a..last) {
+            val dx = xs[j] - cx; val dy = ys[j] - cy
+            th[j - a] = atan2(dx, dy)
+            v[j - a] = climbs[j]
+            val sec = sectorOf(dx, dy)
+            sums[sec] += climbs[j]; counts[sec]++
         }
         val sector = List(SECTORS) { if (counts[it] == 0) null else sums[it] / counts[it] }
-        val enough = (0 until SECTORS).filter { counts[it] >= 2 }.ifEmpty { (0 until SECTORS).filter { counts[it] >= 1 } }
-        val best = enough.maxByOrNull { sector[it]!! } ?: return null
-        // Climb-weighted centroid of the best sector, weights lifted so the weakest fix still counts a little.
-        val inBest = (a..b).filter { sectorOf(xs[it] - cx, ys[it] - cy) == best }
-        val low = inBest.minOf { s[base + it].vario.toDouble() }
-        var sw = 0.0; var sx = 0.0; var sy = 0.0
-        for (j in inBest) {
-            val w = s[base + j].vario - low + 0.05
-            sw += w; sx += w * xs[j]; sy += w * ys[j]
-        }
+        val (m, amp, deg) = fitSwing(th, v) ?: return null
+        val offset = (rad * amp / maxOf(m, 0.5)).coerceAtMost(rad)
         return ThermalCircle(
             base + a, base + b, s[base + a].t, s[base + b].t, cx, cy, rad, total / (b - a + 1),
-            sector, best, sx / sw, sy / sw, 0.0, cw
+            sector, m, amp, deg, offset, cw
         )
     }
 
@@ -333,12 +399,15 @@ object Circles {
         return ((b + 22.5) / 45).toInt() % SECTORS
     }
 
-    /** A plain sentence about where the core was, for the thermal screen. */
+    /** A plain sentence about where the lift was stronger, for the thermal screen. */
     fun shiftText(a: ThermalAnalysis, distance: (Double) -> String): String {
         val m = a.shiftM ?: return "Under one full turn, so there are no circles to compare."
         val deg = a.shiftDeg ?: 0.0
-        return if (m < 10.0) "Your circles sat close to the strongest climb."
-        else "Core was ${distance(m)} to the ${compass(deg)} of your circles."
+        return when {
+            (a.score ?: 0) >= 85 || m < 5.0 -> "Climb was about even all round your circles."
+            (a.steadiness ?: 1.0) < 0.4 -> "The stronger side moved round from circle to circle."
+            else -> "Lift was stronger to the ${compass(deg)}, roughly ${distance(m)} off your circles."
+        }
     }
 
     /** A word for the centring score. */

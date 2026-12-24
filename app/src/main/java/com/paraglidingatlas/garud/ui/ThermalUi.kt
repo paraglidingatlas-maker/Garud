@@ -243,7 +243,7 @@ fun ThermalsTile(thermals: List<ThermalAnalysis>, onThermal: (Int) -> Unit) {
                 fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { all = !all }.padding(vertical = 8.dp, horizontal = 4.dp)
             )
-            Kicker("Centring 0 to 100 · confidence low, a rough guide", c.mu)
+            Kicker("Centring 0 to 100: how even the climb was round your circles", c.mu)
         }
     }
 }

@@ -5,6 +5,9 @@ import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -26,6 +29,23 @@ object DemoFlights {
     const val WIND_NORTH = 0.4
 
     fun isDemo(id: String) = id.startsWith(PREFIX)
+
+    /** Circling radius of the simulated pilot: 9 m/s round a 24 s turn. */
+    val THERMAL_RADIUS = 9.0 * 24 / (2 * PI)
+    /** How far off the core the pilot starts circling, metres. */
+    const val CORE_START_GAP = 40.0
+    /** Width of the core: lift falls to about 60 % at this many metres from the middle. */
+    const val CORE_SIGMA = 30.0
+    /** Sink of the air round the core, m/s. */
+    const val CORE_SINK = 0.5
+    /**
+     * Turning less by this fraction per metre of gap while heading towards the core moves the circle's centre
+     * by about (9 m/s × fraction × 24 s / 4) a circle; ln 2 / 54 halves the gap about every circle.
+     */
+    private val RECENTRE_PER_M = ln(2.0) / 54
+
+    /** Lift profile of a core, 1 at the middle, at [d] metres off it. */
+    fun lift(d: Double) = exp(-d * d / (2 * CORE_SIGMA * CORE_SIGMA))
 
     /** One second of a simulated flight. */
     class Tick(val sample: Sample, val rrMs: List<Int>)
@@ -59,6 +79,21 @@ object DemoFlights {
         private var climbTarget = 2.0
         private var sinkTarget = -1.3
 
+        // Thermals: a core fixed in the air (so it drifts with the wind over the ground), lift falling off
+        // round it as a Gaussian about 60 m wide. The pilot starts circling about 40 m off it and works in,
+        // halving the gap about every circle by turning a little less while heading towards the core.
+        // The core has its own random numbers, so the rest of each flight's randomness stays as it was.
+        private val coreRnd = Random(seed * 31 + 7)
+        private var airX = 0.0   // the glider's position in the air, metres east and north of launch
+        private var airY = 0.0
+        private var coreX = 0.0
+        private var coreY = 0.0
+        private var coreLift = 0.0
+
+        /** Where the current circle is centred, in the air: [THERMAL_RADIUS] to the side the glider turns. */
+        private fun centre(): Pair<Double, Double> =
+            airX + turn * THERMAL_RADIUS * cos(heading) to airY - turn * THERMAL_RADIUS * sin(heading)
+
         private fun gauss() = rnd.nextDouble() * 2 - 1 + rnd.nextDouble() * 2 - 1 + rnd.nextDouble() * 2 - 1
 
         private fun switchTo(p: Phase) {
@@ -73,6 +108,12 @@ object DemoFlights {
                     phaseLeft = 200 + rnd.nextInt(500)
                     climbTarget = 0.8 + rnd.nextDouble() * 2.8
                     turn = if (rnd.nextBoolean()) 1.0 else -1.0
+                    val (cx, cy) = centre()
+                    val b = coreRnd.nextDouble() * 2 * PI
+                    coreX = cx + CORE_START_GAP * sin(b)
+                    coreY = cy + CORE_START_GAP * cos(b)
+                    // Strong enough that a well-centred circle climbs a little better than climbTarget.
+                    coreLift = (climbTarget + 0.3 + CORE_SINK) / lift(THERMAL_RADIUS)
                 }
                 Phase.FINAL -> {
                     phaseLeft = Int.MAX_VALUE
@@ -106,14 +147,14 @@ object DemoFlights {
             val (targetVario, targetSpeed) = when (phase) {
                 Phase.LAUNCH -> -0.6 to 9.5
                 Phase.GLIDE -> sinkTarget + 0.5 * sin(elapsed / 17.0) to 11.0
-                Phase.THERMAL -> climbTarget + 0.9 * sin(elapsed * 2 * PI / 24) to 9.0
+                Phase.THERMAL -> -CORE_SINK + coreLift * lift(hypot(airX - coreX, airY - coreY)) to 9.0
                 Phase.FINAL -> sinkTarget to 10.5
                 Phase.LANDED -> 0.0 to 0.0
             }
             val noise = if (phase == Phase.LANDED) 0.0 else 0.25 * gauss()
             vario += (targetVario + noise - vario) * 0.35
             speed += (targetSpeed - speed) * 0.25
-            heading = if (phase == Phase.THERMAL) heading + turn * 2 * PI / 24
+            heading = if (phase == Phase.THERMAL) heading + turn * 2 * PI / 24 * (1 - recentre())
             else heading + atan2(sin(course - heading), cos(course - heading)) * 0.1
             if (phase != Phase.LANDED) alt = max(groundAlt, alt + vario)
 
@@ -121,6 +162,8 @@ object DemoFlights {
             val east = speed * sin(heading) + WIND_EAST
             val north = speed * cos(heading) + WIND_NORTH
             if (phase != Phase.LANDED) {
+                airX += speed * sin(heading)
+                airY += speed * cos(heading)
                 lat += north / 111_320.0
                 lon += east / (111_320.0 * cos(Math.toRadians(lat)))
             }
@@ -158,6 +201,19 @@ object DemoFlights {
                 hr = bpm
             )
             return Tick(sample, rr)
+        }
+
+        /**
+         * How much less to turn this second, 0 to 0.7: only while heading towards the core, more the further
+         * off it. Turning less moves the circle's centre forward, so the gap closes by about half a circle.
+         */
+        private fun recentre(): Double {
+            val (cx, cy) = centre()
+            val dx = coreX - cx; val dy = coreY - cy
+            val gap = hypot(dx, dy)
+            if (gap < 0.5) return 0.0
+            val towards = (sin(heading) * dx + cos(heading) * dy) / gap
+            return (gap * RECENTRE_PER_M).coerceAtMost(0.7) * towards.coerceAtLeast(0.0)
         }
 
         val landed get() = phase == Phase.LANDED
