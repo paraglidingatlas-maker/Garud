@@ -26,7 +26,10 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onStats = { router.open(Screen.Stats) },
             onTour = { router.open(Screen.Tour) }, // Wave 3, T1
             onSites = { router.open(Screen.Sites) }, onSite = { router.open(Screen.Site(it)) }, // Wave 4, P3
-            onTask = { router.open(Screen.Task) } // Wave 4, I4-task
+            onTask = { router.open(Screen.Task) }, // Wave 4, I4-task
+            // Wave 5
+            onWelcome = { router.open(Screen.Welcome) }, onPreflight = { router.open(Screen.Preflight) },
+            onLogbook = { router.open(Screen.Logbook) }, onImport = { router.open(Screen.Import) }
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
@@ -40,7 +43,11 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) }, onTask = { router.open(Screen.Task) }) // Wave 4, I4-task: onTask
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
-        Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) })
+        Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) },
+            // Wave 5
+            onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) },
+            onBackup = { router.open(Screen.Backup) }, onFeedback = { router.open(Screen.Feedback) },
+            onWelcome = { router.open(Screen.Welcome) })
         is Screen.Moment -> key(screen.key) {
             MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
         }
@@ -64,5 +71,16 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         is Screen.Site -> key(screen.key) { SiteScreen(screen.id, onBack = back, onWeather = { router.open(Screen.WeatherAt(it)) }) }
         is Screen.WeatherAt -> key(screen.key) { WeatherScreen(onBack = back, at = screen.place) }
         Screen.Task -> TaskScreen(onBack = back) // Wave 4, I4-task
+        // Wave 5
+        Screen.Welcome -> WelcomeScreen(onDone = back, onSos = { router.open(Screen.Sos) }, onSettings = { router.open(Screen.Settings) })
+        Screen.Preflight -> PreflightScreen(strap, live.hr, onBack = back, onBattery = { router.open(Screen.BatteryGuide) },
+            onStrap = { router.open(Screen.Strap) })
+        Screen.BatteryGuide -> BatteryGuideScreen(onBack = back)
+        Screen.Import -> ImportScreen(onBack = back, onOpen = { router.replace(Screen.Debrief(it)) })
+        Screen.Backup -> BackupScreen(onBack = back)
+        Screen.Logbook -> LogbookScreen(onBack = back, onOpen = { router.open(Screen.Debrief(it)) },
+            onEdit = { router.open(Screen.EditFlight(it)) }, onImport = { router.open(Screen.Import) })
+        is Screen.EditFlight -> key(screen.key) { EditFlightScreen(screen.id, onBack = back) }
+        Screen.Feedback -> FeedbackScreen(onBack = back)
     }
 }

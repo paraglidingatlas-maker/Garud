@@ -72,7 +72,7 @@ data class Prefs(
     val retrieveName: String = "",
     val retrieveNumber: String = "",
     // Kept under the keys they always had
-    val demo: Boolean = true,
+    val demo: Boolean = false, // Wave 5, R1: off for new installs; installs from before Wave 5 keep it on (see fromMap)
     val dark: Boolean = false,
     // Airspace and terrain (I2, I3, beta). The typed OpenAIP key wins over the app's own when set.
     val openAipKey: String = "",
@@ -92,7 +92,19 @@ data class Prefs(
     // Wave 4, I4-task: height kept in hand over the goal for the final glide, m
     val finalGlideMarginM: Double = 200.0,
     // Wave 4, I4-score: the cross-country score in the routine voice line
-    val sayScore: Boolean = false
+    val sayScore: Boolean = false,
+    // Wave 5, R1: the welcome cards have been seen (or skipped)
+    val welcomeDone: Boolean = false,
+    // Wave 5, R3: show the pre-flight check before a real flight starts
+    val preflightCheck: Boolean = true,
+    // Wave 5, R4: an armed recording stops and saves by itself after landing
+    val autoStop: Boolean = true,
+    // Wave 5, R8: crash reports: 0 not asked yet, 1 send, -1 do not send
+    val reportsChoice: Int = 0,
+    // Wave 5, R10: glove mode (bigger SOS and mute, lock), volume keys change page, high contrast in flight
+    val gloveMode: Boolean = false,
+    val volumeKeysPage: Boolean = false,
+    val contrastInFlight: Boolean = false
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -131,7 +143,11 @@ data class Prefs(
         // Wave 4, I4-task
         "set.fgMargin" to finalGlideMarginM.toString(),
         // Wave 4, I4-score
-        "set.sayScore" to sayScore
+        "set.sayScore" to sayScore,
+        // Wave 5
+        "set.welcomeDone" to welcomeDone, "set.preflight" to preflightCheck, "set.autoStop" to autoStop,
+        "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
+        "set.contrast" to contrastInFlight
     )
 
     companion object {
@@ -140,10 +156,15 @@ data class Prefs(
         const val KEY_DEMO = "demoMode"
         const val KEY_DARK = "bentoDark"
         const val KEY_SOUND = "varioSound"
+        /** Written by the home screen once it has offered the sample flights (every install before Wave 5 has it). */
+        const val KEY_SAMPLES_OFFERED = "samplesOffered"
 
         /** Reads stored values; anything missing or of the wrong type falls back to the default. */
         fun fromMap(m: Map<String, *>): Prefs {
             val d = Prefs()
+            // Wave 5, R1: an install from before Wave 5 (it has offered the sample flights) keeps demo mode on unless
+            // the pilot changed it, and skips the welcome cards. A new install starts with demo off and the cards.
+            val oldInstall = m.containsKey(KEY_SAMPLES_OFFERED)
             fun b(k: String, def: Boolean) = m[k] as? Boolean ?: def
             fun i(k: String): Int? = (m[k] as? Number)?.toInt()
             fun f(k: String): Double? = when (val v = m[k]) {
@@ -178,7 +199,7 @@ data class Prefs(
                 drinkOn = b("set.drinkOn", d.drinkOn), drinkEveryMin = i("set.drinkMin") ?: d.drinkEveryMin,
                 fatigueOn = b("set.fatigueOn", d.fatigueOn), fatigueAfterH = f("set.fatigueH") ?: d.fatigueAfterH,
                 retrieveName = s("set.retName", d.retrieveName), retrieveNumber = s("set.retNumber", d.retrieveNumber),
-                demo = b(KEY_DEMO, d.demo), dark = b(KEY_DARK, d.dark),
+                demo = b(KEY_DEMO, oldInstall), dark = b(KEY_DARK, d.dark),
                 openAipKey = s("set.oaipKey", d.openAipKey), airspaceWarn = b("set.airWarn", d.airspaceWarn),
                 airspaceEfg = b("set.airEfg", d.airspaceEfg), terrainWarn = b("set.terrWarn", d.terrainWarn),
                 mcSetting = f("set.mc")?.takeIf { it == StfMaths.AUTO || it in StfMaths.MC_CHOICES } ?: d.mcSetting,
@@ -192,7 +213,13 @@ data class Prefs(
                 // Wave 4, I4-task
                 finalGlideMarginM = f("set.fgMargin")?.takeIf { it in FINAL_GLIDE_MARGINS } ?: d.finalGlideMarginM,
                 // Wave 4, I4-score
-                sayScore = b("set.sayScore", d.sayScore)
+                sayScore = b("set.sayScore", d.sayScore),
+                // Wave 5
+                welcomeDone = b("set.welcomeDone", oldInstall), preflightCheck = b("set.preflight", d.preflightCheck),
+                autoStop = b("set.autoStop", d.autoStop),
+                reportsChoice = i("set.reports")?.takeIf { it in -1..1 } ?: d.reportsChoice,
+                gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
+                contrastInFlight = b("set.contrast", d.contrastInFlight)
             )
         }
 
@@ -221,7 +248,14 @@ object Settings {
     private fun prefs(c: Context) = c.getSharedPreferences("garud", Context.MODE_PRIVATE)
 
     fun load(context: Context) {
-        publish(Prefs.fromMap(prefs(context).all))
+        val sp = prefs(context)
+        val p = Prefs.fromMap(sp.all)
+        // Wave 5, R1: the first load fixes demo mode and the welcome cards for good, so writing the sample-flight
+        // marker later cannot turn a new install into an "old" one.
+        if (!sp.contains(Prefs.KEY_DEMO) || !sp.contains("set.welcomeDone")) {
+            sp.edit().putBoolean(Prefs.KEY_DEMO, p.demo).putBoolean("set.welcomeDone", p.welcomeDone).apply()
+        }
+        publish(p)
     }
 
     /** Changes some options and saves them: `Settings.update(ctx) { it.copy(voice = true) }`. */

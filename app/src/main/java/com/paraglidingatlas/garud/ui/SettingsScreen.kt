@@ -66,7 +66,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onGear: () -> Unit = {}) {
+fun SettingsScreen(
+    onBack: () -> Unit, onGear: () -> Unit = {},
+    // Wave 5: battery guide (R3), import (R5), backup (R6), feedback (R8), welcome cards again (R1)
+    onBattery: () -> Unit = {}, onImport: () -> Unit = {}, onBackup: () -> Unit = {}, onFeedback: () -> Unit = {},
+    onWelcome: () -> Unit = {}
+) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val sos by Sos.contact.collectAsStateWithLifecycle()

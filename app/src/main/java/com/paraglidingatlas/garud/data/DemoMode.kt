@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Stored by [Settings] under its original key.
  */
 object DemoMode {
-    private val _on = MutableStateFlow(true)
+    private val _on = MutableStateFlow(false)
     val on: StateFlow<Boolean> = _on
 
     fun load(context: Context) = Settings.load(context)

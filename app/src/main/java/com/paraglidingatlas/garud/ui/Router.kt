@@ -44,6 +44,16 @@ sealed interface Screen {
     }
     // Wave 4, I4-task: the task for the next flight.
     data object Task : Screen { override val key = "task" }
+    // Wave 5: first run (R1), pre-flight check and battery guide (R3), import and backup (R5, R6),
+    // logbook and editing a flight (R7), feedback (R8).
+    data object Welcome : Screen { override val key = "welcome" }
+    data object Preflight : Screen { override val key = "preflight" }
+    data object BatteryGuide : Screen { override val key = "battery" }
+    data object Import : Screen { override val key = "import" }
+    data object Backup : Screen { override val key = "backup" }
+    data object Logbook : Screen { override val key = "logbook" }
+    data class EditFlight(val id: String) : Screen { override val key = "editflight/$id" }
+    data object Feedback : Screen { override val key = "feedback" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -91,6 +101,15 @@ sealed interface Screen {
                         WeatherAt(com.paraglidingatlas.garud.data.WeatherPlace(name, n[0]!!, n[1]!!, n[2] ?: Double.NaN)) else null
                 }
                 "task" -> Task // Wave 4, I4-task
+                // Wave 5
+                "welcome" -> Welcome
+                "preflight" -> Preflight
+                "battery" -> BatteryGuide
+                "import" -> Import
+                "backup" -> Backup
+                "logbook" -> Logbook
+                "editflight" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { EditFlight(key.substringAfter('/')) }
+                "feedback" -> Feedback
                 else -> null
             }
         }
