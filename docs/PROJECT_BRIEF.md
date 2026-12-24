@@ -394,7 +394,7 @@ stress colours on real strap flights; OpenAIP `pos` query on the phone; centring
   schema applied as migrations `garud_live_service`, `garud_cleanup_cron` (pg_cron hourly cleanup), `garud_hardening`;
   publishable key `sb_publishable_IzilUftvtPDMPTfPDd4dLw_cpziYyMV` (public) in `gradle.properties` and
   `web/live/config.js`; checked from outside with curl (register, push, read, wrong token refused, tables closed).
-  STILL NEEDED: GitHub Pages on, Source "GitHub Actions" (https://github.com/paraglidingatlas-maker/Garud/settings/pages). Until
+  GitHub Pages ON (owner, 24 Dec 2026), viewer checked end to end with a test track. Was: Source "GitHub Actions" (https://github.com/paraglidingatlas-maker/Garud/settings/pages). Until
   then the app says "Live service not set up yet"; crash alarm, SOS card and the sample tour group work without it.
 - Still open from 0.1.26: airspace check on the phone (see "Open for 0.1.26").
 
