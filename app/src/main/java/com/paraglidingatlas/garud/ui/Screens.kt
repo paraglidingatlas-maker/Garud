@@ -40,7 +40,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onReplay = { router.open(Screen.Replay(screen.id)) }, onShareCard = { router.open(Screen.ShareCard(screen.id)) },
             onThermal = { router.open(Screen.Thermal(screen.id, it)) },
             onEdit = { router.open(Screen.EditFlight(screen.id)) }, // Wave 5, R7
-            onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }) // Wave 7, 7.5 and 7.6
+            onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }, // Wave 7, 7.5 and 7.6
+            onScarePlan = { router.open(Screen.Confidence) }) // Wave 7, 7.3
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })

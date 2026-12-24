@@ -50,7 +50,8 @@ fun DebriefScreen(
     id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {},
     onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}, onThermal: (Int) -> Unit = {},
     onEdit: () -> Unit = {}, // Wave 5, R7: site, wing and notes
-    onManoeuvres: () -> Unit = {} // Wave 7, 7.5 and 7.6: manoeuvres and collapse-like moments of this flight
+    onManoeuvres: () -> Unit = {}, // Wave 7, 7.5 and 7.6: manoeuvres and collapse-like moments of this flight
+    onScarePlan: () -> Unit = {} // Wave 7, 7.3: the return-after-a-scare plan (confidence screen)
 ) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope() // Wave 5, R7
@@ -77,7 +78,8 @@ fun DebriefScreen(
         onReplay = onReplay,
         onShareCard = onShareCard,
         onThermal = onThermal,
-        onEdit = onEdit // Wave 5, R7
+        onEdit = onEdit, // Wave 5, R7
+        onScarePlan = onScarePlan // Wave 7, 7.3
     )
 
     if (confirmDelete) {
@@ -112,6 +114,7 @@ fun DebriefContent(
     onShareCard: () -> Unit = {},
     onThermal: (Int) -> Unit = {},
     onEdit: () -> Unit = {}, // Wave 5, R7
+    onScarePlan: () -> Unit = {}, // Wave 7, 7.3
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -166,6 +169,7 @@ fun DebriefContent(
         RetrieveButton(latest && !imported, onRetrieve)
         ReplayShareRow(onReplay, onShareCard)
         if (ratedAtOpen) FeelCard(f, body)
+        ScareLine(f, onScarePlan) // Wave 7, 7.3: "I had a scare", in ui/ConfidenceScreen.kt
 
         // Findings, numbered to match the marks on the charts.
         val findings = remember(f) { Findings.of(f) }

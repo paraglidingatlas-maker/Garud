@@ -1,0 +1,182 @@
+package com.paraglidingatlas.garud.data
+
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+// Wave 7, 7.3: fear and confidence trend. Pure, for tests.
+
+/** One real flight as the confidence trend sees it. Any of the values can be missing. */
+data class FlightFeel(
+    val id: String,
+    val startMs: Long,
+    /** The "How did it feel?" ratings (Wave 1, B4). */
+    val rating: SelfRating? = null,
+    /** Mean pulse in the 60 s before and after take-off, bpm. */
+    val launchHr: Double? = null,
+    /** Mean pulse at the flight's tensest moments in the air (Wave 1, B1), bpm. */
+    val roughHr: Double? = null,
+    val site: String = ""
+)
+
+enum class FeelMetric(val label: String, val pulse: Boolean) {
+    CONFIDENCE("Confidence", false),
+    STRESS("Stress", false),
+    FATIGUE("Fatigue", false),
+    LAUNCH_PULSE("Pulse at launch", true),
+    ROUGH_PULSE("Pulse in rough air", true)
+}
+
+enum class FeelDirection(val word: String) { UP("up"), DOWN("down"), STEADY("steady") }
+
+/** A plain trend line over the pilot's flights, with how many flights it rests on. */
+data class FeelTrend(
+    val metric: FeelMetric,
+    val flights: Int,
+    /** The change across the flights used, from the fitted line: rating steps or bpm. */
+    val change: Double,
+    val direction: FeelDirection,
+    val fromMs: Long,
+    val text: String,
+    /** "low", "medium" or "good": from the number of flights. */
+    val confidence: String
+) {
+    /** "Low confidence · 6 flights". */
+    val confidenceText: String get() = "${confidence.replaceFirstChar { it.uppercase() }} confidence · $flights flights"
+}
+
+object ConfidenceTrend {
+    /** Nothing is said from fewer flights than this. */
+    const val MIN_FLIGHTS = 5
+    /** Ratings: the trend is over the last this many rated flights. */
+    const val RATING_WINDOW = 10
+    /** Pulse: the trend is over the last this many flights with pulse. */
+    const val PULSE_WINDOW = 30
+    /** Launch pulse: this long either side of take-off. */
+    const val LAUNCH_WINDOW_MS = 60_000L
+    /** Fewer pulse readings than this around take-off and the flight has no launch pulse. */
+    const val MIN_LAUNCH_READINGS = 20
+    /** A change smaller than this (rating steps) is "steady". */
+    const val RATING_STEP = 0.5
+    /** A change smaller than this (bpm) is "steady". */
+    const val PULSE_STEP = 3.0
+
+    /** Phases of a stress moment that are not "in the air" for the rough-air pulse. */
+    private val GROUND = setOf("on the ground", "take-off", "landed")
+
+    fun value(f: FlightFeel, m: FeelMetric): Double? = when (m) {
+        FeelMetric.CONFIDENCE -> f.rating?.confidence?.toDouble()
+        FeelMetric.STRESS -> f.rating?.stress?.toDouble()
+        FeelMetric.FATIGUE -> f.rating?.fatigue?.toDouble()
+        FeelMetric.LAUNCH_PULSE -> f.launchHr
+        FeelMetric.ROUGH_PULSE -> f.roughHr
+    }
+
+    /** Sample and simulated flights left out. */
+    fun real(feels: List<FlightFeel>): List<FlightFeel> = feels.filter { !DemoFlights.isDemo(it.id) }
+
+    /** The take-off time: the first take-off event, else the first fix. */
+    fun takeOffT(samples: List<Sample>, events: List<FlightEvent>): Long? =
+        events.firstOrNull { it is FlightEvent.TakeOff }?.t ?: samples.firstOrNull()?.t
+
+    /** Mean pulse from 60 s before to 60 s after [takeOffMs]; null with too few readings. */
+    fun launchPulse(samples: List<Sample>, takeOffMs: Long): Double? {
+        val hrs = samples.filter { abs(it.t - takeOffMs) <= LAUNCH_WINDOW_MS }.mapNotNull { it.hr }
+        return if (hrs.size < MIN_LAUNCH_READINGS) null else hrs.average()
+    }
+
+    /** Launch pulse above the pilot's resting pulse; null without either. */
+    fun aboveResting(launchHr: Double?, restingHr: Int?): Int? =
+        if (launchHr == null || restingHr == null || restingHr !in 30..120) null else (launchHr - restingHr).roundToInt()
+
+    /** Mean pulse at the tensest moments in the air (ground and take-off moments left out). */
+    fun roughAirPulse(moments: List<StressMoment>): Double? =
+        moments.filter { it.phase !in GROUND && it.hr > 0 }.takeIf { it.isNotEmpty() }?.map { it.hr }?.average()
+
+    /** Number of flights with a value for [m], real flights only. */
+    fun count(feels: List<FlightFeel>, m: FeelMetric): Int = real(feels).count { value(it, m) != null }
+
+    fun confidenceLabel(n: Int): String = when {
+        n < 10 -> "low"
+        n < 20 -> "medium"
+        else -> "good"
+    }
+
+    /** Least-squares slope of [ys] against 0, 1, 2 ... */
+    fun slope(ys: List<Double>): Double {
+        val n = ys.size
+        if (n < 2) return 0.0
+        val mx = (n - 1) / 2.0
+        val my = ys.average()
+        var num = 0.0
+        var den = 0.0
+        ys.forEachIndexed { i, y -> num += (i - mx) * (y - my); den += (i - mx) * (i - mx) }
+        return if (den == 0.0) 0.0 else num / den
+    }
+
+    /**
+     * The trend of [m] over the pilot's real flights, oldest to newest in flight order; null from fewer than
+     * [MIN_FLIGHTS]. "Confidence up over the last 10 flights", "Pulse at launch down 12 bpm since October".
+     */
+    fun trend(feels: List<FlightFeel>, m: FeelMetric, zone: TimeZone = TimeZone.getDefault()): FeelTrend? {
+        val pts = real(feels).mapNotNull { f -> value(f, m)?.let { f.startMs to it } }.sortedBy { it.first }
+        val used = pts.takeLast(if (m.pulse) PULSE_WINDOW else RATING_WINDOW)
+        if (used.size < MIN_FLIGHTS) return null
+        val change = slope(used.map { it.second }) * (used.size - 1)
+        val step = if (m.pulse) PULSE_STEP else RATING_STEP
+        val dir = when {
+            change >= step -> FeelDirection.UP
+            change <= -step -> FeelDirection.DOWN
+            else -> FeelDirection.STEADY
+        }
+        val from = used.first().first
+        val text = if (m.pulse) {
+            val by = if (dir == FeelDirection.STEADY) "steady" else "${dir.word} ${abs(change).roundToInt()} bpm"
+            "${m.label} $by since ${monthText(from, used.last().first, zone)}"
+        } else "${m.label} ${dir.word} over the last ${used.size} flights"
+        return FeelTrend(m, used.size, change, dir, from, text, confidenceLabel(used.size))
+    }
+
+    /** "October", or "October 2025" when [fromMs] is in an earlier year than [toMs]. */
+    fun monthText(fromMs: Long, toMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
+        fun year(ms: Long) = Calendar.getInstance(zone).apply { timeInMillis = ms }.get(Calendar.YEAR)
+        val pattern = if (year(fromMs) == year(toMs)) "MMMM" else "MMMM yyyy"
+        return SimpleDateFormat(pattern, Locale.UK).apply { timeZone = zone }.format(Date(fromMs))
+    }
+
+    /** "3 of 5 rated flights so far": shown instead of a trend until there are enough. */
+    fun notYet(feels: List<FlightFeel>, m: FeelMetric): String {
+        val n = count(feels, m)
+        val what = if (m.pulse) "flights with pulse" else "rated flights"
+        return "${m.label}: $n of $MIN_FLIGHTS $what so far"
+    }
+
+    /** Mean of [m] over [feels]; null when none has it. */
+    fun mean(feels: List<FlightFeel>, m: FeelMetric): Double? =
+        feels.mapNotNull { value(it, m) }.takeIf { it.isNotEmpty() }?.average()
+
+    /**
+     * Invented flights for demo mode only, so the screen can be seen before there are real ones. Their ids start
+     * with the sample prefix, so [real] and every trend leave them out unless asked for.
+     */
+    fun sampleFeels(nowMs: Long): List<FlightFeel> = (0 until 14).map { i ->
+        val day = 86_400_000L
+        val t = nowMs - (14 - i) * 9 * day
+        val conf = (2 + i / 4).coerceAtMost(5)
+        val stress = (4 - i / 5).coerceAtLeast(1)
+        FlightFeel(
+            id = "${DemoFlights.PREFIX}feel-$i", startMs = t,
+            rating = SelfRating(stress, conf, if (i % 3 == 0) 3 else 2),
+            launchHr = 128.0 - i * 1.2 + (i % 3) * 2, roughHr = 141.0 - i * 0.9 + (i % 2) * 3,
+            site = "Sample site"
+        )
+    }
+
+    /** The trend over sample flights (demo mode): [trend] with the sample filter off. */
+    fun sampleTrend(feels: List<FlightFeel>, m: FeelMetric, zone: TimeZone = TimeZone.getDefault()): FeelTrend? =
+        trend(feels.map { it.copy(id = it.id.removePrefix(DemoFlights.PREFIX)) }, m, zone)
+}
