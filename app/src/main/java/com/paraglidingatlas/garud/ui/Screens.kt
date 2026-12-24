@@ -99,7 +99,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.HealthLink -> HealthLinkScreen(onBack = back)
         // Wave 7
         Screen.GoNoGo -> GoNoGoScreen(onBack = back, onLimits = { router.open(Screen.Limits) },
-            onReadiness = { router.open(Screen.Readiness) }, onWeather = { router.open(Screen.Weather) })
+            onReadiness = { router.open(Screen.Readiness) }, onWeather = { router.open(Screen.Weather) },
+            onSite = { router.open(Screen.Site(it)) }, onFlyable = { router.open(Screen.Flyable) }) // Wave 7, 7.1 and 7.7
         Screen.Limits -> LimitsScreen(onBack = back)
         Screen.Flyable -> FlyableScreen(onBack = back, onSite = { router.open(Screen.Site(it)) },
             onLimits = { router.open(Screen.Limits) })

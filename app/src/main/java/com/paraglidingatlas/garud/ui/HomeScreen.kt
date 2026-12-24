@@ -273,6 +273,7 @@ fun HomeScreen(
                             TileId.MONTH -> onStats()
                             TileId.TOUR -> onTour() // Wave 3, T1
                             TileId.TASK -> onTask() // Wave 4, I4-task
+                            TileId.GONOGO -> onGoNoGo() // Wave 7, 7.1
                             else -> detail = id
                         }
                     },
@@ -303,6 +304,7 @@ fun HomeScreen(
                 }
 
                 CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
+                GoNoGoHomeCards(weather, onGoNoGo, onFlyable) // Wave 7, 7.2 and 7.7: currency card when flagged, Flyable pill
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
                     if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
@@ -414,6 +416,7 @@ private fun explain(id: TileId, demo: Boolean): String {
         TileId.FOCUS -> "One thing to work on today, taken from your last flights."
         TileId.BREATHE -> "Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down."
         TileId.MONTH -> "Your airtime over the last 30 days, by week."
+        TileId.GONOGO -> "Each hour today against your own limits: green inside, yellow close, red outside. Beta: a guide, you decide." + sample // Wave 7, 7.1
         else -> ""
     }
 }

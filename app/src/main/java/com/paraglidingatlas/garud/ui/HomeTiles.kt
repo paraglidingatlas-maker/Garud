@@ -38,6 +38,7 @@ object HomeTiles {
                 TileId.FOCUS -> f.hasRealFlights
                 TileId.WIND, TileId.WINDOW -> f.hasForecast
                 TileId.PULSE -> f.strapConnected
+                TileId.GONOGO -> f.hasForecast // Wave 7, 7.1
                 else -> true
             }
         }
