@@ -104,7 +104,12 @@ data class Prefs(
     // Wave 5, R10: glove mode (bigger SOS and mute, lock), volume keys change page, high contrast in flight
     val gloveMode: Boolean = false,
     val volumeKeysPage: Boolean = false,
-    val contrastInFlight: Boolean = false
+    val contrastInFlight: Boolean = false,
+    // Wave 6, 6.2 and 6.3 (Agent B): the flight pages (FlightPagesCodec text; "" = the standard pages) and the
+    // thermal assistant (AssistMode key; track up unless north up)
+    val flightPages: String = "",
+    val thermalAssist: String = "circling",
+    val thermalAssistNorthUp: Boolean = false
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -147,7 +152,9 @@ data class Prefs(
         // Wave 5
         "set.welcomeDone" to welcomeDone, "set.preflight" to preflightCheck, "set.autoStop" to autoStop,
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
-        "set.contrast" to contrastInFlight
+        "set.contrast" to contrastInFlight,
+        // Wave 6, 6.2 and 6.3 (Agent B)
+        "set.flightPages" to flightPages, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp
     )
 
     companion object {
@@ -219,7 +226,11 @@ data class Prefs(
                 autoStop = b("set.autoStop", d.autoStop),
                 reportsChoice = i("set.reports")?.takeIf { it in -1..1 } ?: d.reportsChoice,
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
-                contrastInFlight = b("set.contrast", d.contrastInFlight)
+                contrastInFlight = b("set.contrast", d.contrastInFlight),
+                // Wave 6, 6.2 and 6.3 (Agent B)
+                flightPages = s("set.flightPages", d.flightPages),
+                thermalAssist = AssistMode.of(m["set.thAssist"] as? String).key,
+                thermalAssistNorthUp = b("set.thAssistNorth", d.thermalAssistNorthUp)
             )
         }
 

@@ -1,0 +1,336 @@
+package com.paraglidingatlas.garud.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.BatteryNow
+import com.paraglidingatlas.garud.data.BatteryWatch
+import com.paraglidingatlas.garud.data.BoxValue
+import com.paraglidingatlas.garud.data.FlightPage
+import com.paraglidingatlas.garud.data.Glide
+import com.paraglidingatlas.garud.data.PageBox
+import com.paraglidingatlas.garud.data.PageGrid
+import com.paraglidingatlas.garud.data.Wind
+import com.paraglidingatlas.garud.data.compass
+import com.paraglidingatlas.garud.record.LiveState
+import com.paraglidingatlas.garud.record.TaskLive
+import com.paraglidingatlas.garud.record.XcWatch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+// Wave 6, 6.3: the Vario page, the custom pages of boxes, and the page tabs.
+
+/**
+ * Wave 6, 6.3: the altimeter setting's short label ("QNH", "TO", "Auto") for the "Altimeter setting" box. Agent A's
+ * altimeter (6.4) provides it around the flight screen; null shows "—".
+ */
+val LocalAltimeterLabel = compositionLocalOf<String?> { null }
+
+/** Everything a box can show, read once per frame of the flight screen. Metric; [boxText] turns it into the pilot's units. */
+class BoxInputs(
+    val hasFix: Boolean = false,
+    val altM: Double = 0.0,
+    val aglM: Double? = null,
+    val climb: Float = 0f,
+    val avg30: Float? = null,
+    val speedMs: Float = 0f,
+    val airspeedMs: Double? = null,
+    val glide: Float? = null,
+    val wind: Wind? = null,
+    val hr: Int? = null,
+    val elapsedS: Long = 0,
+    val clockMs: Long = 0,
+    val takeoffDistM: Double? = null,
+    val takeoffHeightM: Double? = null,
+    val goalName: String? = null,
+    val goalDistM: Double? = null,
+    val goalArrivalM: Double? = null,
+    val xcKm: Double? = null,
+    val xcType: String? = null,
+    val nextTpName: String? = null,
+    val nextTpDistM: Double? = null,
+    val battery: BatteryNow? = null,
+    val altimeter: String? = null
+) {
+    companion object {
+        /** Sample numbers for the preview in the flight pages setup. */
+        val SAMPLE = BoxInputs(
+            hasFix = true, altM = 2350.0, aglM = 640.0, climb = 2.1f, avg30 = 1.6f, speedMs = 9.7f, airspeedMs = 10.3,
+            glide = 8.4f, wind = Wind(-2.4, -3.1, 0), hr = 112, elapsedS = 5520, clockMs = 1_766_500_200_000,
+            takeoffDistM = 12_400.0, takeoffHeightM = 420.0, goalName = "Goal", goalDistM = 18_700.0, goalArrivalM = 230.0,
+            xcKm = 31.2, xcType = "free", nextTpName = "TP2", nextTpDistM = 4_300.0,
+            battery = BatteryNow(64, false, 4.2), altimeter = "Auto"
+        )
+    }
+}
+
+enum class BoxTone { NORMAL, LIFT, SINK, WARN, MUTED }
+
+/** What a box shows: the big value, its unit, and a short line under it. */
+data class BoxText(val value: String, val unit: String, val note: String? = null, val tone: BoxTone = BoxTone.NORMAL)
+
+private const val NONE = "—"
+
+/** The text of box [v] from [i] in units [u]. Plain Kotlin so it can be tested. */
+fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
+    fun signed(m: Double) = (if (m >= 0) "+" else "−") + u.alt(abs(m))
+    return when (v) {
+        BoxValue.ALTITUDE -> BoxText(if (i.hasFix) u.alt(i.altM) else NONE, u.alt)
+        BoxValue.AGL -> BoxText(i.aglM?.let { u.alt(it) } ?: NONE, u.alt, "beta", if ((i.aglM ?: 1e9) < 150) BoxTone.WARN else BoxTone.NORMAL)
+        BoxValue.CLIMB -> BoxText(u.climb(i.climb), u.climb, null, toneOf(i.climb))
+        BoxValue.AVG30 -> BoxText(i.avg30?.let { u.climb(it) } ?: NONE, u.climb, null, i.avg30?.let { toneOf(it) } ?: BoxTone.NORMAL)
+        BoxValue.GROUND_SPEED -> BoxText(if (i.hasFix) u.speed(i.speedMs.toDouble()) else NONE, u.speed)
+        BoxValue.AIRSPEED -> BoxText(i.airspeedMs?.takeIf { i.hasFix }?.let { u.speed(it) } ?: NONE, u.speed, "estimate")
+        BoxValue.GLIDE -> BoxText(i.glide?.let { String.format(Locale.US, "%.1f", it) } ?: NONE, ": 1")
+        BoxValue.WIND -> i.wind?.let { BoxText(u.speed(it.speed), u.speed, "from ${compass(it.fromDeg)}") }
+            ?: BoxText(NONE, u.speed, "circle once", BoxTone.MUTED)
+        BoxValue.PULSE -> BoxText(i.hr?.toString() ?: NONE, "bpm", if (i.hr == null) "no strap" else null, if (i.hr == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.FLIGHT_TIME -> BoxText(formatDuration(i.elapsedS), "")
+        BoxValue.CLOCK -> BoxText(SimpleDateFormat("HH:mm", Locale.UK).format(Date(i.clockMs)), "")
+        BoxValue.TAKEOFF_DIST -> BoxText(i.takeoffDistM?.let { u.dist(it) } ?: NONE, u.dist)
+        BoxValue.TAKEOFF_HEIGHT -> BoxText(i.takeoffHeightM?.let { signed(it) } ?: NONE, u.alt,
+            i.takeoffHeightM?.let { if (it >= 0) "above" else "below" })
+        BoxValue.GOAL_DIST -> BoxText(i.goalDistM?.let { u.dist(it) } ?: NONE, u.dist, i.goalName ?: "no goal set",
+            if (i.goalName == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.GOAL_ARRIVAL -> BoxText(i.goalArrivalM?.let { signed(it) } ?: NONE, u.alt,
+            when { i.goalName == null -> "no goal set"; i.goalArrivalM == null -> "no progress"; i.goalArrivalM >= 0 -> "above goal"; else -> "short" },
+            when { i.goalArrivalM == null -> BoxTone.MUTED; i.goalArrivalM < 0 -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        BoxValue.XC_SCORE -> BoxText(i.xcKm?.let { u.dist(it * 1000) } ?: NONE, u.dist, i.xcType)
+        BoxValue.NEXT_TP -> BoxText(i.nextTpDistM?.let { u.dist(it) } ?: NONE, u.dist, i.nextTpName ?: "no task",
+            if (i.nextTpName == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.BATTERY -> i.battery?.let { b ->
+            BoxText("${b.percent}", "%", when {
+                b.charging -> "charging"
+                b.hoursLeft != null -> "about ${hoursLeft(b.hoursLeft)} left"
+                else -> null
+            }, if (b.percent <= 20 && !b.charging) BoxTone.WARN else BoxTone.NORMAL)
+        } ?: BoxText(NONE, "%")
+        BoxValue.ALTIMETER -> BoxText(i.altimeter ?: NONE, "")
+    }
+}
+
+private fun toneOf(climb: Float): BoxTone = when (airOf(climb)) { Air.LIFT -> BoxTone.LIFT; Air.SINK -> BoxTone.SINK; Air.NEUTRAL -> BoxTone.NORMAL }
+
+/** "4 h 10" or "50 min". */
+fun hoursLeft(h: Double): String {
+    val m = (h * 60).roundToInt()
+    return if (m >= 60) "${m / 60} h ${String.format(Locale.US, "%02d", m % 60)}" else "$m min"
+}
+
+/** The box inputs from the live flight. */
+@Composable
+internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskLive?, elapsedS: Long, trimSink: Double): BoxInputs {
+    val battery by BatteryWatch.state.collectAsStateWithLifecycle()
+    val xc by XcWatch.live.collectAsStateWithLifecycle()
+    val agl = LocalSafety.current.aglM
+    val altimeter = LocalAltimeterLabel.current
+    val l = legs(live, t, nav.goal, trimSink)
+    val status = task?.status
+    val next = status?.next
+    return BoxInputs(
+        hasFix = live.hasFix, altM = live.altM, aglM = agl, climb = live.vario,
+        avg30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat(),
+        speedMs = live.speedMs,
+        airspeedMs = Glide.airspeed(t.speed.takeLast(30), t.track.takeLast(30), live.wind),
+        glide = Glide.ratio(t.speed.takeLast(30), t.climb.takeLast(30)),
+        wind = live.wind, hr = live.hr, elapsedS = elapsedS, clockMs = System.currentTimeMillis(),
+        takeoffDistM = l.home?.distM, takeoffHeightM = l.home?.heightM,
+        goalName = nav.goal?.name, goalDistM = l.goal?.distM, goalArrivalM = l.goal?.arrivalM,
+        xcKm = xc?.best?.km, xcType = xc?.best?.type?.short,
+        nextTpName = next?.let { status.task.points.getOrNull(it)?.place?.name }, nextTpDistM = next?.let { status.toEdgeM },
+        battery = battery, altimeter = altimeter
+    )
+}
+
+// ---------- Vario page ----------
+
+private val VarioLift = Color(0xFF3DDC97)
+private val VarioSink = Color(0xFFFF9F6B)
+
+/** One huge climb number, the 30 s average and altitude; white on black whatever the look, for bright sun. */
+@Composable
+internal fun VarioPage(live: LiveState, t: Trends, glove: Boolean) {
+    val u = LocalUnits.current
+    val avg30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
+    val air = airOf(live.vario)
+    val bar = when (air) { Air.LIFT -> VarioLift; Air.SINK -> VarioSink; Air.NEUTRAL -> Color.White.copy(alpha = 0.25f) }
+    Column(
+        Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color.Black).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(bar))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (live.vario >= 0f) "Climb" else "Sink", color = Color.White, fontSize = if (glove) 22.sp else 18.sp,
+                fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+            Text(u.climb, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            val text = u.climb(live.vario)
+            val size = fitText(text, maxWidth, maxHeight, max = 220f)
+            Text(text, color = Color.White, fontSize = size.sp, lineHeight = size.sp, fontWeight = FontWeight.ExtraBold,
+                fontFamily = InterTight, letterSpacing = (-3).sp, maxLines = 1, textAlign = TextAlign.Center)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            VarioFigure("30 s average", avg30?.let { u.climb(it) } ?: NONE, u.climb, glove, Modifier.weight(1f))
+            VarioFigure("Altitude", if (live.hasFix) u.alt(live.altM) else NONE, u.alt, glove, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun VarioFigure(label: String, value: String, unit: String, glove: Boolean, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, color = Color.White, fontSize = if (glove) 18.sp else 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(value, color = Color.White, fontSize = if (glove) 52.sp else 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.ExtraBold,
+                fontFamily = InterTight, maxLines = 1)
+            Text(" $unit", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
+        }
+    }
+}
+
+/** The largest font size (sp, about dp) at which [text] fits a [w] by [h] box, at most [max]. */
+private fun fitText(text: String, w: Dp, h: Dp, max: Float): Float {
+    val chars = text.length.coerceAtLeast(1)
+    // Inter Tight ExtraBold digits are about 0.58 em wide with the tight letter spacing.
+    return minOf(max, h.value * 0.85f, w.value / (chars * 0.6f)).coerceAtLeast(20f)
+}
+
+// ---------- Custom pages ----------
+
+/** A custom page: its boxes in a 2 by up to 4 grid, sized to the room. Glove mode makes the text bigger. */
+@Composable
+internal fun CustomPage(boxes: List<PageBox>, inputs: BoxInputs, glove: Boolean, onBox: ((Int) -> Unit)? = null, selected: Int = -1) {
+    val c = LocalBento.current
+    if (boxes.isEmpty()) {
+        BTile(Modifier.fillMaxSize()) {
+            Body("No boxes on this page yet. Choose them in Settings, Flight pages.", c.mu, 16.sp)
+        }
+        return
+    }
+    val rows = PageGrid.rows(boxes)
+    var index = 0
+    val rowIndex = rows.map { r -> List(r.size) { index++ } }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.forEachIndexed { ri, r ->
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                r.forEachIndexed { k, b ->
+                    val i = rowIndex[ri][k]
+                    BoxTile(b, boxText(b.value, inputs, LocalUnits.current), glove, i == selected,
+                        Modifier.weight(1f).fillMaxSize(), onBox?.let { { it(i) } })
+                }
+                if (r.size == 1 && !r[0].wide) Spacer(Modifier.weight(1f))
+            }
+        }
+        // Fewer than four rows: the boxes stay their usual height rather than stretch to fill the page.
+        repeat(PageGrid.MAX_ROWS - rows.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun BoxTile(b: PageBox, t: BoxText, glove: Boolean, selected: Boolean, modifier: Modifier, onClick: (() -> Unit)?) {
+    val c = LocalBento.current
+    val contrast = LocalInFlightContrast.current
+    val col = when (t.tone) {
+        BoxTone.LIFT -> if (contrast) ContrastLift else c.ok
+        BoxTone.SINK -> if (contrast) ContrastSink else c.orange
+        BoxTone.WARN -> c.warn
+        BoxTone.MUTED -> c.mu
+        BoxTone.NORMAL -> c.tx
+    }
+    BTile(
+        modifier.then(if (selected) Modifier.background(c.orange, RoundedCornerShape(22.dp)).padding(3.dp) else Modifier),
+        onClick = onClick, pad = 12.dp
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val scale = if (glove) 1.2f else 1f
+            val label = (13f * scale)
+            val note = t.note != null && maxHeight >= 74.dp
+            val room = maxHeight.value - label * 1.3f - (if (note) label * 1.3f else 0f)
+            val text = t.value + if (t.unit.isEmpty()) "" else "  "
+            val big = minOf(room * 0.9f, maxWidth.value / ((text.length + t.unit.length * 0.45f).coerceAtLeast(1f) * 0.6f), (if (b.wide) 96f else 72f) * scale)
+                .coerceAtLeast(16f)
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(b.value.label, color = c.mu, fontSize = label.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(t.value, color = col, fontSize = big.sp, lineHeight = big.sp, fontWeight = FontWeight.ExtraBold,
+                        fontFamily = InterTight, letterSpacing = (-1).sp, maxLines = 1)
+                    if (t.unit.isNotEmpty()) Text(" ${t.unit}", color = c.mu, fontSize = (label * 1.05f).sp, fontWeight = FontWeight.SemiBold,
+                        fontFamily = InterTight, maxLines = 1, modifier = Modifier.padding(bottom = (big * 0.1f).dp))
+                }
+                if (note) Text(t.note!!, color = if (t.note == "beta") c.orange else c.mu, fontSize = label.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+// ---------- Tabs ----------
+
+/**
+ * The page tabs. Up to five share the row; more scroll sideways, the current one kept in view. Still shown while
+ * locked (the volume keys change page) but not tappable.
+ */
+@Composable
+internal fun PageTabs(pages: List<FlightPage>, current: Int, glove: Boolean, locked: Boolean, onPick: (Int) -> Unit) {
+    val c = LocalBento.current
+    val h = if (glove) GLOVE_H else 44.dp
+    val scroll = pages.size > 5
+    val tabW = if (glove) 104.dp else 88.dp
+    val state = rememberScrollState()
+    val px = with(LocalDensity.current) { tabW.toPx() }
+    if (scroll) LaunchedEffect(current) { state.animateScrollTo(((current - 1).coerceAtLeast(0) * px).toInt()) }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.tile).padding(4.dp)
+            .then(if (scroll) Modifier.horizontalScroll(state) else Modifier)
+    ) {
+        pages.forEachIndexed { i, p ->
+            val on = current == i
+            Box(
+                Modifier.then(if (scroll) Modifier.width(tabW) else Modifier.weight(1f)).height(h).clip(RoundedCornerShape(14.dp))
+                    .background(if (on) c.tx else Color.Transparent)
+                    .clickable(enabled = !locked, role = Role.Tab) { onPick(i) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(p.tab, color = if (on) c.bg else c.mu, fontSize = if (glove) 20.sp else if (pages.size == 5) 14.sp else 16.sp,
+                    fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
+            }
+        }
+    }
+}

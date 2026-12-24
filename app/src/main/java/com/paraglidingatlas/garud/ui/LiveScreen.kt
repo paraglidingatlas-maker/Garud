@@ -83,7 +83,9 @@ fun airOf(vario: Float): Air = when {
 }
 
 /** The recent past of the flight, one entry per GPS fix, newest last. */
-class Trends(val climb: List<Float>, val pulse: List<Float>, val speed: List<Float>, val track: List<Float?> = emptyList())
+class Trends(val climb: List<Float>, val pulse: List<Float>, val speed: List<Float>, val track: List<Float?> = emptyList(),
+    /** Wave 6, 6.2: the last 90 fixes for the thermal assistant. */
+    val fixes: List<com.paraglidingatlas.garud.data.AssistFix> = emptyList())
 
 /** What the Glide and Map pages need beyond the live readings. */
 class Nav(
@@ -118,6 +120,7 @@ fun LiveScreen(live: LiveState) {
     val pulse = remember { mutableStateListOf<Float>() }
     val speed = remember { mutableStateListOf<Float>() }
     val track = remember { mutableStateListOf<Float?>() }
+    val fixes = remember { mutableStateListOf<com.paraglidingatlas.garud.data.AssistFix>() } // Wave 6, 6.2
     var path by remember { mutableStateOf(FlightRecorder.path()) }
     LaunchedEffect(live.samples) {
         if (live.samples == 0) return@LaunchedEffect
@@ -126,6 +129,8 @@ fun LiveScreen(live: LiveState) {
         speed.push(live.speedMs)
         track.push(live.trackDeg)
         live.hr?.let { pulse.push(it.toFloat()) }
+        // Wave 6, 6.2: positions for the thermal assistant (about 90 s).
+        if (live.hasFix) { fixes.add(com.paraglidingatlas.garud.data.AssistFix(live.fixMs, live.lat, live.lon, live.vario)); if (fixes.size > 90) fixes.removeAt(0) }
         if (live.samples % 3 == 0 || path.isEmpty()) path = FlightRecorder.path()
     }
     val goal by Places.goal.collectAsStateWithLifecycle()
@@ -155,7 +160,7 @@ fun LiveScreen(live: LiveState) {
     LiveContent(
         live = live,
         elapsedS = (now - live.startMs) / 1000,
-        trends = Trends(climb, pulse, speed, track),
+        trends = Trends(climb, pulse, speed, track, fixes),
         nav = Nav(goal, places, path, contact),
         soundOn = sound,
         onSound = { VarioSound.set(context, !sound) },
@@ -170,7 +175,10 @@ fun LiveScreen(live: LiveState) {
             com.paraglidingatlas.garud.data.Settings.update(context) { it.copy(mcSetting = mc) }
         },
         task = taskLive, taskFlown = taskFlown, // Wave 4, I4-task
-        glove = prefs.gloveMode, keySteps = FlightKeys.steps // Wave 5, R10
+        glove = prefs.gloveMode, keySteps = FlightKeys.steps, // Wave 5, R10
+        // Wave 6, 6.2 and 6.3: the pilot's pages and the thermal assistant
+        pagesSetup = remember(prefs.flightPages) { com.paraglidingatlas.garud.data.FlightPagesSetup.decode(prefs.flightPages) },
+        assistMode = com.paraglidingatlas.garud.data.AssistMode.of(prefs.thermalAssist), assistNorthUp = prefs.thermalAssistNorthUp
     )
     }
 }
@@ -207,15 +215,25 @@ fun LiveContent(
     /** Wave 5, R10: page steps from the volume keys (+1 next, -1 previous). */
     keySteps: kotlinx.coroutines.flow.Flow<Int>? = null,
     /** Wave 5, R10: start locked (for checks without a phone); a real recording always starts unlocked. */
-    startLocked: Boolean = false
+    startLocked: Boolean = false,
+    /** Wave 6, 6.3: which pages show and in what order; the standard pages unless the pilot changed them. */
+    pagesSetup: com.paraglidingatlas.garud.data.FlightPagesSetup = com.paraglidingatlas.garud.data.FlightPagesSetup.DEFAULT,
+    /** Wave 6, 6.2: when the thermal assistant takes the vario ring's place, and which way up it is drawn. */
+    assistMode: com.paraglidingatlas.garud.data.AssistMode = com.paraglidingatlas.garud.data.AssistMode.CIRCLING,
+    assistNorthUp: Boolean = false
 ) {
     val c = LocalBento.current
-    // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task).
-    val pages = livePages(taskFlown != null)
+    // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task; Wave 6: 4 Vario,
+    // 5 to 7 the custom pages). Wave 6, 6.3: the pages come from the pilot's setup.
+    val pages = remember(pagesSetup, taskFlown != null) { pagesSetup.visible(taskFlown != null).map { it.code } }
+    // Wave 6, 6.2: the latest fix the event detector called thermal, so the assistant stays 20 s into the glide.
+    var lastClimbMs by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(live.fixMs, live.phase) { if (live.phase == com.paraglidingatlas.garud.data.FlightPhase.CLIMBING) lastClimbMs = live.fixMs }
+    val assistOn = com.paraglidingatlas.garud.data.ThermalAssist.shows(assistMode, live.phase, lastClimbMs, live.fixMs)
     val pager = rememberPagerState(initialPage = pages.indexOf(startPage).coerceAtLeast(0)) { pages.size }
     // The Task page can appear after the first frame: keep the pilot on the page they were on, by its id.
-    var shownId by remember { mutableIntStateOf(pages.getOrElse(pages.indexOf(startPage).coerceAtLeast(0)) { PAGE_MAP }) }
-    LaunchedEffect(pager.currentPage) { shownId = pages.getOrElse(pager.currentPage) { PAGE_MAP } }
+    var shownId by remember { mutableIntStateOf(pages.getOrElse(pages.indexOf(startPage).coerceAtLeast(0)) { pages.first() }) }
+    LaunchedEffect(pager.currentPage) { shownId = pages.getOrElse(pager.currentPage) { pages.first() } }
     LaunchedEffect(pages) {
         val i = pages.indexOf(shownId)
         if (i >= 0 && i != pager.currentPage) pager.scrollToPage(i)
@@ -292,29 +310,27 @@ fun LiveContent(
 
         Box(Modifier.fillMaxWidth().weight(1f)) { // Wave 5, R10: locked, the pages take no touches
         HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp, userScrollEnabled = !locked) { page ->
-            when (pages.getOrElse(page) { PAGE_MAP }) {
-                PAGE_THERMAL -> ThermalPage(live, trends)
+            val id = pages.getOrElse(page) { pages.first() }
+            when (id) {
+                PAGE_THERMAL -> ThermalPage(live, trends, assistOn, assistNorthUp)
                 PAGE_GLIDE -> GlidePage(live, trends, nav.goal, trimSink, stf)
                 PAGE_TASK -> TaskPage(live, task, taskFlown) // Wave 4, I4-task
-                else -> MapPage(live, trends, nav, trimSink, task)
+                PAGE_MAP -> MapPage(live, trends, nav, trimSink, task)
+                // Wave 6, 6.3: the Vario page and the custom pages of boxes (ui/FlightPagesUi.kt)
+                PAGE_VARIO -> VarioPage(live, trends, glove)
+                else -> {
+                    val p = com.paraglidingatlas.garud.data.FlightPage.ofCode(id) ?: com.paraglidingatlas.garud.data.FlightPage.CUSTOM1
+                    CustomPage(pagesSetup.boxesOf(p), rememberBoxInputs(live, trends, nav, task, elapsedS, trimSink), glove)
+                }
             }
         }
         if (locked) Box(Modifier.matchParentSize().swallowTouches()) // Wave 5, R10
         }
 
         // Page tabs. Wave 5, R10: still shown while locked (the volume keys change page), but not tappable.
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.tile).padding(4.dp)) {
-            pages.map { PAGE_LABELS.getValue(it) }.forEachIndexed { i, label ->
-                val on = pager.currentPage == i
-                Box(
-                    Modifier.weight(1f).height(if (glove) GLOVE_H else 44.dp).clip(RoundedCornerShape(14.dp)) // Wave 5, R10
-                        .background(if (on) c.tx else Color.Transparent)
-                        .clickable(enabled = !locked) { scope.launch { pager.animateScrollToPage(i) } },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, color = if (on) c.bg else c.mu, fontSize = if (glove) 20.sp else 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                }
-            }
+        // Wave 6, 6.3: in ui/FlightPagesUi.kt, so more than five pages scroll sideways.
+        PageTabs(pages.mapNotNull { com.paraglidingatlas.garud.data.FlightPage.ofCode(it) }, pager.currentPage, glove, locked) { i ->
+            scope.launch { pager.animateScrollToPage(i) }
         }
 
         // Wave 5, R10: locked, the land button gives way to hold to unlock (1 s), in the same place.
@@ -358,11 +374,7 @@ private const val PAGE_THERMAL = 0
 private const val PAGE_GLIDE = 1
 private const val PAGE_MAP = 2
 private const val PAGE_TASK = 3
-private val PAGE_LABELS = mapOf(PAGE_THERMAL to "Thermal", PAGE_GLIDE to "Glide", PAGE_MAP to "Map", PAGE_TASK to "Task")
-
-/** Thermal, Glide, Map; with a task, Thermal, Glide, Task, Map. */
-private fun livePages(hasTask: Boolean) =
-    if (hasTask) listOf(PAGE_THERMAL, PAGE_GLIDE, PAGE_TASK, PAGE_MAP) else listOf(PAGE_THERMAL, PAGE_GLIDE, PAGE_MAP)
+private const val PAGE_VARIO = 4 // Wave 6, 6.3; 5 to 7 are the custom pages (data/FlightPagesSetup.kt)
 
 /** The status row's fixed height: the reminder banner takes the same slot. */
 private val STATUS_H = 48.dp
@@ -370,7 +382,7 @@ private val STATUS_H = 48.dp
 // ---------- Thermal ----------
 
 @Composable
-private fun ThermalPage(live: LiveState, t: Trends) {
+private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, northUp: Boolean = false) {
     val c = LocalBento.current
     val u = LocalUnits.current
     val air = airOf(live.vario)
@@ -379,7 +391,14 @@ private fun ThermalPage(live: LiveState, t: Trends) {
     )
     val avg30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Wave 6, 6.2: while circling the thermal assistant takes the vario ring's place; the climb number stays.
+        val assist = rememberAssistView(t.fixes, live.wind, live.hasBarometer, assistOn)
         BTile(Modifier.fillMaxWidth().weight(1f), bg = tileColor, fg = Color.White, pad = 16.dp) {
+            if (assistOn) ThermalAssistHero(
+                u.climb(live.vario), avg30?.let { u.climb(it) } ?: "—", u.climb,
+                when (air) { Air.LIFT -> "Climbing"; Air.SINK -> "Strong sink"; Air.NEUTRAL -> if (live.vario >= 0f) "Climb" else "Sink" },
+                assist, live.trackDeg, northUp
+            ) else
             Box(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -504,9 +523,9 @@ private fun WindLine(wind: Wind?) {
 }
 
 /** The numbers both the Glide and Map pages use: legs to the goal and to take-off, with the wind. */
-private class Legs(val goal: Glide.Leg?, val home: Glide.Leg?, val assumedSink: Boolean)
+internal class Legs(val goal: Glide.Leg?, val home: Glide.Leg?, val assumedSink: Boolean)
 
-private fun legs(live: LiveState, t: Trends, goal: Place?, trimSink: Double): Legs {
+internal fun legs(live: LiveState, t: Trends, goal: Place?, trimSink: Double): Legs {
     if (!live.hasFix) return Legs(null, null, false)
     val air = Glide.airspeed(t.speed.takeLast(30), t.track.takeLast(30), live.wind)
     val (sink, measured) = Glide.planningSink(t.climb.takeLast(30), trimSink)
