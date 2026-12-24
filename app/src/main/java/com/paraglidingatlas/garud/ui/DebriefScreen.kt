@@ -77,7 +77,8 @@ fun DebriefScreen(
         onReplay = onReplay,
         onShareCard = onShareCard,
         onThermal = onThermal,
-        onEdit = onEdit // Wave 5, R7
+        onEdit = onEdit, // Wave 5, R7
+        onManoeuvres = onManoeuvres // Wave 7, 7.5 and 7.6
     )
 
     if (confirmDelete) {
@@ -112,6 +113,7 @@ fun DebriefContent(
     onShareCard: () -> Unit = {},
     onThermal: (Int) -> Unit = {},
     onEdit: () -> Unit = {}, // Wave 5, R7
+    onManoeuvres: () -> Unit = {}, // Wave 7, 7.5 and 7.6
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -243,6 +245,7 @@ fun DebriefContent(
         }
 
         StressSection(f, body, onMoment)
+        ManoeuvresDebriefTile(f, onManoeuvres) // Wave 7, 7.5 and 7.6
 
         if (s.avgHr != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

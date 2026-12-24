@@ -5,8 +5,11 @@ import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 
-/** The largest acceleration felt in one second, in g (1 g = standing still). */
-data class AccelPeak(val t: Long, val g: Float)
+/**
+ * The largest acceleration felt in one second, in g (1 g = standing still). Wave 7, 7.6: [minG] is the smallest in
+ * that second (unloading); NaN for flights recorded before it, whose accel.csv has two columns.
+ */
+data class AccelPeak(val t: Long, val g: Float, val minG: Float = Float.NaN)
 
 /** A wind estimate from circling, as it changed through the flight. */
 data class WindPoint(val t: Long, val speedMs: Double, val fromDeg: Double)
@@ -78,7 +81,7 @@ object FlightFiles {
     const val XC = "xc.json"
 
     const val EVENTS_HEADER = "t_ms,type,value\n"
-    const val ACCEL_HEADER = "t_ms,peak_g\n"
+    const val ACCEL_HEADER = "t_ms,peak_g,min_g\n" // Wave 7, 7.6: min_g added; old two-column files still read
     const val WIND_HEADER = "t_ms,speed_ms,from_deg\n"
 
     // ---------- writing ----------
@@ -118,7 +121,9 @@ object FlightFiles {
         return "${e.t},${e.type},$value\n"
     }
 
-    fun accelLine(a: AccelPeak) = String.format(Locale.US, "%d,%.2f\n", a.t, a.g)
+    // Wave 7, 7.6: the third column only when the lowest g is known.
+    fun accelLine(a: AccelPeak) = if (a.minG.isNaN()) String.format(Locale.US, "%d,%.2f\n", a.t, a.g)
+    else String.format(Locale.US, "%d,%.2f,%.2f\n", a.t, a.g, a.minG)
 
     fun windLine(w: WindPoint) = String.format(Locale.US, "%d,%.2f,%.0f\n", w.t, w.speedMs, w.fromDeg)
 
@@ -197,10 +202,12 @@ object FlightFiles {
 
     fun parseAccel(text: String): List<AccelPeak> = text.lineSequence().mapNotNull { l ->
         val p = l.split(',')
-        if (p.size != 2) return@mapNotNull null
+        if (p.size != 2 && p.size != 3) return@mapNotNull null // Wave 7, 7.6: two columns before, three from now
         val t = p[0].trim().toLongOrNull()
         val g = p[1].trim().toFloatOrNull()
-        if (t != null && g != null && !g.isNaN()) AccelPeak(t, g) else null
+        val low = if (p.size == 3) p[2].trim().toFloatOrNull() ?: Float.NaN else Float.NaN
+        // Wave 7, 7.6: a lowest g above the highest cannot be: the line is damaged.
+        if (t != null && g != null && !g.isNaN() && !(low > g)) AccelPeak(t, g, low) else null
     }.toList()
 
     fun parseWind(text: String): List<WindPoint> = text.lineSequence().mapNotNull { l ->

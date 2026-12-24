@@ -67,7 +67,8 @@ object Backup {
         FlightFiles.TASK to 4 * MB, FlightFiles.XC to 4 * MB, TimeSplit.FILE to 4 * MB, LiveSession.FILE to 1 * MB,
         "rating-skipped" to 1024L,
         FlightFiles.IGC to 64 * MB, FlightFiles.SAMPLES to 128 * MB, FlightFiles.RR to 64 * MB,
-        FlightFiles.EVENTS to 16 * MB, FlightFiles.ACCEL to 32 * MB, FlightFiles.WIND to 16 * MB
+        FlightFiles.EVENTS to 16 * MB, FlightFiles.ACCEL to 32 * MB, FlightFiles.WIND to 16 * MB,
+        ManoeuvreStore.FILE to 1 * MB // Wave 7, 7.5: the flight's manoeuvre tags
     )
     private const val MB = 1024L * 1024
     private const val VOICE_MAX = 8 * MB
