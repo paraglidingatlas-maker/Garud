@@ -28,6 +28,8 @@ object Perms {
     /** What a real flight needs: precise location, and on Android 13+ the recording notification. */
     fun flight(): Array<String> = buildList {
         add(Manifest.permission.ACCESS_FINE_LOCATION)
+        // Android 12+ may ignore a request for fine location on its own; asked together it offers "precise".
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     }.toTypedArray()
 
@@ -48,7 +50,8 @@ object Perms {
         runCatching { context.startActivity(i) }
     }
 
-    private fun prefs(c: Context) = c.getSharedPreferences("garud", Context.MODE_PRIVATE)
+    /** Its own file, which Android backup leaves out: a refusal on the old phone says nothing about the new one. */
+    private fun prefs(c: Context) = c.getSharedPreferences("garud.perms", Context.MODE_PRIVATE)
     private fun key(p: String) = "perm.refused.$p"
 
     /** True once Android has stopped showing its dialog for [permission] (refused twice, or "don't ask again"). */
