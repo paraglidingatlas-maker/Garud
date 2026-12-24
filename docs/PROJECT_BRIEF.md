@@ -463,6 +463,10 @@ exception), tour clients Pro free, iPhone timing. His test reports on 0.1.33 and
   `app/src/test/.../shots/`, `recordPaparazziDebug --tests '*Shots*'`; screens that ask permissions need
   `LocalActivityResultRegistryOwner` provided. Removed again before committing.
 
+- Chat chain limit: chat 8 is at session depth 7 of 8, so chat 9 (depth 8) cannot start chat 10 with `create_session`.
+  When chat 9 must hand over, it updates the brief and asks the owner to start "Garud Flight Companion 10" himself
+  (claude.ai/code, new session, repository paraglidingatlas-maker/Garud, first message: read CLAUDE.md and the brief).
+
 **Wave 5 checklist for the owner:** end of `docs/specs/wave5.md` (11 steps; most important: the restart test,
 swipe Garud away during a real recording and reopen it; import an IGC; export the zip).
 
