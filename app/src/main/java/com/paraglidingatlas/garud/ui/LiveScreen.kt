@@ -136,7 +136,13 @@ fun LiveScreen(live: LiveState) {
     val taskFlown by com.paraglidingatlas.garud.record.TaskWatch.flying.collectAsStateWithLifecycle()
 
     // Airspace and terrain (I2, I3, beta): height above ground and the ground to the goal for the pages.
-    androidx.compose.runtime.CompositionLocalProvider(LocalSafety provides rememberSafetyView()) {
+    // Wave 5, R10: high contrast colours for this screen only.
+    val flightColors = if (prefs.contrastInFlight) bentoContrast(prefs.dark) else LocalBento.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalSafety provides rememberSafetyView(),
+        LocalBento provides flightColors, LocalInFlightContrast provides prefs.contrastInFlight, // Wave 5, R10
+        androidx.compose.material3.LocalContentColor provides flightColors.tx // Wave 5, R10
+    ) {
     LiveContent(
         live = live,
         elapsedS = (now - live.startMs) / 1000,
@@ -154,7 +160,8 @@ fun LiveScreen(live: LiveState) {
         stf = StfSetup(prefs.polar(), prefs.mcSetting, live.lastThermalClimb) { mc ->
             com.paraglidingatlas.garud.data.Settings.update(context) { it.copy(mcSetting = mc) }
         },
-        task = taskLive, taskFlown = taskFlown // Wave 4, I4-task
+        task = taskLive, taskFlown = taskFlown, // Wave 4, I4-task
+        glove = prefs.gloveMode, keySteps = FlightKeys.steps // Wave 5, R10
     )
     }
 }
@@ -185,7 +192,13 @@ fun LiveContent(
     /** Wave 4, I4-task: the task being flown; adds the Task page between Glide and Map. */
     task: com.paraglidingatlas.garud.record.TaskLive? = null,
     /** The task of this recording, known from its start (before the first fix). */
-    taskFlown: com.paraglidingatlas.garud.data.FlightTask? = task?.status?.task
+    taskFlown: com.paraglidingatlas.garud.data.FlightTask? = task?.status?.task,
+    /** Wave 5, R10: glove mode (bigger SOS, sound, lock and tabs). */
+    glove: Boolean = false,
+    /** Wave 5, R10: page steps from the volume keys (+1 next, -1 previous). */
+    keySteps: kotlinx.coroutines.flow.Flow<Int>? = null,
+    /** Wave 5, R10: start locked (for checks without a phone); a real recording always starts unlocked. */
+    startLocked: Boolean = false
 ) {
     val c = LocalBento.current
     // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task).
@@ -200,6 +213,12 @@ fun LiveContent(
     }
     val scope = rememberCoroutineScope()
     var sos by remember { mutableStateOf(sosOpen) }
+    // Wave 5, R10: the lock (off at each start) and the volume keys, which work locked too.
+    var locked by remember { mutableStateOf(startLocked) }
+    LaunchedEffect(keySteps, pages.size) {
+        keySteps?.collect { step -> pager.animateScrollToPage(PageKeys.target(pager.currentPage, pages.size, step)) }
+    }
+    val rowH = if (glove) GLOVE_H else STATUS_H // Wave 5, R10
     Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -207,13 +226,13 @@ fun LiveContent(
     ) {
         // Status: recording time or waiting for GPS, SOS and the sound switch. A reminder covers this row
         // (all but SOS) for its 10 s, so the pages below never move or shrink.
-        Row(Modifier.fillMaxWidth().height(STATUS_H), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(rowH), verticalAlignment = Alignment.CenterVertically) {
             if (safetyBanner != null) {
-                SosChip { sos = true }
+                SosChip(glove) { sos = true }
                 Spacer(Modifier.width(8.dp))
                 SafetyBanner(safetyBanner, Modifier.weight(1f).fillMaxHeight())
             } else if (reminder != null) {
-                SosChip { sos = true }
+                SosChip(glove) { sos = true }
                 Spacer(Modifier.width(8.dp))
                 ReminderBanner(reminder, Modifier.weight(1f).fillMaxHeight())
             } else {
@@ -224,12 +243,13 @@ fun LiveContent(
                     Box(Modifier.size(10.dp).clip(CircleShape).background(if (live.hasFix) c.pulse else c.warn))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (live.hasFix) "Rec  ${formatDuration(elapsedS)}" else "Waiting for GPS",
+                        // Wave 5, R10: glove mode drops "Rec" to make room for the bigger buttons.
+                        if (live.hasFix) (if (glove) "" else "Rec  ") + formatDuration(elapsedS) else if (glove) "No GPS" else "Waiting for GPS",
                         color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                SosChip { sos = true }
+                SosChip(glove) { sos = true }
                 Spacer(Modifier.weight(1f))
                 if (live.demo) {
                     Text(
@@ -239,12 +259,16 @@ fun LiveContent(
                     )
                     Spacer(Modifier.width(8.dp))
                 }
+                LockChip(locked, glove) { locked = true } // Wave 5, R10
+                Spacer(Modifier.width(8.dp))
                 Box(
-                    Modifier.clip(RoundedCornerShape(16.dp)).background(if (soundOn) c.tile else c.warn)
-                        .clickable(onClick = onSound).padding(horizontal = 12.dp, vertical = 8.dp)
+                    Modifier.then(if (glove) Modifier.height(GLOVE_H) else Modifier) // Wave 5, R10
+                        .clip(RoundedCornerShape(16.dp)).background(if (soundOn) c.tile else c.warn)
+                        .clickable(enabled = !locked, onClick = onSound).padding(horizontal = if (glove) 16.dp else 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(if (soundOn) "Sound on" else "Muted", color = if (soundOn) c.tx else Color.Black,
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                    Text(if (soundOn) (if (glove) "Sound" else "Sound on") else "Muted", color = if (soundOn) c.tx else inkOn(c.warn),
+                        fontSize = if (glove) 19.sp else 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 }
             }
         }
@@ -253,7 +277,8 @@ fun LiveContent(
         // Shows nothing (and takes no room) when tracking is off; it is fixed for the whole recording.
         LiveChip()
 
-        HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
+        Box(Modifier.fillMaxWidth().weight(1f)) { // Wave 5, R10: locked, the pages take no touches
+        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp, userScrollEnabled = !locked) { page ->
             when (pages.getOrElse(page) { PAGE_MAP }) {
                 PAGE_THERMAL -> ThermalPage(live, trends)
                 PAGE_GLIDE -> GlidePage(live, trends, nav.goal, trimSink, stf)
@@ -261,23 +286,27 @@ fun LiveContent(
                 else -> MapPage(live, trends, nav, trimSink, task)
             }
         }
+        if (locked) Box(Modifier.matchParentSize().swallowTouches()) // Wave 5, R10
+        }
 
-        // Page tabs.
+        // Page tabs. Wave 5, R10: still shown while locked (the volume keys change page), but not tappable.
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.tile).padding(4.dp)) {
             pages.map { PAGE_LABELS.getValue(it) }.forEachIndexed { i, label ->
                 val on = pager.currentPage == i
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
+                    Modifier.weight(1f).height(if (glove) GLOVE_H else 44.dp).clip(RoundedCornerShape(14.dp)) // Wave 5, R10
                         .background(if (on) c.tx else Color.Transparent)
-                        .clickable { scope.launch { pager.animateScrollToPage(i) } },
+                        .clickable(enabled = !locked) { scope.launch { pager.animateScrollToPage(i) } },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, color = if (on) c.bg else c.mu, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                    Text(label, color = if (on) c.bg else c.mu, fontSize = if (glove) 20.sp else 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 }
             }
         }
 
-        HoldButton("Hold to land and save", onDone = onEnd)
+        // Wave 5, R10: locked, the land button gives way to hold to unlock (1 s), in the same place.
+        if (locked) HoldButton("Hold to unlock", holdMs = 1000) { locked = false }
+        else HoldButton("Hold to land and save", onDone = onEnd)
     }
     if (sos) {
         val msg = Sos.message(
@@ -293,12 +322,14 @@ fun LiveContent(
 }
 
 @Composable
-private fun SosChip(onClick: () -> Unit) {
+private fun SosChip(glove: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(SosRed)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
+        Modifier.then(if (glove) Modifier.height(GLOVE_H) else Modifier) // Wave 5, R10: glove mode
+            .clip(RoundedCornerShape(16.dp)).background(SosRed)
+            .clickable(onClick = onClick).padding(horizontal = if (glove) 20.dp else 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text("SOS", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+        Text("SOS", color = Color.White, fontSize = if (glove) 20.sp else 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     }
 }
 
@@ -324,7 +355,7 @@ private fun ThermalPage(live: LiveState, t: Trends) {
     val u = LocalUnits.current
     val air = airOf(live.vario)
     val tileColor by animateColorAsState(
-        when (air) { Air.LIFT -> LiftGreen; Air.SINK -> c.orange; Air.NEUTRAL -> c.hero }, tween(400), label = "air"
+        when (air) { Air.LIFT -> if (LocalInFlightContrast.current) ContrastLift else LiftGreen; Air.SINK -> if (LocalInFlightContrast.current) ContrastSink else c.orange; Air.NEUTRAL -> c.hero }, tween(400), label = "air"
     )
     val avg30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

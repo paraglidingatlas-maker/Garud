@@ -26,7 +26,8 @@ object FlightStore {
         f.timeZone = TimeZone.getTimeZone("UTC")
         val id = (if (demo) DemoFlights.PREFIX else "") + f.format(Date(samples.first().t))
         val meta = FlightMeta(app = appVersion(context), wing = Settings.state.value.wing, demo = demo)
-        FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta)
+        FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta,
+            pilot = Igc.pilotOf(Settings.state.value.pilotName)) // Wave 5, R7: pilot in the IGC header
         task?.let { runCatching { FlightFiles.writeTask(File(root(context), id), it) } } // Wave 4, I4-task
         return id
     }

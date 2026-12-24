@@ -104,7 +104,8 @@ fun SettingsScreen(
         onGear = onGear,
         onWelcome = onWelcome, // Wave 5, R1
         onBattery = onBattery, // Wave 5, R3
-        onImport = onImport, onBackup = onBackup // Wave 5, R5 and R6
+        onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
+        onFeedback = onFeedback // Wave 5, R8
     )
 }
 
@@ -124,6 +125,7 @@ fun SettingsContent(
     onGear: () -> Unit = {},
     onBattery: () -> Unit = {}, // Wave 5, R3
     onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
+    onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onWelcome: () -> Unit = {} // Wave 5, R1
 ) {
@@ -202,6 +204,8 @@ fun SettingsContent(
 
         LiveTrackingSection(prefs, onChange) // Wave 3, S2
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
+        InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
+        ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)
 
         Section("Retrieve") {
             TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }

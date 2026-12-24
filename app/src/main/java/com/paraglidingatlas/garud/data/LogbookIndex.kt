@@ -1,0 +1,86 @@
+package com.paraglidingatlas.garud.data
+
+import android.content.Context
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Wave 5, R7: the logbook's list of flights, read from the flight folders. Reads files: call on IO, never in
+ * composition. Each flight is read once and kept in memory until one of its files changes. A flight with no site
+ * name gets one from the nearest Atlas take-off or saved place (see [Logbook.siteName]), written to its notes so
+ * the lookup is done once.
+ */
+object LogbookIndex {
+    private val cache = ConcurrentHashMap<String, Pair<Long, LogbookEntry>>()
+
+    /** Every flight, newest first. */
+    fun load(context: Context): List<LogbookEntry> =
+        build(File(context.filesDir, "flights"), runCatching { SiteStore.load(context)?.sites }.getOrNull(), Places.all.value)
+
+    /** The [n] newest flights (for the home screen). */
+    fun latest(context: Context, n: Int): List<LogbookEntry> = load(context).take(n)
+
+    /**
+     * Reads every flight folder under [root]. [sites] null means the Atlas could not be read: missing site names
+     * are then left for a later load rather than stored as "none near".
+     */
+    fun build(root: File, sites: List<Site>?, places: List<Place>): List<LogbookEntry> {
+        val dirs = (root.listFiles() ?: emptyArray()).filter { it.isDirectory }
+        val seen = HashSet<String>()
+        val out = dirs.mapNotNull { dir ->
+            seen += dir.name
+            val stamp = stamp(dir)
+            cache[dir.name]?.takeIf { it.first == stamp }?.second ?: entry(dir, sites, places)?.also {
+                // Without the Atlas a missing site name is not looked up: read the flight again next time.
+                if (sites != null) cache[dir.name] = stamp(dir) to it
+            }
+        }
+        cache.keys.retainAll(seen)
+        return out.sortedByDescending { it.startMs }
+    }
+
+    /** One flight, or null when its summary cannot be read. */
+    fun entry(dir: File, sites: List<Site>?, places: List<Place>): LogbookEntry? {
+        val s = FlightFiles.readSummary(dir) ?: return null
+        var notes = FlightFiles.readNotes(dir)
+        val metaJson = runCatching { JSONObject(File(dir, FlightFiles.META).readText()) }.getOrNull()
+        val meta = metaJson?.let { runCatching { FlightFiles.metaFrom(it) }.getOrNull() }
+        val imported = metaJson?.optString("source") == "import"
+        val first = firstFix(dir)
+        if (notes.site == null && first != null && sites != null) {
+            val name = Logbook.siteName(first.lat, first.lon, sites, places)
+            notes = runCatching { FlightFiles.updateNotes(dir) { if (it.site == null) it.copy(site = name) else it } }.getOrDefault(notes.copy(site = name))
+        }
+        val endMs = s.startMs + s.durationS * 1000
+        val airtime = runCatching {
+            File(dir, FlightFiles.EVENTS).takeIf { it.exists() }?.let { Gear.airtimeS(FlightFiles.parseEvents(it.readText()), endMs) }
+        }.getOrNull() ?: s.durationS
+        return LogbookEntry(
+            id = s.id, startMs = s.startMs, airtimeS = airtime, distanceKm = s.distanceKm, maxAltM = s.maxAltM, avgHr = s.avgHr,
+            site = notes.site.orEmpty(), wing = wingName(notes, meta), text = notes.text,
+            sample = DemoFlights.isDemo(s.id), imported = imported, lat = first?.lat, lon = first?.lon
+        )
+    }
+
+    /** The edited wing name, else the wing saved with the flight; blank for the generic wing. */
+    fun wingName(notes: FlightNotes, meta: FlightMeta?): String =
+        notes.wingName ?: meta?.wing?.takeIf { !it.generic }?.name.orEmpty()
+
+    /** The first sample of the flight, reading only the start of samples.csv. */
+    fun firstFix(dir: File): Sample? = runCatching {
+        File(dir, FlightFiles.SAMPLES).bufferedReader().use { r ->
+            generateSequence { r.readLine() }.take(20).firstNotNullOfOrNull { FlightJournal.parse(it).firstOrNull() }
+        }
+    }.getOrNull()
+
+    private fun stamp(dir: File): Long =
+        listOf(FlightFiles.SUMMARY, FlightFiles.NOTES, FlightFiles.META, FlightFiles.EVENTS)
+            .sumOf { File(dir, it).let { f -> if (f.exists()) f.lastModified() * 31 + f.length() else 0L } }
+
+    /** Forgets one flight, so the next [load] reads it again (after an edit). */
+    fun forget(id: String) { cache.remove(id) }
+
+    /** Forgets everything read, so the next [load] reads the folders again. */
+    fun clear() = cache.clear()
+}

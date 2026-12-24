@@ -103,6 +103,7 @@ class RecordingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        com.paraglidingatlas.garud.data.Reports.install(this, { FlightRecorder.state.value.recording }) // Wave 5, R8: once per process
         when (intent?.action) {
             null -> resume(explicit = false) // Wave 5, R3: Android restarted the service after stopping it
             ACTION_STOP -> finish()
