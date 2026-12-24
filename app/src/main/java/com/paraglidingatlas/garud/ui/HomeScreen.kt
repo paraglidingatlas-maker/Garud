@@ -307,6 +307,7 @@ fun HomeScreen(
 
                 CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
                 GoNoGoHomeCards(weather, onGoNoGo, onFlyable) // Wave 7, 7.2 and 7.7: currency card when flagged, Flyable pill
+                ProgressPills(onConfidence, onSivLog, onLicence) // Lead merge, Wave 7: 7.3, 7.5 and 7.4 (ui/ProgressPills.kt)
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
                     if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1

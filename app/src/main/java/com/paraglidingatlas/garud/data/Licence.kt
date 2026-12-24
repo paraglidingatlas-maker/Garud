@@ -60,7 +60,10 @@ fun interface ManoeuvreSource {
 
 /** Lead merge: set [source] to read Agent E's manoeuvre store. Until then the licence shows no manoeuvres. */
 object LicenceManoeuvres {
-    @Volatile var source: ManoeuvreSource = ManoeuvreSource { emptyList() }
+    @Volatile var source: ManoeuvreSource = ManoeuvreSource { ctx ->
+        // Lead merge: Agent E's confirmed tags of real flights (suggestions and sample flights are never in allTags).
+        ManoeuvreStore.allTags(ctx).map { LicenceManoeuvre(it.tag.type.label, it.flightId, it.tag.startMs, it.sivCourse) }
+    }
 }
 
 object Licence {

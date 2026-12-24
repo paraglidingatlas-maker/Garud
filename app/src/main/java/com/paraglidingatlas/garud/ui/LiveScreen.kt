@@ -155,7 +155,8 @@ fun LiveScreen(live: LiveState) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSafety provides rememberSafetyView(),
         LocalBento provides flightColors, LocalInFlightContrast provides prefs.contrastInFlight, // Wave 5, R10
-        androidx.compose.material3.LocalContentColor provides flightColors.tx // Wave 5, R10
+        androidx.compose.material3.LocalContentColor provides flightColors.tx, // Wave 5, R10
+        LocalAltimeterLabel provides live.altLabel // Lead merge, Wave 6: 6.4's label for 6.3's altimeter box
     ) {
     LiveContent(
         live = live,
