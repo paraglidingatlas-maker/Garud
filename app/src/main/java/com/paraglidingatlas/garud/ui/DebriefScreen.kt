@@ -152,7 +152,10 @@ fun DebriefContent(
             }
         }
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
-        RetrieveButton(latest, onRetrieve)
+        // Wave 5, R5: an imported flight says where it came from; it has no pulse, voice notes or retrieve.
+        val imported = f.meta?.imported == true
+        if (imported) Body(importedLine(f), c.mu, 13.sp)
+        RetrieveButton(latest && !imported, onRetrieve)
         ReplayShareRow(onReplay, onShareCard)
         if (ratedAtOpen) FeelCard(f, body)
 
@@ -217,7 +220,7 @@ fun DebriefContent(
             }
         }
         val seen = remember(f) { f.samples.mapNotNull { it.hr?.toFloat() } }
-        BTile(Modifier.fillMaxWidth()) {
+        if (!imported || seen.size >= 10) BTile(Modifier.fillMaxWidth()) { // Wave 5, R5
             Column {
                 if (seen.size < 10) {
                     Kicker("Pulse")
@@ -261,7 +264,7 @@ fun DebriefContent(
 
         LiveDebriefLine(f) // Wave 3, S2: points sent and battery, when live tracking was on
 
-        VoiceNotesCard(f, latest)
+        if (!imported) VoiceNotesCard(f, latest) // Wave 5, R5
         Spacer(Modifier.height(4.dp))
         WidePill("Share IGC track", onShareIgc)
         WidePill("Share full data (CSV)", onShareCsv)
@@ -293,6 +296,13 @@ private fun TimeAxis(durationS: Long) {
         Kicker("Take-off", modifier = Modifier.weight(1f))
         Kicker("Landing · ${airtime(durationS)}")
     }
+}
+
+// Wave 5, R5
+private fun importedLine(f: Flight): String {
+    val m = f.meta
+    val glider = m?.sourceGlider?.let { " · $it" } ?: ""
+    return "Imported from ${m?.sourceName?.ifBlank { null } ?: "an IGC file"}$glider. No pulse: the file has none."
 }
 
 private fun airtime(s: Long) = String.format(Locale.US, "%d:%02d", s / 3600, (s % 3600) / 60)

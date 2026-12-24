@@ -37,7 +37,8 @@ object OpenAlerts {
     /** True while a cancel is on its way (or waiting for signal). */
     val busy: StateFlow<Boolean> = _busy
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("garud", Context.MODE_PRIVATE)
+    // Wave 5, R6: kept out of the "garud" file, which Android backs up; moved there once by [LiveStatePrefs].
+    private fun prefs(c: Context) = LiveStatePrefs.of(c)
 
     fun ensureLoaded(context: Context) {
         if (loaded) return

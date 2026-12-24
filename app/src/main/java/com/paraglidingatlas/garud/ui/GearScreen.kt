@@ -71,7 +71,7 @@ class GearData(
 /** Reads gear.json, the logbook and the flights' events. Blocking: call on [Dispatchers.IO]. */
 fun readGear(context: Context, wing: Wing): GearData {
     val stored = Gear.read(gearFile(context))
-    val flights = FlightStore.list(context)
+    val flights = com.paraglidingatlas.garud.data.ImportStore.forGear(context, FlightStore.list(context)) // Wave 5, R5: uncounted imports left out
     val change = Gear.wingChange(stored, wing)
     return GearData(Gear.forWing(stored, wing), flights, FlightStore.airtimes(context, flights),
         ask = change == Gear.WingChange.ASK, adopted = change == Gear.WingChange.ADOPT)

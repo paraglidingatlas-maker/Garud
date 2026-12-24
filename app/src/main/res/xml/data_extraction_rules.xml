@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Wave 5, R6: Android backup (Android 12 and later). Only the logbook, the gear log and the settings are kept.
+    Everything else is left out because it is not listed: files/in-flight/ (the recording journal), files/import-tmp/,
+    map tiles (osmdroid), terrain, airspace, weather and site downloads, the live-tracking queue and session files,
+    crash reports, caches, and the "garud.live" and "garud.livestate" preferences (live-tracking id, write token,
+    tour group and open alerts). Cloud backup is capped at 25 MB by Android: best effort; the export zip is the sure way.
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="flights/" />
+        <include domain="file" path="gear.json" />
+        <include domain="sharedpref" path="garud.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="flights/" />
+        <include domain="file" path="gear.json" />
+        <include domain="sharedpref" path="garud.xml" />
+    </device-transfer>
+</data-extraction-rules>

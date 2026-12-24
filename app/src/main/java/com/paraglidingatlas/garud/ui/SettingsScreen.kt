@@ -103,7 +103,8 @@ fun SettingsScreen(
         voiceUnavailable = voiceUnavailable,
         onGear = onGear,
         onWelcome = onWelcome, // Wave 5, R1
-        onBattery = onBattery // Wave 5, R3
+        onBattery = onBattery, // Wave 5, R3
+        onImport = onImport, onBackup = onBackup // Wave 5, R5 and R6
     )
 }
 
@@ -122,6 +123,7 @@ fun SettingsContent(
     voiceUnavailable: Boolean = false,
     onGear: () -> Unit = {},
     onBattery: () -> Unit = {}, // Wave 5, R3
+    onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onWelcome: () -> Unit = {} // Wave 5, R1
 ) {
@@ -213,6 +215,8 @@ fun SettingsContent(
             }
             Note("Gets your landing spot from “Send to retrieve” after a flight.")
         }
+
+        YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
 
         Section("Demo") {
             Toggle("Demo mode", if (prefs.demo) "Readings, strap and flights are invented" else "Uses the real GPS, barometer and strap", prefs.demo) { v ->
