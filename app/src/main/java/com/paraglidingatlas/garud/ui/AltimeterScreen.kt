@@ -73,6 +73,12 @@ fun AltimeterScreen(onBack: () -> Unit) {
         prefs = prefs, nowMs = System.currentTimeMillis(), busy = busy, notice = notice, onBack = onBack,
         liveHeight = if (live.recording && live.hasFix) "${Units(prefs).alt(live.altM)} ${Units(prefs).alt} · ${live.altLabel}" else null,
         onChange = { change(it) },
+        onTakeoffTyped = { m ->
+            // Review fix: a typed height is saved with where the phone is, so it applies only within 1 km of here.
+            val pos = here()
+            if (pos == null) notice = NO_POSITION_TYPED
+            else { notice = null; change { Altimeter.typedTakeoff(it, m, pos) ?: it } }
+        },
         onQnhHere = {
             val p = here()
             if (p == null) notice = NO_POSITION
@@ -115,6 +121,7 @@ fun AltimeterScreen(onBack: () -> Unit) {
     )
 }
 
+private const val NO_POSITION_TYPED = "No position yet: a typed height is kept with where you are. Open the pre-flight check outside, then type it again."
 private const val NO_POSITION = "No position yet: open the pre-flight check outside, then try again."
 
 /** The phone's last position, or null (no permission or none yet). */
@@ -146,6 +153,8 @@ fun AltimeterContent(
     liveHeight: String? = null,
     onBack: () -> Unit = {},
     onChange: ((Prefs) -> Prefs) -> Unit = {},
+    /** A typed take-off height, m (saved with the current position by the caller). */
+    onTakeoffTyped: (Double) -> Unit = {},
     onQnhHere: () -> Unit = {},
     onNearest: () -> Unit = {},
     onTerrain: () -> Unit = {}
@@ -189,19 +198,19 @@ fun AltimeterContent(
                         if (age.isNotEmpty()) Body((if (prefs.qnhFromWeb) "From Open-Meteo, " else "Typed, ") + age,
                             if (Altimeter.isOld(prefs.qnhAtMs, nowMs)) c.orange else c.mu, 13.sp, FontWeight.SemiBold)
                         WidePill(if (busy) "Getting QNH…" else "Get QNH here", onQnhHere, strong = true)
-                        Body("Sea level pressure for where you are, from Open-Meteo's forecast. Older than 6 h shows old.", c.mu, 12.sp)
+                        Body("Sea level pressure for where you are, from Open-Meteo's forecast. Older than 6 h shows old, and a recording then uses Auto.", c.mu, 12.sp)
                     }
                     AltMode.TAKEOFF -> {
                         Kicker("Take-off height")
                         val shown = prefs.takeoffHeightM?.let { (if (feet) it / 0.3048 else it).roundToInt().toString() } ?: ""
                         NumberBox("Take-off height above sea level, ${prefs.alt.label}", shown,
                             if (feet) -1500.0..29500.0 else Altimeter.HEIGHT_RANGE, decimals = false) { v ->
-                            onChange { it.copy(takeoffHeightM = if (feet) v * 0.3048 else v, takeoffName = "", takeoffLat = null, takeoffLon = null) }
+                            onTakeoffTyped(if (feet) v * 0.3048 else v)
                         }
                         if (prefs.takeoffName.isNotBlank()) Body("From ${prefs.takeoffName}", c.mu, 13.sp, FontWeight.SemiBold)
                         WidePill(if (busy) "Looking…" else "Nearest Atlas site or saved place", onNearest, strong = true)
                         WidePill("From the terrain map", onTerrain)
-                        Body("Set on the ground before take-off, used for the whole flight. With a place, only when you start within 1 km of it.", c.mu, 12.sp)
+                        Body("Set on the ground before take-off, used for the whole flight. Kept with where you set it: used only when you start within 1 km of it.", c.mu, 12.sp)
                     }
                 }
             }

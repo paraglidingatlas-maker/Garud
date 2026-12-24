@@ -464,7 +464,7 @@ object FlightRecorder {
         val st = _state.value
         if (!st.recording) return
         val p = RecordingHealth.problem(gpsOn, lastFixWall.takeIf { it > 0 }, st.hasBarometer, lastBaroWall.takeIf { it > 0 }, nowMs,
-            resumedWall.takeIf { it > 0 }) ?: ExtVario.lostNote(nowMs, phoneBarometer) // Wave 6, 6.1
+            resumedWall.takeIf { it > 0 }, varioLost = ExtVario.lostNote(nowMs, phoneBarometer)) // Wave 6, 6.1; review fix: the vario's note first
         if (p != st.problem) _state.update { it.copy(problem = p) }
         val a = arm
         if (st.armed && a != null && a.tick(nowMs) == ArmStep.TIMED_OUT) { arm = null; signal(ArmSignal.TimedOut); return }

@@ -67,8 +67,8 @@ object HealthNights {
     }
 
     /**
-     * Last night from the three kinds of records: the session from [lastNight], the median variability in it (from
-     * the same app when it wrote any), and the latest resting pulse of the last day (same app first). Null when
+     * Last night from the three kinds of records: the session from [lastNight], the median variability in it and the latest
+     * resting pulse of the last day, both only from the same app. Null when
      * there is nothing at all. [name] turns a package into an app name.
      */
     fun night(
@@ -81,9 +81,11 @@ object HealthNights {
         val inNight = hrv.filter { it.tMs in from..to && it.rmssdMs.isFinite() && it.rmssdMs > 0 }
         val app0 = s?.app ?: inNight.maxByOrNull { it.tMs }?.app ?: resting.filter { it.tMs in (nowMs - RESTING_MS)..nowMs }.maxByOrNull { it.tMs }?.app
             ?: return null
-        val hrvUse = inNight.filter { it.app == app0 }.ifEmpty { inNight }
+        // Review fix: variability and pulse only from the same app as the night, never another device's (one
+        // baseline per source, rule 1); what that app did not write stays missing.
+        val hrvUse = inNight.filter { it.app == app0 }
         val rest = resting.filter { it.tMs in (nowMs - RESTING_MS)..nowMs && it.bpm in 25..150 }
-        val restUse = rest.filter { it.app == app0 }.ifEmpty { rest }.maxByOrNull { it.tMs }
+        val restUse = rest.filter { it.app == app0 }.maxByOrNull { it.tMs }
         val app = app0
         return HealthNight(
             app = app, appName = name(app),

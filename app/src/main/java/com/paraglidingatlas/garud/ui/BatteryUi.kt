@@ -59,22 +59,22 @@ import kotlinx.coroutines.withContext
  * Orange at 20% or less. While low-power mode is offered it reads "Low power?" and a tap turns it on.
  */
 @Composable
-fun BatteryChip(glove: Boolean, locked: Boolean) {
+fun BatteryChip(glove: Boolean, locked: Boolean, compact: Boolean = false) {
     val b by BatteryWatch.state.collectAsStateWithLifecycle()
     val offer by BatteryTracker.offer.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    BatteryChipContent(b, offer, glove, locked) { BatteryTracker.acceptOffer(context) }
+    BatteryChipContent(b, offer, glove, locked, compact) { BatteryTracker.acceptOffer(context) }
 }
 
 @Composable
-fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: Boolean, onAccept: () -> Unit) {
+fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: Boolean, compact: Boolean = false, onAccept: () -> Unit) {
     val now = b ?: return
     val c = LocalBento.current
     val low = now.percent <= 20 && !now.charging
     val asking = offer && !now.lowPower
     val text = when {
         asking -> "Low power?"
-        glove -> "${now.percent}%"
+        glove || compact -> "${now.percent}%" + (if (now.charging && !glove) " ⚡" else "") // review fix: percent only on narrow phones
         else -> "${now.percent}%" + (now.hoursLeft?.let { " " + BatteryPlan.hmShort(it) } ?: "") + (if (now.charging) " ⚡" else "")
     }
     val bg = if (asking) c.orange else c.tile
@@ -83,7 +83,7 @@ fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: B
         Modifier.then(if (glove) Modifier.height(GLOVE_H) else Modifier)
             .clip(RoundedCornerShape(16.dp)).background(bg)
             .then(if (asking && !locked) Modifier.clickable(role = Role.Button, onClick = onAccept) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 8.dp)
             .semantics {
                 contentDescription = if (asking) "Battery may run out. Tap for low-power mode" else
                     "Battery ${now.percent} percent" + (now.hoursLeft?.let { ", about ${BatteryPlan.hm(it)} left" } ?: "") +
@@ -95,7 +95,8 @@ fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: B
             Box(Modifier.size(8.dp).clip(CircleShape).background(c.ok))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, color = ink, fontSize = if (glove) 18.sp else 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
+        Text(text, color = ink, fontSize = if (glove) 18.sp else 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1,
+            softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -110,7 +111,16 @@ fun LowPowerScreen() {
         val w = context.findActivity()?.window
         if (!on || w == null) return@DisposableEffect onDispose {}
         val before = w.attributes.screenBrightness
-        w.attributes = w.attributes.also { it.screenBrightness = LOW_POWER_BRIGHTNESS }
+        // Review fix: dim only, never brighten, and leave auto-brightness alone.
+        val cr = context.contentResolver
+        val auto = try {
+            android.provider.Settings.System.getInt(cr, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE) ==
+                android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+        } catch (_: Exception) { true }
+        val level = try { android.provider.Settings.System.getInt(cr, android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f } catch (_: Exception) { null }
+        val dim = com.paraglidingatlas.garud.data.BatteryPlan.lowPowerBrightness(before, auto, level, LOW_POWER_BRIGHTNESS)
+            ?: return@DisposableEffect onDispose {}
+        w.attributes = w.attributes.also { it.screenBrightness = dim }
         onDispose { w.attributes = w.attributes.also { it.screenBrightness = before } }
     }
 }

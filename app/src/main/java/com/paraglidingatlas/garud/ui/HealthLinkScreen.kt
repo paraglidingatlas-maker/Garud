@@ -176,7 +176,7 @@ private fun NightLines(n: HealthNight) {
         Column { Kicker("Variability"); Big(n.rmssdMs?.let { "$it ms" } ?: "—", 28.sp) }
         Column { Kicker("Resting"); Big(n.restingHr?.let { "$it bpm" } ?: "—", 28.sp) }
     }
-    Kicker("From ${n.appName}")
+    // Review fix (screenshots): the app is named once, in the line above ("Last night from ...").
 }
 
 /** Settings: "Watch or ring". */

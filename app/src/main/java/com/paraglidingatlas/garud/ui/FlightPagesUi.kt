@@ -163,10 +163,10 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     val next = status?.next
     return BoxInputs(
         hasFix = live.hasFix, altM = live.altM, aglM = agl, climb = live.vario,
-        avg30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat(),
+        avg30 = t.avg30,
         speedMs = live.speedMs,
-        airspeedMs = Glide.airspeed(t.speed.takeLast(30), t.track.takeLast(30), live.wind),
-        glide = Glide.ratio(t.speed.takeLast(30), t.climb.takeLast(30)),
+        airspeedMs = Glide.airspeed(t.speed30, t.track30, live.wind),
+        glide = Glide.ratio(t.speed30, t.climb30),
         wind = live.wind, hr = live.hr, elapsedS = elapsedS, clockMs = System.currentTimeMillis(),
         takeoffDistM = l.home?.distM, takeoffHeightM = l.home?.heightM,
         goalName = nav.goal?.name, goalDistM = l.goal?.distM, goalArrivalM = l.goal?.arrivalM,
@@ -185,7 +185,7 @@ private val VarioSink = Color(0xFFFF9F6B)
 @Composable
 internal fun VarioPage(live: LiveState, t: Trends, glove: Boolean) {
     val u = LocalUnits.current
-    val avg30 = t.climb.takeLast(30).takeIf { it.size >= 5 }?.average()?.toFloat()
+    val avg30 = t.avg30
     val air = airOf(live.vario)
     val bar = when (air) { Air.LIFT -> VarioLift; Air.SINK -> VarioSink; Air.NEUTRAL -> Color.White.copy(alpha = 0.25f) }
     Column(
@@ -281,9 +281,11 @@ private fun BoxTile(b: PageBox, t: BoxText, glove: Boolean, selected: Boolean, m
             val scale = if (glove) 1.2f else 1f
             val label = (13f * scale)
             val note = t.note != null && maxHeight >= 74.dp
-            val room = maxHeight.value - label * 1.3f - (if (note) label * 1.3f else 0f)
-            val text = t.value + if (t.unit.isEmpty()) "" else "  "
-            val big = minOf(room * 0.9f, maxWidth.value / ((text.length + t.unit.length * 0.45f).coerceAtLeast(1f) * 0.6f), (if (b.wide) 96f else 72f) * scale)
+            // Review fix (screenshots): text lines take about 1.5 times their size with the font's padding, and a short
+            // value ("—") is sized as a typical one (four characters), so it does not draw huge.
+            val room = maxHeight.value - label * 1.5f - (if (note) label * 1.5f else 0f)
+            val chars = BoxSizing.chars(t.value, t.unit)
+            val big = minOf(room * 0.8f, maxWidth.value / (chars * 0.6f), (if (b.wide) 96f else 72f) * scale)
                 .coerceAtLeast(16f)
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(b.value.label, color = c.mu, fontSize = label.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
@@ -328,9 +330,24 @@ internal fun PageTabs(pages: List<FlightPage>, current: Int, glove: Boolean, loc
                     .clickable(enabled = !locked, role = Role.Tab) { onPick(i) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(p.tab, color = if (on) c.bg else c.mu, fontSize = if (glove) 20.sp else if (pages.size == 5) 14.sp else 16.sp,
-                    fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
+                // Review fix (screenshots): the text shrinks to fit its tab, never cutting a word.
+                BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                    val base = if (glove) 20f else if (pages.size == 5) 14f else 16f
+                    Text(p.tab, color = if (on) c.bg else c.mu, fontSize = BoxSizing.tabSize(p.tab, maxWidth.value, base).sp,
+                        fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, softWrap = false)
+                }
             }
         }
     }
+}
+
+/** Review fix (screenshots): text sizing for the custom page boxes and the page tabs. Pure. */
+internal object BoxSizing {
+    /** Characters to size a box's value for: at least a typical four, plus the unit at a smaller size. */
+    fun chars(value: String, unit: String): Float =
+        maxOf(value.length, 4) + (if (unit.isEmpty()) 0f else 2f + unit.length * 0.45f)
+
+    /** A tab's text size, sp: [base] or smaller so [text] fits [widthDp] (bold digits and letters about 0.62 em). */
+    fun tabSize(text: String, widthDp: Float, base: Float): Float =
+        minOf(base, widthDp / (text.length.coerceAtLeast(1) * 0.62f)).coerceAtLeast(9f)
 }

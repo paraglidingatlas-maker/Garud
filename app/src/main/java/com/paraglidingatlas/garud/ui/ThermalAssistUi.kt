@@ -77,7 +77,7 @@ internal fun ThermalAssistHero(climbText: String, avgText: String, unit: String,
             Text("  30 s  $avgText", color = Color.White.copy(alpha = 0.85f), fontSize = 17.sp, fontWeight = FontWeight.Bold,
                 fontFamily = InterTight, maxLines = 1, modifier = Modifier.padding(bottom = 10.dp))
         }
-        Box(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.32f))) {
+        Box(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(AssistPanel)) { // review fix (screenshots): dark, so the strongest-lift green stands out on the green tile
             AssistDrawing(view, trackDeg, northUp, Modifier.fillMaxSize().padding(8.dp))
             Text(if (northUp || trackDeg == null) "North up" else "Track up", color = Color.White.copy(alpha = 0.7f),
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
@@ -165,3 +165,6 @@ private fun DrawScope.drawNorth(dir: Offset, c: Offset) {
     }
     drawPath(p, Color.White.copy(alpha = 0.75f))
 }
+
+/** Review fix (screenshots): the assistant's panel, near-black whatever the tile colour, so every climb colour shows. */
+private val AssistPanel = Color(0xEB111418)

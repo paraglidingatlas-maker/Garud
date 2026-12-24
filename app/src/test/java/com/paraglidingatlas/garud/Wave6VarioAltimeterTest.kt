@@ -191,7 +191,8 @@ class Wave6VarioAltimeterTest {
         val s = AltSetup(AltMode.TAKEOFF, takeoffM = 2100.0, takeoffLat = 0.67, takeoffLon = 35.5)
         assertFalse(Altimeter.takeoffApplies(s, 1.0, 36.0))
         assertTrue(Altimeter.takeoffApplies(s, 0.672, 35.5))
-        assertTrue(Altimeter.takeoffApplies(s.copy(takeoffLat = null, takeoffLon = null), 50.0, 10.0))
+        // Review fix: a height with no place never applies (it would be used at every site).
+        assertFalse(Altimeter.takeoffApplies(s.copy(takeoffLat = null, takeoffLon = null), 50.0, 10.0))
         val t = AltimeterTracker(); t.reset(s)
         val r = t.onFix(0, 1.0, 36.0, 500.0, 5f, 480.0, null, true, s)!!
         assertEquals("Auto", r.label)
@@ -199,9 +200,9 @@ class Wave6VarioAltimeterTest {
 
     @Test
     fun qnhModeUsesTheQnhAndNotGps() {
-        val s = AltSetup(AltMode.QNH, qnhHpa = 1000.0)
+        val s = AltSetup(AltMode.QNH, qnhHpa = 1000.0, qnhAtMs = 1_000L)
         val t = AltimeterTracker(); t.reset(s)
-        val r = t.onFix(0, 0.0, 0.0, 5000.0, 5f, 1000.0, null, true, s)!!
+        val r = t.onFix(2_000L, 0.0, 0.0, 5000.0, 5f, 1000.0, null, true, s)!!
         assertEquals("QNH", r.label)
         assertTrue(r.msl)
         assertEquals(Altimeter.heightFromStd(1000.0, 1000.0), r.heightM, 1e-9)

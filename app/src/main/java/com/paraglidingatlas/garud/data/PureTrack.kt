@@ -48,6 +48,29 @@ object PureTrack {
     fun wanted(p: Prefs, keySet: Boolean, simulated: Boolean): Boolean =
         p.puretrackOn && keySet && !simulated && cleanId(p.puretrackId).isNotEmpty()
 
+    /** Review fix: what the sender does with the settings as they are now, followed for the whole recording. */
+    enum class Switch {
+        /** Send points. */
+        SEND,
+        /** Switched on, but this build has no key. */
+        NOT_SET_UP,
+        /** On, but this recording is not sent (simulated, or no device id): points are neither made nor cleared. */
+        IDLE,
+        /** The pilot switched it off: stop, and drop what waits so nothing goes out later. */
+        OFF
+    }
+
+    fun switch(p: Prefs, keySet: Boolean, simulated: Boolean): Switch = when {
+        !p.puretrackOn -> Switch.OFF
+        !keySet -> Switch.NOT_SET_UP
+        !wanted(p, keySet, simulated) -> Switch.IDLE
+        else -> Switch.SEND
+    }
+
+    /** The last quiet try when a recording ends: only while still switched on, with points waiting and no refusal. */
+    fun finalSend(p: Prefs, keySet: Boolean, simulated: Boolean, queued: Int, refused: Boolean): Boolean =
+        switch(p, keySet, simulated) == Switch.SEND && queued > 0 && !refused
+
     /** A new device id for this phone: "garud-" and eight letters or digits (no look-alikes). */
     fun newDeviceId(random: Random = Random.Default): String =
         "garud-" + (1..8).map { ID_CHARS[random.nextInt(ID_CHARS.length)] }.joinToString("")
