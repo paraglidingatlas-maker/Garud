@@ -50,7 +50,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.paraglidingatlas.garud.data.DemoMode
 import com.paraglidingatlas.garud.data.Live
 import com.paraglidingatlas.garud.data.LiveGroup
@@ -59,6 +62,7 @@ import com.paraglidingatlas.garud.data.LiveResult
 import com.paraglidingatlas.garud.data.PilotState
 import com.paraglidingatlas.garud.data.Tour
 import com.paraglidingatlas.garud.data.TourGeo
+import com.paraglidingatlas.garud.data.TourLabels
 import com.paraglidingatlas.garud.data.TourRole
 import com.paraglidingatlas.garud.data.TourRules
 import com.paraglidingatlas.garud.data.TourSample
@@ -112,25 +116,31 @@ fun TourGuideScreen(onBack: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     val overrides = remember { mutableStateMapOf<String, PilotState>() }
 
-    LaunchedEffect(real, sample, refresh) {
-        while (true) {
-            me = withContext(Dispatchers.IO) { Here.lastKnown(context)?.let { it.latitude to it.longitude } }
-            if (real && api != null) {
-                when (val r = withContext(Dispatchers.IO) { api.getGroup(session.code, session.guideToken) }) {
-                    is LiveResult.Ok -> { group = r.value; updatedAt = System.currentTimeMillis(); offline = false; problem = null }
-                    is LiveResult.Failed -> if (r.offline) offline = true
-                        else problem = if (r.code == LiveResult.NO_GROUP) "This group no longer exists on the service. End it here and start a new one."
-                            else "The service said no (${r.code})."
-                }
-                delay(TOUR_POLL_MS)
-            } else if (sample) {
-                // Invented, so it can move smoothly without asking any server.
-                group = TourSample.group(System.currentTimeMillis(), overrides.toMap()); updatedAt = System.currentTimeMillis()
-                delay(2_000)
-            } else return@LaunchedEffect
+    // Review fix 8: polling and the clock run only while the screen can be seen; they start again on return.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(real, sample, refresh, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                me = withContext(Dispatchers.IO) { Here.lastKnown(context)?.let { it.latitude to it.longitude } }
+                if (real && api != null) {
+                    when (val r = withContext(Dispatchers.IO) { api.getGroup(session.code, session.guideToken) }) {
+                        is LiveResult.Ok -> { group = r.value; updatedAt = System.currentTimeMillis(); offline = false; problem = null }
+                        is LiveResult.Failed -> if (r.offline) offline = true
+                            else problem = if (r.code == LiveResult.NO_GROUP) "This group no longer exists on the service. End it here and start a new one."
+                                else "The service said no (${r.code})."
+                    }
+                    delay(TOUR_POLL_MS)
+                } else if (sample) {
+                    // Invented, so it can move smoothly without asking any server.
+                    group = TourSample.group(System.currentTimeMillis(), overrides.toMap()); updatedAt = System.currentTimeMillis()
+                    delay(2_000)
+                } else return@repeatOnLifecycle
+            }
         }
     }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1_000) } }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { now = System.currentTimeMillis(); delay(1_000) } }
+    }
 
     TourGuideContent(
         group = group, sample = sample, available = real || sample, offline = offline, problem = problem,
@@ -336,17 +346,29 @@ private class PilotsOverlay(private val colours: (LivePilot) -> Int) : Overlay()
             fill.color = 0xFF2B8FD6.toInt(); c.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 5.5f * d, fill)
         }
         text.textSize = 13 * d; halo.textSize = 13 * d; halo.strokeWidth = 4 * d
+        val dots = ArrayList<TourLabels.Dot>()
         for (p in pilots) {
             val l = p.last ?: continue
             geo.setCoords(l.lat, l.lon); pj.toPixels(geo, pt)
             val x = pt.x.toFloat(); val y = pt.y.toFloat()
+            dots += TourLabels.Dot(p.id, x, y)
             val r = if (p.id == selected) 13 * d else 10 * d
             fill.color = android.graphics.Color.WHITE; c.drawCircle(x, y, r + 3 * d, fill)
             fill.color = colours(p); c.drawCircle(x, y, r, fill)
-            c.drawText(p.name, x + r + 6 * d, y + 5 * d, halo)
-            text.color = 0xFF14171C.toInt(); c.drawText(p.name, x + r + 6 * d, y + 5 * d, text)
+        }
+        // Labels only where they do not run into another one: the selected pilot first, then in list order.
+        // Every name is always in the list below the map.
+        val labelled = TourLabels.pick(dots, selected, LABEL_GAP_DP * d)
+        for (p in pilots) {
+            if (p.id !in labelled) continue
+            val dot = dots.firstOrNull { it.id == p.id } ?: continue
+            val r = if (p.id == selected) 13 * d else 10 * d
+            c.drawText(p.name, dot.x + r + 6 * d, dot.y + 5 * d, halo)
+            text.color = 0xFF14171C.toInt(); c.drawText(p.name, dot.x + r + 6 * d, dot.y + 5 * d, text)
         }
     }
+
+    private companion object { const val LABEL_GAP_DP = 40f }
 
     /** The pilot drawn nearest to a tap, within a finger's width. */
     fun hit(mv: MapView, x: Float, y: Float): String? {

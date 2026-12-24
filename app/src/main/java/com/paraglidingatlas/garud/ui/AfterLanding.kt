@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,25 +90,39 @@ fun TourLandedButtons() {
     if (s.role != com.paraglidingatlas.garud.data.TourRole.PILOT || !s.inGroup) return
     val c = LocalBento.current
     val chosen = s.pending ?: s.sent
+    // Wave 3 review: not over an open crash or SOS alert; that is cancelled first (the button is shown below).
+    val open by com.paraglidingatlas.garud.data.OpenAlerts.state.collectAsStateWithLifecycle()
+    val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle()
+    val alarm = open.isNotEmpty() || crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(
             com.paraglidingatlas.garud.data.PilotState.LANDED_OK to "Landed OK",
             com.paraglidingatlas.garud.data.PilotState.NEED_PICKUP to "Need pickup"
         ).forEach { (state, label) ->
             val on = chosen == state
+            // The chosen one is a quiet selected tile with a tick; orange stays for the action below.
             Box(
-                Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.orange else c.tile)
-                    .clickable(role = Role.Button) { com.paraglidingatlas.garud.data.Tour.setOwnState(context, state) },
+                Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(20.dp)).background(c.tile)
+                    .then(if (on) Modifier.border(2.dp, c.ok, RoundedCornerShape(20.dp)) else Modifier)
+                    .clickable(role = Role.Button, enabled = !alarm) {
+                        com.paraglidingatlas.garud.data.Tour.setOwnState(context, state, alarmOpen = crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE)
+                    },
                 contentAlignment = Alignment.Center
             ) {
-                Text(label, color = if (on) Color.White else c.tx, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Text(if (on) "✓ $label" else label, color = if (alarm) c.mu else c.tx, fontSize = 19.sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             }
         }
+    }
+    if (alarm) {
+        Body("An alert from this phone is still open. Cancel it first, then tell your guide how it went.", c.orange, 13.sp, FontWeight.Bold)
+        CancelAlertPart()
+        return
     }
     Body(
         when {
             !com.paraglidingatlas.garud.data.Live.configured -> com.paraglidingatlas.garud.data.Live.NOT_SET_UP_TEXT
-            s.pending != null -> "No signal yet: Garud keeps trying to tell ${s.groupName.ifBlank { "the guide" }}."
+            s.pending != null -> "No signal yet: Garud keeps trying to tell your guide."
             s.sent != null -> "Your guide sees: ${stateWord(s.sent!!)}. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
             else -> "Tell your guide how it went. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
         },

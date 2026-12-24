@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Settings.load(this)
+        // Wave 3, S3: a crash alarm volume left raised (the app was closed mid-alarm) is put back.
+        com.paraglidingatlas.garud.record.CrashAlarm.restoreSavedVolume(this)
         Places.load(this)
         Sos.load(this)
         Maps.init(this)

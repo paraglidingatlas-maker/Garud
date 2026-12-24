@@ -14,7 +14,9 @@ import android.os.Looper
 import android.widget.Toast
 import com.paraglidingatlas.garud.MainActivity
 import com.paraglidingatlas.garud.R
+import com.paraglidingatlas.garud.data.AlertKind
 import com.paraglidingatlas.garud.data.AlertStatus
+import com.paraglidingatlas.garud.data.OpenAlerts
 import com.paraglidingatlas.garud.data.LiveIdentity
 import com.paraglidingatlas.garud.data.CancelOutcome
 import com.paraglidingatlas.garud.data.CrashCountdown
@@ -74,11 +76,27 @@ object CrashWatch {
     val state: StateFlow<CrashState> = _state
 
     init {
-        countdown.onChange = { _state.value = it }
+        countdown.onChange = { st ->
+            _state.value = st
+            persist(st)
+        }
     }
 
-    /** The accelerometer rate the recording service asks for: faster only while crash detection is on. */
-    fun accelRate(): Int = if (Settings.state.value.crashOn) SensorManager.SENSOR_DELAY_UI else SensorManager.SENSOR_DELAY_NORMAL
+    /** Keeps [OpenAlerts] in step, so an alert left open is closed later even if the app is closed meanwhile. */
+    private fun persist(st: CrashState) {
+        val ctx = app ?: return
+        try {
+            if (st.cancelDone) OpenAlerts.clear(ctx, if (st.cancelDoneAll) null else AlertKind.CRASH)
+            if (st.mayBeOpen) OpenAlerts.mark(ctx, AlertKind.CRASH, st.alertId ?: OpenAlerts.UNKNOWN)
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * The accelerometer rate the recording service asks for: the game rate (about 50 a second) while crash
+     * detection is on, so a short impact peak is not missed; the normal (slow) rate otherwise.
+     */
+    fun accelRate(crashOn: Boolean = Settings.state.value.crashOn): Int =
+        if (crashOn) SensorManager.SENSOR_DELAY_GAME else SensorManager.SENSOR_DELAY_NORMAL
 
     @Synchronized
     fun start(context: Context) {
@@ -87,6 +105,16 @@ object CrashWatch {
         synchronized(detector) { detector.reset() }
         watching = true
         val demo = FlightRecorder.state.value.demo
+        // Review fix 1: an alert left open from before (this phone is flying again, so the pilot is fine) is
+        // closed quietly, retried while offline. Not while a countdown or an alert of this session is on.
+        val ctx = app!!
+        scope.launch {
+            try {
+                CrashAlarm.restoreSavedVolume(ctx)
+                val st = countdown.state
+                if (st.phase == CrashPhase.IDLE && !countdown.pending() && OpenAlerts.isOpen(ctx)) OpenAlerts.cancelAll(ctx, Live.api)
+            } catch (_: Exception) {}
+        }
         job = scope.launch {
             FlightRecorder.state.filter { it.recording && it.hasFix }.distinctUntilChangedBy { it.samples }.collect { s ->
                 try {
@@ -172,6 +200,7 @@ object CrashWatch {
         val ctx = app ?: return
         val p = Settings.state.value
         if (!countdown.start(sig, System.currentTimeMillis(), p.crashCountdownS, test)) return
+        OpenAlerts.stopCancelling() // a quiet clean-up of an older alert must not close this new one
         try {
             val n = p.crashCountdownS.coerceIn(CrashCountdown.MIN_COUNTDOWN_S, CrashCountdown.MAX_COUNTDOWN_S)
             val within = when (n) { 60 -> "one minute"; 120 -> "two minutes"; else -> "$n seconds" }
@@ -219,7 +248,11 @@ object CrashWatch {
         val ctx = context.applicationContext
         app = app ?: ctx
         val outcome = countdown.cancel(System.currentTimeMillis())
-        if (outcome == CancelOutcome.NOTHING) return
+        if (outcome == CancelOutcome.NOTHING) {
+            // Nothing running here (e.g. the app was closed since): close whatever this phone left open.
+            if (OpenAlerts.isOpen(ctx)) OpenAlerts.cancelAll(ctx, Live.api)
+            return
+        }
         CrashAlarm.stop(ctx)
         try { ctx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) } catch (_: Exception) {}
         synchronized(detector) { detector.rearm() }

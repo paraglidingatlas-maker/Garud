@@ -10,6 +10,7 @@ import com.paraglidingatlas.garud.data.Tour
 import com.paraglidingatlas.garud.data.TourAlertTracker
 import com.paraglidingatlas.garud.data.TourCodes
 import com.paraglidingatlas.garud.data.TourGeo
+import com.paraglidingatlas.garud.data.TourLabels
 import com.paraglidingatlas.garud.data.LiveIdentity
 import com.paraglidingatlas.garud.data.TourRole
 import com.paraglidingatlas.garud.data.TourRules
@@ -215,5 +216,32 @@ class TourTest {
         assertFalse(TourSession(TourRole.PILOT).inGroup)
         assertEquals(Screen.Tour, Screen.parse(Screen.Tour.key))
         assertEquals(Screen.TourGuide, Screen.parse(Screen.TourGuide.key))
+    }
+
+    @Test
+    fun mapLabelsNeverOverlap() {
+        val dots = listOf(
+            TourLabels.Dot("amani", 100f, 100f),
+            TourLabels.Dot("leila", 120f, 110f), // on top of Amani
+            TourLabels.Dot("tom", 400f, 300f),
+            TourLabels.Dot("wanjiru", 430f, 290f) // close to Tom
+        )
+        assertEquals(setOf("amani", "tom"), TourLabels.pick(dots, null, 60f))
+        // The selected pilot is always labelled, and its neighbour then gives way.
+        assertEquals(setOf("leila", "tom"), TourLabels.pick(dots, "leila", 60f))
+        // Far apart: everyone.
+        assertEquals(4, TourLabels.pick(dots, null, 10f).size)
+        assertTrue(TourLabels.pick(emptyList(), "x", 60f).isEmpty())
+    }
+
+    @Test
+    fun sessionWithoutSentStateAfterARecordingStarts() {
+        // What Tour.onRecordingStart saves: the last landing's choice dropped, the group kept.
+        val s = TourSession(TourRole.PILOT, "K7P2QX", "Kerio", pilotName = "Anna", sent = PilotState.LANDED_OK, pending = PilotState.NEED_PICKUP)
+        val back = Tour.decode(Tour.encode(s.copy(sent = null, pending = null)))
+        assertEquals(null, back.sent)
+        assertEquals(null, back.pending)
+        assertTrue(back.inGroup)
+        assertEquals("K7P2QX", back.code)
     }
 }

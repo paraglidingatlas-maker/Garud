@@ -50,6 +50,7 @@ object TourWatch {
         app = ctx
         job = scope.launch {
             Tour.ensureLoaded(ctx)
+            try { Tour.onRecordingStart(ctx) } catch (_: Exception) {} // last landing's "Landed OK" no longer holds
             val tracker = TourAlertTracker()
             while (isActive) {
                 val s = Tour.state.value
@@ -105,12 +106,14 @@ object TourWatch {
     /**
      * Wave 3, T1: the SOS card's hold-to-send fired. When this phone is a pilot in a group (or live tracking is on)
      * and the service is set up, raise an SOS alert with the last position, in the background, so the
-     * messaging app is never kept waiting.
+     * messaging app is never kept waiting. The track is registered first if the service does not know it yet.
+     * Never for a simulated flight: no real alert goes out for a demo.
      */
     fun onSosSent(context: Context, liveTrackingOn: Boolean = false) {
         Tour.ensureLoaded(context)
         if (Live.api == null || !(Tour.forcesLiveTracking(context) || liveTrackingOn)) return
         val st = FlightRecorder.state.value
+        if (st.demo) return
         val fix = st.recording && st.hasFix
         Tour.raiseAlert(context, AlertKind.SOS, st.lat.takeIf { fix }, st.lon.takeIf { fix }, st.altM.takeIf { fix })
     }

@@ -1,6 +1,15 @@
 package com.paraglidingatlas.garud.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,8 +67,12 @@ fun CrashScreen(state: CrashState) {
     val context = LocalContext.current
     val contact by Sos.contact.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state.phase) {
-        while (true) { now = System.currentTimeMillis(); delay(250) }
+    // Review fix 8: the clock runs only while the screen can be seen.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(state.phase, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) { now = System.currentTimeMillis(); delay(250) }
+        }
     }
     val view = LocalView.current
     DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
@@ -123,7 +136,7 @@ fun CrashContent(
             Text(if (state.test) "SOS text (TEST ONLY)" else "SOS text", color = SosRed, fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             if (contactName != null) {
-                HoldButton("Hold to text $contactName", holdMs = 1500, fill = SosRed, onDone = onText)
+                SosHoldButton("Hold to text $contactName", holdMs = 1500, onDone = onText)
             } else {
                 Body("No emergency contact saved. Share the position with any app, or call 112.", Color(0xFF121418), 15.sp, FontWeight.Bold)
             }
@@ -173,6 +186,12 @@ private fun RedOutline(text: String, onClick: () -> Unit) {
 fun CrashSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val c = LocalBento.current
     val context = LocalContext.current
+    // Review fix 14: "I'm OK" from the lock screen is a notification, which Android 13 and later only shows with leave.
+    val needsAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    fun notificationsOn() = !needsAsk ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    var notifyOk by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(notificationsOn()) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifyOk = it }
     Spacer(Modifier.height(4.dp))
     Text("Crash detection (beta)", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
@@ -186,18 +205,33 @@ fun CrashSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             Body(Live.BETA_TEXT + ".", c.mu, 13.sp)
         }
         Toggle("Crash detection",
-            if (prefs.crashOn) "Alarm and countdown after a hard impact and stillness" else "Off",
-            prefs.crashOn) { v -> onChange { it.copy(crashOn = v) } }
+            if (prefs.crashOn) "Alarm after a hard impact and no movement" else "Off",
+            prefs.crashOn) { v ->
+            onChange { it.copy(crashOn = v) }
+            if (v && needsAsk && !notificationsOn()) {
+                try { ask.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) {}
+            }
+        }
         if (prefs.crashOn) {
             Options("Impact", listOf(3.0, 4.0, 5.0, 6.0), prefs.crashG, { "${it.toInt()} g" }) { g -> onChange { it.copy(crashG = g) } }
             Options("Countdown", listOf(30, 60, 90, 120), prefs.crashCountdownS, { "$it s" }) { s -> onChange { it.copy(crashCountdownS = s) } }
         }
-        Body("After take-off, an impact over ${prefs.crashG.toInt()} g followed by 45 seconds of stillness starts a loud alarm " +
+        Body("After take-off, an impact over ${prefs.crashG.toInt()} g followed by 45 seconds of stillness (within 3 minutes) starts a loud alarm " +
             "and a ${prefs.crashCountdownS} second countdown. If you do not tap I'm OK, the alert goes to your live link (when the " +
             "live service is set up), the SOS text to your contact opens ready to send, and the phone beeps every 10 seconds.",
             c.tx, 14.sp)
         Body("It does not call rescue services or send texts by itself. It can miss a crash and can go off by mistake. " +
-            "While recording it reads the accelerometer about 15 times a second: a little more battery.", c.mu, 12.sp)
+            "While recording it reads the accelerometer about 50 times a second: a little more battery.", c.mu, 12.sp)
+        if (needsAsk) {
+            if (prefs.crashOn && !notifyOk) {
+                Body("Notifications are off for Garud. I'm OK from the lock screen needs them: allow notifications, or " +
+                    "open the app to stop the alarm.", c.orange, 13.sp, FontWeight.Bold)
+                Pill("Allow notifications", { try { ask.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) {} },
+                    Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            } else {
+                Body("I'm OK from the lock screen needs notifications on for Garud.", c.mu, 12.sp)
+            }
+        }
         Pill("Test the alarm", { CrashAlarm.test(context) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         Pill("Simulate a crash", {
             val ok = CrashWatch.simulate(context)

@@ -14,6 +14,7 @@ import com.paraglidingatlas.garud.data.LiveGroup
 import com.paraglidingatlas.garud.data.LivePoint
 import com.paraglidingatlas.garud.data.LiveResult
 import com.paraglidingatlas.garud.data.LiveTrack
+import com.paraglidingatlas.garud.data.OpenAlerts
 import com.paraglidingatlas.garud.data.PilotState
 import com.paraglidingatlas.garud.data.Prefs
 import kotlinx.coroutines.runBlocking
@@ -24,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 class CrashTest {
@@ -228,8 +230,8 @@ class CrashTest {
         val l = ArrayList<Input>()
         flying(0, 60_000, l)
         impact(60_000, 6.0, l)
-        walking(60_200, 25_000, l) // 25 s moving about: a 45 s still window can no longer end within 60 s
-        still(85_200, 120_000, l)
+        walking(60_200, 150_000, l) // 150 s moving about: a 45 s still window can no longer end within 3 minutes
+        still(210_200, 120_000, l)
         assertNull(d.feed(l))
     }
 
@@ -281,6 +283,141 @@ class CrashTest {
         val l2 = ArrayList<Input>()
         flying(130_000, 20_000, l2)
         d.feed(l2)
+        assertEquals(CrashDetector.State.ARMED, d.state)
+    }
+
+    // ---------- review fixes 2 and 3: noise, late stillness, ridge soaring ----------
+
+    @Test
+    fun ridgeSoaringWithATurbulenceSpikeDoesNot() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        flying(0, 60_000, l)
+        // Sinking out of a dive onto the ridge, then a 6 g jolt in a rotor gust.
+        for (i in 0 until 3) l += fix(60_000L + i * 1000, 3.0, -1.6)
+        impact(62_500, 6.0, l)
+        // Then hanging still over the ridge in smooth lift: ground speed near nought, a calm phone, a gentle
+        // climb of 0.3 m/s (the height moves, so this is flying, not lying on the ground).
+        var t = 62_600L
+        var k = 0
+        while (t < 62_600L + 180_000L) {
+            l += Input.Accel(t, 1.0 + 0.01 * ((k++ % 7) - 3))
+            if ((t - 62_600L) % 1000 == 0L) {
+                val s = (t - 62_600L) / 1000.0
+                l += Input.Fix(t, 0.4, 0.3 + 0.1 * sin(s), FlightPhase.GLIDING, lat, lon, 1800.0 + 0.3 * s)
+            }
+            t += 100
+        }
+        assertNull(d.feed(l))
+    }
+
+    @Test
+    fun ridgeSoaringBobbingUpAndDownDoesNot() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        flying(0, 60_000, l)
+        impact(60_000, 5.0, l)
+        // Speed near nought, the height swinging 8 m up and down every 40 s, the climb averaging nought.
+        var t = 60_100L
+        var k = 0
+        while (t < 240_000L) {
+            l += Input.Accel(t, 1.0 + 0.01 * ((k++ % 7) - 3))
+            if ((t - 60_100L) % 1000 == 0L) {
+                val a = 2 * PI * (t - 60_100L) / 40_000.0
+                l += Input.Fix(t, 0.3, 0.4 * cos(a), FlightPhase.GLIDING, lat, lon, 1800.0 + 4 * sin(a))
+            }
+            t += 100
+        }
+        assertNull(d.feed(l))
+    }
+
+    @Test
+    fun noisyGpsAfterARealCrashStillTriggers() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        flying(0, 60_000, l)
+        impact(60_000, 7.0, l)
+        // The phone lies still, but the GPS wanders: two in five fixes look restless (speed 2 m/s or a climb
+        // of 0.7), positions jump about 8 m, the height jitters 1.5 m with a 9 m spike now and then.
+        var t = 60_100L
+        var k = 0
+        var f = 0
+        while (t < 60_100L + 120_000L) {
+            l += Input.Accel(t, 1.0 + 0.01 * ((k++ % 7) - 3))
+            if ((t - 60_100L) % 1000 == 0L) {
+                val speed = if (f % 5 == 0) 2.0 else 0.6
+                val vario = if (f % 5 == 2) 0.7 else 0.1 * sin(f.toDouble())
+                val dn = 8.0 * sin(f * 1.7) / 111_195.0
+                val de = 8.0 * cos(f * 2.3) / 111_195.0
+                val alt = 1500.0 + 1.5 * sin(f * 0.9) + if (f % 20 == 7) 9.0 else 0.0
+                l += Input.Fix(t, speed, vario, FlightPhase.GLIDING, lat + dn, lon + de, alt)
+                f++
+            }
+            t += 100
+        }
+        assertNotNull(d.feed(l))
+    }
+
+    @Test
+    fun aFewRestlessFixesWithoutPositionsStillTrigger() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        flying(0, 60_000, l)
+        impact(60_000, 6.0, l)
+        var t = 60_100L
+        var k = 0
+        var f = 0
+        while (t < 60_100L + 90_000L) {
+            l += Input.Accel(t, 1.0 + 0.01 * ((k++ % 7) - 3))
+            if ((t - 60_100L) % 1000 == 0L) {
+                // One fix in seven at 1.8 m/s (about 14 %), no position at all.
+                l += Input.Fix(t, if (f++ % 7 == 3) 1.8 else 0.3, 0.05, FlightPhase.GLIDING, null, null, 1500.0)
+            }
+            t += 100
+        }
+        assertNotNull(d.feed(l))
+    }
+
+    @Test
+    fun aCrashFoundTwoAndAHalfMinutesAfterTheImpactTriggers() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        flying(0, 60_000, l)
+        impact(60_000, 6.5, l)
+        walking(60_200, 100_000, l) // dragged by the wing, or crawling, for 100 s
+        still(160_200, 60_000, l) // then lying still
+        var firedAt: Long? = null
+        for (i in l) {
+            val s = when (i) {
+                is Input.Accel -> d.onAccelG(i.t, i.g)
+                is Input.Fix -> d.onFix(i.t, i.speed, i.vario, i.phase, i.lat, i.lon, i.alt)
+            }
+            if (s != null && firedAt == null) { firedAt = i.t; assertEquals(60_000L, s.atMs) }
+        }
+        assertNotNull(firedAt)
+        assertTrue("fired at $firedAt", firedAt!! - 60_000 in 135_000..160_000)
+    }
+
+    @Test
+    fun anImpactLongAfterTheLastFlyingFixDoesNotCount() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        flying(0, 60_000, l)
+        // Seven seconds of slow, level fixes (a top landing), then a knock: more than 5 s since flying.
+        for (i in 1..7) l += fix(60_000L + i * 1000, 1.0, 0.0)
+        impact(67_500, 6.0, l)
+        still(67_600, 120_000, l)
+        assertNull(d.feed(l))
+    }
+
+    @Test
+    fun hangingStillWithoutSinkThenAKnockDoesNotArm() {
+        val d = CrashDetector()
+        val l = ArrayList<Input>()
+        // Ridge soaring at nought ground speed, climbing a little: never "moving like a glider" just before.
+        for (i in 0 until 120) l += fix(i * 1000L, 0.5, 0.8, FlightPhase.CLIMBING)
+        impact(120_500, 6.0, l)
+        assertEquals(null, d.feed(l))
         assertEquals(CrashDetector.State.ARMED, d.state)
     }
 
@@ -341,6 +478,8 @@ class CrashTest {
             return raise()
         }
         override suspend fun cancelAlert(id: String, token: String, alertId: Long): LiveResult<Unit> { calls += "cancel:$alertId"; return cancelResult() }
+        var cancelAllResult: () -> LiveResult<Unit> = { LiveResult.Ok(Unit) }
+        override suspend fun cancelAlerts(id: String, token: String): LiveResult<Unit> { calls += "cancelAll"; return cancelAllResult() }
         override suspend fun createGroup(code: String, guideToken: String, name: String): LiveResult<Unit> = LiveResult.Ok(Unit)
         override suspend fun joinGroup(code: String, id: String, token: String): LiveResult<String> = LiveResult.Ok("")
         override suspend fun leaveGroup(id: String, token: String): LiveResult<Unit> = LiveResult.Ok(Unit)
@@ -549,5 +688,105 @@ class CrashTest {
         c.step(130_000)
         assertTrue(c.state.cancelDone)
         assertEquals(CrashPhase.COUNTDOWN, c.state.phase)
+    }
+
+    // ---------- review fix 1: alerts never stay stuck ----------
+
+    @Test
+    fun imOkAfterAnUnansweredSendClosesEveryAlert() = runBlocking {
+        val api = FakeApi()
+        api.raise = { LiveResult.Failed(LiveResult.OFFLINE, offline = true) } // a timeout: it may have arrived
+        val c = countdown(api)
+        c.start(signal, 0, 60)
+        c.tick(60_000)
+        c.step(60_000)
+        assertTrue(c.state.mayBeOpen)
+        assertEquals(CancelOutcome.ALERT_CANCELLING, c.cancel(70_000))
+        assertTrue(c.state.cancelAll)
+        c.step(70_000)
+        assertTrue(api.calls.contains("cancelAll"))
+        assertTrue(c.state.cancelDone)
+        assertTrue(c.state.cancelDoneAll)
+        assertFalse(c.pending())
+    }
+
+    @Test
+    fun imOkBeforeAnyTryClosesNothing() = runBlocking {
+        val api = FakeApi()
+        val c = countdown(api)
+        c.start(signal, 0, 60)
+        c.tick(60_000) // run out, but the send has not been tried yet
+        assertFalse(c.state.mayBeOpen)
+        assertEquals(CancelOutcome.NOT_SENT, c.cancel(60_500))
+        c.step(61_000)
+        assertTrue(api.calls.isEmpty())
+    }
+
+    @Test
+    fun aRefusedCancelFallsBackToClosingEveryAlert() = runBlocking {
+        val api = FakeApi()
+        val c = countdown(api)
+        c.start(signal, 0, 60)
+        c.tick(60_000)
+        c.step(60_000)
+        api.cancelResult = { LiveResult.Failed(LiveResult.BAD_INPUT) }
+        c.cancel(100_000)
+        var t = 100_000L
+        while (c.pending() && t < 400_000L) { if (c.due(t)) c.step(t); t += 1_000 }
+        assertEquals(3, api.calls.count { it == "cancel:42" })
+        assertTrue(api.calls.contains("cancelAll"))
+        assertTrue(c.state.cancelDone)
+        assertTrue(c.state.cancelDoneAll)
+    }
+
+    @Test
+    fun aNewAlertWaitsForAPendingCloseEverything() = runBlocking {
+        val api = FakeApi()
+        api.raise = { LiveResult.Failed(LiveResult.OFFLINE, offline = true) }
+        val c = countdown(api)
+        c.start(signal, 0, 60)
+        c.tick(60_000)
+        c.step(60_000)
+        api.cancelAllResult = { LiveResult.Failed(LiveResult.OFFLINE, offline = true) }
+        c.cancel(70_000)
+        c.step(70_000) // close-everything waits for signal
+        // A second crash runs out while it still waits: its alert is not sent before the close goes through.
+        c.start(signal.copy(atMs = 100_000), 100_000, 30)
+        c.tick(130_000)
+        api.raise = { LiveResult.Ok(55L) }
+        assertFalse(c.state.inFlight)
+        c.step(130_000)
+        assertEquals(AlertStatus.SENDING, c.state.alert)
+        assertEquals(1, api.calls.count { it == "raise" })
+        api.cancelAllResult = { LiveResult.Ok(Unit) }
+        var t = 131_000L
+        while (c.state.alert != AlertStatus.SENT && t < 400_000L) { if (c.due(t)) c.step(t); t += 1_000 }
+        assertEquals(AlertStatus.SENT, c.state.alert)
+        val all = api.calls.indexOfLast { it == "cancelAll" }
+        val raise = api.calls.indexOfLast { it == "raise" }
+        assertTrue("close first: ${api.calls}", all in 0 until raise)
+        assertTrue(c.state.mayBeOpen)
+    }
+
+    @Test
+    fun openAlertsCloseKnownIdsAndFallBackForUnknownOnes() = runBlocking {
+        val api = FakeApi()
+        assertTrue(OpenAlerts.close(api, "id", "tok", mapOf(AlertKind.CRASH to 42L)).ok)
+        assertEquals(listOf("cancel:42"), api.calls)
+
+        api.calls.clear()
+        assertTrue(OpenAlerts.close(api, "id", "tok", mapOf(AlertKind.SOS to OpenAlerts.UNKNOWN)).ok)
+        assertEquals(listOf("cancelAll"), api.calls)
+
+        api.calls.clear()
+        api.cancelResult = { LiveResult.Failed(LiveResult.BAD_INPUT) }
+        assertTrue(OpenAlerts.close(api, "id", "tok", mapOf(AlertKind.CRASH to 42L, AlertKind.SOS to 43L)).ok)
+        assertEquals(listOf("cancel:42", "cancel:43", "cancelAll"), api.calls)
+
+        api.calls.clear()
+        api.cancelResult = { LiveResult.Failed(LiveResult.OFFLINE, offline = true) }
+        val r = OpenAlerts.close(api, "id", "tok", mapOf(AlertKind.CRASH to 42L))
+        assertTrue(r is LiveResult.Failed && r.offline)
+        assertEquals(listOf("cancel:42"), api.calls)
     }
 }
