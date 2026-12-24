@@ -139,4 +139,33 @@ class SettingsTest {
         assertEquals("19", Units(speedUnit = SpeedUnit.KT).speed(10.0))
         assertEquals("328 ft", imp.height(-100.0))
     }
+
+    // Wave 5, R1: demo mode and the welcome cards, old install against new install.
+    @Test
+    fun newInstallStartsWithDemoOffAndTheWelcome() {
+        val p = Prefs.fromMap(emptyMap<String, Any>())
+        assertFalse(p.demo)
+        assertFalse(p.welcomeDone)
+        assertTrue(p.preflightCheck)
+    }
+
+    @Test
+    fun oldInstallKeepsDemoOnAndSkipsTheWelcome() {
+        val p = Prefs.fromMap(mapOf(Prefs.KEY_SAMPLES_OFFERED to true))
+        assertTrue(p.demo)
+        assertTrue(p.welcomeDone)
+        // A pilot who had switched demo off keeps it off.
+        assertFalse(Prefs.fromMap(mapOf(Prefs.KEY_SAMPLES_OFFERED to true, Prefs.KEY_DEMO to false)).demo)
+    }
+
+    @Test
+    fun oncePinnedANewInstallStaysNewWhenTheMarkerIsWritten() {
+        // Settings.load writes demo and welcome on the first load; the home screen writes the marker afterwards.
+        val first = mapOf(Prefs.KEY_DEMO to false, "set.welcomeDone" to false)
+        val later = Prefs.fromMap(first + (Prefs.KEY_SAMPLES_OFFERED to true))
+        assertFalse(later.demo)
+        assertFalse(later.welcomeDone)
+        val done = Prefs.fromMap(first + (Prefs.KEY_SAMPLES_OFFERED to true) + ("set.welcomeDone" to true))
+        assertTrue(done.welcomeDone)
+    }
 }

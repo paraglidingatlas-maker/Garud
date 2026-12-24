@@ -101,7 +101,8 @@ fun SettingsScreen(
         },
         onTestVoice = { Speech.test(context) },
         voiceUnavailable = voiceUnavailable,
-        onGear = onGear
+        onGear = onGear,
+        onWelcome = onWelcome // Wave 5, R1
     )
 }
 
@@ -119,7 +120,8 @@ fun SettingsContent(
     /** The phone's text-to-speech engine would not start. */
     voiceUnavailable: Boolean = false,
     onGear: () -> Unit = {},
-    scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    onWelcome: () -> Unit = {} // Wave 5, R1
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -216,6 +218,7 @@ fun SettingsContent(
                 when { busy -> "Working…"; hasSamples -> "Remove sample flights"; else -> "Add sample flights" },
                 onSamples, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
             )
+            Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
         Spacer(Modifier.height(20.dp))
     }

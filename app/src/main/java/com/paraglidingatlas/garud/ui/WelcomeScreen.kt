@@ -1,8 +1,248 @@
 package com.paraglidingatlas.garud.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.DemoFlights
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.Sos
+import com.paraglidingatlas.garud.record.DemoFlight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+/** Wave 5, R1: the home screen opens the welcome cards by itself at most once per app run (back cannot loop it). */
+internal object WelcomeOnce {
+    private var opened = false
 
-// Wave 5, R1: stub written by the lead so the router compiles; the R1 builder replaces this file.
+    @Synchronized
+    fun take(): Boolean = if (opened) false else { opened = true; true }
+}
+
+private val LOCATION = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+private val NOTIFY: Array<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
+
+/**
+ * Wave 5, R1: three welcome cards for a new install: what Garud does, the permissions with the reason for each,
+ * and what to set before the first flight. "Skip" on every card, and back on the first, end it for good.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit) { Body("Welcome") }
+fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit) {
+    val context = LocalContext.current
+    val c = LocalBento.current
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState { 3 }
+
+    fun finish() {
+        Settings.update(context) { it.copy(welcomeDone = true) }
+        onDone()
+    }
+
+    BackHandler {
+        if (pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else finish()
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Kicker("Welcome · ${pager.currentPage + 1} of 3")
+                Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
+            }
+            Pill("Skip", { finish() }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        }
+
+        HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when (page) {
+                    0 -> WhatCard()
+                    1 -> PermissionsCard()
+                    else -> FirstFlightCard(onSos, onSettings, onSimulated = {
+                        Settings.update(context) { it.copy(demo = true, welcomeDone = true) }
+                        DemoFlight.start(context)
+                        onDone()
+                    })
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            repeat(3) { i ->
+                if (i > 0) Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(if (i == pager.currentPage) 10.dp else 8.dp).clip(CircleShape)
+                    .background(if (i == pager.currentPage) c.orange else c.ln))
+            }
+        }
+        if (pager.currentPage < 2) WidePill("Next", { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, strong = true)
+        else WidePill("Done", { finish() }, strong = true)
+    }
+}
+
+@Composable
+private fun CardTitle(kicker: String, title: String) {
+    val c = LocalBento.current
+    Column {
+        Kicker(kicker)
+        Text(title, color = c.tx, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.6).sp)
+    }
+}
+
+@Composable
+private fun Point(symbol: String, color: Color, title: String, text: String) {
+    BTile(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Text(symbol, color = color, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Body(text, LocalBento.current.mu, 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhatCard() {
+    val c = LocalBento.current
+    CardTitle("What Garud does", "Your flight, your body, one debrief")
+    Point("↗", c.orange, "Records your flight", "Track, climb and height from the phone's GPS and barometer.")
+    Point("♥", c.pulse, "Measures your body", "Pulse and variability from a chest strap, before launch and in the air.")
+    Point("✓", c.ok, "Turns both into a debrief", "After you land: thermals, glides, calm and stress, one thing to work on.")
+    Point("⌂", c.sky, "Your flights stay on your phone", "Saved on this phone, not in an account. You choose what to share.")
+    Body("Works with your vario too: import its IGC files into the logbook.", c.mu, 14.sp)
+}
+
+@Composable
+private fun PermissionsCard() {
+    val c = LocalBento.current
+    val location = rememberPermissionAsk(LOCATION)
+    val notify = rememberPermissionAsk(NOTIFY)
+    // Back from the phone's settings: read the permissions again.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { location.refresh(); notify.refresh() }
+
+    CardTitle("Permissions", "What Garud asks for, and why")
+    PermissionRow("Precise location", "To record your track and climb. Only while recording.", "Allow location", location)
+    if (NOTIFY.isNotEmpty()) PermissionRow(
+        "Notifications", "Shows that recording is on. Android needs it to keep recording with the screen off.",
+        "Allow notifications", notify
+    )
+    Body("Bluetooth for the chest strap is asked later, on the strap screen.", c.mu, 14.sp)
+}
+
+@Composable
+private fun PermissionRow(title: String, why: String, allow: String, ask: PermissionAsk) {
+    val c = LocalBento.current
+    BTile(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                if (ask.granted) {
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(c.ok), contentAlignment = Alignment.Center) {
+                        Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+            Body(why, c.mu, 14.sp)
+            if (ask.granted) Kicker("Allowed", c.ok)
+            else Pill(if (ask.refusedForGood) "Open phone settings" else allow, { ask.ask() }, Modifier.fillMaxWidth(), strong = true)
+        }
+    }
+}
+
+@Composable
+private fun FirstFlightCard(onSos: () -> Unit, onSettings: () -> Unit, onSimulated: () -> Unit) {
+    val context = LocalContext.current
+    val c = LocalBento.current
+    val scope = rememberCoroutineScope()
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val contact by Sos.contact.collectAsStateWithLifecycle()
+    var samples by remember { mutableIntStateOf(0) } // 0 not added, 1 adding, 2 added
+
+    CardTitle("Before your first flight", "Two things to set")
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SetTile(Modifier.weight(1f), "SOS contact", contact?.name, if (contact != null) "Ready" else "Tap to set one", onSos)
+        SetTile(Modifier.weight(1f), "Wing", prefs.wing.name.takeIf { !prefs.wing.generic },
+            if (prefs.wing.generic) "Generic polar until set" else "Your polar", onSettings)
+    }
+
+    Spacer(Modifier.height(2.dp))
+    CardTitle("Look around first", "No flying day needed")
+    BTile(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill("Try a simulated flight", onSimulated, Modifier.fillMaxWidth(), strong = true)
+            Body("An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo.", c.mu, 14.sp)
+            Pill(
+                when (samples) { 1 -> "Adding…"; 2 -> "Sample flights added"; else -> "Add sample flights to look around" },
+                {
+                    if (samples == 0) {
+                        samples = 1
+                        scope.launch {
+                            withContext(Dispatchers.IO) { DemoFlights.addSamples(context) }
+                            samples = 2
+                        }
+                    }
+                },
+                Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
+            )
+            Body("Three invented flights marked Sample in the logbook. Remove them in Settings, Demo.", c.mu, 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun SetTile(modifier: Modifier, label: String, value: String?, sub: String, onClick: () -> Unit) {
+    val c = LocalBento.current
+    BTile(modifier.height(96.dp), onClick = onClick) {
+        Column {
+            Kicker(label)
+            Text(value ?: "Not set", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (value != null) c.tx else c.mu)
+            Kicker(sub, if (value != null) c.ok else c.orange)
+        }
+    }
+}
