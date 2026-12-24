@@ -488,8 +488,27 @@ exception), tour clients Pro free, iPhone timing. His test reports on 0.1.33 and
 
 **Waves 6 and 7 checklist for the owner:** end of `docs/specs/wave6-7.md` (12 steps).
 
-**Next (chat 11):** his reports on 0.1.50 (and 0.1.45 and earlier) first, fixes before anything new. Then Wave 8 from
-`docs/MARKET_REVIEW.md` needs his decisions (Play account type, money, tour clients, iPhone timing).
+**Next (chat 11): the owner's new request (24 Dec 2026), research first, nothing built until he approves.** His words:
+"I want to add some game like features in this app which entices /rewards people to fly and over a period of time they
+not only discover new features like Pokémon go did but also live where you unlock trophies or something as you progress
+in the game, but before you proceed I want you to deploy agents at their highest strength to understand this concept and
+make it the most addictive and fun for the pilots to make them want to explore these and maybe later on we can even add
+some cards like Duolingo or similar to facilitate learning wherein a user enters their flying level/experience at the time
+or registration and the learning cards are stacked accordingly. But I want this to be really high quality so act
+accordingly."
+Plan agreed in chat 10 (for chat 11 to run once he says go): a committee of research agents at the highest effort
+(he asked for "highest strength", so pass `effort: "max"`), working separately, then merged into one concept document
+`docs/GAME_CONCEPT.md` for his approval, like `docs/MARKET_REVIEW.md`. Suggested angles: (1) how Pokémon Go, Duolingo,
+Strava, Zwift, Apple Fitness and similar hook and reward users, what made them work and what backfired; (2) the
+psychology of motivation and progression (self-determination theory, variable rewards, streaks, feature unlocking as
+discovery), and its ethics; (3) paragliding-specific: what pilots would find rewarding, and above all **safety**: no
+reward may push a pilot to fly in bad conditions, beyond his level or currency, or to take risks for a trophy (tie to go
+or no-go, currency, rule 5); weather-dependent streaks must not punish grounded days; (4) a learning-card system
+(Duolingo-style) stacked by the level and experience entered at sign-up, with real content quality (sources, review by
+an instructor); (5) how it fits Garud's existing features and data (logbook, XC score, sites, manoeuvres, readiness,
+tour mode, Atlas episodes) and the build plan. The document ends with a ranked feature list in waves and the decisions he
+must make. Then ask him to pick.
+His reports on 0.1.50 (and earlier) still come first if they arrive; Wave 8 waits.
 
 **Wave 5 checklist for the owner:** end of `docs/specs/wave5.md` (11 steps; most important: the restart test,
 swipe Garud away during a real recording and reopen it; import an IGC; export the zip).

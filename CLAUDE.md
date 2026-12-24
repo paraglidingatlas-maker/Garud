@@ -39,3 +39,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 8 | Garud Flight Companion 8 | 24 Dec 2026 (takes over from chat 7 after Wave 4, build 0.1.39, the committee review and the exact XC score; runs Wave 5) |
 | 9 | Garud Flight Companion 9 | 24 Dec 2026 (takes over from chat 8 after Wave 5, build 0.1.45; next: owner reports, then he picks the next wave) |
 | 10 | Garud Flight Companion 10 | 24 Dec 2026 (started by the owner, since chat 9 was at the chain limit; new chain at depth 1; next: owner reports on 0.1.45, then he picks the next wave) |
+| 11 | Garud Flight Companion 11 | 24 Dec 2026 (takes over from chat 10 after Waves 6 and 7, build 0.1.50; starts with the owner's game-features research request in the brief) |
