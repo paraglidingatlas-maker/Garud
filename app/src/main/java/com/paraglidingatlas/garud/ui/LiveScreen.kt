@@ -638,7 +638,7 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?, home: Glide.
         val (verdict, col) = when (leg.reach) {
             Glide.Reach.EASY -> "In reach" to c.ok
             Glide.Reach.TIGHT -> "Tight" to c.warn
-            else -> "Out of reach" to c.pulse
+            else -> "Out of reach" to c.warn
         }
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -684,7 +684,7 @@ private fun homeVerdict(leg: Glide.Leg): Pair<String, Color> {
         leg.distM < 300 -> "Over take-off" to c.ok
         leg.reach == Glide.Reach.EASY -> "Within glide" to c.ok
         leg.reach == Glide.Reach.TIGHT -> "Tight" to c.warn
-        else -> "Out of glide" to c.pulse
+        else -> "Out of glide" to c.warn
     }
 }
 
@@ -761,10 +761,11 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
         }
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val g = l.goal
-            if (nav.goal != null && g != null) MapChip(
+            // Wave 4: with a task active, the Task page and the next-turnpoint chip give the distances; no second goal figure.
+            if (nav.goal != null && g != null && task?.status == null) MapChip(
                 "${nav.goal.name}  ${u.dist(g.distM)} ${u.dist}  " +
                     (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: "no progress"),
-                if (g.reach == Glide.Reach.NO) c.pulse else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
+                if (g.reach == Glide.Reach.NO) c.warn else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
             // Wave 4, I4-task: the next turnpoint and the distance to its edge.
             task?.status?.let { s -> s.next?.let { i -> s.toEdgeM?.let { d ->

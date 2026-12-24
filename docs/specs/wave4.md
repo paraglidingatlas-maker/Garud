@@ -213,3 +213,32 @@ ahead, make it active; simulated flight: Task page, start countdown, "Turnpoint 
 shows the cylinders and the XC chip. Import: open an `.xctsk` file or scan an XCTrack task QR code. Home, Sites:
 Kerio Valley, Bir Billing, Panchgani; open one, "Set landing as goal", "Save map for this area", tap an episode.
 Review `docs/sites-review.md` and tick what is right.
+
+## What was built and changed in review (24 Dec 2026, chat 7)
+
+Builders A (I4-score), B (I4-task), C (P3) in worktrees, lead merge into `wave4` (clashes only in Router, Screens,
+HomeScreen, Settings, Speech, FlightFiles; both sides kept). 371 tests after merge.
+
+Builder choices worth knowing: XC closing pair is the closest start/finish pair (as igc-xc-score); out-and-return
+scores as a flat triangle; reference check against igc-xc-score 1.8.0 on 5 synthetic and the 3 demo flights, all
+within 0.5% (FAI sphere vs WGS84 explains the gaps; near the equator a north-south flight can differ up to about
+0.6%). Live score 16 to 33 ms on a 4 h track here. In-flight pages have fixed ids (0 Thermal, 1 Glide, 2 Map, 3 Task;
+order Thermal, Glide, Task, Map with a task). XCTSK v2 QR decoding written from knowledge of the format and checked
+only by round trip: try a real XCTrack QR code. Site guide: only four points have two agreeing public sources (Kerio
+View take-off, Billing take-off, Bir landing, Harrison's Folly); the other Kenya sites have no positions yet;
+ParaglidingEarth was down, so none of its data is used. `Screen.WeatherAt(place)` added for "Weather here".
+
+Cold review: 1 must-fix (task gate and deadline times pinned to the UTC day of each fix, wrong in the Americas and
+New Zealand), 9 should-fix, 8 nits; screenshot check (72 images) found em-dashes, red for "Out of reach", truncated
+licence credit and small layout issues. Two fix agents fixed all of them: times resolved once per flight nearest
+the first fix; unknown goal height kept unknown ("Goal height unknown", nothing spoken); GPS height corrected to sea
+level for final glide; "Final glide" spoken only with a wind estimate; radius at least 50 m; v1 JSON in a QR read;
+imports off the main thread with a 2 MB cap and batch add of places; race start time from the last gate; pager keeps
+its page when the Task page appears; one offline save function; task saved only with the flight it was flown on;
+season score shown as it is worked out and cancellable; site labels follow `checked`; 1 MB cap on the guide
+download; "You are at" only from a fix under an hour old; live score starts without a take-off event after 2
+minutes; Out of reach in orange; Map page chip with the next turnpoint; guide v2 with space thousands. 389 tests,
+lint clean.
+
+Owner to check: real XCTrack QR code; `docs/sites-review.md`; whether Kerio needs Kenyan association (PAK) membership
+and AMREF cover, and a reported 2021 fence on the Kerio View launch plot (another directory says so; not in the app).

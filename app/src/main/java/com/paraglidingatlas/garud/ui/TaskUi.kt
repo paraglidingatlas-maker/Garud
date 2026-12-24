@@ -190,7 +190,7 @@ private fun FinalGlideTile(tl: TaskLive, margin: Double) {
                         Text("No progress", color = c.warn, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
                         Kicker("into this wind")
                     } else {
-                        Text((if (a >= 0) "+" else "−") + u.height(a), color = if (a >= 0) c.tx else c.warn,
+                        Text((if (a >= 0) "+" else "") + u.height(kotlin.math.abs(a)), color = if (a >= 0) c.tx else c.warn,
                             fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
                         Kicker((if (a >= 0) "above" else "short of") + " goal + ${u.height(margin)}" + if (!tl.hasWind) " · no wind yet" else "")
                     }

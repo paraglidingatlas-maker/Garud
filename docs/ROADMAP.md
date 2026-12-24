@@ -9,7 +9,7 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 
 ## How the work runs
 
-1. **Spec first.** Specs: `docs/specs/wave0.md`, `docs/specs/wave1.md`, `docs/specs/wave2.md`, `docs/specs/wave3.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
+1. **Spec first.** Specs: `docs/specs/wave0.md` to `docs/specs/wave4.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
    the lead (the chat) expands that wave's items into a short design note in `docs/specs/<id>.md`: screens, data,
    maths, edge cases, tests. Owner decisions that block a feature are asked once, together, before the wave.
 2. **Foundations before features.** Wave 0 builds the shared pieces every later feature needs, by one agent, in order,
@@ -93,8 +93,8 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| I4 | **Tasks and turnpoints, final glide, live cross-country score** (free distance, flat and FAI triangles) | Scoring tested against known flights | To do |
-| P3 | **Site guide**: Atlas destinations with take-offs, landings and hazards, linked to podcast episodes | Needs D3; offline | To do |
+| I4 | **Tasks and turnpoints, final glide, live cross-country score** (free distance, flat and FAI triangles) | Scoring tested against known flights | Built, reviewed (Wave 4 build) |
+| P3 | **Site guide**: Atlas destinations with take-offs, landings and hazards, linked to podcast episodes | Needs D3; offline | Built, reviewed (Wave 4 build; owner to check `docs/sites-review.md`) |
 
 ## Proposed next (committee, 24 Dec 2026, waiting for the owner)
 
