@@ -239,6 +239,9 @@ fun DebriefContent(
             }
         }
 
+        // Speed to fly (A4).
+        StfDebriefSection(f)
+
         VoiceNotesCard(f, latest)
         Spacer(Modifier.height(4.dp))
         WidePill("Share IGC track", onShareIgc)

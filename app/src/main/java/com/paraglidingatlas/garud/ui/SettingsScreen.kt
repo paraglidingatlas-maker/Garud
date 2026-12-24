@@ -264,6 +264,11 @@ private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> 
             NumberField("Polar measured at, kg all-up (blank: my weight)", w.referenceKg,
                 { v -> edit { it.copy(referenceKg = v) } }, 0, 40.0..250.0)
         }
+        // Speed to fly (A4): MacCready setting, also changed by tapping the tile on the Glide page.
+        Choice("Speed to fly: MacCready (m/s)", StfMcOrder.map { stfMcLabel(it) }, StfMcOrder.indexOf(prefs.mcSetting).coerceAtLeast(0)) { i ->
+            onChange { it.copy(mcSetting = StfMcOrder[i]) }
+        }
+        Note("0 is best glide. Auto uses the last thermal's average climb. The Glide page shows the airspeed to fly, as a number only.")
         if (!w.polarValid) Body("These points do not make a polar: speeds must rise from min sink to full bar. Using the generic one.", c.orange, 13.sp)
         if (!w.generic) Pill("Use generic EN-B again", {
             onChange { it.copy(wing = Wing(hoursOffset = it.wing.hoursOffset)) }; reset++

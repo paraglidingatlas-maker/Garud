@@ -25,6 +25,7 @@ sealed interface Screen {
     data object Breathing : Screen { override val key = "breathing" }
     data class Retrieve(val id: String) : Screen { override val key = "retrieve/$id" }
     data object Gear : Screen { override val key = "gear" }
+    data object Weather : Screen { override val key = "weather" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -52,6 +53,7 @@ sealed interface Screen {
                 "breathing" -> Breathing
                 "retrieve" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Retrieve(key.substringAfter('/')) }
                 "gear" -> Gear
+                "weather" -> Weather
                 else -> null
             }
         }
