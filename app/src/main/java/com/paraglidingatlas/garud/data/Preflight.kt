@@ -55,6 +55,20 @@ object Preflight {
         }
     }
 
+    /**
+     * Wave 6, 6.5: how long the battery should last at the pilot's usual rate ([hours], null before a first measured
+     * flight). Under 1 h red, under 2 h amber, else green; low-power mode on is said.
+     */
+    fun batteryPlan(hours: Double?, lowPower: Boolean): CheckRow {
+        val lp = if (lowPower) " · low-power mode on" else ""
+        return when {
+            hours == null -> CheckRow("Battery plan", Grade.GREEN, "Measured from your first flight$lp")
+            hours < 1.0 -> CheckRow("Battery plan", Grade.RED, "At your usual rate: about ${BatteryPlan.hm(hours)}$lp")
+            hours < BatteryPlan.OFFER_HOURS -> CheckRow("Battery plan", Grade.AMBER, "At your usual rate: about ${BatteryPlan.hm(hours)}$lp")
+            else -> CheckRow("Battery plan", Grade.GREEN, "At your usual rate: about ${BatteryPlan.hm(hours)}$lp")
+        }
+    }
+
     fun batterySaving(ignoring: Boolean) =
         if (ignoring) CheckRow("Battery saving", Grade.GREEN, "Garud may run with the screen off")
         else CheckRow("Battery saving", Grade.AMBER, "Android may stop the recording with the screen off")

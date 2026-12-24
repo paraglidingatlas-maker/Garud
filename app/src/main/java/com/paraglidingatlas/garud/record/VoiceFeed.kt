@@ -76,6 +76,9 @@ object VoiceFeed {
         _banner.value = null
     }
 
+    /** Wave 6, 6.5: a banner from outside the callouts (the battery alerts), shown like a reminder. */
+    fun post(text: String) { _banner.value = Banner(++seq, text, System.currentTimeMillis()) }
+
     private fun deliver(out: Callouts.Out) {
         for (s in out.say) Speech.say(s.text, s.priority, s.key, s.ttlMs)
         out.banners.lastOrNull()?.let { _banner.value = Banner(++seq, it, System.currentTimeMillis()) }

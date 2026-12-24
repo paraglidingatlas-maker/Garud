@@ -74,7 +74,10 @@ data class PreflightFacts(
     val charging: Boolean = false,
     val ignoringBatteryOptimisation: Boolean = false,
     val notificationsAllowed: Boolean = false,
-    val currency: CheckRow? = null // Wave 7, 7.2
+    val currency: CheckRow? = null, // Wave 7, 7.2
+    // Wave 6, 6.5: hours left at the usual rate (null before a measured flight), and low-power mode
+    val batteryHours: Double? = null,
+    val lowPower: Boolean = false
 ) {
     fun rows(): List<CheckRow> = listOf(
         Preflight.location(locationAllowed, gpsOn),
@@ -82,6 +85,7 @@ data class PreflightFacts(
         Preflight.barometer(hasBarometer, baroReading),
         Preflight.strap(strapConnected, hr),
         Preflight.battery(batteryPercent, charging),
+        Preflight.batteryPlan(batteryHours, lowPower), // Wave 6, 6.5
         Preflight.batterySaving(ignoringBatteryOptimisation),
         Preflight.notifications(notificationsAllowed)
     ) + listOfNotNull(currency) // Wave 7, 7.2
@@ -102,6 +106,7 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
     var baroAt by remember { mutableLongStateOf(0L) }
     var notice by remember { mutableStateOf<String?>(null) }
     var pendingArm by remember { mutableStateOf<Boolean?>(null) }
+    val batteryHistory = rememberBatteryHistory() // Wave 6, 6.5
 
     fun go(armed: Boolean) {
         if (prefs.demo) { DemoFlight.start(context, armed); return }
@@ -167,12 +172,17 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
         hasBarometer = pressure != null,
         baroReading = baroAt != 0L && now - baroAt < 3000,
         strapConnected = strap is StrapState.Connected,
-        hr = hr.takeIf { strap is StrapState.Connected }
+        hr = hr.takeIf { strap is StrapState.Connected },
+        // Wave 6, 6.5
+        batteryHours = com.paraglidingatlas.garud.data.BatteryPlan.hoursLeft(sys.batteryPercent,
+            batteryHistory?.let { com.paraglidingatlas.garud.data.BatteryPlan.usualDrain(it, prefs.lowPower) }),
+        lowPower = prefs.lowPower
     )
 
     PreflightContent(
         facts = facts, demo = prefs.demo, notice = notice, onBack = onBack, onBattery = onBattery, onStrap = onStrap,
         onAllow = { ask.ask() }, refusedForGood = ask.refusedForGood,
+        onLowPower = { Settings.update(context) { it.copy(lowPower = !it.lowPower) } }, // Wave 6, 6.5
         onStart = { armed -> if (prefs.demo || locationAllowed) go(armed) else { pendingArm = armed; ask.ask() } }
     )
 }
@@ -207,7 +217,8 @@ fun PreflightContent(
     onStrap: () -> Unit = {},
     onAllow: () -> Unit = {},
     refusedForGood: Boolean = false,
-    onStart: (armed: Boolean) -> Unit = {}
+    onStart: (armed: Boolean) -> Unit = {},
+    onLowPower: () -> Unit = {} // Wave 6, 6.5
 ) {
     val c = LocalBento.current
     val rows = facts.rows() + varioAltimeterRows(facts.hasBarometer) // Wave 6, 6.1 and 6.4
@@ -224,6 +235,7 @@ fun PreflightContent(
                 "Location" -> if (!facts.locationAllowed) (if (refusedForGood) "Open phone settings" else "Allow location") to onAllow else null
                 "Chest strap" -> if (!facts.strapConnected) "Connect" to onStrap else null
                 "Battery saving" -> if (!facts.ignoringBatteryOptimisation) "Fix" to onBattery else null
+                "Battery plan" -> (if (facts.lowPower) "Normal power" else "Use low power") to onLowPower // Wave 6, 6.5
                 "Notifications" -> if (!facts.notificationsAllowed) (if (refusedForGood) "Open phone settings" else "Allow") to onAllow else null
                 else -> null
             }

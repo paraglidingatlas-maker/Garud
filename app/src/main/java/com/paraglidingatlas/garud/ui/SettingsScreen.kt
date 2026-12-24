@@ -112,7 +112,8 @@ fun SettingsScreen(
         onFlightPages = onFlightPages, // Wave 6, 6.3
         onLimits = onLimits, // Wave 7, 7.1
         onLicence = onLicence, // Wave 7, 7.4
-        onExtVario = onExtVario, onAltimeter = onAltimeter // Wave 6, 6.1 and 6.4
+        onExtVario = onExtVario, onAltimeter = onAltimeter, // Wave 6, 6.1 and 6.4
+        onHealthLink = onHealthLink // Wave 6, 6.7
     )
 }
 
@@ -138,7 +139,8 @@ fun SettingsContent(
     onWelcome: () -> Unit = {}, // Wave 5, R1
     onLimits: () -> Unit = {}, // Wave 7, 7.1
     onLicence: () -> Unit = {}, // Wave 7, 7.4
-    onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {} // Wave 6, 6.1 and 6.4
+    onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, // Wave 6, 6.1 and 6.4
+    onHealthLink: () -> Unit = {} // Wave 6, 6.7
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -202,6 +204,7 @@ fun SettingsContent(
 
         RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
         VarioAltimeterSections(prefs, onExtVario, onAltimeter) // Wave 6, 6.1 and 6.4 (ui/ExtVarioScreen.kt)
+        BatterySection(prefs, onChange) // Wave 6, 6.5: low-power mode (ui/BatteryUi.kt)
 
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
@@ -216,6 +219,8 @@ fun SettingsContent(
         AirspaceTerrainSection(prefs, onChange)
 
         LiveTrackingSection(prefs, onChange) // Wave 3, S2
+        PureTrackSection(prefs, onChange) // Wave 6, 6.6 (ui/BatteryUi.kt)
+        HealthLinkSection(onHealthLink) // Wave 6, 6.7: watch or ring (ui/HealthLinkScreen.kt)
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
         InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
         FlightPagesSection(prefs, onChange, onFlightPages) // Wave 6, 6.2 and 6.3: flight pages, thermal assistant (ui/FlightPagesScreen.kt)

@@ -10,5 +10,6 @@
     <include domain="file" path="readiness.json" />
     <!-- Wave 7, 7.3: the return-after-a-scare plan -->
     <include domain="file" path="scare-plan.json" />
+    <include domain="file" path="battery-history.json" /> <!-- Wave 6, 6.5 -->
     <include domain="sharedpref" path="garud.xml" />
 </full-backup-content>

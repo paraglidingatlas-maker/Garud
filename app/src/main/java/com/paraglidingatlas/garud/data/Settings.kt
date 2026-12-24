@@ -137,7 +137,13 @@ data class Prefs(
     val takeoffHeightM: Double? = null,
     val takeoffName: String = "",
     val takeoffLat: Double? = null,
-    val takeoffLon: Double? = null
+    val takeoffLon: Double? = null,
+    // ---- Wave 6, Agent C (6.5, 6.6) ----
+    // 6.5: low-power recording (GPS every 2 s, live points every 60 s at least, slower accelerometer, no map downloads in the air)
+    val lowPower: Boolean = false,
+    // 6.6: send positions to PureTrack while recording, under this device id (the pilot links it in PureTrack)
+    val puretrackOn: Boolean = false,
+    val puretrackId: String = ""
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -194,7 +200,9 @@ data class Prefs(
         "set.extVarioAddr" to extVarioAddress, "set.extVarioName" to extVarioName, "set.extVarioClassic" to extVarioClassic,
         "set.altMode" to altMode.name, "set.qnh" to qnhHpa.toString(), "set.qnhAt" to qnhAtMs.toString(),
         "set.qnhWeb" to qnhFromWeb, "set.toHeight" to takeoffHeightM?.toString(), "set.toName" to takeoffName,
-        "set.toLat" to takeoffLat?.toString(), "set.toLon" to takeoffLon?.toString()
+        "set.toLat" to takeoffLat?.toString(), "set.toLon" to takeoffLon?.toString(),
+        // Wave 6, Agent C (6.5, 6.6)
+        "set.lowPower" to lowPower, "set.ptOn" to puretrackOn, "set.ptId" to puretrackId
     )
 
     companion object {
@@ -290,7 +298,10 @@ data class Prefs(
                 qnhFromWeb = b("set.qnhWeb", d.qnhFromWeb),
                 takeoffHeightM = f("set.toHeight")?.takeIf { it in Altimeter.HEIGHT_RANGE },
                 takeoffName = s("set.toName", d.takeoffName),
-                takeoffLat = f("set.toLat")?.takeIf { it in -90.0..90.0 }, takeoffLon = f("set.toLon")?.takeIf { it in -180.0..180.0 }
+                takeoffLat = f("set.toLat")?.takeIf { it in -90.0..90.0 }, takeoffLon = f("set.toLon")?.takeIf { it in -180.0..180.0 },
+                // Wave 6, Agent C (6.5, 6.6)
+                lowPower = b("set.lowPower", d.lowPower), puretrackOn = b("set.ptOn", d.puretrackOn),
+                puretrackId = s("set.ptId", d.puretrackId)
             )
         }
 
