@@ -272,6 +272,27 @@ object TourSample {
     }
 }
 
+/**
+ * Which pilot names the guide map draws: the selected pilot always, then each dot in list order whose
+ * position is at least [minGapPx] from every dot already labelled, so close pilots' names never overlap.
+ */
+object TourLabels {
+    data class Dot(val id: String, val x: Float, val y: Float)
+
+    fun pick(dots: List<Dot>, selected: String?, minGapPx: Float): Set<String> {
+        val out = LinkedHashSet<String>()
+        val placed = ArrayList<Dot>()
+        val order = dots.filter { it.id == selected } + dots.filter { it.id != selected }
+        val gap2 = minGapPx * minGapPx
+        for (d in order) {
+            if (placed.all { (it.x - d.x) * (it.x - d.x) + (it.y - d.y) * (it.y - d.y) >= gap2 }) {
+                out += d.id; placed += d
+            }
+        }
+        return out
+    }
+}
+
 /** This phone's live track, shared with live tracking (S2) and crash alerts (S3): one identity per phone. */
 object TourIdentity {
     fun get(context: Context): Pair<String, String> = LiveIdentity.get(context).let { it.id to it.token }
@@ -292,6 +313,8 @@ sealed interface TourOutcome {
  */
 object Tour {
     private const val KEY = "tour.session"
+    /** A "leave" the service has not heard yet (no signal when the pilot left): `id:token` of the track. */
+    private const val KEY_LEAVE = "tour.leavePending"
     /** Offline retries for a pilot's state and an SOS: every 30 s for 30 minutes. */
     const val RETRY_MS = 30_000L
     const val RETRY_FOR_MS = 30 * 60_000L
@@ -301,6 +324,9 @@ object Tour {
     val state: StateFlow<TourSession> = _state
     @Volatile private var loaded = false
     private var sending: Job? = null
+    private var leaving: Job? = null
+    private var raising: Job? = null
+    private var rejoining: Job? = null
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("garud", Context.MODE_PRIVATE)
 
@@ -313,7 +339,12 @@ object Tour {
             loaded = true
         }
         if (_state.value.pending != null) resend(context.applicationContext)
+        if (prefs(context).contains(KEY_LEAVE)) Live.api?.let { sendLeave(context.applicationContext, it) }
     }
+
+    /** The name this phone's track goes by: the same as live tracking uses, so the two never rename it back and forth. */
+    private fun trackName(): String =
+        Settings.state.value.pilotName.trim().ifBlank { _state.value.pilotName.trim() }.ifBlank { "Pilot" }.take(40)
 
     /** True while this phone is a pilot in a group: live tracking then stays on for every flight. */
     fun forcesLiveTracking(context: Context): Boolean {
@@ -358,6 +389,8 @@ object Tour {
     suspend fun joinGroup(context: Context, api: LiveApi, rawCode: String, pilotName: String): TourOutcome {
         ensureLoaded(context)
         val code = TourCodes.normalise(rawCode)
+        // A leave still waiting for signal must not land after this join and drop the pilot from the new group.
+        synchronized(this) { leaving?.cancel(); leaving = null; prefs(context).edit().remove(KEY_LEAVE).apply() }
         if (!TourCodes.isValid(code)) return TourOutcome.Problem("A code has 6 letters and numbers, for example K7P2QX.")
         if (pilotName.isBlank()) return TourOutcome.Problem("Type your name, so the guide knows who you are.")
         if (pilotName.isNotBlank()) Settings.update(context) { it.copy(pilotName = pilotName.trim().take(40)) } // Wave 3: one pilot name
@@ -373,17 +406,43 @@ object Tour {
         }
     }
 
-    /** Pilot: leaves the group. Left on this phone even without signal; the service is told when it can be. */
+    /**
+     * Pilot: leaves the group. Left on this phone at once, even without signal; the leave is saved and sent when
+     * it can be, retried every 30 s for 30 minutes and again at the next app start.
+     */
     suspend fun leave(context: Context, api: LiveApi?) {
         ensureLoaded(context)
         val name = _state.value.pilotName
         sending?.cancel()
+        rejoining?.cancel()
         save(context, TourSession(pilotName = name))
         if (api != null) {
-            val (id, token) = TourIdentity.get(context)
-            api.leaveGroup(id, token)
+            prefs(context).edit().putBoolean(KEY_LEAVE, true).apply()
+            sendLeave(context.applicationContext, api)
         }
     }
+
+    @Synchronized
+    private fun sendLeave(app: Context, api: LiveApi) {
+        leaving?.cancel()
+        leaving = scope.launch {
+            val until = System.currentTimeMillis() + RETRY_FOR_MS
+            while (true) {
+                if (!prefs(app).contains(KEY_LEAVE)) return@launch
+                val (id, token) = TourIdentity.get(app)
+                val r = try { api.leaveGroup(id, token) } catch (_: Exception) { LiveResult.Failed(LiveResult.OFFLINE, offline = true) }
+                if (r.ok || (r is LiveResult.Failed && !r.offline)) {
+                    synchronized(this@Tour) { prefs(app).edit().remove(KEY_LEAVE).apply() }
+                    return@launch
+                }
+                if (System.currentTimeMillis() > until) return@launch // tried again at the next app start
+                delay(RETRY_MS)
+            }
+        }
+    }
+
+    /** True while a leave is waiting for signal. */
+    fun leavePending(context: Context): Boolean = prefs(context).contains(KEY_LEAVE)
 
     /** Guide: ends the group on the service, then forgets it here. */
     suspend fun endGroup(context: Context, api: LiveApi?): TourOutcome {
@@ -407,13 +466,75 @@ object Tour {
         save(context, s.copy(numbers = m))
     }
 
-    /** Pilot: "Landed OK" or "Need pickup". Saved first, then sent, and retried quietly while there is no signal. */
-    fun setOwnState(context: Context, state: PilotState) {
+    /**
+     * Pilot: "Landed OK" or "Need pickup". Saved first, then sent, and retried quietly while there is no signal.
+     * Not while a crash or SOS alert of this phone is open ([alarmOpen], or [OpenAlerts]): that is cancelled first,
+     * so the guide is never told "Landed OK" over an open alarm. False when it was not set.
+     */
+    fun setOwnState(context: Context, state: PilotState, alarmOpen: Boolean = false): Boolean {
         ensureLoaded(context)
         val s = _state.value
-        if (s.role != TourRole.PILOT || !TourRules.pilotCanSet(null, state)) return
+        if (s.role != TourRole.PILOT) return false
+        if (!TourRules.pilotCanSet(openAlarm(context, alarmOpen), state)) return false
         save(context, s.copy(pending = state))
         resend(context.applicationContext)
+        return true
+    }
+
+    /** SOS or CRASH while an alert of this phone is (or may be) open; null otherwise. */
+    fun openAlarm(context: Context, alarmOpen: Boolean = false): PilotState? {
+        OpenAlerts.ensureLoaded(context)
+        val open = OpenAlerts.state.value
+        return when {
+            AlertKind.CRASH in open || alarmOpen -> PilotState.CRASH
+            AlertKind.SOS in open -> PilotState.SOS
+            else -> null
+        }
+    }
+
+    /**
+     * At the start of each recording: what the pilot chose after the last landing no longer holds, so it is
+     * dropped (the live feed sends `flying` from take-off).
+     */
+    fun onRecordingStart(context: Context) {
+        ensureLoaded(context)
+        synchronized(this) {
+            sending?.cancel(); sending = null
+            val s = _state.value
+            if (s.sent != null || s.pending != null) save(context, s.copy(sent = null, pending = null))
+        }
+    }
+
+    /**
+     * The phone's track id changed (a new link was made; `LiveIdentity.onNewIdentity`, wired by the lead).
+     * A pilot joins the saved group again with the new track, in the background, retried while offline. A guide's
+     * group is held by the guide token, not the track, so nothing changes for a guide.
+     */
+    fun onIdentityChanged(context: Context) {
+        ensureLoaded(context)
+        val s = _state.value
+        if (s.role != TourRole.PILOT || !s.inGroup) return
+        val api = Live.api ?: return
+        val app = context.applicationContext
+        synchronized(this) {
+            rejoining?.cancel()
+            rejoining = scope.launch {
+                val until = System.currentTimeMillis() + RETRY_FOR_MS
+                while (true) {
+                    val now = _state.value
+                    if (now.role != TourRole.PILOT || now.code != s.code) return@launch
+                    val reg = TourIdentity.ensureRegistered(app, api, trackName())
+                    val r: LiveResult<String> = if (reg is LiveResult.Failed) reg else {
+                        val (id, token) = TourIdentity.get(app)
+                        api.joinGroup(s.code, id, token)
+                    }
+                    if (r is LiveResult.Ok) return@launch
+                    if (r is LiveResult.Failed && !r.offline) return@launch // e.g. the group ended
+                    if (System.currentTimeMillis() > until) return@launch
+                    delay(RETRY_MS)
+                }
+            }
+        }
     }
 
     @Synchronized
@@ -451,15 +572,38 @@ object Tour {
     fun raiseAlert(context: Context, kind: AlertKind, lat: Double?, lon: Double?, alt: Double?) {
         val app = context.applicationContext
         val api = Live.api ?: return
-        scope.launch {
-            val (id, token) = TourIdentity.get(app)
-            val until = System.currentTimeMillis() + RETRY_FOR_MS
-            while (true) {
-                val r = api.raiseAlert(id, token, kind, lat, lon, alt)
-                if (r is LiveResult.Ok || (r is LiveResult.Failed && !r.offline) || System.currentTimeMillis() > until) return@launch
-                delay(RETRY_MS)
+        ensureLoaded(app)
+        OpenAlerts.stopCancelling() // an older clean-up must not close this new alert
+        // Saved before sending: an answer lost on the way still leaves an alert to cancel.
+        OpenAlerts.mark(app, kind, OpenAlerts.state.value[kind] ?: OpenAlerts.UNKNOWN)
+        synchronized(this) {
+            raising?.cancel()
+            raising = scope.launch {
+                val until = System.currentTimeMillis() + RETRY_FOR_MS
+                while (true) {
+                    // Review fix 7: a track that the service does not know yet is registered first (no link shared).
+                    val reg = try { TourIdentity.ensureRegistered(app, api, trackName()) } catch (_: Exception) { LiveResult.Failed(LiveResult.OFFLINE, offline = true) }
+                    val r: LiveResult<Long> = if (reg is LiveResult.Failed) reg else {
+                        val (id, token) = TourIdentity.get(app)
+                        try { api.raiseAlert(id, token, kind, lat, lon, alt) } catch (_: Exception) { LiveResult.Failed(LiveResult.OFFLINE, offline = true) }
+                    }
+                    if (r is LiveResult.Ok) { OpenAlerts.mark(app, kind, r.value); return@launch }
+                    if (r is LiveResult.Failed && !r.offline) { OpenAlerts.clear(app, kind); return@launch }
+                    if (System.currentTimeMillis() > until) return@launch // left marked: closed at the next recording
+                    delay(RETRY_MS)
+                }
             }
         }
+    }
+
+    /**
+     * "I'm OK: cancel the alert" on the SOS card and the Tour screen: stops an SOS still being sent and closes
+     * every alert this phone left open, retried while offline. [onDone] gets true once the service confirmed.
+     */
+    fun cancelAlerts(context: Context, onDone: (Boolean) -> Unit = {}) {
+        val app = context.applicationContext
+        synchronized(this) { raising?.cancel(); raising = null }
+        OpenAlerts.cancelAll(app, Live.api, onDone)
     }
 
     // ---------- storage ----------

@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.data
 
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sqrt
 
 /** Wave 3, S3: a likely crash. [atMs] is the impact; the position is the last fix, where the phone now lies. */
@@ -14,12 +15,19 @@ data class CrashSignal(val atMs: Long, val peakG: Double, val lat: Double?, val 
  * Rules (defaults in the companion):
  * - **Armed** only once the flight has taken off (the recorder's phase left ON_GROUND), never before.
  * - **Impact:** one reading above [thresholdG] (settings: 3 to 6 g, default 4), counted only while the pilot
- *   was flying a moment ago: a fix in the last [AIRBORNE_MS] with ground speed over [AIRBORNE_SPEED] or climb
- *   or sink beyond [AIRBORNE_VARIO]. So dropping the harness long after landing, or a knock on the ground
- *   before take-off, never counts. A second impact while waiting starts the wait again (tumbling).
+ *   was flying a moment ago: a fix in the last [AIRBORNE_MS] with ground speed over [AIRBORNE_SPEED] or sink
+ *   over [AIRBORNE_SINK]. So dropping the harness long after landing, a knock on the ground before take-off,
+ *   or a jolt while hanging still in ridge lift, never counts. A second impact while waiting starts the wait
+ *   again (tumbling).
  * - **Then still:** a [STILL_MS] window that ends within [WITHIN_MS] of the impact (and starts at least
- *   [SETTLE_MS] after it) in which every fix is under [STILL_SPEED] with the climb within [STILL_VARIO], and at
- *   least [STILL_SHARE] of the accelerometer readings are within [STILL_G] of 1 g (at least [MIN_READINGS]).
+ *   [SETTLE_MS] after it) in which:
+ *   - at least [STILL_SHARE] of the accelerometer readings are within [STILL_G] of 1 g (at least [MIN_READINGS]);
+ *   - the fixes are quiet, allowing for GPS noise: at most [MAX_RESTLESS_SHARE] of them at [STILL_SPEED] or more
+ *     or with the climb beyond [STILL_VARIO], or else every position within [STILL_SPREAD_M] of the window's
+ *     middle (a phone lying in one place, whatever the speed noise says);
+ *   - the height stays put: the altitudes span under [STILL_ALT_RANGE_M] (the highest and lowest tenth left
+ *     out, for GPS spikes) and the mean climb is within [STILL_VARIO]. Hanging still in ridge lift keeps the
+ *     speed near nought, but the height moves.
  *   Walking keeps the speed low but shakes the phone; flying on keeps the speed up. A window with no fix at all
  *   (GPS lost under the wing) is judged by the accelerometer alone.
  * - **Flying again** ([AGAIN_FIXES] fixes in a row over [AIRBORNE_SPEED], or climbing over [AGAIN_CLIMB])
@@ -48,8 +56,8 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
     private val readings = ArrayDeque<Long>()
     private val readingOk = ArrayDeque<Boolean>()
     private var okCount = 0
-    private val fixes = ArrayDeque<Long>()
-    private val fixStill = ArrayDeque<Boolean>()
+    private class FixRec(val t: Long, val restless: Boolean, val lat: Double?, val lon: Double?, val alt: Double?, val vario: Double)
+    private val fixes = ArrayDeque<FixRec>()
     private var restlessFixes = 0
 
     fun reset() {
@@ -85,7 +93,7 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
         when (state) {
             State.DISARMED, State.FIRED -> return null
             State.ARMED -> {
-                if (g > thresholdG && tMs - lastAirborneMs <= AIRBORNE_MS) startWait(tMs, g)
+                if (g > thresholdG && lastAirborneMs != Long.MIN_VALUE && tMs - lastAirborneMs <= AIRBORNE_MS) startWait(tMs, g)
                 return null
             }
             State.WAITING -> {
@@ -119,7 +127,7 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
             tookOff = true
             if (state == State.DISARMED) state = State.ARMED
         }
-        val airborne = speedMs > AIRBORNE_SPEED || abs(vario) > AIRBORNE_VARIO
+        val airborne = speedMs > AIRBORNE_SPEED || vario < -AIRBORNE_SINK
         if (airborne) lastAirborneMs = tMs
         againRun = if (speedMs > AIRBORNE_SPEED || vario > AGAIN_CLIMB) againRun + 1 else 0
         when (state) {
@@ -130,10 +138,9 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
             }
             State.WAITING -> {
                 if (againRun >= AGAIN_FIXES) { clearWait(); state = State.ARMED; return null }
-                val still = speedMs < STILL_SPEED && abs(vario) <= STILL_VARIO
-                fixes.addLast(tMs)
-                fixStill.addLast(still)
-                if (!still) restlessFixes++
+                val restless = speedMs >= STILL_SPEED || abs(vario) > STILL_VARIO
+                fixes.addLast(FixRec(tMs, restless, lat, lon, alt, vario))
+                if (restless) restlessFixes++
                 return check(tMs)
             }
         }
@@ -148,7 +155,7 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
 
     private fun clearWait() {
         readings.clear(); readingOk.clear(); okCount = 0
-        fixes.clear(); fixStill.clear(); restlessFixes = 0
+        fixes.clear(); restlessFixes = 0
         peakG = 0.0
     }
 
@@ -160,19 +167,45 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
             readings.removeFirst()
             if (readingOk.removeFirst()) okCount--
         }
-        while (fixes.isNotEmpty() && fixes.first() < from) {
-            fixes.removeFirst()
-            if (!fixStill.removeFirst()) restlessFixes--
+        while (fixes.isNotEmpty() && fixes.first().t < from) {
+            if (fixes.removeFirst().restless) restlessFixes--
         }
         if (nowMs - from < STILL_MS) return null
-        if (restlessFixes > 0) return null
         val n = readings.size
         if (n < MIN_READINGS || readings.first() - from > COVER_MS) return null
         if (okCount < STILL_SHARE * n) return null
+        if (fixes.isNotEmpty() && !fixesStill()) return null
         val s = CrashSignal(impactMs, peakG, lastLat, lastLon, lastAlt)
         clearWait()
         state = State.FIRED
         return s
+    }
+
+    /** The fixes in the window: quiet enough (or in one place), and at one height. */
+    private fun fixesStill(): Boolean {
+        val quiet = restlessFixes <= MAX_RESTLESS_SHARE * fixes.size
+        if (!quiet && !inOnePlace()) return false
+        if (abs(fixes.sumOf { it.vario } / fixes.size) > STILL_VARIO) return false
+        val alts = fixes.mapNotNull { it.alt }.sorted()
+        if (alts.size >= MIN_ALTS) {
+            val cut = alts.size / 10
+            if (alts[alts.size - 1 - cut] - alts[cut] >= STILL_ALT_RANGE_M) return false
+        }
+        return true
+    }
+
+    /** Every fix with a position within [STILL_SPREAD_M] of their middle; false with too few positions to tell. */
+    private fun inOnePlace(): Boolean {
+        val pts = fixes.filter { it.lat != null && it.lon != null }
+        if (pts.size < MIN_ALTS) return false
+        val la = pts.sumOf { it.lat!! } / pts.size
+        val lo = pts.sumOf { it.lon!! } / pts.size
+        val k = cos(Math.toRadians(la))
+        return pts.all {
+            val dn = (it.lat!! - la) * M_PER_DEG
+            val de = (it.lon!! - lo) * M_PER_DEG * k
+            dn * dn + de * de < STILL_SPREAD_M * STILL_SPREAD_M
+        }
     }
 
     /** One input, for replaying a sequence (tests and the simulated crash). */
@@ -198,18 +231,27 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
 
     companion object {
         const val DEFAULT_G = 4.0
-        const val AIRBORNE_MS = 10_000L
+        /** The impact counts only if the pilot was moving like a glider this shortly before it. */
+        const val AIRBORNE_MS = 5_000L
         const val AIRBORNE_SPEED = 4.0
-        const val AIRBORNE_VARIO = 2.0
+        const val AIRBORNE_SINK = 1.0
         const val AGAIN_CLIMB = 1.0
         const val AGAIN_FIXES = 3
         const val SETTLE_MS = 1_000L
         const val STILL_MS = 45_000L
-        const val WITHIN_MS = 60_000L
+        /** How long after the impact a still window is still looked for (a pilot dragged, or rolling, first). */
+        const val WITHIN_MS = 180_000L
         const val STILL_SPEED = 1.5
         const val STILL_VARIO = 0.5
         const val STILL_G = 0.15
         const val STILL_SHARE = 0.9
+        /** GPS noise: up to this share of the window's fixes may look restless. */
+        const val MAX_RESTLESS_SHARE = 0.2
+        const val STILL_SPREAD_M = 30.0
+        const val STILL_ALT_RANGE_M = 5.0
+        /** Fewer altitudes or positions than this in a window are not judged (too little to tell). */
+        const val MIN_ALTS = 5
+        private const val M_PER_DEG = 111_195.0
         /** About one reading a second at the least; the service gives 5 to 50 a second. */
         const val MIN_READINGS = 45
         /** The first reading of the window must come within this of its start (no long gap). */

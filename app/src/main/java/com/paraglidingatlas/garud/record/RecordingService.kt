@@ -25,6 +25,14 @@ import com.paraglidingatlas.garud.MainActivity
 import com.paraglidingatlas.garud.R
 import com.paraglidingatlas.garud.data.FlightJournal
 import com.paraglidingatlas.garud.data.FlightStore
+import com.paraglidingatlas.garud.data.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Keeps GPS and the barometer running with the screen off for the length of a flight.
@@ -34,6 +42,7 @@ class RecordingService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var journal: FlightJournal? = null
     private val baroFilter = VarioFilter()
+    private var rateWatch: Job? = null // Wave 3, S3
 
     private val locationListener = LocationListener { loc: Location ->
         FlightRecorder.onLocation(
@@ -59,7 +68,7 @@ class RecordingService : Service() {
 
     /**
      * Accelerometer at the normal (slow) rate: enough for one peak a second, light on the battery. With crash
-     * detection on (Wave 3, S3) it runs at the UI rate, about 15 a second, so a short impact is not missed.
+     * detection on (Wave 3, S3) it runs at the game rate, about 50 a second, so a short impact is not missed.
      */
     private val accelListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
@@ -123,7 +132,17 @@ class RecordingService : Service() {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
         sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-            sm.registerListener(accelListener, it, CrashWatch.accelRate()) // Wave 3, S3: faster (UI rate) only with crash detection on
+            sm.registerListener(accelListener, it, CrashWatch.accelRate()) // Wave 3, S3: faster (game rate) only with crash detection on
+            // Wave 3, S3: crash detection switched on or off mid-flight: listen again at the matching rate.
+            rateWatch?.cancel()
+            rateWatch = CoroutineScope(Dispatchers.Main).launch {
+                Settings.state.map { p -> p.crashOn }.distinctUntilChanged().drop(1).collect { on ->
+                    try {
+                        sm.unregisterListener(accelListener)
+                        sm.registerListener(accelListener, it, CrashWatch.accelRate(on))
+                    } catch (_: Exception) {}
+                }
+            }
         }
 
         val lm = getSystemService(LocationManager::class.java)
@@ -174,6 +193,7 @@ class RecordingService : Service() {
     }
 
     private fun release() {
+        rateWatch?.cancel(); rateWatch = null // Wave 3, S3
         VarioSound.stop()
         Speech.stop()
         try {

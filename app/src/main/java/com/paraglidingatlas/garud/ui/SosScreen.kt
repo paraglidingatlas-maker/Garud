@@ -9,6 +9,11 @@ import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,17 +32,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.OpenAlerts
 import com.paraglidingatlas.garud.data.Sos
+import com.paraglidingatlas.garud.data.Tour
+import kotlinx.coroutines.launch
 
 /** Red for SOS only, so it is never confused with the orange of ordinary actions. */
 val SosRed = Color(0xFFD7263D)
@@ -172,17 +185,83 @@ fun SosSheet(contact: Sos.Contact?, positionLine: String, onText: () -> Unit, on
         ) {
             Text("SOS", color = SosRed, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Body(positionLine, c.tx, 16.sp, FontWeight.Bold)
+            val ctx = LocalContext.current
             if (contact != null) {
-                val ctx = LocalContext.current
                 // Wave 3, T1: the messaging app opens first; the SOS alert to the group goes in the background after.
-                HoldButton("Hold to text ${contact.name}", holdMs = 1500, onDone = { onText(); com.paraglidingatlas.garud.record.TourWatch.onSosSent(ctx, com.paraglidingatlas.garud.data.Settings.state.value.liveOn) }, fill = SosRed)
+                SosHoldButton("Hold to text ${contact.name}", holdMs = 1500, onDone = { onText(); com.paraglidingatlas.garud.record.TourWatch.onSosSent(ctx, com.paraglidingatlas.garud.data.Settings.state.value.liveOn) })
             } else {
                 Body("No emergency contact saved. Share your position instead, or set a contact on the ground under SOS.", c.orange, 14.sp)
             }
             WidePill("Share position with any app", onShare)
             WidePill("Call 112", onCall, color = SosRed)
+            CancelAlertPart() // Wave 3, review fix 1: an SOS alert sent to the live service can be taken back
             Body("Garud sends nothing by itself and does not alert rescue services.", c.mu, 13.sp)
             WidePill("Close", onClose)
         }
+    }
+}
+
+/**
+ * Wave 3 (review fix 1): while an SOS or crash alert this phone sent is open on the live service, "I'm OK:
+ * cancel the alert" closes it (retried while there is no signal), so the guide and the live link stop showing it.
+ * Shows nothing when no alert is open. Used on the SOS card, the Tour screen and the after-landing buttons.
+ */
+@Composable
+fun CancelAlertPart() {
+    if (androidx.compose.ui.platform.LocalInspectionMode.current) return
+    val c = LocalBento.current
+    val ctx = LocalContext.current
+    val open by OpenAlerts.state.collectAsStateWithLifecycle()
+    val busy by OpenAlerts.busy.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OpenAlerts.ensureLoaded(ctx) }
+    }
+    var note by remember { mutableStateOf<String?>(null) }
+    if (open.isEmpty() && note == null) return
+    if (open.isNotEmpty()) {
+        val what = if (com.paraglidingatlas.garud.data.AlertKind.SOS in open) "An SOS alert" else "A crash alert"
+        Body("$what from this phone is open on your live link.", c.tx, 14.sp, FontWeight.Bold)
+        WidePill(if (busy) "Cancelling the alert…" else "I'm OK: cancel the alert", {
+            if (!busy) {
+                note = null
+                Tour.cancelAlerts(ctx) { ok ->
+                    note = if (ok) "Alert cancelled." else "Could not cancel it yet. Garud tries again when there is signal."
+                }
+            }
+        }, strong = true)
+        if (busy) Body("Without signal Garud keeps trying every 30 seconds.", c.mu, 13.sp)
+    }
+    note?.let { Body(it, if (it == "Alert cancelled.") c.ok else c.orange, 14.sp, FontWeight.Bold) }
+}
+
+/**
+ * Hold to send, for SOS: a solid red button with white text on any card, light or dark. The fill darkens
+ * from the left while held; [onDone] runs once the hold is complete.
+ */
+@Composable
+fun SosHoldButton(text: String, holdMs: Int = 1500, onDone: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    Box(
+        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(SosRed)
+            .semantics { contentDescription = text }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val job = scope.launch {
+                        progress.animateTo(1f, tween((holdMs * (1f - progress.value)).toInt(), easing = LinearEasing))
+                        onDone()
+                        progress.snapTo(0f)
+                    }
+                    tryAwaitRelease()
+                    if (progress.value < 1f) {
+                        job.cancel()
+                        scope.launch { progress.animateTo(0f, tween(200)) }
+                    }
+                })
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(progress.value).background(Color(0xFF8E1222)))
+        Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     }
 }

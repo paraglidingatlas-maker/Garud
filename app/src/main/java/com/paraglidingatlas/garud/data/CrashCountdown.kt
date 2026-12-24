@@ -11,6 +11,8 @@ package com.paraglidingatlas.garud.data
  *   [RETRY_MS] for [KEEP_TRYING_MS]; a refusal by the server is tried [MAX_REFUSALS] times at most.
  * - **I'm OK** ([cancel]): in the countdown, nothing was sent and nothing is. After an alert went out, the alert
  *   is cancelled on the server (retried the same way); one still being sent is cancelled as soon as it lands.
+ *   When the alert's id is not known (a send whose answer was lost) or its cancel was refused, every open alert
+ *   of the track is closed with [LiveApi.cancelAlerts] instead ([CrashState.cancelAll]), so none stays stuck.
  *
  * [identity] gives the track id and write token, registering the track quietly first (with "TEST" in the name
  * for a simulated crash); null when that failed, so the send is tried again later.
@@ -40,7 +42,7 @@ class CrashCountdown(
         set(CrashState(
             phase = CrashPhase.COUNTDOWN, signal = signal, test = test, startMs = nowMs, endMs = nowMs + s * 1000L,
             cancelling = state.cancelling, cancelAlertId = state.cancelAlertId, cancelTrack = state.cancelTrack,
-            cancelUntilMs = state.cancelUntilMs, cancelNextMs = state.cancelNextMs
+            cancelUntilMs = state.cancelUntilMs, cancelNextMs = state.cancelNextMs, cancelAll = state.cancelAll
         ))
         true
     }
@@ -84,6 +86,8 @@ class CrashCountdown(
     private fun sendDue(nowMs: Long): Boolean = synchronized(lock) {
         val s = state
         if (s.phase != CrashPhase.ALERTED || s.alert != AlertStatus.SENDING || s.inFlight || nowMs < s.nextTryMs) return false
+        // A "close every alert" from an earlier crash goes first, or it would close this new alert too.
+        if (s.cancelling && s.cancelAll) return false
         if (nowMs - s.expiredAtMs > KEEP_TRYING_MS) { set(s.copy(alert = AlertStatus.GAVE_UP)); return false }
         set(s.copy(inFlight = true))
         true
@@ -109,8 +113,8 @@ class CrashCountdown(
             if (s.phase != CrashPhase.ALERTED || s.signal != sig) {
                 // "I'm OK" came while this was on its way: if it got through, cancel it straight away.
                 if (id != null && track != null) set(s.copy(
-                    cancelling = true, cancelAlertId = id, cancelTrack = track,
-                    cancelUntilMs = nowMs + KEEP_TRYING_MS, cancelNextMs = nowMs
+                    cancelling = true, cancelAlertId = id, cancelTrack = track, cancelAll = false,
+                    cancelUntilMs = nowMs + KEEP_TRYING_MS, cancelNextMs = nowMs, cancelRefusals = 0
                 ))
                 return
             }
@@ -139,7 +143,8 @@ class CrashCountdown(
         when (s.phase) {
             CrashPhase.IDLE -> CancelOutcome.NOTHING
             CrashPhase.COUNTDOWN -> { set(CrashState(cancelling = s.cancelling, cancelAlertId = s.cancelAlertId,
-                cancelTrack = s.cancelTrack, cancelUntilMs = s.cancelUntilMs, cancelNextMs = s.cancelNextMs)); CancelOutcome.BEFORE_ALERT }
+                cancelTrack = s.cancelTrack, cancelUntilMs = s.cancelUntilMs, cancelNextMs = s.cancelNextMs,
+                cancelAll = s.cancelAll)); CancelOutcome.BEFORE_ALERT }
             CrashPhase.ALERTED -> {
                 val id = s.alertId
                 val track = s.track
@@ -147,11 +152,22 @@ class CrashCountdown(
                     set(CrashState(cancelling = true, cancelAlertId = id, cancelTrack = track,
                         cancelUntilMs = nowMs + KEEP_TRYING_MS, cancelNextMs = nowMs))
                     CancelOutcome.ALERT_CANCELLING
-                } else {
-                    // Nothing reached the server (or one is still on its way: send() cancels it when it lands).
+                } else if (s.inFlight) {
+                    // One is on its way: send() cancels it when it lands.
                     set(CrashState(cancelling = s.cancelling, cancelAlertId = s.cancelAlertId, cancelTrack = s.cancelTrack,
-                        cancelUntilMs = s.cancelUntilMs, cancelNextMs = s.cancelNextMs))
-                    if (s.inFlight) CancelOutcome.ALERT_CANCELLING else CancelOutcome.NOT_SENT
+                        cancelUntilMs = s.cancelUntilMs, cancelNextMs = s.cancelNextMs, cancelAll = s.cancelAll))
+                    CancelOutcome.ALERT_CANCELLING
+                } else if (s.tries > 0 && api() != null) {
+                    // Tried before without a clear answer (a timeout can hide an alert that did arrive):
+                    // close every open alert of the track, to be sure.
+                    set(CrashState(cancelling = true, cancelAll = true, cancelAlertId = null, cancelTrack = s.track ?: s.cancelTrack,
+                        cancelUntilMs = nowMs + KEEP_TRYING_MS, cancelNextMs = nowMs))
+                    CancelOutcome.ALERT_CANCELLING
+                } else {
+                    // Nothing reached the server.
+                    set(CrashState(cancelling = s.cancelling, cancelAlertId = s.cancelAlertId, cancelTrack = s.cancelTrack,
+                        cancelUntilMs = s.cancelUntilMs, cancelNextMs = s.cancelNextMs, cancelAll = s.cancelAll))
+                    CancelOutcome.NOT_SENT
                 }
             }
         }
@@ -167,25 +183,37 @@ class CrashCountdown(
 
     private suspend fun sendCancel(nowMs: Long) {
         val s0 = state
+        val all = s0.cancelAll || s0.cancelAlertId == null
         val id = s0.cancelAlertId
-        val track = s0.cancelTrack
         val a = api()
-        val r: LiveResult<Unit> = if (a == null || id == null || track == null) LiveResult.Failed(LiveResult.NOT_SET_UP) else try {
-            a.cancelAlert(track.first, track.second, id)
-        } catch (_: Exception) {
-            LiveResult.Failed(LiveResult.OFFLINE, offline = true)
+        var track = s0.cancelTrack
+        if (a != null && track == null && all) track = try { identity(a, s0.test) } catch (_: Exception) { null }
+        val r: LiveResult<Unit> = when {
+            a == null -> LiveResult.Failed(LiveResult.NOT_SET_UP)
+            track == null -> LiveResult.Failed(LiveResult.OFFLINE, offline = true)
+            else -> try {
+                if (all) a.cancelAlerts(track.first, track.second) else a.cancelAlert(track.first, track.second, id!!)
+            } catch (_: Exception) {
+                LiveResult.Failed(LiveResult.OFFLINE, offline = true)
+            }
         }
         synchronized(lock) {
             val s = state
-            if (r.ok || a == null || id == null) {
+            if (r.ok || a == null) {
                 set(s.copy(cancelling = false, cancelInFlight = false, cancelAlertId = null, cancelTrack = null,
-                    cancelDone = r.ok, cancelFailed = !r.ok))
+                    cancelDone = r.ok, cancelFailed = !r.ok, cancelDoneAll = r.ok && all, cancelAll = false))
             } else {
                 val f = r as LiveResult.Failed
-                val stop = !f.offline && s.cancelRefusals + 1 >= MAX_REFUSALS
-                set(s.copy(cancelInFlight = false, cancelNextMs = nowMs + RETRY_MS,
-                    cancelRefusals = s.cancelRefusals + if (f.offline) 0 else 1,
-                    cancelling = !stop, cancelFailed = stop))
+                val refused = !f.offline && s.cancelRefusals + 1 >= MAX_REFUSALS
+                if (refused && !all) {
+                    // That one alert could not be cancelled: close every open alert of the track instead.
+                    set(s.copy(cancelInFlight = false, cancelNextMs = nowMs, cancelRefusals = 0, cancelAll = true,
+                        cancelTrack = track))
+                } else {
+                    set(s.copy(cancelInFlight = false, cancelNextMs = nowMs + RETRY_MS, cancelTrack = track ?: s.cancelTrack,
+                        cancelRefusals = s.cancelRefusals + if (f.offline) 0 else 1,
+                        cancelling = !refused, cancelFailed = refused))
+                }
             }
         }
     }
@@ -236,5 +264,16 @@ data class CrashState(
     val cancelNextMs: Long = 0,
     val cancelRefusals: Int = 0,
     val cancelDone: Boolean = false,
-    val cancelFailed: Boolean = false
-)
+    val cancelFailed: Boolean = false,
+    /** The pending cancel closes every open alert of the track (`cancelAlerts`): the id is unknown or was refused. */
+    val cancelAll: Boolean = false,
+    /** The last cancel that went through closed every open alert of the track. */
+    val cancelDoneAll: Boolean = false
+) {
+    /**
+     * Whether an alert from this crash is, or may be, open on the service now: sent, or tried without a clear
+     * answer. Saved by the watcher so it can be closed later even if the app is closed meanwhile.
+     */
+    val mayBeOpen: Boolean
+        get() = phase == CrashPhase.ALERTED && (alert == AlertStatus.SENT || inFlight || (tries > 0 && alert != AlertStatus.NOT_SET_UP))
+}

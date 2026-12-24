@@ -141,6 +141,7 @@ fun TourContent(
             session.role == TourRole.PILOT && session.inGroup -> PilotPart(session, onLeave)
             else -> StartOrJoin(session, busy, onStart, onJoin)
         }
+        CancelAlertPart() // Wave 3, review fix 1: "I'm OK: cancel the alert" while an SOS or crash alert is open
         notice?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
         if (busy) Body("Talking to the service…", c.mu, 14.sp)
         Spacer(Modifier.height(16.dp))
@@ -181,7 +182,7 @@ private fun PilotPart(session: TourSession, onLeave: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Kicker("You are in", Color(0xFF9BA3AF))
             Big(session.groupName.ifBlank { "A tour group" }, 30.sp, Color.White)
-            Kicker("as ${session.pilotName} · code ${session.code}", Color(0xFF9BA3AF))
+            Kicker("as ${session.pilotName} · code ${session.code.chunked(3).joinToString(" ")}", Color(0xFF9BA3AF))
         }
     }
     BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
