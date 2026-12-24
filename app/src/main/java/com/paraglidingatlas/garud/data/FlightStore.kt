@@ -25,8 +25,12 @@ object FlightStore {
         val id = (if (demo) DemoFlights.PREFIX else "") + f.format(Date(samples.first().t))
         val meta = FlightMeta(app = appVersion(context), wing = Settings.state.value.wing, demo = demo)
         FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta)
+        TaskStore.takeForFlight()?.let { runCatching { FlightFiles.writeTask(File(root(context), id), it) } } // Wave 4, I4-task
         return id
     }
+
+    /** Wave 4, I4-task: the task flown with this flight, or null. */
+    fun loadTask(context: Context, id: String): FlightTask? = FlightFiles.readTask(File(root(context), id))
 
     fun list(context: Context): List<FlightSummary> =
         (root(context).listFiles() ?: emptyArray())
