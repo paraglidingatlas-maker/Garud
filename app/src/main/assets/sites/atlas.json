@@ -1,0 +1,296 @@
+{
+  "version": 1,
+  "updated": "2026-12-24",
+  "note": "Site guide for Garud. Facts are from paraglidingatlas.com destination and episode pages, read 24 Dec 2026. Coordinates need two public sources that agree within 300 m. Nothing here has been checked on the ground by the Atlas guide yet. Review list: docs/sites-review.md.",
+  "regions": [
+    {
+      "id": "kenya",
+      "name": "Kenya",
+      "country": "Kenya",
+      "season": "December to March",
+      "summary": "Explore The Cradle: six sites down the Rift, from the Elgeyo escarpment at Kerio in the north to the Chyulu Hills in the south. Thermals 1 to 2 m/s early and late, 4 to 6 m/s at the midday peaks, rare surges to 6 to 7 m/s. Expect to climb to about 4,000 m, where it is cold. Most of Kenya sits under moderate easterly winds.",
+      "tour": "https://paraglidingatlas.com/destinations/kenya.html",
+      "comingSoon": false,
+      "rules": "Land away from schools, markets and crowds, somewhere remote but reachable by a vehicle. Fly with live tracking and a driver you trust.",
+      "hazards": [
+        {"kind": "wildlife", "text": "Buffalo are the most dangerous animal on the ground, above all a lone male pushed out of the herd. Hippos too."},
+        {"kind": "restricted", "text": "Do not land in the national parks. Land outside the park, on the right side of the fence, close to a road."}
+      ],
+      "episodes": [
+        {"title": "Pre PWC Kenya: Nikolay Yotov", "guest": "Nikolay Yotov", "url": "https://paraglidingatlas.com/episodes/pre-pwc-kenya-nikolay-yotov.html"}
+      ],
+      "sites": [
+        {
+          "id": "kerio-valley",
+          "name": "Kerio Valley",
+          "area": {"lat": 0.72, "lon": 35.65},
+          "summary": "Base of the Atlas Kenya tour, where the world speed records are chased. Iten sits at 2,400 m on the lip of the Elgeyo escarpment; the Kerio flows about 1,000 m below. The east face of the escarpment is the wall pilots soar, and the long flights run north and south along it. Known for big out-and-return flights.",
+          "wind": ["E"],
+          "windBad": [],
+          "windNote": "Moderate easterlies are typical.",
+          "season": "December to March",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots.",
+          "rules": "",
+          "contacts": "",
+          "hazards": [
+            {"kind": "turbulence", "text": "Can be rough through sections of a flight. Near the escarpment the turbulence is heavier than most pilots expect."}
+          ],
+          "takeoffs": [
+            {"name": "Kerio View", "lat": 0.6568, "lon": 35.5112, "alt": 2340, "facing": "E", "notes": "By the Kerio View hotel on the escarpment edge, Iten."}
+          ],
+          "landings": [],
+          "coordsNote": "No landing has two agreeing public sources yet, so none is shown.",
+          "episodes": [
+            {"title": "Pre PWC Kenya: Nikolay Yotov", "guest": "Nikolay Yotov", "url": "https://paraglidingatlas.com/episodes/pre-pwc-kenya-nikolay-yotov.html"}
+          ],
+          "checked": false,
+          "source": "Facts: paraglidingatlas.com/destinations/kenya.html and the Pre PWC Kenya episode transcript. Take-off: OpenStreetMap way 1490996920 \"Paragliding Start Area\" (0.65679, 35.51129) and APPI flyappi.org take-off 18336 (0.6568, 35.5112), 10 m apart. Height: SRTM 30 m 2,338 m, ASTER 30 m 2,331 m.",
+          "credit": "Take-off position: © OpenStreetMap contributors (ODbL), APPI flyappi.org. Height: SRTM and ASTER via OpenTopoData."
+        },
+        {
+          "id": "rift-valley-np",
+          "name": "Rift Valley National Park",
+          "area": {"lat": -0.90, "lon": 36.30},
+          "summary": "Flying over the floor of the Great Rift, the geological scar that runs the length of the country.",
+          "wind": [],
+          "windBad": [],
+          "windNote": "",
+          "season": "December to March",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots.",
+          "rules": "",
+          "contacts": "",
+          "hazards": [],
+          "takeoffs": [],
+          "landings": [],
+          "coordsNote": "No take-off or landing coordinates yet. The position is the Atlas page's rough centre of the site, not a take-off.",
+          "episodes": [],
+          "checked": false,
+          "source": "paraglidingatlas.com/destinations/kenya.html (site 02 of 06, 0.90°S 36.30°E).",
+          "credit": ""
+        },
+        {
+          "id": "mount-longonot",
+          "name": "Mount Longonot Crater",
+          "area": {"lat": -0.91, "lon": 36.45},
+          "summary": "A dormant stratovolcano with an intact crater rim, and one of the more photographed flights of the trip.",
+          "wind": [],
+          "windBad": [],
+          "windNote": "",
+          "season": "December to March",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots.",
+          "rules": "",
+          "contacts": "",
+          "hazards": [
+            {"kind": "turbulence", "text": "Huge dust devils between Mount Longonot and Mount Suswa, up to a kilometre or more high. They are a danger for landing in low, sheltered ground."},
+            {"kind": "wildlife", "text": "The park around the crater has buffalo. Land outside the park."}
+          ],
+          "takeoffs": [],
+          "landings": [],
+          "coordsNote": "No take-off or landing coordinates yet. The position is the Atlas page's rough centre of the site, not a take-off.",
+          "episodes": [
+            {"title": "Pre PWC Kenya: Nikolay Yotov", "guest": "Nikolay Yotov", "url": "https://paraglidingatlas.com/episodes/pre-pwc-kenya-nikolay-yotov.html"}
+          ],
+          "checked": false,
+          "source": "paraglidingatlas.com/destinations/kenya.html (site 03 of 06, 0.91°S 36.45°E); hazards from the Pre PWC Kenya episode transcript.",
+          "credit": ""
+        },
+        {
+          "id": "kijabe-hill",
+          "name": "Kijabe Hill",
+          "area": {"lat": -0.93, "lon": 36.58},
+          "summary": "An escarpment site on the eastern wall of the Rift, north west of Nairobi. The take-off is a conical hill about 600 m above the flatland. Strong convergences form in the lee of the Aberdares.",
+          "wind": [],
+          "windBad": ["NE"],
+          "windNote": "Afternoon north-easterlies are a back wind on this take-off: the take-off window closes when they arrive.",
+          "season": "December to March",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots.",
+          "rules": "",
+          "contacts": "",
+          "hazards": [
+            {"kind": "cloudsuck", "text": "Thermals accelerate under cloud base: danger of cloud suck."},
+            {"kind": "other", "text": "With the north-easterlies, do not plan to land around Kijabe. Land south of Naivasha."},
+            {"kind": "other", "text": "The Lake Naivasha breeze can ground you: fly a little closer to the highlands."}
+          ],
+          "takeoffs": [],
+          "landings": [],
+          "coordsNote": "No take-off or landing coordinates with two agreeing public sources yet. The position is the Atlas page's rough centre of the site, not a take-off.",
+          "episodes": [
+            {"title": "Pre PWC Kenya: Nikolay Yotov", "guest": "Nikolay Yotov", "url": "https://paraglidingatlas.com/episodes/pre-pwc-kenya-nikolay-yotov.html"}
+          ],
+          "checked": false,
+          "source": "paraglidingatlas.com/destinations/kenya.html (site 04 of 06, 0.93°S 36.58°E); everything else from the Pre PWC Kenya episode transcript.",
+          "credit": ""
+        },
+        {
+          "id": "machakos-hills",
+          "name": "Machakos Hills",
+          "area": {"lat": -1.52, "lon": 37.26},
+          "summary": "Rolling hills south east of Nairobi, and a change of character from the Rift walls.",
+          "wind": [],
+          "windBad": [],
+          "windNote": "",
+          "season": "December to March",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots.",
+          "rules": "",
+          "contacts": "",
+          "hazards": [
+            {"kind": "turbulence", "text": "Can be rough through sections of a flight."}
+          ],
+          "takeoffs": [],
+          "landings": [],
+          "coordsNote": "No take-off or landing coordinates yet. The position is the Atlas page's rough centre of the site, not a take-off.",
+          "episodes": [],
+          "checked": false,
+          "source": "paraglidingatlas.com/destinations/kenya.html (site 05 of 06, 1.52°S 37.26°E; \"Kerio and Machakos can be rough\").",
+          "credit": ""
+        },
+        {
+          "id": "chyulu-hills",
+          "name": "Chyulu Hills",
+          "area": {"lat": -2.68, "lon": 37.88},
+          "summary": "A young volcanic range between Tsavo and Amboseli, with Kilimanjaro on the horizon.",
+          "wind": [],
+          "windBad": [],
+          "windNote": "",
+          "season": "December to March",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots.",
+          "rules": "",
+          "contacts": "",
+          "hazards": [
+            {"kind": "wildlife", "text": "Amboseli park, between the Chyulu Hills and Kilimanjaro, is full of lions."}
+          ],
+          "takeoffs": [],
+          "landings": [],
+          "coordsNote": "No take-off or landing coordinates yet. The position is the Atlas page's rough centre of the site, not a take-off.",
+          "episodes": [
+            {"title": "Pre PWC Kenya: Nikolay Yotov", "guest": "Nikolay Yotov", "url": "https://paraglidingatlas.com/episodes/pre-pwc-kenya-nikolay-yotov.html"}
+          ],
+          "checked": false,
+          "source": "paraglidingatlas.com/destinations/kenya.html (site 06 of 06, 2.68°S 37.88°E); lions from the Pre PWC Kenya episode transcript.",
+          "credit": ""
+        }
+      ]
+    },
+    {
+      "id": "bir-billing",
+      "name": "Bir Billing",
+      "country": "India",
+      "season": "October to November at its peak; spring also flies, stronger and far quieter",
+      "summary": "Big Mountain Flying on the Dhauladhar, the wall of the Himalaya above Bir.",
+      "tour": "https://paraglidingatlas.com/destinations/india.html",
+      "comingSoon": false,
+      "rules": "Tell someone your plan before you take off, and tell them again when you have landed. Some satellite communicators are not legal in India: check before you pack one.",
+      "hazards": [],
+      "episodes": [
+        {"title": "Navigating India: Eddie Colfox", "guest": "Eddie Colfox", "url": "https://paraglidingatlas.com/episodes/navigating-india-eddie-colfox.html"},
+        {"title": "Navigating India: Jigish Gohil (Bonus Ep)", "guest": "Jigish Gohil", "url": "https://paraglidingatlas.com/episodes/navigating-india-jigish-gohil.html"}
+      ],
+      "sites": [
+        {
+          "id": "bir-billing",
+          "name": "Bir Billing",
+          "area": {"lat": 32.04, "lon": 76.72},
+          "summary": "One launch at Billing, about 2,400 m, a landing field at the edge of Bir, and a front range that works for tens of kilometres either way. Front range cloud base 3 to 3.6 km. The standard day runs west along the front range to Dharamshala and back.",
+          "wind": [],
+          "windBad": [],
+          "windNote": "The launch is almost always nil-wind: be able to launch cleanly forward without help from the breeze.",
+          "season": "About 10 October well into November; spring also flies",
+          "rating": "Atlas tour: IPPI 2 or equivalent, autonomous pilots. Over the back: a couple of hundred hours, an SIV course and kit for a night out.",
+          "rules": "In a thermal, join on the outside and turn the way everyone else turns. Leave the house thermal once you have the height for the next ridge.",
+          "contacts": "paraguide.in, run by Jigish Gohil who lives in Bir, has a live weather station for Bir Billing.",
+          "hazards": [
+            {"kind": "other", "text": "Traffic: about 800 visiting pilots in autumn 2023. The accidents pilots describe here are traffic accidents."},
+            {"kind": "cloudsuck", "text": "Autumn can overdevelop. On 17 October 2024 a pilot was carried from 3,000 m to above 7,000 m inside a storm cloud. Watch how fast clouds build, and land early rather than late."},
+            {"kind": "powerlines", "text": "Landing out away from Bir: terraces and power lines show up late. Keep looking until your feet are on the ground."},
+            {"kind": "other", "text": "Over the back: altitude, thermal strength, roughness and cold all step up at once, and help can take until the next day."}
+          ],
+          "takeoffs": [
+            {"name": "Billing", "lat": 32.0598, "lon": 76.7445, "alt": 2440, "facing": "", "notes": "Usually nil-wind, with a queue. Lay out to the side."}
+          ],
+          "landings": [
+            {"name": "Bir landing field", "lat": 32.0423, "lon": 76.7084, "alt": 1410, "notes": "Big, grassy and busy. Fly a full approach every time."}
+          ],
+          "coordsNote": "",
+          "episodes": [
+            {"title": "Navigating India: Eddie Colfox", "guest": "Eddie Colfox", "url": "https://paraglidingatlas.com/episodes/navigating-india-eddie-colfox.html"},
+            {"title": "Navigating India: Jigish Gohil (Bonus Ep)", "guest": "Jigish Gohil", "url": "https://paraglidingatlas.com/episodes/navigating-india-jigish-gohil.html"}
+          ],
+          "checked": false,
+          "source": "Facts: paraglidingatlas.com/destinations/india.html. Take-off: OpenStreetMap way 1328544291 \"Billing Upper Paragliding Takeoff\" (32.05958, 76.74434) and APPI flyappi.org take-off 12970 (32.0598, 76.7445), about 25 m apart. Landing: OpenStreetMap way 493669071 \"Bir Paragliding Landing Zone\" (32.04227, 76.70857) and APPI flyappi.org landing 9665 (32.0423, 76.7084), about 20 m apart. Heights: SRTM 30 m 2,444 m and 1,410 m, ASTER 30 m 2,446 m and 1,399 m.",
+          "credit": "Take-off and landing positions: © OpenStreetMap contributors (ODbL), APPI flyappi.org. Heights: SRTM and ASTER via OpenTopoData."
+        }
+      ]
+    },
+    {
+      "id": "panchgani",
+      "name": "Panchgani",
+      "country": "India",
+      "season": "November to March",
+      "summary": "The land of five hills: volcanic tablelands, sharp cliffs and punchy thermals on the Sahyadri, two hours from Pune.",
+      "tour": "https://paraglidingatlas.com/destinations/panchgani.html",
+      "comingSoon": false,
+      "rules": "",
+      "hazards": [],
+      "episodes": [
+        {"title": "Navigating Panchgani (Pre PWC India)", "guest": "Vistasp Kharas", "url": "https://paraglidingatlas.com/episodes/navigating-panchgani-vistasp-kharas.html"}
+      ],
+      "sites": [
+        {
+          "id": "panchgani",
+          "name": "Panchgani",
+          "area": {"lat": 17.90, "lon": 73.80},
+          "summary": "Take-off at Harrison's Folly, about 1,100 to 1,200 m. In the peak of the season pilots climb to 3,000 to 4,000 m. Far more technical than Bir: the cliffs throw up strong thermals, and every evening the sea breeze comes in from the coast. The longest local line runs about 100 km north west to Kamshet.",
+          "wind": [],
+          "windBad": [],
+          "windNote": "The wind starts from the north-north-east and turns south-east towards spring, so the take-off is chosen to match. Inversions at several layers; the wind can change direction every thousand metres, and each valley and bowl has its own wind.",
+          "season": "November to March",
+          "rating": "Pilots who can take off in strong wind and strong thermic conditions. An SIV course is advised. On the lee side the site is not forgiving.",
+          "rules": "Local rule: below 1,800 m, start looking for a safe landing, and stay off the terrain unless you know exactly what the wind is doing.",
+          "contacts": "",
+          "hazards": [
+            {"kind": "crops", "text": "In the valleys, land near a road in a field that has been cut. Never standing crops or sugarcane."},
+            {"kind": "powerlines", "text": "Power lines are above ground: look for the poles and their shadows."},
+            {"kind": "turbulence", "text": "Thermals can be punchy, with wind in the mix."}
+          ],
+          "takeoffs": [
+            {"name": "Harrison's Folly", "lat": 17.9435, "lon": 73.8316, "alt": 1100, "facing": "", "notes": "Red dust: do not bring your best wing."}
+          ],
+          "landings": [],
+          "coordsNote": "Top landing on the main tableland is forgiving late in the afternoon, once you know where the wind is from. No landing coordinates yet.",
+          "episodes": [
+            {"title": "Navigating Panchgani (Pre PWC India)", "guest": "Vistasp Kharas", "url": "https://paraglidingatlas.com/episodes/navigating-panchgani-vistasp-kharas.html"}
+          ],
+          "checked": false,
+          "source": "Facts: paraglidingatlas.com/destinations/panchgani.html. Take-off: Airtribune, Panchgani Paragliding Open 2018 and Panchgani Open 2025 pages, \"Harisson's Folly (Panchgani East)\" 17.9435, 73.8316, and APPI flyappi.org take-off 12973, the same point. Height: SRTM 30 m 1,104 m, ASTER 30 m 1,107 m, Airtribune 1,100 m.",
+          "credit": "Take-off position: Airtribune, APPI flyappi.org. Height: SRTM and ASTER via OpenTopoData."
+        }
+      ]
+    },
+    {
+      "id": "kazakhstan",
+      "name": "Kazakhstan",
+      "country": "Kazakhstan",
+      "season": "",
+      "summary": "",
+      "tour": "https://paraglidingatlas.com/enquire.html?trip=kazakhstan",
+      "comingSoon": true,
+      "rules": "",
+      "hazards": [],
+      "episodes": [],
+      "sites": []
+    },
+    {
+      "id": "peru",
+      "name": "Peru",
+      "country": "Peru",
+      "season": "",
+      "summary": "",
+      "tour": "https://paraglidingatlas.com/enquire.html?trip=peru",
+      "comingSoon": true,
+      "rules": "",
+      "hazards": [],
+      "episodes": [],
+      "sites": []
+    }
+  ]
+}

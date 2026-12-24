@@ -368,3 +368,20 @@ private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave:
         }
     }
 }
+
+// Wave 4, P3: the Goal screen's "Save map for this area" as one call other screens can use (the Site screen).
+/**
+ * Saves map tiles ([Maps.AREA_RADIUS_KM] around the point), terrain, and airspace when there is an OpenAIP key,
+ * all in the background. Each callback gets progress and result lines for its part, on the main thread.
+ */
+fun saveAreaOffline(
+    context: Context, lat: Double, lon: Double, name: String,
+    onMap: (String) -> Unit, onTerrain: (String) -> Unit = {}, onAirspace: (String) -> Unit = {}
+) {
+    saveTerrainFor(context, lat, lon, onTerrain)
+    if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspaceFor(context, lat, lon, name, onAirspace)
+    onMap("Starting…")
+    Maps.saveArea(context, lat, lon,
+        onProgress = { done, total -> onMap("Saving map tiles: $done of $total") },
+        onDone = { failed -> onMap(if (failed == 0) "Map saved for ${Maps.AREA_RADIUS_KM.roundToInt()} km around $name." else "Saved, but $failed tiles failed. Try again with better signal.") })
+}

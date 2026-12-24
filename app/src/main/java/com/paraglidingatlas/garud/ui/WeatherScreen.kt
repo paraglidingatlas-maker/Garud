@@ -95,9 +95,10 @@ fun rememberWeatherPlace(): WeatherPlace? {
 
 /** The forecast for [rememberWeatherPlace], refreshed when it is missing or over an hour old. Off when [enabled] is false. */
 @Composable
-fun rememberWeather(enabled: Boolean = true): Pair<WeatherPlace?, WeatherState> {
+fun rememberWeather(enabled: Boolean = true, at: WeatherPlace? = null): Pair<WeatherPlace?, WeatherState> {
     val context = LocalContext.current
-    val place = if (enabled) rememberWeatherPlace() else null
+    // Wave 4, P3: a place given by the caller (a site's take-off) wins; without one, the usual choice.
+    val place = if (!enabled) null else at ?: rememberWeatherPlace()
     val state by WeatherStore.state.collectAsStateWithLifecycle()
     LaunchedEffect(place?.key, place?.name) { if (place != null) WeatherStore.refresh(context, place) }
     val mine = if (place != null && state.saved?.place?.key == place.key) state else WeatherState(loading = place != null && state.loading)
@@ -105,10 +106,10 @@ fun rememberWeather(enabled: Boolean = true): Pair<WeatherPlace?, WeatherState> 
 }
 
 @Composable
-fun WeatherScreen(onBack: () -> Unit) {
+fun WeatherScreen(onBack: () -> Unit, at: WeatherPlace? = null) { // Wave 4, P3: optional place
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val (place, state) = rememberWeather()
+    val (place, state) = rememberWeather(at = at)
     WeatherContent(place, state, System.currentTimeMillis(), onBack,
         onRefresh = { place?.let { p -> scope.launch { WeatherStore.refresh(context, p, force = true) } } })
 }
