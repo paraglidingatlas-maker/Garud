@@ -235,6 +235,8 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
             onChange { it.copy(openAipKey = t) }
         }
         Note("Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map.")
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            Note("Height above ground (AGL ~) is uncorrected on this phone: Android before 14 cannot turn GPS height into height above sea level, so it can be off by tens of metres.")
     }
 }
 

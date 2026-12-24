@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,13 +76,38 @@ fun drawAirspaces(c: android.graphics.Canvas, mv: MapView, list: List<Airspace>,
     }
 }
 
+/**
+ * Whether the map's airspace legend starts folded to a small "Airspace BETA" chip (the live Map page, where
+ * the map needs the room). Provided around the map by the page; the chip opens on tap, and a tapped airspace
+ * always shows in full.
+ */
+val LocalCompactAirspaceLegend = compositionLocalOf { false }
+
 /** The legend (always with the beta label) and, when an airspace was tapped, its name and limits. */
 @Composable
 fun AirspaceLegend(tapped: List<Airspace>, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val c = LocalBento.current
+    val compact = LocalCompactAirspaceLegend.current
+    var open by remember { mutableStateOf(false) }
+    if (compact && !open && tapped.isEmpty()) {
+        Row(
+            modifier.clip(RoundedCornerShape(12.dp)).background(c.tile.copy(alpha = 0.95f)).clickable { open = true }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LegendDot(BLUE)
+            Spacer(Modifier.width(6.dp))
+            Kicker("Airspace", c.tx)
+            Spacer(Modifier.width(6.dp))
+            Text("BETA", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(c.orange).padding(horizontal = 4.dp, vertical = 1.dp))
+        }
+        return
+    }
+    val close = if (tapped.isNotEmpty()) onClose else if (compact) ({ open = false }) else null
     Column(
         modifier.widthIn(max = 250.dp).clip(RoundedCornerShape(14.dp)).background(c.tile.copy(alpha = 0.95f))
-            .clickable(enabled = tapped.isNotEmpty(), onClick = onClose).padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(enabled = close != null) { close?.invoke() }.padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         for (a in tapped) {
@@ -92,7 +122,7 @@ fun AirspaceLegend(tapped: List<Airspace>, onClose: () -> Unit, modifier: Modifi
             LegendDot(GREY); Kicker(" Other", c.tx)
         }
         Kicker("Airspace beta: do not rely on it", c.orange)
-        if (tapped.isEmpty()) Kicker("Tap an area for its limits", c.mu) else Kicker("Tap here to close", c.mu)
+        if (close == null) Kicker("Tap an area for its limits", c.mu) else Kicker("Tap here to close", c.mu)
     }
 }
 

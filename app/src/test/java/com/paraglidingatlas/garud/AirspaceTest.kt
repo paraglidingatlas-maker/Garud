@@ -6,6 +6,7 @@ import com.paraglidingatlas.garud.data.AirspaceLimit
 import com.paraglidingatlas.garud.data.AirspaceOptions
 import com.paraglidingatlas.garud.data.AirspaceParser
 import com.paraglidingatlas.garud.data.AirspaceRef
+import com.paraglidingatlas.garud.data.AirspaceSession
 import com.paraglidingatlas.garud.data.AirspaceTypes
 import com.paraglidingatlas.garud.data.AirspaceUnit
 import com.paraglidingatlas.garud.data.AirspaceVertical
@@ -224,5 +225,56 @@ class AirspaceTest {
         val d = Prefs.fromMap(emptyMap<String, Any>())
         assertEquals("", d.openAipKey); assertTrue(d.airspaceWarn); assertFalse(d.airspaceEfg); assertTrue(d.terrainWarn)
         assertNotNull(d)
+    }
+
+    // ---------- one recording's own airspace (review fixes 1) ----------
+
+    /** A saved area of 60 km around 60 N, 10 E: (lat, lon, radius). */
+    private val area = listOf(doubleArrayOf(60.0, 10.0, 60_000.0))
+    private fun north(m: Double) = 60 + m / 111_195.0
+
+    @Test fun sessionKeepsItsOwnCopyAndReloadsAfter20km() {
+        val s = AirspaceSession()
+        assertTrue("nothing read yet", s.needsLoad(60.0, 10.0, 0))
+        s.onLoaded(60.0, 10.0, 0, listOf(square()), area)
+        assertEquals(listOf("sq"), s.items.map { it.id })
+        assertFalse(s.needsLoad(north(15_000.0), 10.0, 1_000))
+        assertTrue(s.needsLoad(north(21_000.0), 10.0, 1_000))
+        // The warnings use the session's own list, whatever anyone else loads afterwards.
+        val said = s.onFix(0, 60.0, east(6_500.0), 800.0, 100.0, opts)
+        assertEquals(1, said.size)
+    }
+
+    @Test fun leavingTheSavedAreaIsSaidOnceEachTime() {
+        val s = AirspaceSession()
+        s.onLoaded(60.0, 10.0, 0, listOf(square()), area)
+        assertNull("inside the area at the start", s.coverage(60.0, 10.0))
+        assertNull(s.coverage(north(50_000.0), 10.0))
+        assertEquals(AirspaceSession.Note.LEFT_AREA, s.coverage(north(56_000.0), 10.0))
+        assertNull("said once", s.coverage(north(58_000.0), 10.0))
+        assertNull("back inside: re-armed", s.coverage(north(40_000.0), 10.0))
+        assertEquals(AirspaceSession.Note.LEFT_AREA, s.coverage(north(57_000.0), 10.0))
+    }
+
+    @Test fun noSavedAreaIsSaidAtTheStartAndRetried() {
+        val s = AirspaceSession()
+        s.onLoaded(60.0, 10.0, 0, null, emptyList())
+        assertTrue(s.items.isEmpty())
+        assertEquals(AirspaceSession.Note.NONE_SAVED, s.coverage(60.0, 10.0))
+        assertNull(s.coverage(60.0, 10.0))
+        assertFalse("not read again at once", s.needsLoad(60.0, 10.0, 60_000))
+        assertTrue("read again every 2 minutes outside, in case an area was saved", s.needsLoad(60.0, 10.0, 120_000))
+    }
+
+    @Test fun takeOffForgetsApproachesSeenOnTheGround() {
+        val s = AirspaceSession()
+        s.onLoaded(60.0, 10.0, 0, listOf(square()), area)
+        // Walking to launch near the boundary: the approach is used up on the ground.
+        assertEquals(1, s.onFix(0, 60.0, east(6_500.0), 800.0, 100.0, opts).size)
+        assertTrue(s.onFix(1_000, 60.0, east(6_400.0), 800.0, 100.0, opts).isEmpty())
+        s.onTakeOff()
+        val air = s.onFix(2_000, 60.0, east(6_300.0), 800.0, 100.0, opts)
+        assertEquals("warns again in the air", 1, air.size)
+        assertTrue(air[0].spoken.startsWith("Airspace ahead"))
     }
 }

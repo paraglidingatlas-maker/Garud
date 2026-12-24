@@ -77,6 +77,18 @@ fun interface TerrainSource {
 }
 
 object Terrain {
+    /**
+     * The terrain along the line to the goal ([msl], metres above sea level) as height above the goal, the
+     * way the goal horizon draws the glider (GPS height minus the goal's GPS height). The goal's GPS height is
+     * turned into height above sea level with [goalGeoid] first (Android 14 and later). Without that, or for a
+     * goal without a height, the ground at the goal is the base, so sea-level terrain is never measured against
+     * an uncorrected GPS height. Null when there is no base.
+     */
+    fun aboveGoal(msl: List<Double?>, goalAlt: Double, goalGeoid: Double?): List<Double?>? {
+        val base = (if (goalAlt.isFinite() && goalGeoid != null) goalAlt - goalGeoid else msl.lastOrNull()) ?: return null
+        return msl.map { h -> h?.let { it - base } }
+    }
+
     /** GPS altitude is good to about this many metres; it is taken off the height above ground. */
     const val GPS_MARGIN_M = 10.0
 
@@ -139,11 +151,13 @@ data class TerrainCheck(val aglM: Double?, val warn: Boolean, val minClearanceM:
  * every [stepM] for the next [aheadS] seconds at the present ground speed, rises (higher than under the
  * pilot) to within [clearanceM] of the projected altitude. The projected altitude only ever goes down
  * (sink counts, climb does not), so a climb never hides a ridge. Quiet on the ground, for [launchQuietMs]
- * after take-off, during a landing approach (the caller says when; Garud takes it as low near the goal),
- * and after landing. At most one warning every [repeatMs].
+ * after take-off, under [quietAglM] above ground (the pilot is landing, a warning would only distract),
+ * during a landing approach (the caller says when, see [landingApproach]), and after landing. At most one
+ * warning every [repeatMs].
  */
 class TerrainWarner(
     private val lowAglM: Double = 150.0,
+    private val quietAglM: Double = 40.0,
     private val clearanceM: Double = 100.0,
     private val stepM: Double = 50.0,
     private val aheadS: Double = 30.0,
@@ -154,12 +168,24 @@ class TerrainWarner(
 
     fun reset() { lastWarnMs = Long.MIN_VALUE / 2 }
 
+    companion object {
+        const val APPROACH_DIST_M = 1_000.0
+        const val APPROACH_AGL_M = 300.0
+
+        /**
+         * A landing approach, when "Terrain close" stays quiet: under [APPROACH_AGL_M] above ground and within
+         * [APPROACH_DIST_M] of any of [spots] (the goal, saved places and the take-off point), each (lat, lon).
+         */
+        fun landingApproach(lat: Double, lon: Double, aglM: Double?, spots: List<DoubleArray>): Boolean =
+            aglM != null && aglM < APPROACH_AGL_M && spots.any { Stats.haversine(lat, lon, it[0], it[1]) < APPROACH_DIST_M }
+    }
+
     fun check(f: TerrainFix, takeoffMs: Long?, landed: Boolean, landingApproach: Boolean, src: TerrainSource): TerrainCheck {
         val ground = src.heightAt(f.lat, f.lon)
         val agl = Terrain.agl(f.altMsl, ground)
         if (ground == null || agl == null) return TerrainCheck(null, false)
         if (takeoffMs == null || landed || landingApproach || f.tMs - takeoffMs < launchQuietMs) return TerrainCheck(agl, false)
-        if (agl >= lowAglM) return TerrainCheck(agl, false)
+        if (agl >= lowAglM || agl < quietAglM) return TerrainCheck(agl, false)
         val track = f.trackDeg ?: return TerrainCheck(agl, false)
         val sink = min(f.vario, 0.0)
         val speed = f.speedMs.coerceAtLeast(0.0)

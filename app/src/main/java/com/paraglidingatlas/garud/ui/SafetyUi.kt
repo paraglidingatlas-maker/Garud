@@ -51,7 +51,9 @@ data class SafetyView(
     /** Height above ground, metres; null when there is no terrain tile here. */
     val aglM: Double? = null,
     /** Terrain along the line from the glider to the goal, metres above the goal; null without tiles. */
-    val goalProfile: List<Double?>? = null
+    val goalProfile: List<Double?>? = null,
+    /** False on Android below 14: GPS height not turned into height above sea level, so AGL shows as "AGL ~". */
+    val corrected: Boolean = true
 )
 
 val LocalSafety = compositionLocalOf { SafetyView() }
@@ -76,7 +78,7 @@ fun rememberSafetyBanner(): SafetyFeed.Banner? {
 @Composable
 fun rememberSafetyView(): SafetyView {
     val l by SafetyFeed.live.collectAsStateWithLifecycle()
-    return SafetyView(l.aglM, l.goalProfile)
+    return SafetyView(l.aglM, l.goalProfile, l.corrected)
 }
 
 /** An airspace or terrain warning in the status row's slot: orange for warnings, sky for notes. Two lines at most. */
@@ -103,12 +105,28 @@ fun SafetyBanner(b: SafetyFeed.Banner, modifier: Modifier = Modifier) {
     }
 }
 
-/** "AGL 340 m" for a tile's top row, or "AGL —" without terrain. */
+/**
+ * "AGL 340 m" with a small beta mark for a tile's top row, or "AGL —" without terrain. "AGL ~" where the
+ * height is uncorrected (Android below 14, see [SafetyView.corrected]).
+ */
 @Composable
 fun AglKicker(color: Color = LocalBento.current.mu) {
+    val c = LocalBento.current
     val u = LocalUnits.current
-    val agl = LocalSafety.current.aglM
-    Kicker(if (agl == null) "AGL —" else "AGL ${u.alt(agl)} ${u.alt}", if (agl != null && agl < 150) LocalBento.current.orange else color)
+    val s = LocalSafety.current
+    val agl = s.aglM
+    val label = if (s.corrected) "AGL" else "AGL ~"
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Kicker(if (agl == null) "$label —" else "$label ${u.alt(agl)} ${u.alt}", if (agl != null && agl < 150) c.orange else color)
+        Spacer(Modifier.width(3.dp))
+        BetaMark()
+    }
+}
+
+/** The small "beta" mark next to an airspace or terrain reading. */
+@Composable
+fun BetaMark(color: Color = LocalBento.current.orange) {
+    Text("beta", color = color, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
 }
 
 /** Keeps airspace fresh without the pilot asking: when the app opens with a key and the area's copy is missing or a week old. */

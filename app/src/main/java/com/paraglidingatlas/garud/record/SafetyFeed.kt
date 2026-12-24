@@ -4,14 +4,15 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
 import android.os.Build
+import com.paraglidingatlas.garud.data.Airspace
 import com.paraglidingatlas.garud.data.AirspaceOptions
+import com.paraglidingatlas.garud.data.AirspaceSession
 import com.paraglidingatlas.garud.data.AirspaceStore
 import com.paraglidingatlas.garud.data.AirspaceWarner
 import com.paraglidingatlas.garud.data.FlightEvent
 import com.paraglidingatlas.garud.data.FlightPhase
 import com.paraglidingatlas.garud.data.Places
 import com.paraglidingatlas.garud.data.Settings
-import com.paraglidingatlas.garud.data.Stats
 import com.paraglidingatlas.garud.data.Terrain
 import com.paraglidingatlas.garud.data.TerrainFix
 import com.paraglidingatlas.garud.data.TerrainStore
@@ -42,18 +43,23 @@ import kotlin.math.floor
 object SafetyFeed {
     enum class Kind { AIRSPACE, TERRAIN, INFO }
 
-    /** A warning or note for the status row. [beta] is set on the first one of each recording. */
+    /**
+     * A warning or note for the status row. [beta] is set on the first note and on the first warning of each
+     * recording, so the first real airspace or terrain warning carries the beta tag too.
+     */
     data class Banner(val id: Long, val text: String, val kind: Kind, val beta: Boolean, val atMs: Long) {
         fun leftMs(nowMs: Long): Long = atMs + BANNER_MS - nowMs
     }
 
-    /** What the live pages show: height above ground (null without terrain) and the ground along the line to the goal, as height above the goal. */
-    data class Live(val aglM: Double? = null, val goalProfile: List<Double?>? = null)
+    /**
+     * What the live pages show: height above ground (null without terrain), the ground along the line to the
+     * goal as height above the goal, and whether heights were turned from GPS into height above sea level
+     * ([corrected] false on Android below 14: AGL is then approximate, off by the geoid, tens of metres).
+     */
+    data class Live(val aglM: Double? = null, val goalProfile: List<Double?>? = null, val corrected: Boolean = true)
 
     const val BANNER_MS = 10_000L
-    /** Within this of the goal and under [APPROACH_AGL_M] above ground counts as a landing approach: no terrain warning. */
-    const val APPROACH_DIST_M = 1_000.0
-    const val APPROACH_AGL_M = 300.0
+    const val LEFT_AREA_TEXT = "Outside saved airspace area"
     private const val PROFILE_POINTS = 40
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -65,6 +71,9 @@ object SafetyFeed {
     val banner: StateFlow<Banner?> = _banner
     private val _live = MutableStateFlow(Live())
     val live: StateFlow<Live> = _live
+    private val _airspaces = MutableStateFlow<List<Airspace>>(emptyList())
+    /** The airspace this recording warns about, for the live Map page; empty when not recording or none saved. */
+    val airspaces: StateFlow<List<Airspace>> = _airspaces
 
     private sealed interface In {
         class E(val e: FlightEvent) : In
@@ -78,6 +87,7 @@ object SafetyFeed {
         TerrainStore.init(context)
         _banner.value = null
         _live.value = Live()
+        _airspaces.value = emptyList()
         val run = Run()
         job = scope.launch {
             merge(
@@ -102,28 +112,31 @@ object SafetyFeed {
         job = null
         _banner.value = null
         _live.value = Live()
+        _airspaces.value = emptyList()
     }
 
     private fun show(text: String, kind: Kind, run: Run) {
-        _banner.value = Banner(++seq, text, kind, !run.betaShown, System.currentTimeMillis())
-        run.betaShown = true
+        val warning = kind != Kind.INFO
+        val beta = if (warning) !run.betaWarnShown else !run.betaNoteShown
+        if (warning) run.betaWarnShown = true else run.betaNoteShown = true
+        _banner.value = Banner(++seq, text, kind, beta, System.currentTimeMillis())
     }
 
     /** One recording's state; touched only by the single collector. */
     private class Run {
-        val air = AirspaceWarner()
+        val air = AirspaceSession()
         val terrain = TerrainWarner()
         var takeoffMs: Long? = null
         var landed = false
-        var betaShown = false
-        var loadedAt: DoubleArray? = null
-        var told = false
+        var betaNoteShown = false
+        var betaWarnShown = false
+        var toldAge = false
         var fixes = 0
         val geoid = HashMap<Long, Double?>()
 
         fun onEvent(e: FlightEvent) {
             when (e) {
-                is FlightEvent.TakeOff -> { takeoffMs = e.t; landed = false }
+                is FlightEvent.TakeOff -> { takeoffMs = e.t; landed = false; air.onTakeOff() }
                 is FlightEvent.Landing -> landed = true
                 else -> {}
             }
@@ -135,37 +148,45 @@ object SafetyFeed {
             fixes++
             val flying = s.phase != FlightPhase.ON_GROUND && takeoffMs != null && !landed
             TerrainStore.ensureAround(s.lat, s.lon)
-            val msl = s.altM - (geoidOffset(ctx, s.lat, s.lon, s.altM) ?: 0.0)
+            val offset = geoidOffset(ctx, s.lat, s.lon, s.altM)
+            val msl = s.altM - (offset ?: 0.0)
             val ground = TerrainStore.heightAt(s.lat, s.lon)
             val agl = Terrain.agl(msl, ground)
 
-            // Airspace.
+            // Airspace: this recording's own copy, read from the saved areas around the pilot.
             if (p.airspaceWarn && AirspaceStore.hasKey(p)) {
-                val at = loadedAt
-                if (at == null || Stats.haversine(at[0], at[1], s.lat, s.lon) > 20_000) {
-                    loadedAt = doubleArrayOf(s.lat, s.lon)
-                    AirspaceStore.loadNear(ctx, s.lat, s.lon)
-                }
-                val loaded = AirspaceStore.near.value
-                if (!told) {
-                    told = true
-                    val age = loaded?.let { AirspaceWarner.ageDays(it.savedMs, System.currentTimeMillis()) }
-                    when {
-                        loaded == null -> show("No airspace saved for this area. Save it on the Goal screen.", Kind.INFO, this)
-                        age != null && age > AirspaceStore.OLD_DAYS -> show("Airspace data is $age days old", Kind.INFO, this)
+                if (air.needsLoad(s.lat, s.lon, s.fixMs)) {
+                    val loaded = AirspaceStore.loadNear(ctx, s.lat, s.lon, publish = false)
+                    air.onLoaded(s.lat, s.lon, s.fixMs, loaded?.items, loaded?.areas.orEmpty())
+                    _airspaces.value = air.items
+                    if (!toldAge && loaded != null) {
+                        toldAge = true
+                        val age = AirspaceWarner.ageDays(loaded.savedMs, System.currentTimeMillis())
+                        if (age > AirspaceStore.OLD_DAYS) show("Airspace data is $age days old", Kind.INFO, this)
                     }
                 }
-                if (loaded != null) {
-                    val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, loaded.items, AirspaceOptions(p.airspaceEfg, p.alt, p.dist))
-                    if (flying) for (a in alerts) Speech.say(a.spoken, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air." + a.airspace.id)
-                    alerts.firstOrNull()?.let { show(it.text, Kind.AIRSPACE, this) }
+                when (air.coverage(s.lat, s.lon)) {
+                    AirspaceSession.Note.NONE_SAVED -> show("No airspace saved for this area. Save it on the Goal screen.", Kind.INFO, this)
+                    AirspaceSession.Note.LEFT_AREA -> {
+                        show(LEFT_AREA_TEXT, Kind.INFO, this)
+                        if (flying) Speech.say(LEFT_AREA_TEXT, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air.left")
+                    }
+                    null -> {}
                 }
+                val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, AirspaceOptions(p.airspaceEfg, p.alt, p.dist))
+                if (flying) for (a in alerts) Speech.say(a.spoken, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air." + a.airspace.id)
+                alerts.firstOrNull()?.let { show(it.text, Kind.AIRSPACE, this) }
             }
 
-            // Terrain.
+            // Terrain. Quiet on a landing approach: low near the goal, a saved place or the take-off point.
             val goal = Places.goal.value
-            val approach = goal != null && agl != null && agl < APPROACH_AGL_M &&
-                Stats.haversine(s.lat, s.lon, goal.lat, goal.lon) < APPROACH_DIST_M
+            val spots = buildList {
+                goal?.let { add(doubleArrayOf(it.lat, it.lon)) }
+                Places.all.value.forEach { add(doubleArrayOf(it.lat, it.lon)) }
+                val tl = s.takeoffLat; val tn = s.takeoffLon
+                if (tl != null && tn != null) add(doubleArrayOf(tl, tn))
+            }
+            val approach = TerrainWarner.landingApproach(s.lat, s.lon, agl, spots)
             val check = terrain.check(
                 TerrainFix(s.fixMs, s.lat, s.lon, msl, s.speedMs.toDouble(), s.trackDeg?.toDouble(), s.vario.toDouble()),
                 takeoffMs, landed, approach, TerrainStore
@@ -178,13 +199,9 @@ object SafetyFeed {
             // The ground along the line to the goal, for the Glide page, every few fixes.
             val profile = if (goal == null) null else if (fixes % 5 == 1 || _live.value.goalProfile == null)
                 Terrain.profile(s.lat, s.lon, goal.lat, goal.lon, PROFILE_POINTS, TerrainStore).takeIf { l -> l.any { it != null } }
-                    ?.let { l ->
-                        // As height above the goal, like the goal horizon; a goal without a height uses the ground there.
-                        val base = goal.alt.takeIf { it.isFinite() } ?: l.last() ?: return@let null
-                        l.map { h -> h?.let { it - base } }
-                    }
+                    ?.let { l -> Terrain.aboveGoal(l, goal.alt, geoidOffset(ctx, goal.lat, goal.lon, goal.alt.takeIf { it.isFinite() } ?: 0.0)) }
                 else _live.value.goalProfile
-            _live.value = Live(check.aglM, profile)
+            _live.value = Live(check.aglM, profile, offset != null)
         }
 
         /**
