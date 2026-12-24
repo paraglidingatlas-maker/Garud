@@ -11,12 +11,30 @@ import java.util.Locale
  * saves the flight normally and deletes the journal; anything left over is recovered
  * into the logbook the next time the app opens.
  */
-class FlightJournal private constructor(private val dir: File) {
-    private val samples: Writer = File(dir, SAMPLES).bufferedWriter()
-    private val rr: Writer = File(dir, RR).bufferedWriter()
-    private val events: Writer = File(dir, FlightFiles.EVENTS).bufferedWriter()
-    private val accel: Writer = File(dir, FlightFiles.ACCEL).bufferedWriter()
-    private val wind: Writer = File(dir, FlightFiles.WIND).bufferedWriter()
+class FlightJournal private constructor(private val dir: File, append: Boolean = false) {
+    // Wave 5, R3: a resumed journal appends to the same files.
+    private val samples: Writer = writer(SAMPLES, append)
+    private val rr: Writer = writer(RR, append)
+    private val events: Writer = writer(FlightFiles.EVENTS, append)
+    private val accel: Writer = writer(FlightFiles.ACCEL, append)
+    private val wind: Writer = writer(FlightFiles.WIND, append)
+
+    private fun writer(name: String, append: Boolean): Writer =
+        java.io.FileOutputStream(File(dir, name), append).bufferedWriter()
+
+    /** Wave 5, R3: marks the journal as a recording in progress (or updates it), written whole each time. */
+    @Synchronized
+    fun writeActive(a: ActiveFlight) {
+        val tmp = File(dir, "$ACTIVE.tmp")
+        tmp.writeText(a.toJson())
+        if (!tmp.renameTo(File(dir, ACTIVE))) { File(dir, ACTIVE).writeText(a.toJson()); tmp.delete() }
+    }
+
+    /** Wave 5, R3: the recording has ended: what is left is recovered, never resumed. */
+    @Synchronized
+    fun endActive() {
+        File(dir, ACTIVE).delete()
+    }
 
     @Synchronized
     fun add(s: Sample) {
@@ -54,6 +72,7 @@ class FlightJournal private constructor(private val dir: File) {
     @Synchronized
     fun close() {
         for (w in listOf(samples, rr, events, accel, wind)) try { w.close() } catch (_: Exception) {}
+        released(this) // Wave 5, R3
     }
 
     /** Closes the files and removes the journal: the flight has been saved properly. */
@@ -61,6 +80,7 @@ class FlightJournal private constructor(private val dir: File) {
     fun discard() {
         for (w in listOf(samples, rr, events, accel, wind)) try { w.close() } catch (_: Exception) {}
         dir.deleteRecursively()
+        released(this) // Wave 5, R3
     }
 
     companion object {
@@ -69,7 +89,88 @@ class FlightJournal private constructor(private val dir: File) {
 
         private fun dir(context: Context) = File(context.filesDir, "in-flight")
 
-        fun open(context: Context): FlightJournal = openIn(dir(context))
+        // Wave 5, R3: the journal a recording writes into now. Opening, resuming and setting a journal aside for
+        // recovery all happen under [lock], so recovery never takes the journal of a flight in progress and a
+        // restarted service and the app opening cannot both pick the same journal.
+        private val lock = Any()
+        @Volatile private var owner: FlightJournal? = null
+
+        private fun released(j: FlightJournal) = synchronized(lock) { if (owner === j) owner = null }
+
+        /** A recording holds the live journal now. */
+        val inUse: Boolean get() = owner != null
+
+        fun open(context: Context): FlightJournal = synchronized(lock) { openIn(dir(context)).also { owner = it } }
+
+        /** File holding [ActiveFlight]: present from the start of a real recording to its normal end. */
+        const val ACTIVE = "active.json"
+
+        /** Wave 5, R3: a journal this fresh (last fix or update) is resumed instead of recovered. */
+        const val RESUME_WITHIN_MS = 15 * 60_000L
+
+        enum class Plan { NONE, RESUME, RECOVER }
+
+        fun readActive(d: File): ActiveFlight? =
+            try { File(d, ACTIVE).takeIf { it.exists() }?.readText()?.let { ActiveFlight.fromJson(it) } } catch (e: Exception) { null }
+
+        /** Time of the last fix in the journal [d], from the end of its samples file only. */
+        fun lastSampleT(d: File): Long? {
+            val f = File(d, SAMPLES)
+            if (!f.exists() || f.length() == 0L) return null
+            return try {
+                java.io.RandomAccessFile(f, "r").use { raf ->
+                    val n = minOf(raf.length(), 8192L).toInt()
+                    raf.seek(raf.length() - n)
+                    val b = ByteArray(n)
+                    raf.readFully(b)
+                    parse(String(b, Charsets.US_ASCII).substringAfter('\n', "")).lastOrNull()?.t
+                        ?: parse(String(b, Charsets.US_ASCII)).lastOrNull()?.t
+                }
+            } catch (e: Exception) { null }
+        }
+
+        /** What to do with the journal in [d] when nothing records into it. */
+        fun plan(d: File, nowMs: Long): Plan {
+            if (!d.isDirectory || d.listFiles().isNullOrEmpty()) return Plan.NONE
+            val a = readActive(d) ?: return Plan.RECOVER
+            if (a.demo) return Plan.RECOVER
+            val last = maxOf(a.updatedMs, lastSampleT(d) ?: 0L)
+            return if (nowMs - last in 0 until RESUME_WITHIN_MS) Plan.RESUME else Plan.RECOVER
+        }
+
+        fun plan(context: Context, nowMs: Long): Plan = if (inUse) Plan.NONE else plan(dir(context), nowMs)
+
+        class Resumed(val contents: Contents, val active: ActiveFlight, val journal: FlightJournal)
+
+        /** Reopens the fresh journal in [d] to go on writing into it; null when it is not one to resume. */
+        fun resumeIn(d: File, nowMs: Long): Resumed? {
+            if (plan(d, nowMs) != Plan.RESUME) return null
+            val a = readActive(d) ?: return null
+            for (name in listOf(SAMPLES, RR, FlightFiles.EVENTS, FlightFiles.ACCEL, FlightFiles.WIND)) cutPartialLine(File(d, name))
+            val c = read(d)
+            return Resumed(c, a, FlightJournal(d, append = true))
+        }
+
+        /** Takes the live journal to resume it, unless a recording holds it or it is not fresh. */
+        fun claimForResume(context: Context, nowMs: Long): Resumed? = synchronized(lock) {
+            if (owner != null) return null
+            resumeIn(dir(context), nowMs)?.also { owner = it.journal }
+        }
+
+        /** Drops a last line cut short when the app was stopped, so appended lines start on their own line. */
+        fun cutPartialLine(f: File) {
+            if (!f.exists() || f.length() == 0L) return
+            java.io.RandomAccessFile(f, "rw").use { raf ->
+                var pos = raf.length() - 1
+                val buf = ByteArray(1)
+                while (pos >= 0) {
+                    raf.seek(pos); raf.readFully(buf)
+                    if (buf[0] == '\n'.code.toByte()) break
+                    pos--
+                }
+                if (pos + 1 < raf.length()) raf.setLength(pos + 1)
+            }
+        }
 
         fun line(s: Sample): String = String.format(
             Locale.US, "%d,%.6f,%.6f,%.1f,%s,%.2f,%.2f,%s\n",
@@ -151,8 +252,52 @@ class FlightJournal private constructor(private val dir: File) {
             return ids
         }
 
-        /** Saves left-over flights to the logbook; returns the id of the latest one, or null. */
-        fun recover(context: Context, recordingNow: Boolean): String? =
-            recoverAll(dir(context), recordingNow) { j -> FlightStore.save(context, j.samples, j.rr, extras = j.extras) }.lastOrNull()
+        private val recovering = Any()
+
+        /**
+         * Saves left-over flights to the logbook; returns the id of the latest one, or null. Wave 5, R3: the live
+         * journal is set aside only when no recording holds it and [keepLive] is false (the app is about to resume it).
+         */
+        fun recover(context: Context, keepLive: Boolean): String? {
+            val d = dir(context)
+            synchronized(lock) { if (!keepLive && owner == null) stash(d) }
+            return synchronized(recovering) {
+                recoverAll(d, recordingNow = true) { j -> FlightStore.save(context, j.samples, j.rr, extras = j.extras) }.lastOrNull()
+            }
+        }
+    }
+}
+
+/**
+ * Wave 5, R3: the journal's `active.json`: a real recording in progress. Written at the start, at take-off of an
+ * armed flight and about once a minute ([updatedMs]); removed when the recording ends normally. Times are epoch ms.
+ */
+data class ActiveFlight(
+    val startMs: Long,
+    val demo: Boolean = false,
+    /** Armed and not yet taken off: nothing is in the journal yet. */
+    val armed: Boolean = false,
+    /** Armed with "Stop by itself after landing" on. */
+    val autoStop: Boolean = false,
+    val armedAtMs: Long = startMs,
+    /** Take-off that began an armed recording; null for a flight started by hand or still armed. */
+    val takeOffMs: Long? = null,
+    val updatedMs: Long = startMs
+) {
+    fun toJson(): String = org.json.JSONObject().apply {
+        put("startMs", startMs); put("demo", demo); put("armed", armed); put("autoStop", autoStop)
+        put("armedAtMs", armedAtMs); takeOffMs?.let { put("takeOffMs", it) }; put("updatedMs", updatedMs)
+    }.toString()
+
+    companion object {
+        fun fromJson(text: String): ActiveFlight? = try {
+            val o = org.json.JSONObject(text)
+            val start = o.getLong("startMs")
+            ActiveFlight(
+                startMs = start, demo = o.optBoolean("demo", false), armed = o.optBoolean("armed", false),
+                autoStop = o.optBoolean("autoStop", false), armedAtMs = o.optLong("armedAtMs", start),
+                takeOffMs = if (o.has("takeOffMs")) o.getLong("takeOffMs") else null, updatedMs = o.optLong("updatedMs", start)
+            )
+        } catch (e: Exception) { null }
     }
 }

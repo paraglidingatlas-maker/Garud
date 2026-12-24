@@ -13,6 +13,11 @@ import com.paraglidingatlas.garud.data.WindEstimator
 import com.paraglidingatlas.garud.data.EventDetector
 import com.paraglidingatlas.garud.data.FlightEvent
 import com.paraglidingatlas.garud.data.FlightPhase
+import com.paraglidingatlas.garud.data.ActiveFlight
+import com.paraglidingatlas.garud.data.Armed
+import com.paraglidingatlas.garud.data.ArmPhase
+import com.paraglidingatlas.garud.data.ArmStep
+import com.paraglidingatlas.garud.data.RecordingHealth
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,11 +52,37 @@ data class LiveState(
     /** Sample time of the latest fix, epoch ms (the clock flight events use). */
     val fixMs: Long = 0,
     /** Average climb of the last thermal left this flight, m/s (speed to fly "Auto" MacCready); null before the first. */
-    val lastThermalClimb: Double? = null
-)
+    val lastThermalClimb: Double? = null,
+    /**
+     * Wave 5, R4: armed, waiting for take-off. [recording] is true too (the in-flight screen shows the armed card),
+     * but nothing is kept beyond a short buffer and voice, vario sound and the in-flight helpers have not started.
+     */
+    val armed: Boolean = false,
+    /** Wave 5, R4: when arming began (phone's clock), for the armed card. */
+    val armedAtMs: Long = 0,
+    /** Wave 5, R4: this armed flight saves by itself after landing. */
+    val autoStop: Boolean = false,
+    /** Wave 5, R3: what is wrong with the recording now, one short line; null when all is well. */
+    val problem: String? = null
+) {
+    /** Wave 5, R4: recording proper (not armed): what voice, sound and the in-flight helpers key off. */
+    val active: Boolean get() = recording && !armed
+}
+
+/** Wave 5, R4: what an armed recording tells the service (or the simulated flight) driving it. */
+sealed class ArmSignal {
+    /** The recording proper began: at the detector's [takeOff], or by hand ("Start now") when null. */
+    class Began(val takeOff: FlightEvent.TakeOff?) : ArmSignal()
+    /** Landed and on the ground long enough: finish and save as a normal landing. */
+    data object AutoStop : ArmSignal()
+    /** Armed for 4 h without take-off: disarm. */
+    data object TimedOut : ArmSignal()
+}
 
 /** What a stopped recording hands back for saving. */
-class Recorded(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras)
+class Recorded(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras,
+    /** Wave 5, R4: stopped while still armed: never took off, nothing to save. */
+    val armed: Boolean = false)
 
 /**
  * Holds the flight in progress. Lives for the life of the process;
@@ -84,6 +115,22 @@ object FlightRecorder {
     private val flightEvents = ArrayList<FlightEvent>()
     private var journal: FlightJournal? = null
 
+    // Wave 5, R3 and R4
+    private var arm: Armed? = null
+    private var active: ActiveFlight? = null
+    @Volatile private var lastFixWall = 0L
+    @Volatile private var lastBaroWall = 0L
+    private var lastTouch = 0L
+
+    /** Set by the service or the simulated flight that drives an armed recording. Called with the recorder's lock held. */
+    @Volatile var onArm: ((ArmSignal) -> Unit)? = null
+
+    /** Wave 5, R3: set when a recording was resumed after Android stopped it; the app shows a note and clears it. */
+    val resumed = MutableStateFlow(false)
+
+    /** The journal, only once the recording proper has begun (an armed wait keeps nothing). */
+    private fun jr(): FlightJournal? = if (_state.value.armed) null else journal
+
     @Volatile private var latestBaroAlt: Double? = null
     @Volatile private var latestVario: Float = 0f
     @Volatile private var latestHr: Int? = null
@@ -102,8 +149,14 @@ object FlightRecorder {
     }
 
     @Synchronized
-    fun start(hasBarometer: Boolean, demo: Boolean = false, journal: FlightJournal? = null) {
+    fun start(hasBarometer: Boolean, demo: Boolean = false, journal: FlightJournal? = null, armed: Boolean = false, autoStop: Boolean = false) {
         this.journal = journal
+        // Wave 5, R3 and R4
+        val now = System.currentTimeMillis()
+        arm = if (armed) Armed(now, autoStop) else null
+        lastFixWall = 0L; lastBaroWall = 0L; lastTouch = now
+        active = ActiveFlight(startMs = now, demo = demo, armed = armed, autoStop = armed && autoStop, armedAtMs = now)
+        journal?.let { j -> try { j.writeActive(active!!) } catch (_: Exception) {} }
         samples.clear()
         rr.clear()
         accel.clear()
@@ -121,14 +174,16 @@ object FlightRecorder {
         _state.value = LiveState(
             recording = true,
             demo = demo,
-            startMs = System.currentTimeMillis(),
+            startMs = now,
             hasBarometer = hasBarometer,
-            hr = currentHr()
+            hr = currentHr(),
+            armed = armed, armedAtMs = if (armed) now else 0L, autoStop = armed && autoStop // Wave 5, R4
         )
     }
 
     /** Called by the barometer listener, many times a second. */
     fun onBaro(altitude: Double, vario: Double) {
+        lastBaroWall = System.currentTimeMillis() // Wave 5, R3
         latestBaroAlt = altitude
         latestVario = vario.toFloat()
         _state.update { if (it.recording) it.copy(vario = vario.toFloat()) else it }
@@ -141,7 +196,7 @@ object FlightRecorder {
         latestHr = bpm
         latestHrAt = now
         if (_state.value.recording) {
-            for (ms in rrMs) RrInterval(now, ms).also { rr.add(it); journal?.addRr(it) }
+            for (ms in rrMs) RrInterval(now, ms).also { rr.add(it); jr()?.addRr(it) }
         }
         _state.update { it.copy(hr = bpm) }
         if (rrMs.isNotEmpty()) _beats.tryEmit(rrMs)
@@ -160,7 +215,7 @@ object FlightRecorder {
         accelPeaks.add(System.currentTimeMillis() + clockOffsetMs, x, y, z)?.let { p ->
             accel.add(p)
             detector.addAccel(p)
-            try { journal?.addAccel(p) } catch (_: Exception) {}
+            try { jr()?.addAccel(p) } catch (_: Exception) {}
         }
     }
 
@@ -173,8 +228,11 @@ object FlightRecorder {
     @Synchronized
     fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAltOrNull: Double?, speed: Float) {
         if (!_state.value.recording) return
-        clockOffsetMs = tMs - System.currentTimeMillis()
-        val baro = latestBaroAlt
+        val wallNow = System.currentTimeMillis()
+        lastFixWall = wallNow // Wave 5, R3
+        clockOffsetMs = tMs - wallNow
+        // Wave 5, R3: a barometer that stopped sending is not used: its last height would freeze the climb.
+        val baro = latestBaroAlt?.takeIf { lastBaroWall == 0L || wallNow - lastBaroWall < RecordingHealth.BARO_STALE_MS }
         // A fix without a height never counts as 0 m: the last GPS height is carried, or the barometer's,
         // and with neither yet the fix is skipped.
         val gpsAlt = gpsAltOrNull ?: samples.lastOrNull()?.gpsAlt ?: baro ?: return
@@ -190,12 +248,21 @@ object FlightRecorder {
         if (wind != null && wind.atMs != winds.lastOrNull()?.t) {
             val w = WindPoint(wind.atMs, wind.speed, wind.fromDeg)
             winds.add(w)
-            try { journal?.addWind(w) } catch (_: Exception) {}
+            try { jr()?.addWind(w) } catch (_: Exception) {}
         }
         samples.add(s)
         path.add(doubleArrayOf(lat, lon))
-        try { journal?.add(s) } catch (_: Exception) {}
-        for (e in detector.add(s, lastTrack)) mark(e)
+        try { jr()?.add(s) } catch (_: Exception) {}
+        val found = detector.add(s, lastTrack)
+        // Wave 5, R4: armed, the detector's take-off begins the recording proper; until then only a buffer is kept.
+        val a = arm
+        if (a != null && _state.value.armed) {
+            if (a.onFix(s, found) == ArmStep.BEGIN) begin(a.takeOffT ?: tMs, found.filterIsInstance<FlightEvent.TakeOff>().firstOrNull())
+            else trimArmed(tMs - Armed.KEEP_ARMED_MS)
+        } else {
+            for (e in found) mark(e)
+            if (a != null && a.onFix(s, found) == ArmStep.STOP) { arm = null; signal(ArmSignal.AutoStop) }
+        }
         _state.update {
             it.copy(
                 hasFix = true,
@@ -220,7 +287,7 @@ object FlightRecorder {
     /** Keeps an event with the flight, journals it and tells the listeners. Later features add markers here. */
     @Synchronized
     fun mark(e: FlightEvent) {
-        if (!_state.value.recording) return
+        if (!_state.value.recording || _state.value.armed) return // Wave 5, R4: nothing is kept while armed
         flightEvents.add(e)
         try { journal?.addEvent(e) } catch (_: Exception) {}
         if (e is FlightEvent.ThermalLeft) _state.update { it.copy(lastThermalClimb = e.avgClimb) }
@@ -230,7 +297,9 @@ object FlightRecorder {
     /** Stops recording and hands back what was captured. */
     @Synchronized
     fun stop(): Recorded {
-        val out = Recorded(ArrayList(samples), ArrayList(rr), FlightExtras(ArrayList(flightEvents), ArrayList(accel), ArrayList(winds)))
+        val out = Recorded(ArrayList(samples), ArrayList(rr), FlightExtras(ArrayList(flightEvents), ArrayList(accel), ArrayList(winds)),
+            armed = _state.value.armed) // Wave 5, R4
+        arm = null; active = null // Wave 5, R3 and R4
         samples.clear()
         rr.clear()
         accel.clear()
@@ -240,6 +309,155 @@ object FlightRecorder {
         journal = null
         _state.value = LiveState(recording = false, hr = currentHr())
         return out
+    }
+
+    // ---------- Wave 5, R3 and R4 ----------
+
+    private fun signal(s: ArmSignal) {
+        try { onArm?.invoke(s) } catch (_: Exception) {}
+    }
+
+    private fun trimArmed(from: Long) {
+        Armed.dropBefore(samples, from) { it.t }
+        Armed.dropBefore(rr, from) { it.t }
+        Armed.dropBefore(accel, from) { it.t }
+        Armed.dropBefore(winds, from) { it.t }
+        while (path.size > samples.size) path.removeAt(0)
+    }
+
+    /**
+     * The recording proper begins at [t]: the buffer is cut to the minute before it and written to the journal,
+     * [takeOff] (null when started by hand) is kept as the flight's first event, and the driver is told so it starts
+     * the vario sound and voice. It then hands the take-off to the listeners with [announce].
+     */
+    private fun begin(t: Long, takeOff: FlightEvent.TakeOff?) {
+        trimArmed(t - Armed.KEEP_BEFORE_TAKEOFF_MS)
+        flightEvents.clear()
+        val a = arm
+        if (a != null && !a.autoStop || takeOff == null) arm = null // a flight started by hand never stops by itself
+        val first = samples.firstOrNull()
+        val last = samples.lastOrNull()
+        val now = System.currentTimeMillis()
+        _state.update {
+            it.copy(
+                armed = false, autoStop = arm != null,
+                startMs = now - ((last?.t ?: t) - (first?.t ?: t)).coerceAtLeast(0),
+                takeoffLat = first?.lat, takeoffLon = first?.lon, takeoffAlt = first?.gpsAlt, samples = samples.size
+            )
+        }
+        val j = journal
+        if (j != null) {
+            try {
+                for (s in samples) j.add(s)
+                for (r in rr) j.addRr(r)
+                for (p in accel) j.addAccel(p)
+                for (w in winds) j.addWind(w)
+                active = active?.copy(armed = false, takeOffMs = t, autoStop = arm != null, updatedMs = now)
+                active?.let { j.writeActive(it) }
+            } catch (_: Exception) {}
+        }
+        if (takeOff != null) {
+            flightEvents.add(takeOff)
+            try { j?.addEvent(takeOff) } catch (_: Exception) {}
+        }
+        signal(ArmSignal.Began(takeOff))
+    }
+
+    /** "Start now" on the armed card: the recording proper begins now, and it will not stop by itself. */
+    @Synchronized
+    fun startNow() {
+        val a = arm ?: return
+        if (!_state.value.armed) return
+        val t = samples.lastOrNull()?.t ?: (System.currentTimeMillis() + clockOffsetMs)
+        a.startNow(t)
+        arm = null
+        begin(t, null)
+    }
+
+    /** Hands an armed flight's take-off to the listeners, once the voice and helpers have started listening. */
+    fun announce(e: FlightEvent) {
+        if (_state.value.active) _events.tryEmit(e)
+    }
+
+    /**
+     * Called every few seconds by the driver: works out [LiveState.problem], checks the armed time-out and keeps
+     * the journal's active.json fresh. [gpsOn]: the phone's location switch.
+     */
+    @Synchronized
+    fun tick(nowMs: Long, gpsOn: Boolean) {
+        val st = _state.value
+        if (!st.recording) return
+        val p = RecordingHealth.problem(gpsOn, lastFixWall.takeIf { it > 0 }, st.hasBarometer, lastBaroWall.takeIf { it > 0 }, nowMs)
+        if (p != st.problem) _state.update { it.copy(problem = p) }
+        val a = arm
+        if (st.armed && a != null && a.tick(nowMs) == ArmStep.TIMED_OUT) { arm = null; signal(ArmSignal.TimedOut); return }
+        if (st.armed) trimArmed(nowMs + clockOffsetMs - Armed.KEEP_ARMED_MS) // beats and peaks, also with no fix
+        if (nowMs - lastTouch >= 60_000) {
+            lastTouch = nowMs
+            val j = journal
+            val act = active
+            if (j != null && act != null) try { active = act.copy(updatedMs = nowMs).also { j.writeActive(it) } } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Picks a recording back up from its journal after Android stopped the app: samples, beats, accelerometer
+     * peaks, wind and events go back in, the event detector is run over the samples again so its phase and the
+     * take-off are as they were, and new fixes append to the same [journal], so one flight is saved with a gap.
+     * A journal still armed is armed again (its 4 h count goes on). Returns true when it is armed.
+     */
+    @Synchronized
+    fun resume(c: FlightJournal.Companion.Contents, a: ActiveFlight, hasBarometer: Boolean, journal: FlightJournal, nowMs: Long = System.currentTimeMillis()): Boolean {
+        start(hasBarometer, demo = a.demo, journal = null, armed = a.armed, autoStop = a.autoStop)
+        this.journal = journal
+        if (a.armed) {
+            arm = Armed(a.armedAtMs, a.autoStop)
+            active = a.copy(updatedMs = nowMs)
+            try { journal.writeActive(active!!) } catch (_: Exception) {}
+            _state.update { it.copy(armedAtMs = a.armedAtMs) }
+            return true
+        }
+        samples.addAll(c.samples.sortedBy { it.t })
+        rr.addAll(c.rr)
+        accel.addAll(c.extras.accel)
+        winds.addAll(c.extras.wind)
+        flightEvents.addAll(c.extras.events)
+        // The detector, run again over the flight so far; what it finds is already in the events.
+        var k = 0
+        var track: Double? = null
+        for (i in samples.indices) {
+            val s = samples[i]
+            if (i > 0) {
+                val p = samples[i - 1]
+                if (Stats.haversine(p.lat, p.lon, s.lat, s.lon) > 2.0) track = WindEstimator.bearing(p.lat, p.lon, s.lat, s.lon)
+            }
+            while (k < accel.size && accel[k].t <= s.t) detector.addAccel(accel[k++])
+            detector.add(s, track)
+            path.add(doubleArrayOf(s.lat, s.lon))
+        }
+        lastTrack = track
+        val takeOffT = a.takeOffMs ?: flightEvents.firstOrNull { it is FlightEvent.TakeOff }?.t
+        arm = if (a.autoStop && takeOffT != null) {
+            val landedSince = flightEvents.lastOrNull { it is FlightEvent.Landing || it is FlightEvent.TakeOff }
+            Armed(a.armedAtMs, true, if (!detector.flying && landedSince is FlightEvent.Landing) ArmPhase.LANDED_WAIT else ArmPhase.FLYING, takeOffT)
+        } else null
+        val first = samples.firstOrNull()
+        val last = samples.lastOrNull()
+        _state.value = LiveState(
+            recording = true, demo = a.demo,
+            startMs = first?.t?.coerceAtMost(nowMs) ?: a.startMs,
+            hasBarometer = hasBarometer, hr = currentHr(),
+            altM = last?.gpsAlt ?: 0.0, samples = samples.size,
+            lat = last?.lat ?: 0.0, lon = last?.lon ?: 0.0,
+            takeoffLat = first?.lat, takeoffLon = first?.lon, takeoffAlt = first?.gpsAlt,
+            trackDeg = track?.toFloat(), phase = detector.phase, fixMs = last?.t ?: 0L,
+            lastThermalClimb = flightEvents.filterIsInstance<FlightEvent.ThermalLeft>().lastOrNull()?.avgClimb,
+            autoStop = arm != null
+        )
+        active = a.copy(updatedMs = nowMs)
+        try { journal.writeActive(active!!) } catch (_: Exception) {}
+        mark(FlightEvent.Marker(nowMs, "Recording resumed"))
+        return false
     }
 
     /** A heart rate older than five seconds is stale and not recorded. */
