@@ -193,6 +193,8 @@ fun DebriefContent(
         // Wave 2, A1 and A2: time split and thermals.
         FlightMadeOfSection(f, onThermal)
 
+        XcDebriefSection(f) // Wave 4, I4-score: the cross-country score
+
         // Altitude.
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
         BTile(Modifier.fillMaxWidth()) {

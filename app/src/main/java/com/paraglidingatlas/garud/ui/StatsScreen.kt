@@ -117,6 +117,8 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
         }
         if (stats.sample) Body("No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one.", c.mu, 13.sp)
 
+        XcSeasonSection() // Wave 4, I4-score: season score and best flight
+
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
