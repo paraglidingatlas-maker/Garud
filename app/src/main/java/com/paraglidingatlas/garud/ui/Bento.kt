@@ -154,7 +154,8 @@ enum class TileId(val label: String, val sizes: List<Sz>) {
     BREATHE("Breathe", listOf(Sz.M, Sz.S)),
     MONTH("This month", listOf(Sz.S, Sz.M)),
     LAST("Last flight", listOf(Sz.W)),
-    STRAP("Strap", listOf(Sz.S))
+    STRAP("Strap", listOf(Sz.S)),
+    TOUR("Tour", listOf(Sz.S, Sz.M)) // Wave 3, T1
 }
 
 enum class Moment(val label: String) { MORNING("Morning"), LAUNCH("At launch"), LANDED("Just landed") }
@@ -170,7 +171,7 @@ object BentoLayouts {
         ),
         Moment.LAUNCH to listOf(
             TileId.START to Sz.L, TileId.PULSE to Sz.M, TileId.BREATHE to Sz.M, TileId.CHECK to Sz.M,
-            TileId.WIND to Sz.M, TileId.STRAP to Sz.S, TileId.FOCUS to Sz.W
+            TileId.WIND to Sz.M, TileId.STRAP to Sz.S, TileId.TOUR to Sz.S, TileId.FOCUS to Sz.W // Wave 3, T1: TOUR
         ),
         Moment.LANDED to listOf(
             TileId.FLIGHT to Sz.L, TileId.PULSE to Sz.M, TileId.MONTH to Sz.M, TileId.READY to Sz.S,
@@ -549,6 +550,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                 Text(txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        TileId.TOUR -> TourTileContent(s == Sz.M) // Wave 3, T1
     }
 }
 

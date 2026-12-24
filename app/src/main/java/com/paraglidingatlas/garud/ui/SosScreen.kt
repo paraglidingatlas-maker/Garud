@@ -173,7 +173,9 @@ fun SosSheet(contact: Sos.Contact?, positionLine: String, onText: () -> Unit, on
             Text("SOS", color = SosRed, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Body(positionLine, c.tx, 16.sp, FontWeight.Bold)
             if (contact != null) {
-                HoldButton("Hold to text ${contact.name}", holdMs = 1500, onDone = onText, fill = SosRed)
+                val ctx = LocalContext.current
+                // Wave 3, T1: the messaging app opens first; the SOS alert to the group goes in the background after.
+                HoldButton("Hold to text ${contact.name}", holdMs = 1500, onDone = { onText(); com.paraglidingatlas.garud.record.TourWatch.onSosSent(ctx) }, fill = SosRed)
             } else {
                 Body("No emergency contact saved. Share your position instead, or set a contact on the ground under SOS.", c.orange, 14.sp)
             }
