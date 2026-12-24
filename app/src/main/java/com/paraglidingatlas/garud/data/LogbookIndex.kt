@@ -50,7 +50,9 @@ object LogbookIndex {
         val first = firstFix(dir)
         if (notes.site == null && first != null && sites != null) {
             val name = Logbook.siteName(first.lat, first.lon, sites, places)
-            notes = runCatching { FlightFiles.updateNotes(dir) { if (it.site == null) it.copy(site = name) else it } }.getOrDefault(notes.copy(site = name))
+            // A notes.json that does not read is never written over: the name is shown, not stored.
+            notes = runCatching { FlightFiles.updateNotesIfReadable(dir) { if (it.site == null) it.copy(site = name) else it } }.getOrNull()
+                ?: notes.copy(site = name)
         }
         val endMs = s.startMs + s.durationS * 1000
         val airtime = runCatching {
@@ -67,9 +69,13 @@ object LogbookIndex {
     fun wingName(notes: FlightNotes, meta: FlightMeta?): String =
         notes.wingName ?: meta?.wing?.takeIf { !it.generic }?.name.orEmpty()
 
-    /** The first sample of the flight, reading only the start of samples.csv. */
+    /** The first sample of the flight, reading only the start of samples.csv (or flight.igc when it has none). */
     fun firstFix(dir: File): Sample? = runCatching {
-        File(dir, FlightFiles.SAMPLES).bufferedReader().use { r ->
+        val csv = File(dir, FlightFiles.SAMPLES)
+        if (!csv.exists()) return@runCatching File(dir, FlightFiles.IGC).takeIf { it.exists() }?.let {
+            IgcRead.samples(String(it.readBytes(), Charsets.ISO_8859_1)).firstOrNull()
+        }
+        csv.bufferedReader().use { r ->
             generateSequence { r.readLine() }.take(20).firstNotNullOfOrNull { FlightJournal.parse(it).firstOrNull() }
         }
     }.getOrNull()
@@ -77,6 +83,9 @@ object LogbookIndex {
     private fun stamp(dir: File): Long =
         listOf(FlightFiles.SUMMARY, FlightFiles.NOTES, FlightFiles.META, FlightFiles.EVENTS)
             .sumOf { File(dir, it).let { f -> if (f.exists()) f.lastModified() * 31 + f.length() else 0L } }
+
+    /** The flights read so far, from memory only (for scrubbing reports; may be empty). */
+    fun cached(): List<LogbookEntry> = cache.values.map { it.second }
 
     /** Forgets one flight, so the next [load] reads it again (after an edit). */
     fun forget(id: String) { cache.remove(id) }

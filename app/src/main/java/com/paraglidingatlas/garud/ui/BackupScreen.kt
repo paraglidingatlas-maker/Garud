@@ -31,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.paraglidingatlas.garud.data.Backup
+import com.paraglidingatlas.garud.data.BackupExtras
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.ReadinessStore
+import com.paraglidingatlas.garud.data.TaskStore
 import com.paraglidingatlas.garud.data.ImportStore
 import com.paraglidingatlas.garud.data.RestoreResult
 import com.paraglidingatlas.garud.data.Settings
@@ -50,7 +54,7 @@ sealed class BackupPhase {
     data class Exporting(val done: Int, val total: Int) : BackupPhase()
     data class Exported(val flights: Int, val bytes: Long) : BackupPhase()
     data class Restoring(val flights: Int) : BackupPhase()
-    data class Restored(val result: RestoreResult, val settingsRestored: Boolean) : BackupPhase()
+    data class Restored(val result: RestoreResult, val settingsRestored: Boolean, val extrasText: String = "") : BackupPhase()
     data class Failed(val text: String) : BackupPhase()
 }
 
@@ -94,8 +98,10 @@ fun exportName(nowMs: Long): String = "garud-flights-" + SimpleDateFormat("yyyy-
 
 private fun exportTo(context: Context, uri: Uri, samples: Boolean, progress: (Int, Int) -> Unit): BackupPhase = try {
     val settings = Backup.settingsJson(Settings.state.value, Sos.contact.value)
+    TaskStore.ensureLoaded(context)
+    val extras = BackupExtras.export(storedGear(context), Places.all.value, Places.goal.value, ReadinessStore.load(context), TaskStore.saved.value)
     val out = context.contentResolver.openOutputStream(uri) ?: error("no stream")
-    val r = out.use { Backup.export(ImportStore.flights(context), it, settings, samples, onProgress = progress) }
+    val r = out.use { Backup.export(ImportStore.flights(context), it, settings, samples, extras = extras, onProgress = progress) }
     BackupPhase.Exported(r.flights, r.bytes)
 } catch (e: Exception) {
     BackupPhase.Failed("Could not write the zip. Try another place, or free some space.")
@@ -105,13 +111,29 @@ private fun restoreFrom(context: Context, uri: Uri, withSettings: Boolean, progr
     val input = context.contentResolver.openInputStream(uri) ?: error("no stream")
     val r = input.use { Backup.restore(it, ImportStore.flights(context), ImportStore.tmp(context, "restore"), progress) }
     var settingsDone = false
-    if (r.error == null && withSettings) r.settings?.let { o ->
-        Backup.prefsFrom(o, Settings.state.value)?.let { p -> Settings.update(context) { p }; settingsDone = true }
-        Backup.sosFrom(o)?.let { Sos.set(context, it) }
+    var extrasText = ""
+    if (r.error == null && withSettings) {
+        r.settings?.let { o ->
+            Backup.prefsFrom(o, Settings.state.value)?.let { p -> Settings.update(context) { p }; settingsDone = true }
+            Backup.sosFrom(o)?.let { Sos.set(context, it) }
+        }
+        if (r.extras.isNotEmpty()) extrasText = restoreExtras(context, r.extras)
     }
-    BackupPhase.Restored(r, settingsDone)
+    BackupPhase.Restored(r, settingsDone, extrasText)
 } catch (e: Exception) {
     BackupPhase.Failed("Could not read that file.")
+}
+
+/** Gear, places, readiness and tasks from the zip, merged into what is on the phone. Returns what changed, for the pilot. */
+private fun restoreExtras(context: Context, extras: Map<String, String>): String {
+    TaskStore.ensureLoaded(context)
+    val localTasks = TaskStore.saved.value
+    val m = BackupExtras.merge(extras, Places.all.value, Places.goal.value, ReadinessStore.load(context), localTasks, storedGear(context))
+    if (m.placesAdded > 0 || m.goalAdded) Places.restore(context, m.places, m.goal)
+    m.tasks.drop(localTasks.size).forEach { TaskStore.save(context, it, makeActive = false) }
+    if (m.checksAdded > 0) ReadinessStore.replace(context, m.readiness)
+    val gearWritten = m.gear?.let { restoreGear(context, it) } ?: false
+    return if (m.gear != null && !gearWritten) m.copy(gear = null, gearKept = true).text else m.text
 }
 
 /** The backup layout, apart from files, so it can be checked without a phone. */
@@ -138,7 +160,8 @@ fun BackupContent(
             is BackupPhase.Restored -> {
                 val r = phase.result
                 if (r.error != null) StatusTile("Nothing restored", r.error, warn = true)
-                else StatusTile("Restored", r.text + if (phase.settingsRestored) ". Settings restored." else ".")
+                else StatusTile("Restored", r.text + (if (phase.settingsRestored) ". Settings restored." else ".") +
+                    (if (phase.extrasText.isNotEmpty()) " " + phase.extrasText else ""))
             }
             is BackupPhase.Failed -> StatusTile("Not done", phase.text, warn = true)
             BackupPhase.Idle -> {}
@@ -147,8 +170,9 @@ fun BackupContent(
         Heading("Export all")
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Body("One zip with every flight as Garud keeps it (track, IGC, data, notes, voice notes) and your settings " +
-                    "without keys or tokens. Keep it on a computer or a cloud drive.", c.tx, 14.sp)
+                Body("One zip with every flight as Garud keeps it (track, IGC, data, notes, voice notes), your settings " +
+                    "without keys or tokens, the gear log, saved places, readiness checks and saved tasks. " +
+                    "Keep it on a computer or a cloud drive.", c.tx, 14.sp)
                 Toggle("Include sample flights", if (includeSamples) "The invented flights go in too" else "Left out", includeSamples, onIncludeSamples)
             }
         }
@@ -158,7 +182,7 @@ fun BackupContent(
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Body("Adds the flights from a Garud zip that are not on this phone yet. A flight already here is never changed.", c.tx, 14.sp)
-                Toggle("Restore settings too", if (restoreSettings) "Units, wing, voice and the rest from the zip" else "Off: settings stay as they are",
+                Toggle("Restore settings too", if (restoreSettings) "Settings from the zip; places, tasks and readiness checks added, gear only if empty here" else "Off: settings stay as they are",
                     restoreSettings, onRestoreSettings)
             }
         }
@@ -167,9 +191,9 @@ fun BackupContent(
         Heading("Android backup")
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Body("Android backs up your flights and settings with the phone's own backup, and moves them to a new phone. " +
-                    "It is best effort: Android keeps at most 25 MB per app in the cloud, so a long logbook may not fit.", c.tx, 14.sp)
-                Body("The export zip is the sure way. Live tracking links and tour groups are not backed up.", c.mu, 13.sp)
+                Body("Android's own backup keeps your settings, saved places, saved tasks, the gear log and readiness checks, " +
+                    "and moves them to a new phone. It does not keep flights: Android allows only 25 MB per app.", c.tx, 14.sp)
+                Body("To keep your flights, export the zip. Live tracking links and tour groups are not backed up.", c.mu, 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))

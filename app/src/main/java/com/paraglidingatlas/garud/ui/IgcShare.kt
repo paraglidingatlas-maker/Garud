@@ -19,10 +19,12 @@ object IgcShare {
         val saved = FlightStore.file(context, id, FlightFiles.IGC)
         if (!saved.exists()) return null
         return runCatching {
-            val text = saved.readText(Charsets.ISO_8859_1)
-            if (!text.startsWith(Igc.A_RECORD)) return saved
             val dir = saved.parentFile ?: return saved
             val meta = runCatching { FlightFiles.metaFrom(JSONObject(File(dir, FlightFiles.META).readText())) }.getOrNull()
+            // Imported, even a Garud file from a friend: shared exactly as it came, never with this pilot's name.
+            if (meta?.imported == true) return saved
+            val text = saved.readText(Charsets.ISO_8859_1)
+            if (!text.startsWith(Igc.A_RECORD)) return saved
             val wing = LogbookIndex.wingName(FlightFiles.readNotes(dir), meta)
             val out = Igc.withHeader(text, Igc.pilotOf(Settings.state.value.pilotName), Igc.clean(wing, Igc.DEFAULT_GLIDER))
             if (out == text) saved

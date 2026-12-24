@@ -18,13 +18,21 @@ import java.util.UUID
 
 /**
  * Wave 5, R8: takes out of a report anything that could say where the pilot is or who they are: coordinates
- * (decimal degrees, IGC style), phone numbers and other long digit runs, e-mail addresses, and the names the
- * pilot typed into the app. Pure, for tests.
+ * (decimal degrees, IGC style), phone numbers and other long digit runs, e-mail addresses, the names the pilot
+ * typed into the app (whole and each part of 3 letters or more), saved place and site names, and the pilot's own
+ * logbook notes. Pure, for tests.
  */
 object Scrub {
+    /** What to take out besides patterns: people's [names], [places] (saved places, sites flown) and logbook [notes]. */
+    data class Personal(val names: List<String> = emptyList(), val places: List<String> = emptyList(), val notes: List<String> = emptyList())
+
     private val email = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
-    /** Two decimal numbers in a row, as a position usually is written: "46.1234, 6.98" or "lat=46.12 lon=6.98". */
-    private val pair = Regex("-?\\d{1,3}\\.\\d+\\s*[,;/ ]\\s*(lon(gitude)?|lng)?\\s*[=:]?\\s*-?\\d{1,3}\\.\\d+", RegexOption.IGNORE_CASE)
+    /** Two decimal numbers in a row, as a position usually is written: "46.12, 6.98" or "lat=46.12 lon=6.98". */
+    private val pair = Regex("-?\\d{1,3}\\.\\d{2,}\\s*[,;/ ]\\s*(lon(gitude)?|lng)?\\s*[=:]?\\s*-?\\d{1,3}\\.\\d{2,}", RegexOption.IGNORE_CASE)
+    /** A decimal with 2 or more decimals after a lat/lon word: "lat 46.12", "longitude: -6.98". */
+    private val worded = Regex("\\b(lat(itude)?|lon(gitude)?|lng)\\s*[=:]?\\s*-?\\d{1,3}\\.\\d{2,}", RegexOption.IGNORE_CASE)
+    /** A decimal with 2 or more decimals and a hemisphere: "46.12 N", "6.98°E". */
+    private val hemisphere = Regex("-?\\b\\d{1,3}\\.\\d{2,}\\s*°?\\s*[NSEW]\\b")
     /** One decimal with 4 or more decimals: a coordinate on its own. */
     private val decimal = Regex("-?\\b\\d{1,3}\\.\\d{4,}")
     /** IGC style positions, 4612345N or 00612345E. */
@@ -36,17 +44,38 @@ object Scrub {
     const val NUMBER = "[number]"
     const val NAME = "[name]"
     const val MAIL = "[email]"
+    const val SITE = "[place]"
+    const val NOTE = "[note]"
 
-    fun text(s: String, names: List<String> = emptyList()): String {
+    /** Shortest name part taken out on its own: shorter ones would eat ordinary words. */
+    const val MIN_PART = 3
+
+    fun text(s: String, names: List<String> = emptyList()): String = text(s, Personal(names))
+
+    fun text(s: String, p: Personal): String {
         var out = s
-        names.map { it.trim() }.filter { it.length >= 3 }.sortedByDescending { it.length }.forEach {
-            out = out.replace(it, NAME, ignoreCase = true)
-        }
+        // Longest first, so a note or a full name goes before the words inside it.
+        out = phrases(out, p.notes.filter { it.trim().length >= 8 }, NOTE)
+        out = phrases(out, p.places, SITE)
+        out = phrases(out, p.names, NAME)
+        val parts = p.names.flatMap { n -> Regex("[\\p{L}][\\p{L}'-]*").findAll(n).map { it.value } }
+            .filter { it.length >= MIN_PART }.distinctBy { it.lowercase() }.sortedByDescending { it.length }
+        for (w in parts) out = Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(w) + "(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).replace(out, NAME)
         out = email.replace(out, MAIL)
         out = pair.replace(out, PLACE)
+        out = worded.replace(out, PLACE)
+        out = hemisphere.replace(out, PLACE)
         out = decimal.replace(out, PLACE)
         out = igc.replace(out, PLACE)
         out = digits.replace(out) { m -> if (m.value.count { it.isDigit() } >= 7) NUMBER else m.value }
+        return out
+    }
+
+    private fun phrases(s: String, list: List<String>, mark: String): String {
+        var out = s
+        list.map { it.trim() }.filter { it.length >= MIN_PART }.distinctBy { it.lowercase() }.sortedByDescending { it.length }.forEach {
+            out = out.replace(it, mark, ignoreCase = true)
+        }
         return out
     }
 }
@@ -98,7 +127,7 @@ object Reports {
      * Installs the handler once per process, chaining to the one before it. [recording] says whether a flight was
      * being recorded; [names] gives the names to scrub (pilot, contacts), read only when a crash happens.
      */
-    fun install(context: Context, recording: () -> Boolean, names: () -> List<String> = { emptyList() }) {
+    fun install(context: Context, recording: () -> Boolean, names: () -> Scrub.Personal = { Scrub.Personal() }) {
         if (installed) return
         synchronized(this) {
             if (installed) return
@@ -108,8 +137,8 @@ object Reports {
             Thread.setDefaultUncaughtExceptionHandler { thread, e ->
                 try {
                     val rec = runCatching { recording() }.getOrDefault(false)
-                    val n = runCatching { names() }.getOrDefault(emptyList())
-                    writeCrash(dir(app), crashText(e, thread.name, appVersion(), osText(), deviceText(), rec, System.currentTimeMillis(), n), System.currentTimeMillis())
+                    val n = runCatching { names() }.getOrDefault(Scrub.Personal())
+                    writeCrash(dir(app), crashText(e, thread.name, appVersion(), osText(), deviceText(), rec, System.currentTimeMillis(), personal = n), System.currentTimeMillis())
                 } catch (_: Throwable) {
                     // Never let the report stop the crash from being handled.
                 }
@@ -120,7 +149,7 @@ object Reports {
 
     fun crashText(
         e: Throwable, thread: String, app: String, os: String, device: String, recording: Boolean, nowMs: Long,
-        names: List<String> = emptyList()
+        names: List<String> = emptyList(), personal: Scrub.Personal = Scrub.Personal(names)
     ): String {
         val trace = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString()
         val head = buildString {
@@ -130,10 +159,10 @@ object Reports {
             append("Android: ").append(os).append('\n')
             append("Phone: ").append(device).append('\n')
             append("Recording: ").append(if (recording) "yes" else "no").append('\n')
-            append("Thread: ").append(Scrub.text(thread, names)).append("\n\n")
+            append("Thread: ").append(Scrub.text(thread, personal)).append("\n\n")
         }
         // Only the trace and message are scrubbed: the lines above are the app's own and hold no position or name.
-        return (head + Scrub.text(trace, names)).take(MAX_TEXT)
+        return (head + Scrub.text(trace, personal)).take(MAX_TEXT)
     }
 
     /** Writes a crash file and keeps at most [MAX_FILES]. */
@@ -189,18 +218,31 @@ object Reports {
     }
 
     /** Tries every queued report; sent ones and ones refused for good are removed. Returns how many were sent. */
-    suspend fun sendQueued(dir: File, install: String, sender: ReportSender?): Int {
-        if (sender == null) return 0
-        var sent = 0
+    suspend fun sendQueued(dir: File, install: String, sender: ReportSender?): Int = sendQueuedNames(dir, install, sender).size
+
+    /** As [sendQueued], but returns the names of the files the server accepted. */
+    suspend fun sendQueuedNames(dir: File, install: String, sender: ReportSender?): Set<String> {
+        if (sender == null) return emptySet()
+        val sent = LinkedHashSet<String>()
         for (f in queued(dir)) {
             val text = runCatching { f.readText() }.getOrNull() ?: run { f.delete(); null } ?: continue
             when (sender.send(ReportPayload(install, kindOf(f), appVersion(), osText(), deviceText(), text.take(MAX_TEXT)))) {
-                ReportSend.SENT -> { f.delete(); sent++ }
+                ReportSend.SENT -> { f.delete(); sent += f.name }
                 ReportSend.DROP -> f.delete()
-                ReportSend.RETRY -> return sent // offline or busy: the rest wait for the next open
+                ReportSend.RETRY -> return sent // offline, busy or not reachable: the rest wait for the next open
             }
         }
         return sent
+    }
+
+    /**
+     * What a failed send means for the file: only `bad_input` (the server read it and refused it for good) drops it.
+     * Offline, busy, 404 (function not there yet), 401 and 403 (key changed) and 5xx all wait for a later try.
+     */
+    fun outcome(r: LiveResult<*>): ReportSend = when {
+        r is LiveResult.Ok -> ReportSend.SENT
+        r is LiveResult.Failed && r.code == LiveResult.BAD_INPUT && !r.offline -> ReportSend.DROP
+        else -> ReportSend.RETRY
     }
 
     // ---------- on the phone ----------
@@ -227,12 +269,15 @@ object Reports {
         _waiting.value = 0
     }
 
-    /** Queues feedback and tries to send it. True when it went now; false when it waits for the next open. */
+    /**
+     * Queues feedback and tries to send it. True only when the server accepted this message now; false when it waits
+     * for a later try (and also in the rare case it was refused for good, so the pilot is never told "Sent" wrongly).
+     */
     suspend fun sendFeedback(context: Context, text: String): Boolean = withContext(Dispatchers.IO) {
         val d = dir(context)
         val f = writeFeedback(d, text, System.currentTimeMillis())
-        runCatching { sendQueued(d, installId(context), currentSender()) }
-        !f.exists()
+        val sent = runCatching { sendQueuedNames(d, installId(context), currentSender()) }.getOrDefault(emptySet())
+        f.name in sent
     }
 
     /** A random id for this install, kept in its own preferences file (not the live tracking identity). */
@@ -249,10 +294,7 @@ object Reports {
 
     private fun currentSender(): ReportSender? = sender ?: (Live.api as? SupabaseLiveApi)?.let { api ->
         ReportSender { r ->
-            when (val res = api.reportProblem(r.install, r.kind, r.app, r.os, r.device, r.text)) {
-                is LiveResult.Ok -> ReportSend.SENT
-                is LiveResult.Failed -> if (res.offline || res.code == "busy") ReportSend.RETRY else ReportSend.DROP
-            }
+            outcome(api.reportProblem(r.install, r.kind, r.app, r.os, r.device, r.text))
         }
     }
 

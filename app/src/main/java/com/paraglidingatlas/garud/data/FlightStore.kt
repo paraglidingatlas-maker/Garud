@@ -37,7 +37,7 @@ object FlightStore {
 
     fun list(context: Context): List<FlightSummary> =
         (root(context).listFiles() ?: emptyArray())
-            .filter { it.isDirectory }
+            .filter { it.isDirectory && !it.name.startsWith(".") } // Wave 5: ".restore-" staging folders are not flights
             .mapNotNull { FlightFiles.readSummary(it) }
             .sortedByDescending { it.startMs }
 

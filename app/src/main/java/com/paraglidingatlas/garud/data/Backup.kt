@@ -19,7 +19,9 @@ data class ExportResult(val flights: Int, val files: Int, val bytes: Long)
 data class RestoreResult(
     val added: Int = 0, val alreadyHere: Int = 0, val skippedFiles: Int = 0, val damaged: Int = 0,
     val settings: JSONObject? = null, val error: String? = null,
-    val addedIds: List<String> = emptyList()
+    val addedIds: List<String> = emptyList(),
+    /** Top-level extras found in the zip ([Backup.EXTRAS]: gear, places, readiness, tasks), by entry name. */
+    val extras: Map<String, String> = emptyMap()
 ) {
     /** "Added 31 flights, 9 already here". */
     val text: String
@@ -41,6 +43,15 @@ object Backup {
     const val README = "README.txt"
     const val FLIGHTS = "flights/"
     const val FORMAT = 1
+    const val GEAR = "gear.json"
+    const val PLACES = "places.json"
+    const val READINESS = "readiness.json"
+    const val TASKS = "tasks.json"
+    /** Optional top-level entries, restored only with "Restore settings too" ([BackupExtras]). */
+    val EXTRAS = setOf(GEAR, PLACES, READINESS, TASKS)
+    private const val EXTRA_MAX = 4L * 1024 * 1024
+    /** Prefix of the folder a restored flight is copied into, inside the flights root, before its rename. */
+    const val STAGING = ".restore-"
 
     /** Most entries a Garud zip can have; more is not a Garud export. */
     const val MAX_ENTRIES = 200_000
@@ -82,6 +93,7 @@ object Backup {
      */
     fun export(
         root: File, out: OutputStream, settings: JSONObject?, includeSamples: Boolean, readme: String = readme(),
+        extras: Map<String, String> = emptyMap(),
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): ExportResult {
         val dirs = flightDirs(root, includeSamples)
@@ -90,6 +102,9 @@ object Backup {
         ZipOutputStream(out.buffered(64 * 1024)).use { zip ->
             zip.putNextEntry(ZipEntry(README)); zip.write(readme.toByteArray(Charsets.UTF_8)); zip.closeEntry()
             settings?.let { zip.putNextEntry(ZipEntry(SETTINGS)); zip.write(it.toString(2).toByteArray(Charsets.UTF_8)); zip.closeEntry() }
+            for ((name, text) in extras) if (name in EXTRAS) {
+                zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            }
             dirs.forEachIndexed { i, dir ->
                 onProgress(i, dirs.size)
                 val inside = (dir.listFiles() ?: emptyArray()).filter { it.isFile && capFor(it.name) != null }.sortedBy { it.name }
@@ -119,9 +134,14 @@ object Backup {
           meta.json          app version, wing and where the flight came from
           notes.json         your rating and notes; voice-*.m4a are voice notes
         settings.json        your settings, without keys or live-tracking tokens
+        gear.json            the gear log: harness, reserve and their checks
+        places.json          your saved places and the goal
+        readiness.json       your readiness checks
+        tasks.json           your saved tasks
 
         To restore: Garud, Settings, Your flights, Backup and export, Restore from a zip.
-        Flights already on the phone are left as they are.
+        Flights already on the phone are left as they are. Gear, places, readiness and
+        tasks come back only with "Restore settings too", and never replace what is on the phone.
     """.trimIndent() + "\n"
 
     // ---------- settings ----------
@@ -194,6 +214,7 @@ object Backup {
         var total = 0L
         var entries = 0
         var settings: JSONObject? = null
+        val extras = HashMap<String, String>()
         val present = HashSet<String>() // ids already in the logbook: their entries are not even unpacked
         val staged = LinkedHashSet<String>()
         try {
@@ -208,6 +229,14 @@ object Backup {
                         val bytes = Limited(zip, SETTINGS_MAX).readBytes()
                         total += bytes.size
                         settings = try { JSONObject(String(bytes, Charsets.UTF_8)) } catch (x: Exception) { null }
+                        continue
+                    }
+                    if (name in EXTRAS) {
+                        val bytes = try { Limited(zip, EXTRA_MAX).readBytes() } catch (x: TooLarge) {
+                            return refuse(tmpRoot, "Not restored: $name is larger than Garud ever writes.")
+                        }
+                        total += bytes.size
+                        extras[name] = String(bytes, Charsets.UTF_8)
                         continue
                     }
                     val parts = name.split('/')
@@ -239,6 +268,8 @@ object Backup {
         } catch (x: Exception) {
             return refuse(tmpRoot, "Not restored: the file is not a zip Garud can read.")
         }
+        // A staging folder left by a restore that was cut off: never a flight.
+        (root.listFiles() ?: emptyArray()).filter { it.isDirectory && it.name.startsWith(STAGING) }.forEach { it.deleteRecursively() }
         val known = FlightImport.known(root)
         var added = 0
         var damaged = 0
@@ -246,20 +277,40 @@ object Backup {
         for (id in staged) {
             val dir = File(tmpRoot, id)
             val summary = FlightFiles.readSummary(dir)
-            if (summary == null || summary.id != id || !File(dir, FlightFiles.SAMPLES).isFile) { damaged++; continue }
+            val hasTrack = File(dir, FlightFiles.SAMPLES).isFile || File(dir, FlightFiles.IGC).isFile
+            if (summary == null || summary.id != id || !hasTrack) { damaged++; continue }
             val key = FlightImport.keyOf(dir)
             if (File(root, id).exists() || (key != null && !DemoFlights.isDemo(id) && FlightImport.isDuplicate(key, known) != null)) {
                 present += id; continue
             }
-            if (!dir.renameTo(File(root, id))) {
-                dir.copyRecursively(File(root, id), overwrite = false)
-            }
+            if (!place(dir, root, id)) { damaged++; continue }
             key?.let { known += it }
             added++
             addedIds += id
         }
         tmpRoot.deleteRecursively()
-        return RestoreResult(added, present.size, skipped, damaged, settings, addedIds = addedIds)
+        return RestoreResult(added, present.size, skipped, damaged, settings, addedIds = addedIds, extras = extras)
+    }
+
+    /**
+     * Moves a complete flight folder [dir] to `root/id`. A rename when it can (same disk); otherwise a copy into a
+     * staging folder inside [root] (never listed as a flight) and then one rename, so the logbook never sees half a
+     * flight. On any failure the partial folder is deleted and false returned.
+     */
+    fun place(dir: File, root: File, id: String): Boolean {
+        val target = File(root, id)
+        if (target.exists()) return false
+        if (dir.renameTo(target)) return true
+        val staging = File(root, STAGING + id)
+        return try {
+            staging.deleteRecursively()
+            if (!dir.copyRecursively(staging, overwrite = true)) error("copy")
+            if (!staging.renameTo(target)) error("rename")
+            true
+        } catch (x: Exception) {
+            staging.deleteRecursively()
+            false
+        }
     }
 
     private fun refuse(tmpRoot: File, why: String): RestoreResult {
@@ -269,21 +320,136 @@ object Backup {
 }
 
 /**
- * Wave 5, R6: the live service's group membership and open alerts (tour session with its guide token, alert ids).
- * They used to be in the "garud" preferences, which Android now backs up; a restored copy on another phone would
- * act for this one. They live in "garud.livestate", left out of backup, and are moved there once.
+ * Wave 5, R6: the gear log, saved places and goal, readiness checks and saved tasks in the export zip, and how they
+ * come back. They are restored only with "Restore settings too", and never replace what is on the phone: places and
+ * tasks are added by name (one of the same name here stays), readiness checks by time, the goal only when none is
+ * set, and the gear log only when this phone's is empty. Pure, for tests.
+ */
+object BackupExtras {
+    /** What a restore of the extras changed, for the pilot. */
+    data class Merged(
+        val places: List<Place>, val goal: Place?, val placesAdded: Int,
+        val tasks: List<FlightTask>, val tasksAdded: Int,
+        val readiness: List<ReadinessCheck>, val checksAdded: Int,
+        val gear: GearLog?, val gearKept: Boolean, val goalAdded: Boolean = false
+    ) {
+        /** "3 places, 1 task and 10 readiness checks added. Gear log on this phone kept." or "" when nothing changed. */
+        val text: String
+            get() {
+                val parts = listOfNotNull(
+                    count(placesAdded, "place", "places"), if (goalAdded) "the goal" else null, count(tasksAdded, "task", "tasks"),
+                    count(checksAdded, "readiness check", "readiness checks"), if (gear != null) "the gear log" else null
+                )
+                val added = when (parts.size) {
+                    0 -> ""
+                    1 -> parts[0] + " added."
+                    else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last() + " added."
+                }
+                return listOf(added, if (gearKept) "Gear log on this phone kept." else "").filter { it.isNotEmpty() }.joinToString(" ")
+            }
+
+        private fun count(n: Int, one: String, many: String) = when (n) { 0 -> null; 1 -> "1 $one"; else -> "$n $many" }
+    }
+
+    fun placesJson(places: List<Place>, goal: Place?): String = JSONObject().apply {
+        put("places", org.json.JSONArray(Places.encodeList(places)))
+        goal?.let { put("goal", org.json.JSONArray(Places.encodeList(listOf(it))).getJSONObject(0)) }
+    }.toString()
+
+    /** The extras for [Backup.export]. */
+    fun export(gear: GearLog?, places: List<Place>, goal: Place?, readiness: List<ReadinessCheck>, tasks: List<FlightTask>): Map<String, String> =
+        buildMap {
+            if (gear != null && !isEmpty(gear)) put(Backup.GEAR, Gear.toJson(gear).toString())
+            if (places.isNotEmpty() || goal != null) put(Backup.PLACES, placesJson(places, goal))
+            if (readiness.isNotEmpty()) put(Backup.READINESS, Readiness.toJson(readiness))
+            if (tasks.isNotEmpty()) put(Backup.TASKS, TaskJson.encodeList(tasks))
+        }
+
+    /** A gear log with nothing the pilot entered (the wing name alone is taken from settings). */
+    fun isEmpty(g: GearLog) = g.copy(wingName = "") == GearLog()
+
+    private fun key(name: String) = name.trim().lowercase(java.util.Locale.ROOT)
+
+    /** Merges the zip's [extras] into what is on the phone. Entries that do not read are left out. */
+    fun merge(
+        extras: Map<String, String>, places: List<Place>, goal: Place?, readiness: List<ReadinessCheck>,
+        tasks: List<FlightTask>, gear: GearLog?, keepReadiness: Int = 365
+    ): Merged {
+        // Places: by name, the phone's own wins.
+        var newPlaces = places
+        var newGoal = goal
+        extras[Backup.PLACES]?.let { text ->
+            runCatching {
+                val o = JSONObject(text)
+                val have = places.map { key(it.name) }.toHashSet()
+                val add = Places.decodeList(o.optJSONArray("places")?.toString()).filter { have.add(key(it.name)) }
+                newPlaces = places + add
+                if (goal == null) o.optJSONObject("goal")?.let { g ->
+                    newGoal = Places.decodeList(org.json.JSONArray().put(g).toString()).firstOrNull()
+                }
+            }
+        }
+        // Tasks: by name, the phone's own wins.
+        val haveTasks = tasks.map { key(it.name) }.toHashSet()
+        val addTasks = extras[Backup.TASKS]?.let { TaskJson.decodeList(it) }.orEmpty().filter { haveTasks.add(key(it.name)) }
+        // Readiness: by time of the check, the phone's own wins; oldest first, the newest [keepReadiness] kept.
+        val haveTimes = readiness.map { it.timeMs }.toHashSet()
+        val addChecks = extras[Backup.READINESS]?.let { Readiness.fromJson(it) }.orEmpty().filter { haveTimes.add(it.timeMs) }
+        val allChecks = (readiness + addChecks).sortedBy { it.timeMs }.takeLast(keepReadiness)
+        // Gear: only into an empty log.
+        val zipGear = extras[Backup.GEAR]?.let { runCatching { Gear.fromJson(JSONObject(it)) }.getOrNull() }?.takeIf { !isEmpty(it) }
+        val localEmpty = gear == null || isEmpty(gear)
+        val newGear = if (localEmpty) zipGear else null
+        val localTimes = readiness.map { it.timeMs }.toHashSet()
+        return Merged(
+            newPlaces, newGoal, newPlaces.size - places.size,
+            tasks + addTasks, addTasks.size,
+            allChecks, allChecks.count { it.timeMs !in localTimes },
+            newGear, gearKept = zipGear != null && !localEmpty, goalAdded = goal == null && newGoal != null
+        )
+    }
+}
+
+/**
+ * Wave 5, R6: state that belongs to this phone only: the live service's group membership and open alerts (tour
+ * session with its guide token, alert ids) and the alarm volume saved while the siren sounds. They used to be in the
+ * "garud" preferences, which Android now backs up; a restored copy on another phone would act for this one. They live
+ * in "garud.livestate", left out of backup, and are moved there at the first start ([of] is called in
+ * MainActivity.onCreate and RecordingService.onCreate, before anything reads them).
+ *
+ * On a restored install (the not-backed-up "garud.live" holds no identity, yet "garud" still has these keys) they
+ * came from another phone: they are deleted, not moved. The move is crash-safe: the new file is written with commit()
+ * first, then the keys are removed from the old one; a key found in both files keeps the new file's value.
  */
 object LiveStatePrefs {
     const val FILE = "garud.livestate"
     val PREFIXES = listOf("tour.", "alerts.open.")
+    val KEYS = setOf("alarm.savedVolume")
     @Volatile private var moved = false
+
+    fun isLocal(key: String) = key in KEYS || PREFIXES.any { key.startsWith(it) }
+
+    /** What to do with the old file's keys: [copy] goes to the new file, every key in [remove] leaves the old one. */
+    data class Plan(val copy: Map<String, Any?>, val remove: Set<String>)
+
+    /**
+     * Pure: given the old ("garud") and new ("garud.livestate") contents and whether this install was restored from
+     * another phone, which keys to copy and which to remove. The new file always wins; nothing is copied when restored.
+     */
+    fun plan(old: Map<String, *>, new: Map<String, *>, restored: Boolean): Plan {
+        val local = old.filterKeys { isLocal(it) }
+        val copy = if (restored) emptyMap() else local.filterKeys { it !in new }
+        return Plan(copy, local.keys)
+    }
 
     fun of(context: Context): SharedPreferences {
         val app = context.applicationContext
         val target = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         if (!moved) synchronized(this) {
             if (!moved) {
-                move(app.getSharedPreferences("garud", Context.MODE_PRIVATE), target)
+                try {
+                    move(app.getSharedPreferences("garud", Context.MODE_PRIVATE), target, restored = !LiveIdentity.has(app))
+                } catch (_: Exception) {}
                 moved = true
             }
         }
@@ -291,18 +457,21 @@ object LiveStatePrefs {
     }
 
     @android.annotation.SuppressLint("ApplySharedPref") // both files must agree before either is read
-    private fun move(from: SharedPreferences, to: SharedPreferences) {
-        val keys = from.all.filterKeys { k -> PREFIXES.any { k.startsWith(it) } }
-        if (keys.isEmpty()) return
-        val e = to.edit()
-        for ((k, v) in keys) when (v) {
-            is String -> e.putString(k, v)
-            is Boolean -> e.putBoolean(k, v)
-            is Long -> e.putLong(k, v)
-            is Int -> e.putInt(k, v)
-            is Float -> e.putFloat(k, v)
+    private fun move(from: SharedPreferences, to: SharedPreferences, restored: Boolean) {
+        val plan = plan(from.all, to.all, restored)
+        if (plan.remove.isEmpty()) return
+        if (plan.copy.isNotEmpty()) {
+            val e = to.edit()
+            for ((k, v) in plan.copy) when (v) {
+                is String -> e.putString(k, v)
+                is Boolean -> e.putBoolean(k, v)
+                is Long -> e.putLong(k, v)
+                is Int -> e.putInt(k, v)
+                is Float -> e.putFloat(k, v)
+                is Set<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
+            }
+            if (!e.commit()) return // not on disk: keep the old copy for the next start
         }
-        e.commit()
-        from.edit().apply { keys.keys.forEach { remove(it) } }.commit()
+        from.edit().apply { plan.remove.forEach { remove(it) } }.commit()
     }
 }

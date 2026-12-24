@@ -55,6 +55,16 @@ private fun gearFile(context: Context) = File(context.filesDir, Gear.FILE)
 /** One lock for gear.json writes, so the newest log is always the one left on disk. */
 private val gearLock = Any()
 
+/** Wave 5, R6: the stored gear log as it is on disk, for the export zip. Blocking. */
+internal fun storedGear(context: Context): GearLog = synchronized(gearLock) { Gear.read(gearFile(context)) }
+
+/** Wave 5, R6: writes a restored gear log, only while the one on disk is still empty. Blocking. True when written. */
+internal fun restoreGear(context: Context, log: GearLog): Boolean = synchronized(gearLock) {
+    if (!com.paraglidingatlas.garud.data.BackupExtras.isEmpty(Gear.read(gearFile(context)))) return false
+    Gear.write(gearFile(context), log)
+    true
+}
+
 /** What the gear screen and tile show, read from files off the main thread. */
 class GearData(
     /** The stored log, with a placeholder-to-named change adopted. */
@@ -65,16 +75,19 @@ class GearData(
     /** True when settings names a different wing than the log: ask whether it is a new wing or a rename. */
     val ask: Boolean,
     /** True when the stored log took the settings wing's name and should be saved. */
-    val adopted: Boolean = false
+    val adopted: Boolean = false,
+    /** Imported flights the pilot said count for this wing: counted whatever their date. */
+    val counted: Set<String> = emptySet()
 )
 
 /** Reads gear.json, the logbook and the flights' events. Blocking: call on [Dispatchers.IO]. */
 fun readGear(context: Context, wing: Wing): GearData {
     val stored = Gear.read(gearFile(context))
-    val flights = com.paraglidingatlas.garud.data.ImportStore.forGear(context, FlightStore.list(context)) // Wave 5, R5: uncounted imports left out
+    // Wave 5, R5: imports the pilot did not count for this wing left out; those counted count whatever their date.
+    val (flights, counted) = com.paraglidingatlas.garud.data.ImportStore.forGear(context, FlightStore.list(context), wing)
     val change = Gear.wingChange(stored, wing)
     return GearData(Gear.forWing(stored, wing), flights, FlightStore.airtimes(context, flights),
-        ask = change == Gear.WingChange.ASK, adopted = change == Gear.WingChange.ADOPT)
+        ask = change == Gear.WingChange.ASK, adopted = change == Gear.WingChange.ADOPT, counted = counted)
 }
 
 /** Saves the log, on [Dispatchers.IO]. */
@@ -113,13 +126,23 @@ fun GearScreen(onBack: () -> Unit) {
     }
     GearContent(
         prefs.wing, d.log, d.flights, System.currentTimeMillis(), onBack,
-        onChange = { change -> store { GearData(change(it.log), it.flights, it.airtimeS, it.ask) } },
+        onChange = { change -> store { GearData(change(it.log), it.flights, it.airtimeS, it.ask, counted = it.counted) } },
         airtimeS = d.airtimeS,
+        counted = d.counted,
         askNewWing = d.ask,
         onNewWing = { isNew ->
+            val oldName = d.log.wingName
+            if (!isNew) scope.launch {
+                // A rename: imported flights counted for the old name count for the new one.
+                val g = withContext(Dispatchers.IO) {
+                    com.paraglidingatlas.garud.data.FlightImport.relabel(com.paraglidingatlas.garud.data.ImportStore.flights(context), oldName, prefs.wing)
+                    com.paraglidingatlas.garud.data.ImportStore.forGear(context, FlightStore.list(context), prefs.wing)
+                }
+                data?.let { cur -> data = GearData(cur.log, g.first, withContext(Dispatchers.IO) { FlightStore.airtimes(context, g.first) }, cur.ask, counted = g.second) }
+            }
             store {
                 val log = if (isNew) Gear.newWing(it.log, prefs.wing, System.currentTimeMillis()) else Gear.renameWing(it.log, prefs.wing)
-                GearData(log, it.flights, it.airtimeS, ask = false)
+                GearData(log, it.flights, it.airtimeS, ask = false, counted = it.counted)
             }
         }
     )
@@ -132,12 +155,13 @@ fun GearContent(
     onBack: () -> Unit, onChange: ((GearLog) -> GearLog) -> Unit,
     airtimeS: Map<String, Long> = emptyMap(),
     askNewWing: Boolean = false,
-    onNewWing: (Boolean) -> Unit = {}
+    onNewWing: (Boolean) -> Unit = {},
+    counted: Set<String> = emptySet()
 ) {
     val c = LocalBento.current
-    val due = Gear.allDue(wing, log, flights, nowMs, airtimeS)
+    val due = Gear.allDue(wing, log, flights, nowMs, airtimeS, counted)
     val next = Gear.next(due)
-    val hours = Gear.wingHours(wing, log, flights, airtimeS)
+    val hours = Gear.wingHours(wing, log, flights, airtimeS, counted)
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -295,7 +319,7 @@ fun GearHomeTile(modifier: Modifier, onClick: () -> Unit) {
             runCatching {
                 val now = System.currentTimeMillis()
                 val d = readGear(context, prefs.wing)
-                Gear.next(Gear.allDue(prefs.wing, d.log, d.flights, now, d.airtimeS)) to d.ask
+                Gear.next(Gear.allDue(prefs.wing, d.log, d.flights, now, d.airtimeS, d.counted)) to d.ask
             }.getOrNull()
         }
     }

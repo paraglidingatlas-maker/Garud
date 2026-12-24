@@ -26,7 +26,6 @@ object CrashAlarm {
     /** True while the siren sounds for a real crash; a test ending must then leave it on. */
     private var real = false
     /** Saved on disk too, so a volume left raised (the app closed mid-alarm) is put back at the next start. */
-    private const val PREFS = "garud"
     private const val K_SAVED = "alarm.savedVolume"
 
     /** Starts the siren and the vibration for a crash; they run until [stop]. */
@@ -74,7 +73,7 @@ object CrashAlarm {
         if (siren != null) return
         val app = context.applicationContext
         try {
-            val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val p = com.paraglidingatlas.garud.data.LiveStatePrefs.of(app)
             if (!p.contains(K_SAVED)) return
             val v = p.getInt(K_SAVED, -1)
             if (v >= 0) app.getSystemService(AudioManager::class.java)?.setStreamVolume(AudioManager.STREAM_ALARM, v, 0)
@@ -144,7 +143,7 @@ object CrashAlarm {
         try {
             val am = context.getSystemService(AudioManager::class.java) ?: return
             if (savedVolume == null) {
-                val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val p = com.paraglidingatlas.garud.data.LiveStatePrefs.of(context)
                 // A level saved before the app was closed mid-alarm is the pilot's own; the current one is ours.
                 val v = p.getInt(K_SAVED, -1).takeIf { it >= 0 } ?: am.getStreamVolume(AudioManager.STREAM_ALARM)
                 savedVolume = v
@@ -160,7 +159,7 @@ object CrashAlarm {
         val v = savedVolume ?: return
         savedVolume = null
         try { context.getSystemService(AudioManager::class.java)?.setStreamVolume(AudioManager.STREAM_ALARM, v, 0) } catch (_: Exception) {}
-        try { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(K_SAVED).apply() } catch (_: Exception) {}
+        try { com.paraglidingatlas.garud.data.LiveStatePrefs.of(context).edit().remove(K_SAVED).apply() } catch (_: Exception) {}
     }
 
     private fun vibrator(context: Context): Vibrator? = try {

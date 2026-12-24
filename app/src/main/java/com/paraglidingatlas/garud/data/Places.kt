@@ -53,6 +53,13 @@ object Places {
         save(context)
     }
 
+    /** Wave 5, R6: the places and goal after a restore merged them ([BackupExtras]). */
+    fun restore(context: Context, places: List<Place>, goal: Place?) {
+        _all.value = places
+        _goal.value = goal
+        save(context)
+    }
+
     fun setGoal(context: Context, place: Place?) {
         _goal.value = place
         save(context)

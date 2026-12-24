@@ -229,7 +229,10 @@ object FlightImport {
         val events = File(dir, FlightFiles.EVENTS).takeIf { it.exists() }?.let { FlightFiles.parseEvents(it.readText()) } ?: emptyList()
         val takeOff = events.firstOrNull { it is FlightEvent.TakeOff }?.t
         var found: FlightKey? = null
-        File(dir, FlightFiles.SAMPLES).bufferedReader().use { r ->
+        if (!File(dir, FlightFiles.SAMPLES).exists()) { // Wave 5: a flight kept with its IGC only
+            val s = FlightFiles.samplesOf(dir)
+            found = (s.firstOrNull { takeOff == null || it.t >= takeOff } ?: s.lastOrNull())?.let { FlightKey(dir.name, takeOff ?: it.t, it.lat, it.lon) }
+        } else File(dir, FlightFiles.SAMPLES).bufferedReader().use { r ->
             var last: FlightKey? = null
             while (true) {
                 val line = r.readLine() ?: break
@@ -250,18 +253,28 @@ object FlightImport {
 
     // ---------- the wing ----------
 
-    private fun norm(s: String) = s.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+    /** Words and number groups, lower case: "ADVANCE IOTA2 (26)" is advance, iota, 2, 26. */
+    private fun tokens(s: String): List<String> =
+        Regex("[\\p{L}]+|[0-9]+").findAll(s.lowercase(Locale.ROOT)).map { it.value }.toList()
 
     /**
-     * The file's glider type is the pilot's wing, loosely: the wing's model (or its make when no model is set),
-     * without spaces and case, appears in the glider type. "ADVANCE IOTA2" and "Iota 2 26" both match an Advance
-     * Iota 2. The generic wing never matches.
+     * The file's glider type is the pilot's wing: the wing's model, as whole words and number groups, appears in the
+     * glider type, and is not followed by a one-digit number (a newer version). "ADVANCE IOTA2", "Iota 2 26" and
+     * "Advance IOTA 2 26" match an Advance Iota 2; "Iota DLS" does not, and a wing "Iota" does not match "Iota 2".
+     * A wing with no model, or the generic wing, never matches: the make alone says too little.
      */
     fun wingMatches(glider: String, wing: Wing): Boolean {
         if (wing.generic) return false
-        val g = norm(glider)
-        val m = norm(wing.model).ifEmpty { norm(wing.make) }
-        return g.isNotEmpty() && m.isNotEmpty() && g.contains(m)
+        val m = tokens(wing.model)
+        val g = tokens(glider)
+        if (m.isEmpty() || g.size < m.size) return false
+        for (i in 0..g.size - m.size) {
+            if (g.subList(i, i + m.size) != m) continue
+            val next = g.getOrNull(i + m.size)
+            val newerVersion = next != null && next.length == 1 && next[0].isDigit()
+            if (!newerVersion) return true
+        }
+        return false
     }
 
     // ---------- saving ----------
@@ -347,6 +360,43 @@ object FlightImport {
         }
     }
 
+    /** Imported flights for the gear log of one wing: [counted] name it in their meta; [notCounted] are the rest. */
+    data class GearImports(val counted: Set<String>, val notCounted: Set<String>)
+
+    /** The wing an imported flight counts for, as make and model (the size left out), or null for none. */
+    private fun wingKey(w: Wing?): String? =
+        w?.takeIf { !it.generic }?.let { "${it.make} ${it.model}".lowercase(Locale.ROOT).filter { c -> c.isLetterOrDigit() } }?.ifEmpty { null }
+
+    /**
+     * Wave 5: the pilot's answer decides, not the date. An imported flight counts for [wing] (the wing in settings,
+     * matched by make and model) only when its meta names that wing, whatever its date; every other
+     * imported flight is left out. Reads each flight's meta.json: call off the main thread.
+     */
+    fun gearImports(root: File, wing: Wing): GearImports {
+        val key = wingKey(wing)
+        val counted = HashSet<String>()
+        val not = HashSet<String>()
+        for (dir in root.listFiles() ?: emptyArray()) {
+            if (!dir.isDirectory) continue
+            val f = File(dir, FlightFiles.META)
+            if (!f.exists()) continue
+            val m = try { FlightFiles.metaFrom(JSONObject(f.readText())) } catch (e: Exception) { continue }
+            if (!m.imported) continue
+            if (key != null && wingKey(m.wing) == key) counted += dir.name else not += dir.name
+        }
+        return GearImports(counted, not)
+    }
+
+    /** "No, just rename": imported flights counted for the wing named [oldName] ([Wing.name]) now count for [wing]. */
+    fun relabel(root: File, oldName: String, wing: Wing) {
+        if (oldName.isEmpty()) return
+        val ids = (root.listFiles() ?: emptyArray()).filter { it.isDirectory }.mapNotNull { dir ->
+            val m = try { FlightFiles.metaFrom(JSONObject(File(dir, FlightFiles.META).readText())) } catch (e: Exception) { return@mapNotNull null }
+            dir.name.takeIf { m.imported && m.wing?.takeIf { w -> !w.generic }?.name == oldName }
+        }
+        if (ids.isNotEmpty()) countFor(root, ids, wing)
+    }
+
     /**
      * Imported flights that do not count for any wing (the pilot said no, or the glider did not match): left out
      * of the gear log's hours. Reads each flight's meta.json: call off the main thread.
@@ -365,9 +415,12 @@ object ImportStore {
     fun flights(context: android.content.Context) = File(context.filesDir, "flights").apply { mkdirs() }
     fun tmp(context: android.content.Context, what: String) = File(File(context.filesDir, "import-tmp"), what)
 
-    /** The logbook for the gear log: imported flights that count for no wing left out. Reads files: off the main thread. */
-    fun forGear(context: android.content.Context, flights: List<FlightSummary>): List<FlightSummary> {
-        val skip = FlightImport.notCounted(flights(context))
-        return if (skip.isEmpty()) flights else flights.filter { it.id !in skip }
+    /**
+     * The logbook for the gear log of [wing]: imported flights that do not count for it left out, and the ids of
+     * those that do (counted whatever their date). Reads files: off the main thread.
+     */
+    fun forGear(context: android.content.Context, flights: List<FlightSummary>, wing: Wing): Pair<List<FlightSummary>, Set<String>> {
+        val g = FlightImport.gearImports(flights(context), wing)
+        return (if (g.notCounted.isEmpty()) flights else flights.filter { it.id !in g.notCounted }) to g.counted
     }
 }

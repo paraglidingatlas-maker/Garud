@@ -27,7 +27,17 @@ data class LogbookEntry(
     /** The first fix, for the site suggestions; null when the flight has none. */
     val lat: Double? = null,
     val lon: Double? = null
-)
+) {
+    /** The folded site, wing, note and date text, made once per entry and time zone (not on every keystroke). */
+    @Volatile private var search: Pair<String, String>? = null
+
+    fun searchText(zone: TimeZone): String {
+        search?.let { if (it.first == zone.id) return it.second }
+        val t = Logbook.fold(listOf(site, wing, text, Logbook.dateText(startMs, zone)).joinToString(" "))
+        search = zone.id to t
+        return t
+    }
+}
 
 /** What the pilot picked on the logbook screen. Null means "any". */
 data class LogbookFilter(
@@ -56,22 +66,27 @@ object Logbook {
         }
 
     /** True when every word of [query] is found in the site, wing, note or date. Case and accents are ignored. */
-    fun matches(e: LogbookEntry, query: String, zone: TimeZone = TimeZone.getDefault()): Boolean {
-        val words = fold(query).split(' ').filter { it.isNotBlank() }
+    fun matches(e: LogbookEntry, query: String, zone: TimeZone = TimeZone.getDefault()): Boolean = matchesWords(e, words(query), zone)
+
+    private fun words(query: String) = fold(query).split(' ').filter { it.isNotBlank() }
+
+    private fun matchesWords(e: LogbookEntry, words: List<String>, zone: TimeZone): Boolean {
         if (words.isEmpty()) return true
-        val hay = fold(listOf(e.site, e.wing, e.text, dateText(e.startMs, zone)).joinToString(" "))
+        val hay = e.searchText(zone)
         return words.all { hay.contains(it) }
     }
 
-    fun filter(entries: List<LogbookEntry>, f: LogbookFilter, zone: TimeZone = TimeZone.getDefault()): List<LogbookEntry> =
-        entries.filter { e ->
+    fun filter(entries: List<LogbookEntry>, f: LogbookFilter, zone: TimeZone = TimeZone.getDefault()): List<LogbookEntry> {
+        val words = words(f.query)
+        return entries.filter { e ->
             (f.showSamples || !e.sample) &&
                 (f.year == null || year(e.startMs, zone) == f.year) &&
                 (f.site == null || e.site.equals(f.site, ignoreCase = true)) &&
                 (f.wing == null || e.wing.equals(f.wing, ignoreCase = true)) &&
                 (!f.withPulse || e.avgHr != null) &&
-                matches(e, f.query, zone)
+                matchesWords(e, words, zone)
         }
+    }
 
     fun totals(entries: List<LogbookEntry>): LogbookTotals =
         LogbookTotals(entries.size, entries.sumOf { it.airtimeS }, entries.sumOf { it.distanceKm.toDouble() })
