@@ -163,6 +163,33 @@ class TerrainTest {
         assertFalse(c.warn)
     }
 
+    @Test fun quietUnder40mAboveGround() {
+        // 535 m over 500 m ground: 25 m above ground after the GPS margin, rising ground ahead: landing, no warning.
+        val c = TerrainWarner().check(fix(airborne, 1000.0, 535.0), takeoff, false, false, ridge)
+        assertEquals(25.0, c.aglM!!, 1e-6)
+        assertFalse(c.warn)
+    }
+
+    @Test fun landingApproachNearAnySavedPlaceOrTakeOff() {
+        val spots = listOf(doubleArrayOf(lat, east(5_000.0)), doubleArrayOf(lat, east(0.0)))
+        assertTrue("low, 800 m from a place", TerrainWarner.landingApproach(lat, east(4_200.0), 200.0, spots))
+        assertTrue("low, near take-off", TerrainWarner.landingApproach(lat, east(500.0), 250.0, spots))
+        assertFalse("high near a place", TerrainWarner.landingApproach(lat, east(4_200.0), 350.0, spots))
+        assertFalse("low but far from every place", TerrainWarner.landingApproach(lat, east(2_500.0), 100.0, spots))
+        assertFalse("no terrain", TerrainWarner.landingApproach(lat, east(4_200.0), null, spots))
+        assertFalse("no places", TerrainWarner.landingApproach(lat, east(4_200.0), 100.0, emptyList()))
+    }
+
+    @Test fun goalProfileUsesTheSameSeaLevelBasis() {
+        val msl = listOf(700.0, null, 640.0)
+        // Goal GPS height 680 with a geoid of 40: 640 m above sea level, so the ground at the goal is level with it.
+        assertEquals(listOf(60.0, null, 0.0), Terrain.aboveGoal(msl, 680.0, 40.0))
+        // Without the geoid (Android before 14) the ground at the goal is the base, never the raw GPS height.
+        assertEquals(listOf(60.0, null, 0.0), Terrain.aboveGoal(msl, 680.0, null))
+        assertEquals(listOf(60.0, null, 0.0), Terrain.aboveGoal(msl, Double.NaN, 40.0))
+        assertNull("no base", Terrain.aboveGoal(listOf(700.0, null), 680.0, null))
+    }
+
     @Test fun profileToTheGoal() {
         val p = Terrain.profile(lat, east(0.0), lat, east(2000.0), 5, ridge)
         assertEquals(5, p.size)

@@ -29,8 +29,14 @@ object AirspaceStore {
     private const val PAGE_LIMIT = 1000
     private const val MAX_PAGES = 8
 
-    /** Airspace saved around the place last asked about, and when it was downloaded. */
-    data class Loaded(val items: List<Airspace>, val savedMs: Long, val lat: Double, val lon: Double)
+    /**
+     * Airspace saved around the place last asked about, and when it was downloaded. [areas] are the saved
+     * areas it came from, each (centre lat, centre lon, radius m), so a caller can tell when it leaves them.
+     */
+    data class Loaded(
+        val items: List<Airspace>, val savedMs: Long, val lat: Double, val lon: Double,
+        val areas: List<DoubleArray> = emptyList()
+    )
 
     private val _near = MutableStateFlow<Loaded?>(null)
     /** What the maps draw and the flight warns about; null when nothing is saved for the area. */
@@ -142,25 +148,30 @@ object AirspaceStore {
             ?.maxOfOrNull { it.third }
 
     /**
-     * Loads every saved area whose circle reaches the point into [near] (duplicates by id merged; the
-     * oldest download date is the one reported). Returns what was loaded.
+     * Loads every saved area whose circle reaches the point (duplicates by id merged; the oldest download
+     * date is the one reported) and returns it. With [publish] (the maps and the goal screen) it also becomes
+     * [near]; the in-flight warnings pass false and keep their own copy, so a map looking elsewhere never
+     * changes what the flight is warned about.
      */
-    fun loadNear(c: Context, lat: Double, lon: Double): Loaded? {
+    fun loadNear(c: Context, lat: Double, lon: Double, publish: Boolean = true): Loaded? {
         val files = dir(c).listFiles()?.filter { it.name.endsWith(".json") } ?: emptyList()
         val byId = LinkedHashMap<String, Airspace>()
+        val areas = ArrayList<DoubleArray>()
         var oldest = Long.MAX_VALUE
         for (f in files) {
             try {
                 val o = JSONObject(f.readText())
-                if (Stats.haversine(o.getDouble("lat"), o.getDouble("lon"), lat, lon) > o.optDouble("radiusM", AREA_RADIUS_M.toDouble())) continue
+                val r = o.optDouble("radiusM", AREA_RADIUS_M.toDouble())
+                if (Stats.haversine(o.getDouble("lat"), o.getDouble("lon"), lat, lon) > r) continue
                 for (a in AirspaceParser.items(o.optJSONArray("items") ?: JSONArray())) byId[a.id] = a
+                areas.add(doubleArrayOf(o.getDouble("lat"), o.getDouble("lon"), r))
                 oldest = minOf(oldest, o.optLong("savedMs"))
             } catch (_: Exception) {
                 // A broken file is skipped, never fatal.
             }
         }
-        val l = if (oldest == Long.MAX_VALUE) null else Loaded(byId.values.toList(), oldest, lat, lon)
-        _near.value = l
+        val l = if (oldest == Long.MAX_VALUE) null else Loaded(byId.values.toList(), oldest, lat, lon, areas)
+        if (publish) _near.value = l
         return l
     }
 

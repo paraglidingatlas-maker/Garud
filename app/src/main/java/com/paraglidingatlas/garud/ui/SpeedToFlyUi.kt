@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,10 +55,7 @@ fun stfMcLabel(setting: Double): String =
 fun StfTile(live: LiveState, t: Trends, setup: StfSetup, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = LocalBento.current
     val u = LocalUnits.current
-    val mc = StfMaths.mcFor(setup.mcSetting, setup.lastThermalClimb)
-    val now = if (live.hasFix && live.phase != FlightPhase.CLIMBING)
-        StfMaths.now(setup.polar, mc, live.wind, t.speed, t.track, t.climb) else null
-    val next = StfMcOrder[(StfMcOrder.indexOf(setup.mcSetting).coerceAtLeast(0) + 1) % StfMcOrder.size]
+    val (mc, now, next) = stfReading(live, t, setup)
     BTile(modifier.fillMaxWidth().height(if (compact) 64.dp else 84.dp), onClick = { setup.onMc(next) }, pad = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -87,12 +85,59 @@ fun StfTile(live: LiveState, t: Trends, setup: StfSetup, modifier: Modifier = Mo
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(col).padding(horizontal = 10.dp, vertical = 5.dp))
                 }
                 Text(
-                    "MC " + (if (setup.mcSetting < 0) "Auto ${stfMcLabel(mc)}" else stfMcLabel(setup.mcSetting)),
+                    mcChipText(setup, mc),
                     color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.bg).padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
         }
+    }
+}
+
+/** The MacCready value in use, the speed to fly now (null while circling or without enough straight fixes) and the setting a tap picks. */
+private fun stfReading(live: LiveState, t: Trends, setup: StfSetup): Triple<Double, com.paraglidingatlas.garud.data.StfNow?, Double> {
+    val mc = StfMaths.mcFor(setup.mcSetting, setup.lastThermalClimb)
+    val now = if (live.hasFix && live.phase != FlightPhase.CLIMBING)
+        StfMaths.now(setup.polar, mc, live.wind, t.speed, t.track, t.climb) else null
+    val next = StfMcOrder[(StfMcOrder.indexOf(setup.mcSetting).coerceAtLeast(0) + 1) % StfMcOrder.size]
+    return Triple(mc, now, next)
+}
+
+private fun mcChipText(setup: StfSetup, mc: Double) =
+    "MC " + (if (setup.mcSetting < 0) "Auto ${stfMcLabel(mc)}" else stfMcLabel(setup.mcSetting))
+
+/**
+ * Speed to fly as one line in the Glide hero's header, used when a goal is set so the page has room for the
+ * goal: "Fly 38 km/h", the faster / slower chip and the MC chip, white on the hero. Tapping steps the MC.
+ */
+@Composable
+fun StfHeader(live: LiveState, t: Trends, setup: StfSetup, modifier: Modifier = Modifier) {
+    val c = LocalBento.current
+    val u = LocalUnits.current
+    val (mc, now, next) = stfReading(live, t, setup)
+    Row(
+        modifier.clip(RoundedCornerShape(12.dp)).clickable { setup.onMc(next) },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (now != null) {
+            Text("Fly ${u.speed(now.targetKmh / 3.6)}", color = Color.White, fontSize = 22.sp, lineHeight = 24.sp,
+                fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
+            Text(u.speed, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                maxLines = 1, modifier = Modifier.weight(1f))
+            val col = when (now.verdict) {
+                StfVerdict.FASTER -> c.orange
+                StfVerdict.SLOWER -> c.sky
+                StfVerdict.ON_SPEED -> c.ok
+            }
+            Text(now.verdict.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(col).padding(horizontal = 8.dp, vertical = 3.dp))
+        } else Text(
+            when { !live.hasFix -> "Waiting for GPS"; live.phase == FlightPhase.CLIMBING -> "Circling"; else -> "Fly straight" },
+            color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+            maxLines = 1, modifier = Modifier.weight(1f)
+        )
+        Text(mcChipText(setup, mc), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }
 

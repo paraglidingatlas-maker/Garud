@@ -45,7 +45,9 @@ data class LiveState(
     /** On the ground, climbing in a thermal, or gliding, from the event detector. */
     val phase: FlightPhase = FlightPhase.ON_GROUND,
     /** Sample time of the latest fix, epoch ms (the clock flight events use). */
-    val fixMs: Long = 0
+    val fixMs: Long = 0,
+    /** Average climb of the last thermal left this flight, m/s (speed to fly "Auto" MacCready); null before the first. */
+    val lastThermalClimb: Double? = null
 )
 
 /** What a stopped recording hands back for saving. */
@@ -221,6 +223,7 @@ object FlightRecorder {
         if (!_state.value.recording) return
         flightEvents.add(e)
         try { journal?.addEvent(e) } catch (_: Exception) {}
+        if (e is FlightEvent.ThermalLeft) _state.update { it.copy(lastThermalClimb = e.avgClimb) }
         _events.tryEmit(e)
     }
 

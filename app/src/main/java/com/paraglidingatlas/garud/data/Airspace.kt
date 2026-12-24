@@ -381,3 +381,67 @@ class AirspaceWarner(
         fun ageDays(savedMs: Long, nowMs: Long): Int = (abs(nowMs - savedMs) / 86_400_000L).toInt()
     }
 }
+
+/**
+ * The airspace side of one recording (I2, beta), pure so it can be tested. Keeps its own copy of the saved
+ * airspace, from what the store's load returns (never the maps' shared copy, which the map, the goal screen
+ * and the refresh on app open change), says when the saved areas should be read again, tracks whether the
+ * pilot is still inside a saved area, and runs the [warner].
+ */
+class AirspaceSession(
+    /** Read the saved areas again after moving this far from where they were last read. */
+    private val reloadM: Double = 20_000.0,
+    /** Outside every saved area: read again this often, in case an area was saved meanwhile. */
+    private val uncoveredRetryMs: Long = 120_000,
+    /** A saved area counts as covering the pilot this far inside its edge (warnings look 2 km ahead). */
+    private val edgeMarginM: Double = 5_000.0,
+    val warner: AirspaceWarner = AirspaceWarner()
+) {
+    enum class Note { NONE_SAVED, LEFT_AREA }
+
+    /** The airspace the warnings use now. */
+    var items: List<Airspace> = emptyList(); private set
+    private var areas: List<DoubleArray> = emptyList()
+    private var loadedAt: DoubleArray? = null
+    private var loadedMs = 0L
+    private var covered: Boolean? = null
+
+    /** Whether to read the saved areas now. */
+    fun needsLoad(lat: Double, lon: Double, tMs: Long): Boolean {
+        val at = loadedAt ?: return true
+        if (Stats.haversine(at[0], at[1], lat, lon) > reloadM) return true
+        return covered == false && tMs - loadedMs >= uncoveredRetryMs
+    }
+
+    /** What the store's load returned: [loaded] items (null when nothing is saved there) and the [areas] (lat, lon, radius m). */
+    fun onLoaded(lat: Double, lon: Double, tMs: Long, loaded: List<Airspace>?, areas: List<DoubleArray>) {
+        loadedAt = doubleArrayOf(lat, lon)
+        loadedMs = tMs
+        items = loaded.orEmpty()
+        this.areas = areas
+    }
+
+    fun isCovered(lat: Double, lon: Double): Boolean =
+        areas.any { Stats.haversine(it[0], it[1], lat, lon) <= it[2] - edgeMarginM }
+
+    /**
+     * Checks coverage at a fix. [Note.NONE_SAVED] at the first fix when no saved area covers it;
+     * [Note.LEFT_AREA] once each time the pilot leaves the saved areas (again after coming back in).
+     */
+    fun coverage(lat: Double, lon: Double): Note? {
+        val now = isCovered(lat, lon)
+        val was = covered
+        covered = now
+        return when {
+            was == null && !now -> Note.NONE_SAVED
+            was == true && !now -> Note.LEFT_AREA
+            else -> null
+        }
+    }
+
+    /** At take-off: approaches seen on the ground (walking to launch, driving up) are forgotten, so they warn again in the air. */
+    fun onTakeOff() = warner.reset()
+
+    fun onFix(tMs: Long, lat: Double, lon: Double, altMsl: Double, groundM: Double?, o: AirspaceOptions): List<AirspaceAlert> =
+        warner.onFix(tMs, lat, lon, altMsl, groundM, items, o)
+}
