@@ -662,3 +662,17 @@ begin
         execute $cron$ select cron.schedule('garud-cleanup', '17 * * * *', 'select public.cleanup()') $cron$;
     end if;
 end $$;
+
+-- Hardening (applied 24 Dec 2026 on the live project): fixed search_path on the small helpers, and Supabase's own
+-- rls_auto_enable() (made by the "auto RLS" option) not callable with the public key.
+alter function public._garud_keep() set search_path = public;
+alter function public._garud_idle() set search_path = public;
+alter function public._garud_ms(timestamptz) set search_path = public;
+alter function public._garud_ts(bigint) set search_path = public;
+do $$
+begin
+    if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname = 'public' and p.proname = 'rls_auto_enable') then
+        execute 'revoke execute on function public.rls_auto_enable() from public, anon, authenticated';
+    end if;
+end $$;
