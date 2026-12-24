@@ -102,7 +102,8 @@ fun SettingsScreen(
         onTestVoice = { Speech.test(context) },
         voiceUnavailable = voiceUnavailable,
         onGear = onGear,
-        onWelcome = onWelcome // Wave 5, R1
+        onWelcome = onWelcome, // Wave 5, R1
+        onBattery = onBattery // Wave 5, R3
     )
 }
 
@@ -120,6 +121,7 @@ fun SettingsContent(
     /** The phone's text-to-speech engine would not start. */
     voiceUnavailable: Boolean = false,
     onGear: () -> Unit = {},
+    onBattery: () -> Unit = {}, // Wave 5, R3
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onWelcome: () -> Unit = {} // Wave 5, R1
 ) {
@@ -181,6 +183,8 @@ fun SettingsContent(
             if (voiceUnavailable) Body("Voice not available on this phone. Check that a text-to-speech engine is installed in the phone's settings.", c.orange, 13.sp)
             Note("Muted in flight means silent: no beeps and no voice.")
         }
+
+        RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
 
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }

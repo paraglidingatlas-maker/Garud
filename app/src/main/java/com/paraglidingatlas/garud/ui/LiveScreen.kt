@@ -101,6 +101,8 @@ class Nav(
 @Composable
 fun LiveScreen(live: LiveState) {
     val context = LocalContext.current
+    // Wave 5, R4: armed, waiting for take-off: the armed card instead of the pages.
+    if (live.armed) { ArmedCard(live, onStartNow = { FlightRecorder.startNow() }, onDisarm = { if (live.demo) DemoFlight.stop(context) else RecordingService.disarm(context) }); return }
     val view = LocalView.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val climb = remember { mutableStateListOf<Float>() }
@@ -246,6 +248,7 @@ fun LiveContent(
                 }
             }
         }
+        live.problem?.let { ProblemLine(it) } // Wave 5, R3: what is wrong with the recording, in orange
         // Wave 3, S2: the live tracking chip on its own line, so it stays readable next to SOS, Sim and Sound.
         // Shows nothing (and takes no room) when tracking is off; it is fixed for the whole recording.
         LiveChip()
