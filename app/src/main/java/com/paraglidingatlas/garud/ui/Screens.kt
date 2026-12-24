@@ -24,7 +24,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onRetrieve = { router.open(Screen.Retrieve(it)) }
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
-            onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) })
+            onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
+            onReplay = { router.open(Screen.Replay(screen.id)) }, onShareCard = { router.open(Screen.ShareCard(screen.id)) })
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -42,5 +43,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Breathing -> BreathingScreen(strap, live.hr, demo, onBack = back)
         is Screen.Retrieve -> RetrieveScreen(screen.id, onBack = back)
         Screen.Gear -> GearScreen(onBack = back)
+        is Screen.Replay -> ReplayScreen(screen.id, onBack = back)
+        is Screen.ShareCard -> ShareCardScreen(screen.id, onBack = back)
     }
 }

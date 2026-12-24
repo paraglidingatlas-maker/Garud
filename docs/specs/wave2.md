@@ -150,3 +150,13 @@ Home: Stats from the 30-day panel; weather tiles and the weather screen (real da
 Simulated flight: Glide page shows "Fly N km/h" and AGL. Real ground test near an airport: airspace banner and voice
 when walking or driving towards a boundary only if recording (start a flight, it will not detect take-off on the
 ground, so it is a check of the banner only).
+
+## Decisions made while building (24 Dec 2026)
+
+### Agent B (A3, P1), branch wave2-b
+- Replay starts paused at take-off (first fix when the flight has no events), 30x. Stops: take-off, each thermal entry ("Thermal N"), landing, the debrief findings; stops within 5 s merged. "Previous" within 3 s of a stop goes one further back. Step buttons are labelled with the stop they go to.
+- Map: `FlightMap` left untouched. The track is thinned to about 1 500 points and coloured per point (bright orange flown, opaque pale orange to come) through `pathColors`; heading from the positions 2 s either side. A "Follow" chip appears once the map is dragged. Chart and scrub bar both take tap and drag.
+- Clock reads `System.nanoTime`; the frame loop redraws at most every 33 ms. Pulse is the last fix's (not interpolated); position, altitude and climb are interpolated.
+- Share card: header (eagle in an orange square, "Garud", date), site name, track tile with take-off triangle, landing ring, legend and a round scale bar in the pilot's distance unit, dark airtime tile, three stat tiles, optional pulse line. Story keeps 200 px clear top and bottom for Instagram's buttons. Sample flights say "Sample flight" by the date.
+- Site name: nearest saved place within 10 km of take-off, else take-off rounded to two decimals (about 1 km). Pulse line off by default; the switch shows only when the flight has pulse. Airtime as on the debrief (whole recording).
+- Files shared from `cache/share/` through the existing FileProvider (`cache-path` added to `file_paths.xml`). The IGC check runs on the saved `flight.igc` (written on the fly if missing); problems still allow "Share it anyway". The card notes the missing G record (not validated on XContest).

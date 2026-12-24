@@ -45,7 +45,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {}) {
+fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {},
+                  onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}) {
     val context = LocalContext.current
     var flight by remember { mutableStateOf<Flight?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -65,7 +66,9 @@ fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {},
         onDelete = { confirmDelete = true },
         onFinding = onFinding,
         onMoment = onMoment,
-        onRetrieve = onRetrieve
+        onRetrieve = onRetrieve,
+        onReplay = onReplay,
+        onShareCard = onShareCard
     )
 
     if (confirmDelete) {
@@ -96,6 +99,8 @@ fun DebriefContent(
     onFinding: (Int) -> Unit = {},
     onMoment: (Long) -> Unit = {},
     onRetrieve: () -> Unit = {},
+    onReplay: () -> Unit = {},
+    onShareCard: () -> Unit = {},
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -144,6 +149,7 @@ fun DebriefContent(
         }
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
         RetrieveButton(latest, onRetrieve)
+        ReplayShareRow(onReplay, onShareCard)
         if (ratedAtOpen) FeelCard(f, body)
 
         // Findings, numbered to match the marks on the charts.
