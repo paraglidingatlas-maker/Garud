@@ -1,0 +1,209 @@
+package com.paraglidingatlas.garud.ui
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.AirspaceStore
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.TerrainStore
+import com.paraglidingatlas.garud.record.SafetyFeed
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/*
+ * The live screen's view of the safety layers (I2, I3, beta): height above ground for the Thermal and Glide
+ * pages, the ground to the goal for the goal horizon, and the warning banner in the status-row slot.
+ */
+
+/** Wording used wherever airspace or terrain shows. */
+const val SAFETY_BETA = "Beta: do not rely on it"
+
+/** What the live pages read from the safety layers. Provided by [LiveScreen]; screenshots provide their own. */
+data class SafetyView(
+    /** Height above ground, metres; null when there is no terrain tile here. */
+    val aglM: Double? = null,
+    /** Terrain along the line from the glider to the goal, metres above the goal; null without tiles. */
+    val goalProfile: List<Double?>? = null
+)
+
+val LocalSafety = compositionLocalOf { SafetyView() }
+
+/** The safety banner to show now, or null; each stays [SafetyFeed.BANNER_MS] from when it was raised. */
+@Composable
+fun rememberSafetyBanner(): SafetyFeed.Banner? {
+    val latest by SafetyFeed.banner.collectAsStateWithLifecycle()
+    var shown by remember { mutableStateOf<SafetyFeed.Banner?>(null) }
+    LaunchedEffect(latest?.id) {
+        val b = latest
+        val left = if (b == null) 0L else b.leftMs(System.currentTimeMillis())
+        if (b == null || left <= 0) { shown = null; return@LaunchedEffect }
+        shown = b
+        kotlinx.coroutines.delay(left)
+        shown = null
+    }
+    return shown
+}
+
+/** The live safety readings, for [LocalSafety]. */
+@Composable
+fun rememberSafetyView(): SafetyView {
+    val l by SafetyFeed.live.collectAsStateWithLifecycle()
+    return SafetyView(l.aglM, l.goalProfile)
+}
+
+/** An airspace or terrain warning in the status row's slot: orange for warnings, sky for notes. Two lines at most. */
+@Composable
+fun SafetyBanner(b: SafetyFeed.Banner, modifier: Modifier = Modifier) {
+    val c = LocalBento.current
+    val warning = b.kind != SafetyFeed.Kind.INFO
+    val bg = if (warning) c.orange else c.sky.copy(alpha = 0.22f)
+    val fg = if (warning) Color.White else c.tx
+    Row(
+        modifier.clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (b.beta) {
+            Text("BETA", color = if (warning) c.orange else Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (warning) Color.White else c.sky).padding(horizontal = 5.dp, vertical = 2.dp))
+            Spacer(Modifier.width(8.dp))
+        } else {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(if (warning) Color.White else c.sky))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(b.text, color = fg, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** "AGL 340 m" for a tile's top row, or "AGL —" without terrain. */
+@Composable
+fun AglKicker(color: Color = LocalBento.current.mu) {
+    val u = LocalUnits.current
+    val agl = LocalSafety.current.aglM
+    Kicker(if (agl == null) "AGL —" else "AGL ${u.alt(agl)} ${u.alt}", if (agl != null && agl < 150) LocalBento.current.orange else color)
+}
+
+/** Keeps airspace fresh without the pilot asking: when the app opens with a key and the area's copy is missing or a week old. */
+object AirspaceRefresh {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var done = false
+
+    fun onAppOpen(context: Context) {
+        if (done) return
+        done = true
+        val app = context.applicationContext
+        TerrainStore.init(app)
+        scope.launch {
+            val p = Settings.state.value
+            if (!AirspaceStore.hasKey(p)) return@launch
+            val goal = Places.goal.value
+            val here = Here.lastKnown(app)
+            val lat = goal?.lat ?: here?.latitude ?: return@launch
+            val lon = goal?.lon ?: here?.longitude ?: return@launch
+            AirspaceStore.loadNear(app, lat, lon)
+            if (AirspaceStore.needsRefresh(app, lat, lon)) {
+                // No signal or a refused key: the saved copy stays, nothing is shown.
+                try { AirspaceStore.download(app, lat, lon, AirspaceStore.key(p)) } catch (_: Exception) {}
+            }
+        }
+    }
+}
+
+/** Goal screen: download airspace for the area (60 km) in the background; [onState] gets lines to show. */
+fun saveAirspaceFor(context: Context, lat: Double, lon: Double, place: String, onState: (String) -> Unit) {
+    val app = context.applicationContext
+    val p = Settings.state.value
+    if (!AirspaceStore.hasKey(p)) { onState("Airspace needs an OpenAIP key: add one in Settings."); return }
+    onState("Saving airspace…")
+    CoroutineScope(Dispatchers.IO).launch {
+        val msg = try {
+            val n = AirspaceStore.download(app, lat, lon, AirspaceStore.key(p))
+            "Airspace saved: $n areas within ${AirspaceStore.AREA_RADIUS_M / 1000} km of $place. $SAFETY_BETA."
+        } catch (e: Exception) {
+            "Airspace not saved: ${e.message ?: "no signal"}. The last saved copy is kept."
+        }
+        launch(Dispatchers.Main) { onState(msg) }
+    }
+}
+
+/** Goal screen: download terrain for the area in the background, with progress lines for [onState]. */
+fun saveTerrainFor(context: Context, lat: Double, lon: Double, onState: (String) -> Unit) {
+    val app = context.applicationContext
+    CoroutineScope(Dispatchers.IO).launch {
+        var last = 0L
+        val failed = TerrainStore.saveArea(app, lat, lon) { done, total ->
+            val now = System.currentTimeMillis()
+            if (now - last > 300 || done == total) {
+                last = now
+                launch(Dispatchers.Main) { onState("Saving terrain: $done of $total") }
+            }
+        }
+        launch(Dispatchers.Main) {
+            onState(if (failed == 0) "Terrain saved for height above ground. $SAFETY_BETA." else "Terrain saved, but $failed tiles failed. Try again with better signal.")
+        }
+    }
+}
+
+/** Age line for the Goal screen: "Airspace saved 3 days ago", orange past 28 days. Null when nothing is saved. */
+fun airspaceAgeLine(savedMs: Long?, nowMs: Long = System.currentTimeMillis()): String? {
+    savedMs ?: return null
+    val d = ((nowMs - savedMs) / 86_400_000.0).roundToInt().coerceAtLeast(0)
+    return when {
+        d > AirspaceStore.OLD_DAYS -> "Airspace data is $d days old"
+        d == 0 -> "Airspace saved today"
+        d == 1 -> "Airspace saved yesterday"
+        else -> "Airspace saved $d days ago"
+    }
+}
+
+/**
+ * Draws the ground along the line to the goal under the goal horizon: [profile] runs from the glider ([left])
+ * to the goal ([right]) in metres above the goal; [y] maps such a height to the canvas. Ground below the goal
+ * is cut at the baseline, ground above the top of the scale at the top.
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGoalTerrain(
+    profile: List<Double?>, left: Float, right: Float, ground: Float, top: Float, y: (Double) -> Float
+) {
+    if (profile.size < 2) return
+    val path = androidx.compose.ui.graphics.Path()
+    var open = false
+    profile.forEachIndexed { i, h ->
+        val x = left + (right - left) * i / (profile.size - 1)
+        if (h == null) {
+            if (open) { path.lineTo(x, ground); path.close(); open = false }
+            return@forEachIndexed
+        }
+        val yy = y(h).coerceIn(top, ground)
+        if (!open) { path.moveTo(x, ground); path.lineTo(x, yy); open = true } else path.lineTo(x, yy)
+        if (i == profile.size - 1) { path.lineTo(x, ground); path.close(); open = false }
+    }
+    drawPath(path, Color(0xFF8D7B5A).copy(alpha = 0.55f))
+}

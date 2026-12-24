@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         Places.load(this)
         Sos.load(this)
         Maps.init(this)
+        com.paraglidingatlas.garud.ui.AirspaceRefresh.onAppOpen(this) // I2: airspace kept fresh in the background
         setContent {
             val live by FlightRecorder.state.collectAsStateWithLifecycle()
             val strap by HeartRateMonitor.state.collectAsStateWithLifecycle()

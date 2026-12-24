@@ -82,12 +82,14 @@ object Speech {
         )
         kick()
         VoiceFeed.start() // announcements and reminders (I1, B6): the one place that calls say() in flight
+        SafetyFeed.start(context) // airspace and terrain warnings (I2, I3, beta)
     }
 
     /** Ends with the recording: stops listening and frees the speech engine. */
     @Synchronized
     fun stop() {
         VoiceFeed.stop()
+        SafetyFeed.stop()
         recording = false
         listeners.forEach { it.cancel() }; listeners = emptyList()
         loop?.cancel(); loop = null
@@ -104,7 +106,7 @@ object Speech {
     @Synchronized
     fun say(text: String, priority: SpeechPriority, key: String, ttlMs: Long? = null) {
         val p = Settings.state.value
-        if (!p.voice || !p.varioSound || !recording) return
+        if ((!p.voice && !isSafety(key)) || !p.varioSound || !recording) return
         queue.offer(text, priority, key, System.currentTimeMillis(), ttlMs ?: SpeechQueue.defaultTtl(priority))
         ensure()
         kick()
@@ -226,6 +228,14 @@ object Speech {
 
     private const val TEST_ID = "test"
 
+    /**
+     * Airspace and terrain warnings (I2, I3) use keys starting with this: they are spoken even when routine
+     * voice is off, but never when the sound switch is muted.
+     */
+    const val SAFETY_KEY = "safety."
+
+    private fun isSafety(key: String) = key.startsWith(SAFETY_KEY)
+
     private fun sampleClimb() {
         val st = FlightRecorder.state.value
         if (!st.recording) return
@@ -255,8 +265,8 @@ object Speech {
             if (releaseWhenIdle && queue.size == 0 && !pendingTest) shutdown()
             return
         }
-        // Muted or voice switched off since it was queued: drop it.
-        if (!p.voice || !p.varioSound) return
+        // Muted or voice switched off since it was queued: drop it. Safety lines need only the sound on.
+        if ((!p.voice && !isSafety(item.key)) || !p.varioSound) return
         if (engine.speak(item.text, TextToSpeech.QUEUE_FLUSH, null, item.key) == TextToSpeech.SUCCESS) begin(item.priority)
     }
 

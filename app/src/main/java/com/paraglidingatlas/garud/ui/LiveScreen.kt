@@ -129,6 +129,8 @@ fun LiveScreen(live: LiveState) {
     val sound by VarioSound.on.collectAsStateWithLifecycle()
     val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
 
+    // Airspace and terrain (I2, I3, beta): height above ground and the ground to the goal for the pages.
+    androidx.compose.runtime.CompositionLocalProvider(LocalSafety provides rememberSafetyView()) {
     LiveContent(
         live = live,
         elapsedS = (now - live.startMs) / 1000,
@@ -141,8 +143,10 @@ fun LiveScreen(live: LiveState) {
         onSosShare = { msg -> SosActions.share(context, msg) },
         onSosCall = { SosActions.dial(context) },
         trimSink = prefs.polar().trimSink,
-        reminder = rememberReminderBanner()
+        reminder = rememberReminderBanner(),
+        safetyBanner = rememberSafetyBanner()
     )
+    }
 }
 
 /** The layout of the in-flight screen, apart from the sensors, so it can be checked without a phone. */
@@ -163,7 +167,9 @@ fun LiveContent(
     /** Sink at trim from the pilot's polar, used for goal and take-off glides until a glide is measured. */
     trimSink: Double = Glide.TRIM_SINK,
     /** A drinking or fatigue reminder to show over the status row, or null. */
-    reminder: String? = null
+    reminder: String? = null,
+    /** An airspace or terrain warning (beta); takes the status row's slot before a reminder. */
+    safetyBanner: com.paraglidingatlas.garud.record.SafetyFeed.Banner? = null
 ) {
     val c = LocalBento.current
     val pager = rememberPagerState(initialPage = startPage) { 3 }
@@ -177,7 +183,11 @@ fun LiveContent(
         // Status: recording time or waiting for GPS, SOS and the sound switch. A reminder covers this row
         // (all but SOS) for its 10 s, so the pages below never move or shrink.
         Row(Modifier.fillMaxWidth().height(STATUS_H), verticalAlignment = Alignment.CenterVertically) {
-            if (reminder != null) {
+            if (safetyBanner != null) {
+                SosChip { sos = true }
+                Spacer(Modifier.width(8.dp))
+                SafetyBanner(safetyBanner, Modifier.weight(1f).fillMaxHeight())
+            } else if (reminder != null) {
                 SosChip { sos = true }
                 Spacer(Modifier.width(8.dp))
                 ReminderBanner(reminder, Modifier.weight(1f).fillMaxHeight())
@@ -309,7 +319,7 @@ private fun ThermalPage(live: LiveState, t: Trends) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(112.dp)) {
                 Column {
-                    Kicker("Altitude")
+                    Row { Kicker("Altitude", modifier = Modifier.weight(1f)); AglKicker() }
                     ValueUnit(if (live.hasFix) u.alt(live.altM) else "—", u.alt, 40.sp, c.sky)
                     if (!live.hasBarometer) Kicker("Climb from GPS", c.warn)
                     else if (avg30 != null) Kicker(u.perMinute(avg30.toDouble()), if (avg30 >= 0) c.ok else c.pulse)
@@ -470,7 +480,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
-                    Kicker(if ((sink30 ?: -1f) > 0f) "Climb · 30 s" else "Sink · 30 s")
+                    Row { Kicker(if ((sink30 ?: -1f) > 0f) "Climb · 30 s" else "Sink · 30 s", modifier = Modifier.weight(1f)); AglKicker() }
                     ValueUnit(sink30?.let { u.climb(it) } ?: "—", u.climb, 36.sp, if ((sink30 ?: 0f) <= -2.5f) c.orange else c.tx)
                     Kicker("Now " + u.climb(live.vario))
                 }
@@ -519,6 +529,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWing(at: Offset
 @Composable
 private fun GoalHorizon(leg: Glide.Leg, modifier: Modifier) {
     val reach = leg.arrivalM != null && leg.arrivalM >= 0
+    val profile = LocalSafety.current.goalProfile
     Canvas(modifier) {
         val left = 18.dp.toPx()
         val right = size.width - 16.dp.toPx()
@@ -527,6 +538,8 @@ private fun GoalHorizon(leg: Glide.Leg, modifier: Modifier) {
         val scaleTop = maxOf(leg.heightM, 50.0)
         fun y(height: Double) = (ground - (height / scaleTop) * (ground - top)).toFloat()
         drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, ground), Offset(size.width, ground), 1.5.dp.toPx())
+        // Terrain (beta) along the line to the goal, as height above the goal, when the tiles are on the phone.
+        if (profile != null) drawGoalTerrain(profile, left, right, ground, top, ::y)
         val yStart = y(leg.heightM.coerceAtLeast(0.0))
         // The glide line ends over the goal, or where it meets the ground short of it.
         val glide = leg.glide
@@ -649,7 +662,8 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double) {
     val l = legs(live, t, nav.goal, trimSink)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) {
         FlightMap(
-            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places),
+            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places,
+                airspaces = com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle().value?.items.orEmpty()),
             Modifier.fillMaxSize(), follow = follow, zoom = 13.0, recentre = recentre,
             onDrag = { follow = false }
         )
