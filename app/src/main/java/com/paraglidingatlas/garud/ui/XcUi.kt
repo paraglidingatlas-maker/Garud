@@ -48,7 +48,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.Flight
-import com.paraglidingatlas.garud.data.FlightFiles
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.XcEntry
 import com.paraglidingatlas.garud.data.XcLive
@@ -146,8 +145,8 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
 /** Opens XContest's "add flight" page, then the share sheet for the IGC on top (save it, then pick it on the page). */
 private fun uploadToXContest(context: Context, id: String) {
     try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(XcRules.UPLOAD_URL))) } catch (_: ActivityNotFoundException) {}
-    val file = FlightStore.file(context, id, FlightFiles.IGC)
-    if (!file.exists()) return
+    // Wave 5, R7: pilot and glider in the header. A small file, read here as before; imported files are unchanged.
+    val file = IgcShare.file(context, id) ?: return
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/octet-stream")

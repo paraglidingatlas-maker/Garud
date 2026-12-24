@@ -101,7 +101,8 @@ fun SettingsScreen(
         },
         onTestVoice = { Speech.test(context) },
         voiceUnavailable = voiceUnavailable,
-        onGear = onGear
+        onGear = onGear,
+        onFeedback = onFeedback // Wave 5, R8
     )
 }
 
@@ -119,6 +120,7 @@ fun SettingsContent(
     /** The phone's text-to-speech engine would not start. */
     voiceUnavailable: Boolean = false,
     onGear: () -> Unit = {},
+    onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -194,6 +196,8 @@ fun SettingsContent(
 
         LiveTrackingSection(prefs, onChange) // Wave 3, S2
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
+        InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
+        ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)
 
         Section("Retrieve") {
             TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }

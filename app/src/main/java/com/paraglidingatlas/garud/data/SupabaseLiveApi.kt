@@ -64,6 +64,11 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi {
     override suspend fun removePilot(code: String, guideToken: String, pilotId: String): LiveResult<Unit> =
         call("remove_pilot", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_pilot" to pilotId)) { }
 
+    /** Wave 5, R8: a crash report or feedback (not part of [LiveApi]: no live tracking involved). */
+    suspend fun reportProblem(install: String, kind: String, app: String, os: String, device: String, text: String): LiveResult<Unit> =
+        call("report_problem", LiveJson.args("p_install" to install, "p_kind" to kind, "p_app" to app, "p_os" to os,
+            "p_device" to device, "p_text" to text)) { }
+
     private suspend fun <T> call(fn: String, body: JSONObject, parse: (String) -> T): LiveResult<T> = withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null
         try {

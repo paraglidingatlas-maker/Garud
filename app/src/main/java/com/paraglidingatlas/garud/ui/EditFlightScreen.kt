@@ -1,8 +1,167 @@
 package com.paraglidingatlas.garud.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.FlightStore
+import com.paraglidingatlas.garud.data.Logbook
+import com.paraglidingatlas.garud.data.LogbookEntry
+import com.paraglidingatlas.garud.data.LogbookIndex
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.SiteStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+/** What the edit screen needs, read on IO. */
+private class EditData(val entry: LogbookEntry, val sites: List<String>, val wings: List<String>)
 
-// Wave 5, R7: stub written by the lead so the router compiles; the R7 builder replaces this file.
+/**
+ * Wave 5, R7: the site, wing and notes of one flight. Suggestions: sites and places near the take-off, the current
+ * wing and wings from past flights. Saved into the flight's notes.json with [FlightStore.updateNotes].
+ */
 @Composable
-fun EditFlightScreen(id: String, onBack: () -> Unit) { Body("Edit flight") }
+fun EditFlightScreen(id: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var data by remember { mutableStateOf<EditData?>(null) }
+    var missing by remember { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        val d = withContext(Dispatchers.IO) {
+            val all = LogbookIndex.load(context)
+            val e = all.firstOrNull { it.id == id } ?: return@withContext null
+            val sites = SiteStore.load(context)?.sites.orEmpty()
+            val near = if (e.lat != null && e.lon != null) Logbook.nearbyNames(e.lat, e.lon, sites, Places.all.value) else emptyList()
+            val current = prefs.wing.takeIf { !it.generic }?.name
+            EditData(e, near, (listOfNotNull(current) + Logbook.wings(all)).distinctBy { it.lowercase() }.take(6))
+        }
+        if (d == null) missing = true else data = d
+    }
+    EditFlightContent(
+        data?.entry, missing, data?.sites.orEmpty(), data?.wings.orEmpty(), onBack,
+        onSave = { site, wing, text ->
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    FlightStore.updateNotes(context, id) { it.copy(site = site.trim(), wingName = wing.trim(), text = text.trim()) }
+                    LogbookIndex.forget(id)
+                }
+                onBack()
+            }
+        }
+    )
+}
+
+/** The edit layout, apart from loading and saving, so it can be checked without a phone. */
+@Composable
+fun EditFlightContent(
+    entry: LogbookEntry?, missing: Boolean, siteSuggestions: List<String>, wingSuggestions: List<String>,
+    onBack: () -> Unit, onSave: (site: String, wing: String, text: String) -> Unit
+) {
+    val c = LocalBento.current
+    Column(
+        Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ScreenHeader(entry?.let { formatDate(it.startMs) } ?: "Logbook", "Edit flight", onBack)
+        Spacer(Modifier.height(2.dp))
+        if (missing) {
+            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
+            return@Column
+        }
+        if (entry == null) {
+            Body("Loading…", c.mu)
+            return@Column
+        }
+        var site by remember(entry.id) { mutableStateOf(entry.site) }
+        var wing by remember(entry.id) { mutableStateOf(entry.wing) }
+        var text by remember(entry.id) { mutableStateOf(entry.text) }
+
+        BTile(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BentoField("Site", site, { site = it.take(80) }, "e.g. Kerio View", onTile = true)
+                if (siteSuggestions.isNotEmpty()) {
+                    Kicker("Nearest")
+                    Suggestions(siteSuggestions, site) { site = it }
+                }
+            }
+        }
+        BTile(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BentoField("Wing", wing, { wing = it.take(80) }, "e.g. Advance Iota 2 26", onTile = true)
+                if (wingSuggestions.isNotEmpty()) {
+                    Kicker("Your wings")
+                    Suggestions(wingSuggestions, wing) { wing = it }
+                }
+                if (!entry.imported) Kicker("Also used as the glider in the IGC file you share.")
+            }
+        }
+        BTile(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Kicker("Notes")
+                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp).clip(RoundedCornerShape(16.dp)).background(c.bg).padding(14.dp)) {
+                    if (text.isEmpty()) Text("Conditions, what went well, what to work on", color = c.mu.copy(alpha = 0.7f),
+                        fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
+                    BasicTextField(
+                        text, { text = it.take(4000) },
+                        textStyle = TextStyle(color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight),
+                        cursorBrush = SolidColor(c.orange), modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+        WidePill("Save", { onSave(site, wing, text) }, strong = true)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun Suggestions(names: List<String>, current: String, onPick: (String) -> Unit) {
+    val c = LocalBento.current
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        names.forEach { n ->
+            val on = n.equals(current.trim(), ignoreCase = true)
+            Box(
+                Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) c.tx else c.bg)
+                    .clickable(role = Role.Button) { onPick(n) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(n, color = if (on) c.bg else c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
+            }
+        }
+    }
+}

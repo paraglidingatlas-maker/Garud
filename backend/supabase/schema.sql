@@ -1,4 +1,4 @@
--- Garud live service (Wave 3: S2 live tracking, S3 crash alerts, T1 tour groups).
+-- Garud live service (Wave 3: S2 live tracking, S3 crash alerts, T1 tour groups; Wave 5: R8 crash reports).
 --
 -- Paste this whole file into the Supabase SQL editor and press Run. It is safe to run again: tables are created
 -- only if missing and every function is replaced. Tested on plain PostgreSQL 16 with backend/supabase/test.sql.
@@ -68,6 +68,27 @@ create table if not exists public.alerts (
 -- When a pilot joined their current group (shown to the guide). Added after the first release, so also on an
 -- existing table.
 alter table public.tracks add column if not exists joined_at timestamptz null;
+
+-- Wave 5, R8: crash reports and feedback from the app. Nothing in them says where or who the pilot is: the app
+-- removes positions, numbers and names before sending, and `install` is a random id of the app install, not the
+-- live tracking identity. Kept 180 days.
+create table if not exists public.reports (
+    id          bigserial primary key,
+    install     text not null,
+    kind        text not null check (kind in ('crash', 'feedback')),
+    app         text not null default '',
+    os          text not null default '',
+    device      text not null default '',
+    body        text not null,
+    created_at  timestamptz not null default now()
+);
+create index if not exists reports_install_idx on public.reports (install, created_at desc);
+create index if not exists reports_created_idx on public.reports (created_at);
+alter table public.reports enable row level security;
+revoke all on table public.reports from public;
+revoke all on table public.reports from anon, authenticated;
+revoke all on sequence public.reports_id_seq from public;
+revoke all on sequence public.reports_id_seq from anon, authenticated;
 
 create index if not exists positions_t_idx on public.positions (t);
 create index if not exists tracks_created_idx on public.tracks (created_at);
@@ -240,6 +261,8 @@ declare n int;
 begin
     if p_table = 'tracks' then
         select count(*) into n from public.tracks where created_at > now() - interval '1 hour';
+    elsif p_table = 'reports' then -- Wave 5, R8
+        select count(*) into n from public.reports where created_at > now() - interval '1 hour';
     else
         select count(*) into n from public.groups where created_at > now() - interval '1 hour';
     end if;
@@ -559,6 +582,36 @@ begin
     return jsonb_build_object('name', g.name, 'pilots', pilots);
 end $$;
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Wave 5, R8: crash reports and feedback
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- Stores one crash report or feedback message. At most 10 an hour from one install and 1000 an hour across the
+-- service (busy: the app keeps the report and tries again later). Text at most 20 000 characters.
+create or replace function public.report_problem(p_install text, p_kind text, p_app text, p_os text, p_device text, p_text text)
+returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare n int;
+begin
+    if p_install is null or p_install !~ '^[A-Za-z0-9_-]{8,64}$' then perform public._garud_fail('bad_input'); end if;
+    if p_kind is null or p_kind not in ('crash', 'feedback') then perform public._garud_fail('bad_input'); end if;
+    if p_text is null or length(btrim(p_text)) = 0 or length(p_text) > 20000 then perform public._garud_fail('bad_input'); end if;
+    if length(coalesce(p_app, '')) > 40 or length(coalesce(p_os, '')) > 80 or length(coalesce(p_device, '')) > 120 then
+        perform public._garud_fail('bad_input');
+    end if;
+    select count(*) into n from public.reports where install = p_install and created_at > now() - interval '1 hour';
+    if n >= 10 then perform public._garud_fail('busy'); end if;
+    perform public._garud_check_rate('reports', 1000);
+    insert into public.reports (install, kind, app, os, device, body)
+    values (p_install, p_kind, coalesce(p_app, ''), coalesce(p_os, ''), coalesce(p_device, ''), p_text);
+    -- Without pg_cron, about one report in 50 does a small slice of the general cleanup.
+    if random() < 0.02 and not exists (select 1 from pg_extension where extname = 'pg_cron') then
+        perform public._garud_cleanup(500);
+    end if;
+end $$;
+
 -- Guide only: ends the group. Pilots stay, with no group.
 create or replace function public.delete_group(p_code text, p_guide_token text) returns void
 language plpgsql security definer
@@ -570,8 +623,8 @@ begin
     delete from public.groups where code = p_code;
 end $$;
 
--- Retention: positions and alerts older than 3 days, groups and tracks idle for 14 days, and a crash or sos state
--- with no open alert left (e.g. its alert aged out) set back to ground. At most p_limit rows of each kind a call,
+-- Retention: positions and alerts older than 3 days, groups and tracks idle for 14 days, reports older than 180 days
+-- (Wave 5, R8), and a crash or sos state with no open alert left (e.g. its alert aged out) set back to ground. At most p_limit rows of each kind a call,
 -- and only one call at a time (others return at once), so a push that runs it stays quick.
 create or replace function public._garud_cleanup(p_limit int) returns void
 language plpgsql
@@ -589,6 +642,8 @@ begin
         select code from public.groups where last_at < idle limit p_limit));
     delete from public.tracks where id = any(array(
         select id from public.tracks where last_at < idle limit p_limit));
+    delete from public.reports where id = any(array( -- Wave 5, R8
+        select id from public.reports where created_at < now() - interval '180 days' limit p_limit));
     update public.tracks set state = 'ground' where id = any(array(
         select tr.id from public.tracks tr
         where tr.state in ('crash', 'sos')
@@ -629,6 +684,7 @@ revoke all on function
     public.remove_pilot(text, text, text),
     public.get_group(text, text),
     public.delete_group(text, text),
+    public.report_problem(text, text, text, text, text, text), -- Wave 5, R8
     public.cleanup()
 from public, anon, authenticated;
 
@@ -647,7 +703,8 @@ grant execute on function
     public.set_pilot_state(text, text, text, text),
     public.remove_pilot(text, text, text),
     public.get_group(text, text),
-    public.delete_group(text, text)
+    public.delete_group(text, text),
+    public.report_problem(text, text, text, text, text, text) -- Wave 5, R8
 to anon;
 -- cleanup() is for pg_cron and the owner only (an earlier version granted it to anon: the revoke above takes it back).
 

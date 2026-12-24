@@ -23,7 +23,12 @@ data class Annotation(val t: Long, val text: String)
 data class FlightNotes(
     val rating: SelfRating? = null,
     val voiceNotes: List<VoiceNote> = emptyList(),
-    val annotations: List<Annotation> = emptyList()
+    val annotations: List<Annotation> = emptyList(),
+    // Wave 5, R7: logbook fields. [site] null means not looked up yet; "" means looked up and nothing near.
+    // [wingName] null means "the wing in meta.json"; [text] is the pilot's own note on the flight.
+    val site: String? = null,
+    val wingName: String? = null,
+    val text: String = ""
 )
 
 /** Written with every flight from version 2 on. A v1 flight has none. */
@@ -66,12 +71,14 @@ object FlightFiles {
 
     fun write(
         dir: File, id: String, samples: List<Sample>, rr: List<RrInterval>,
-        extras: FlightExtras = FlightExtras(), meta: FlightMeta = FlightMeta()
+        extras: FlightExtras = FlightExtras(), meta: FlightMeta = FlightMeta(),
+        /** Wave 5, R7: the pilot's name for the IGC header. */
+        pilot: String = Igc.DEFAULT_PILOT
     ): FlightSummary {
         dir.mkdirs()
         val summary = Stats.summarise(id, samples, rr)
         File(dir, SUMMARY).writeText(summaryJson(summary).toString())
-        File(dir, IGC).writeText(Igc.write(samples))
+        File(dir, IGC).writeText(Igc.write(samples, pilot, Igc.gliderOf(meta.wing))) // Wave 5, R7: pilot and glider
         File(dir, SAMPLES).bufferedWriter().use { w ->
             w.write("t_ms,lat,lon,gps_alt_m,baro_alt_m,speed_ms,vario_ms,hr_bpm\n")
             for (s in samples) w.write(FlightJournal.line(s))
@@ -214,6 +221,10 @@ object FlightFiles {
             n.voiceNotes.forEach { put(JSONObject().put("file", it.file).put("t_ms", it.t).put("length_ms", it.lengthMs)) }
         })
         put("annotations", JSONArray().apply { n.annotations.forEach { put(JSONObject().put("t_ms", it.t).put("text", it.text)) } })
+        // Wave 5, R7
+        n.site?.let { put("site", it) }
+        n.wingName?.let { put("wingName", it) }
+        if (n.text.isNotEmpty()) put("text", n.text)
     }
 
     fun notesFrom(o: JSONObject): FlightNotes {
@@ -229,7 +240,10 @@ object FlightFiles {
         val notes = o.optJSONArray("annotations")?.let { a ->
             (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { Annotation(it.optLong("t_ms"), it.optString("text")) } }
         } ?: emptyList()
-        return FlightNotes(rating, voice, notes)
+        // Wave 5, R7: logbook fields, absent in notes written before Wave 5.
+        val site = if (o.has("site") && !o.isNull("site")) o.optString("site") else null
+        val wingName = if (o.has("wingName") && !o.isNull("wingName")) o.optString("wingName") else null
+        return FlightNotes(rating, voice, notes, site, wingName, o.optString("text", ""))
     }
 
     // ---------- meta and summary ----------

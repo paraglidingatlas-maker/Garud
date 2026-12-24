@@ -194,9 +194,8 @@ private fun savePng(context: Context, bmp: Bitmap, name: String): File {
 
 /** The flight's saved IGC file, or one written now into the share folder when the flight has none. */
 private fun igcFile(context: Context, f: Flight): File {
-    val saved = FlightStore.file(context, f.summary.id, "flight.igc")
-    if (saved.exists()) return saved
-    return File(shareDir(context), "garud-${f.summary.id}.igc").apply { writeText(Igc.write(f.samples)) }
+    IgcShare.file(context, f.summary.id)?.let { return it } // Wave 5, R7: pilot and glider in the header
+    return File(shareDir(context), "garud-${f.summary.id}.igc").apply { writeText(Igc.write(f.samples, Igc.pilotOf(com.paraglidingatlas.garud.data.Settings.state.value.pilotName))) }
 }
 
 private fun shareFile(context: Context, file: File, type: String, subject: String) {

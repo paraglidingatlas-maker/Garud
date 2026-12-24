@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.paraglidingatlas.garud.data.Reports.install(this, { FlightRecorder.state.value.recording }, { com.paraglidingatlas.garud.ui.personalNames() }) // Wave 5, R8
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Settings.load(this)
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
             val stack by router.stack.collectAsStateWithLifecycle()
             val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle() // Wave 3, S3
 
+            LaunchedEffect(Unit) { com.paraglidingatlas.garud.data.Reports.onAppOpen(this@MainActivity) } // Wave 5, R8: crash reports
             // A flight cut short by a crash or forced close is saved from its journal and opened.
             LaunchedEffect(Unit) {
                 val ctx = this@MainActivity
@@ -105,6 +107,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    // Wave 5, R10: volume keys change the in-flight page when the pilot turned it on (see ui/GloveUi.kt).
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean =
+        com.paraglidingatlas.garud.ui.FlightKeys.onKeyDown(keyCode, event?.repeatCount ?: 0) || super.onKeyDown(keyCode, event)
 
     private companion object {
         val RouterSaver = Saver<Router, String>(save = { it.save() }, restore = { Router.restore(it) })
