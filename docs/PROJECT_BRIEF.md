@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.26** (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: 0.1.39** (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -411,6 +411,28 @@ open checks: Wave 3 checklist (live link, simulated crash, tour group) and airsp
 is connected to his account (project `iwkmnclwmyhbbgifigvv`): schema changes go through the Supabase MCP tools and
 are mirrored in `backend/supabase/schema.sql`. Known follow-ups: HomeScreen logbook read during composition; battery
 cost of crash detection at 50 Hz; stress colours and centring scores on real flights; OpenAIP `pos` on the phone.
+
+**Chat 7, 24 Dec 2026:**
+- Wave 4 built, reviewed, fixed and merged (spec, builder choices and review fixes in `docs/specs/wave4.md`): I4 XC
+  score (XContest World rules, checked against igc-xc-score within 0.5%), tasks and final glide (Task screen, Task
+  page in flight, voice events, debrief Task tile, imports), P3 site guide (bundled `assets/sites/atlas.json`, also
+  `web/sites/atlas.json` on GitHub Pages so sites can be corrected without a build; every site "not yet checked").
+  389 tests, lint clean. Build **0.1.39** sent to the owner as a file.
+- Committee review at the owner's request ("go back to the committee of agents... what else can we add... usability
+  in the market"): four agents (competitors, pilot types, business, fresh-eyes audit); merged ranked list in
+  `docs/MARKET_REVIEW.md` (Waves 5 to 8). Owner has not yet picked.
+- Build environment this chat: SDK in `/root/android-sdk` (`local.properties` sdk.dir), no OpenAIP key locally
+  (airspace downloads need the CI build). Releases download only through REST: `gh api .../releases/tags/test-N`
+  then the asset id with `Accept: application/octet-stream` (`gh release download` uses GraphQL and is refused).
+
+**Wave 4 checklist for the owner:** end of `docs/specs/wave4.md`. Also: review `docs/sites-review.md`; try a real
+XCTrack task QR code; decide whether Kerio needs PAK membership and AMREF cover shown, and whether a 2021 fence on the
+Kerio View launch plot (reported by another directory) should be in the guide.
+
+**Next (chat 8 or this chat):** the owner's pick from `docs/MARKET_REVIEW.md` (committee order: Wave 5 ready for real
+pilots first: demo off by default and onboarding, Start in every layout, recording that survives battery saving,
+auto start/stop, IGC import, backup and export, better logbook, crash reports, glove and sunlight mode), plus the
+owner decisions listed there. His test reports on 0.1.33 and 0.1.39 first if they come.
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
