@@ -150,3 +150,16 @@ Home: Stats from the 30-day panel; weather tiles and the weather screen (real da
 Simulated flight: Glide page shows "Fly N km/h" and AGL. Real ground test near an airport: airspace banner and voice
 when walking or driving towards a boundary only if recording (start a flight, it will not detect take-off on the
 ground, so it is a check of the banner only).
+
+## Decisions made while building (24 Dec 2026)
+
+### Agent A (A1, A2), branch wave2-a
+- Thermals: ThermalEntered to ThermalLeft (or Landing); without thermal events, turning runs (heading change over 120° in the 20 s around a fix, gaps up to 8 s joined, at least 25 s and 300° one way) with height gain. Same ranges feed the time split.
+- Drift: wind from the flight's wind log (nearest point in time), else `WindEstimator` run over the flight's circling (sample flights have no wind log), else none. Drifting frame anchored at the thermal's first fix.
+- A turn closes at 360° of heading change in the drifting frame; turns under 8 fixes or with a fitted radius outside 5 to 400 m are dropped. Climb per fix is the recorded vario; gain uses barometric height when present, else GPS.
+- Core: climb-weighted centroid of each circle's best sector (weights = climb minus the sector's weakest fix + 0.05), averaged over circles with weight = best-sector climb (min 0.05). Score = 100 × (1 − mean core offset / mean radius), clamped 0 to 100; words: 75+ "Well centred", 50+ "Fairly centred", else "Off the core". Under 10 m shift: "Your circles sat close to the strongest climb".
+- Thermal screen: a drawn plan view (metres, north arrow, scale bar) for the circles, because map tiles stop at zoom 17 and cannot show a 30 m circle; the osmdroid map below shows the ground track coloured by climb with the core (as a "Core" place) where it was half-way through the picked circle. Plus a sector rose and the climb-per-circle bars (tap to pick a circle).
+- Debrief: "Time split" and "Thermals" tiles sit after the findings, before the altitude chart (`FlightMadeOfSection` in `ui/ThermalUi.kt`); the thermals list shows 6 with "Show all N".
+- Time split: gliding = heading change under 60° (total, either way) in the 20 s around the fix; gaps between fixes count at most 5 s; airtime from the first TakeOff to the last Landing, else the whole recording. Cache `split.json` (version 1) written atomically; the monthly view reads only caches and loads a flight only when its cache is missing.
+- Stats: opened from the 30-day tile on home and a new "Monthly stats" button under "Check readiness". Calendar months in the phone's time zone; empty months shown as flat bars. Sample flights only when there are no real flights in the last ~13 months, with a "Sample" badge.
+- Sample flights score low on centring (about 0 to 15): their invented lift is stronger on one side of every circle, which is what the score is meant to catch.

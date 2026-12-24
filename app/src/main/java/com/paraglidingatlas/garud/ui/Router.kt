@@ -25,6 +25,10 @@ sealed interface Screen {
     data object Breathing : Screen { override val key = "breathing" }
     data class Retrieve(val id: String) : Screen { override val key = "retrieve/$id" }
     data object Gear : Screen { override val key = "gear" }
+    /** Wave 2, A1: one thermal of a flight, by its place in the flight's list of thermals. */
+    data class Thermal(val id: String, val index: Int) : Screen { override val key = "thermal/$index/$id" }
+    /** Wave 2, A2: the monthly time split. */
+    data object Stats : Screen { override val key = "stats" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -52,6 +56,12 @@ sealed interface Screen {
                 "breathing" -> Breathing
                 "retrieve" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Retrieve(key.substringAfter('/')) }
                 "gear" -> Gear
+                "thermal" -> {
+                    val i = parts.getOrNull(1)?.toIntOrNull()
+                    val id = parts.getOrNull(2)
+                    if (i != null && i >= 0 && !id.isNullOrEmpty()) Thermal(id, i) else null
+                }
+                "stats" -> Stats
                 else -> null
             }
         }
