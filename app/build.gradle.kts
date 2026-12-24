@@ -13,6 +13,11 @@ val openAipKey: String = System.getenv("OPENAIP_API_KEY")?.takeIf { it.isNotBlan
         ?.firstOrNull { it.startsWith("openaip.key=") }?.substringAfter("=")?.trim()
     ?: ""
 
+// Live service (Wave 3, D1): Supabase project URL and publishable key. Both are public by design (they ship in the
+// app and the web viewer), so they live in gradle.properties. Empty means the live features stay off.
+val supabaseUrl: String = (findProperty("garud.supabaseUrl") as String?)?.trim() ?: ""
+val supabaseKey: String = (findProperty("garud.supabaseKey") as String?)?.trim() ?: ""
+
 android {
     namespace = "com.paraglidingatlas.garud"
     compileSdk = 35
@@ -24,6 +29,8 @@ android {
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
         buildConfigField("String", "OPENAIP_API_KEY", "\"$openAipKey\"")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
     }
 
     signingConfigs {

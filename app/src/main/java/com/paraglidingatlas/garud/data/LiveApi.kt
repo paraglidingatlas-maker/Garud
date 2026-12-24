@@ -1,0 +1,142 @@
+package com.paraglidingatlas.garud.data
+
+/**
+ * Wave 3 contract (S2, S3, T1): the small online service for live positions, crash and SOS alerts and tour groups.
+ * Written by the lead before the builders start; see `docs/specs/wave3.md` for the matching SQL functions.
+ * [SupabaseLiveApi] (Agent A) is the real one; tests use fakes. No Supabase SDK, no Play Services.
+ *
+ * Every call runs off the main thread, never throws for network or server errors, and returns a [LiveResult].
+ */
+interface LiveApi {
+    suspend fun registerTrack(id: String, token: String, name: String): LiveResult<Unit>
+
+    /** Returns the number of points the server accepted (duplicates are ignored, so a retry is safe). */
+    suspend fun pushPositions(id: String, token: String, points: List<LivePoint>, state: PilotState, battery: Int?): LiveResult<Int>
+
+    suspend fun setState(id: String, token: String, state: PilotState): LiveResult<Unit>
+
+    /** Removes the track and its positions on the server ("Stop sharing"). */
+    suspend fun deleteTrack(id: String, token: String): LiveResult<Unit>
+
+    /** What a viewer of the share link sees: points newer than [sinceMs] (epoch ms). */
+    suspend fun getTrack(id: String, sinceMs: Long): LiveResult<LiveTrack>
+
+    /** Returns the alert id. Also sets the track's state to [PilotState.CRASH] or [PilotState.SOS]. */
+    suspend fun raiseAlert(id: String, token: String, kind: AlertKind, lat: Double?, lon: Double?, alt: Double?): LiveResult<Long>
+
+    suspend fun cancelAlert(id: String, token: String, alertId: Long): LiveResult<Unit>
+
+    /** Fails with code [LiveResult.CODE_TAKEN] when the code is already in use. */
+    suspend fun createGroup(code: String, guideToken: String, name: String): LiveResult<Unit>
+
+    /** Returns the group's name. Fails with [LiveResult.NO_GROUP] for an unknown code. */
+    suspend fun joinGroup(code: String, id: String, token: String): LiveResult<String>
+
+    suspend fun leaveGroup(id: String, token: String): LiveResult<Unit>
+
+    /** Guide only: every pilot's last position and state. */
+    suspend fun getGroup(code: String, guideToken: String): LiveResult<LiveGroup>
+
+    /** Guide only: set one pilot's state, e.g. [PilotState.PICKED_UP]. */
+    suspend fun setPilotState(code: String, guideToken: String, pilotId: String, state: PilotState): LiveResult<Unit>
+
+    /** Guide only: ends the group; pilots in it drop out of it. */
+    suspend fun deleteGroup(code: String, guideToken: String): LiveResult<Unit>
+}
+
+sealed class LiveResult<out T> {
+    data class Ok<T>(val value: T) : LiveResult<T>()
+
+    /** [offline] true for no network or a timeout (retry later); false for a refusal by the server ([code]). */
+    data class Failed(val code: String, val offline: Boolean = false) : LiveResult<Nothing>()
+
+    val ok: Boolean get() = this is Ok
+
+    fun valueOrNull(): T? = (this as? Ok)?.value
+
+    companion object {
+        const val CODE_TAKEN = "code_taken"
+        const val NO_GROUP = "no_group"
+        const val BAD_TOKEN = "bad_token"
+        const val NO_TRACK = "no_track"
+        const val BAD_INPUT = "bad_input"
+        const val OFFLINE = "offline"
+        const val NOT_SET_UP = "not_set_up"
+    }
+}
+
+/** One position. [t] is epoch milliseconds. */
+data class LivePoint(
+    val t: Long,
+    val lat: Double,
+    val lon: Double,
+    val alt: Double?,
+    val vario: Double?,
+    val speed: Double?
+)
+
+/** Wire names are the lower-case [wire] values, as stored in `tracks.state`. */
+enum class PilotState(val wire: String) {
+    GROUND("ground"),
+    FLYING("flying"),
+    LANDED_OK("landed_ok"),
+    NEED_PICKUP("need_pickup"),
+    PICKED_UP("picked_up"),
+    SOS("sos"),
+    CRASH("crash");
+
+    companion object {
+        fun fromWire(s: String?): PilotState = entries.firstOrNull { it.wire == s } ?: GROUND
+    }
+}
+
+enum class AlertKind(val wire: String) {
+    CRASH("crash"),
+    SOS("sos");
+
+    companion object {
+        fun fromWire(s: String?): AlertKind? = entries.firstOrNull { it.wire == s }
+    }
+}
+
+data class LiveAlert(val id: Long?, val kind: AlertKind, val t: Long, val lat: Double?, val lon: Double?)
+
+data class LiveTrack(
+    val name: String,
+    val state: PilotState,
+    val battery: Int?,
+    val lastAt: Long?,
+    val points: List<LivePoint>,
+    val alert: LiveAlert?
+)
+
+/** One pilot in a group, with the last position only. */
+data class LivePilot(
+    val id: String,
+    val name: String,
+    val state: PilotState,
+    val battery: Int?,
+    val lastAt: Long?,
+    val last: LivePoint?,
+    val alert: LiveAlert?
+)
+
+data class LiveGroup(val name: String, val pilots: List<LivePilot>)
+
+/**
+ * The one place that holds the live service. [api] is null until the project URL and publishable key are in the
+ * build (`gradle.properties`: `garud.supabaseUrl`, `garud.supabaseKey`); then every live feature says
+ * "Live service not set up yet" and stays off. Tests may set [api] to a fake.
+ */
+object Live {
+    @Volatile
+    var api: LiveApi? = null
+
+    val configured: Boolean get() = api != null
+
+    const val NOT_SET_UP_TEXT = "Live service not set up yet"
+    const val BETA_TEXT = "Beta: do not rely on it"
+
+    /** The page a share link opens; the track id goes after the #. */
+    const val VIEWER_URL = "https://paraglidingatlas-maker.github.io/Garud/live/#"
+}
