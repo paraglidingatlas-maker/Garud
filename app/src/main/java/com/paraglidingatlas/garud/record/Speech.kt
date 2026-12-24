@@ -88,6 +88,8 @@ object Speech {
         TourWatch.start(context) // Wave 3, T1: the guide hears crash, SOS and pickup alerts from the group
         TaskWatch.start(context) // Wave 4, I4-task: turnpoints, start and goal
         XcWatch.start() // Wave 4, I4-score: the live cross-country score
+        BatteryTracker.start(context) // Wave 6, 6.5: battery planner
+        PureTrackFeed.start(context) // Wave 6, 6.6: positions to PureTrack when switched on
     }
 
     /** Ends with the recording: stops listening and frees the speech engine. */
@@ -100,6 +102,8 @@ object Speech {
         TourWatch.stop() // Wave 3, T1
         TaskWatch.stop() // Wave 4, I4-task
         XcWatch.stop() // Wave 4, I4-score
+        BatteryTracker.stop() // Wave 6, 6.5
+        PureTrackFeed.stop() // Wave 6, 6.6
         recording = false
         listeners.forEach { it.cancel() }; listeners = emptyList()
         loop?.cancel(); loop = null

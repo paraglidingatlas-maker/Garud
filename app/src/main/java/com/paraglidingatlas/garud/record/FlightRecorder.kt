@@ -63,7 +63,16 @@ data class LiveState(
     /** Wave 5, R4: this armed flight saves by itself after landing. */
     val autoStop: Boolean = false,
     /** Wave 5, R3: what is wrong with the recording now, one short line; null when all is well. */
-    val problem: String? = null
+    val problem: String? = null,
+    // Wave 6, 6.4: [altM] is now the altimeter's height (the pilot's setting); [takeoffAlt] is in the same frame.
+    /** GPS's own height (ellipsoid), m, as recorded in the IGC's GNSS altitude. */
+    val gpsAltM: Double = 0.0,
+    /** The altimeter setting in use: "Auto", "QNH", "TO" or "GPS" (no barometer). */
+    val altLabel: String = "Auto",
+    /** [altM] is above mean sea level (true), or still in GPS's ellipsoid frame (false: add no geoid correction twice). */
+    val altMsl: Boolean = false,
+    /** The QNH the height amounts to, hPa, for flight levels; null without a barometer. */
+    val qnhHpa: Double? = null
 ) {
     /** Wave 5, R4: recording proper (not armed): what voice, sound and the in-flight helpers key off. */
     val active: Boolean get() = recording && !armed
@@ -144,6 +153,22 @@ object FlightRecorder {
     @Volatile private var latestHrAt: Long = 0
 
     private val gpsVario = VarioFilter(altitudeTauS = 1.5, varioTauS = 3.0)
+    // Wave 6, 6.1 and 6.4: the altimeter setting, and one barometric height from the phone or the Bluetooth vario.
+    private val altimeter = com.paraglidingatlas.garud.data.AltimeterTracker()
+    private val baroJoin = com.paraglidingatlas.garud.data.BaroJoin()
+    private var altPrefs: com.paraglidingatlas.garud.data.Prefs? = null
+    private var altSetup = com.paraglidingatlas.garud.data.AltSetup()
+    /** The phone's own barometer (the state's [LiveState.hasBarometer] also counts the Bluetooth vario). */
+    private var phoneBarometer = false
+
+    private fun altSetupNow(): com.paraglidingatlas.garud.data.AltSetup {
+        val p = com.paraglidingatlas.garud.data.Settings.state.value
+        if (p !== altPrefs) { altPrefs = p; altSetup = com.paraglidingatlas.garud.data.AltSetup.of(p) }
+        return altSetup
+    }
+
+    /** Wave 6, 6.4: a sample's height with the altimeter as set now (the take-off point). */
+    private fun heightOf(s: Sample?): Double? = s?.let { altimeter.heightOf(it.gpsAlt, it.baroAlt, AltimeterFeed.geoid(it.lat, it.lon)) }
     private val windEstimator = WindEstimator()
     private val path = ArrayList<DoubleArray>()
     private var lastTrack: Double? = null
@@ -178,6 +203,8 @@ object FlightRecorder {
         windEstimator.reset()
         path.clear()
         lastTrack = null
+        altimeter.reset(altSetupNow()); baroJoin.reset(); ExtVario.onRecordingStart() // Wave 6, 6.1 and 6.4
+        phoneBarometer = hasBarometer // Wave 6, 6.1
         _state.value = LiveState(
             recording = true,
             demo = demo,
@@ -188,12 +215,16 @@ object FlightRecorder {
         )
     }
 
-    /** Called by the barometer listener, many times a second. */
-    fun onBaro(altitude: Double, vario: Double) {
-        lastBaroWall = System.currentTimeMillis() // Wave 5, R3
-        latestBaroAlt = altitude
+    /**
+     * Called by the barometer listener, many times a second. [altitude] is pressure altitude (standard atmosphere).
+     * Wave 6, 6.1: [external] when it comes from the Bluetooth vario; the switch between the two is kept smooth.
+     */
+    fun onBaro(altitude: Double, vario: Double, external: Boolean = false) {
+        val now = System.currentTimeMillis()
+        lastBaroWall = now // Wave 5, R3
+        latestBaroAlt = baroJoin.join(altitude, vario, if (external) 1 else 0, now) // Wave 6, 6.1
         latestVario = vario.toFloat()
-        _state.update { if (it.recording) it.copy(vario = vario.toFloat()) else it }
+        _state.update { if (it.recording) it.copy(vario = vario.toFloat(), hasBarometer = it.hasBarometer || external) else it }
     }
 
     /** Called by the strap, about once a second, whether or not a flight is recording. */
@@ -234,7 +265,7 @@ object FlightRecorder {
 
     /** Called once per GPS fix. */
     @Synchronized
-    fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAltOrNull: Double?, speed: Float) {
+    fun onLocation(tMs: Long, lat: Double, lon: Double, gpsAltOrNull: Double?, speed: Float, vAccM: Float? = null) {
         if (!_state.value.recording) return
         val wallNow = System.currentTimeMillis()
         lastFixWall = wallNow // Wave 5, R3
@@ -275,6 +306,12 @@ object FlightRecorder {
                 else -> {}
             }
         }
+        // Wave 6, 6.4: the height the pilot sees, by the altimeter setting; the take-off point in the same frame.
+        val geoid = AltimeterFeed.geoid(lat, lon)
+        val alt = altimeter.onFix(tMs, lat, lon, gpsAltOrNull ?: gpsAlt, vAccM.takeIf { gpsAltOrNull != null }, baro, geoid,
+            detector.phase == FlightPhase.ON_GROUND, altSetupNow())
+        val height = alt?.heightM ?: gpsAlt
+        val toAlt = heightOf(samples.firstOrNull())
         _state.update {
             it.copy(
                 hasFix = true,
@@ -282,8 +319,9 @@ object FlightRecorder {
                 lon = lon,
                 takeoffLat = it.takeoffLat ?: lat,
                 takeoffLon = it.takeoffLon ?: lon,
-                takeoffAlt = it.takeoffAlt ?: gpsAlt,
-                altM = gpsAlt,
+                takeoffAlt = toAlt ?: it.takeoffAlt ?: height,
+                altM = height,
+                gpsAltM = gpsAlt, altLabel = alt?.label ?: "GPS", altMsl = alt?.msl ?: false, qnhHpa = alt?.qnhHpa, // Wave 6, 6.4
                 vario = vario,
                 speedMs = speed,
                 hr = s.hr,
@@ -354,7 +392,7 @@ object FlightRecorder {
             it.copy(
                 armed = false, autoStop = arm != null,
                 startMs = now - ((last?.t ?: t) - (first?.t ?: t)).coerceAtLeast(0),
-                takeoffLat = first?.lat, takeoffLon = first?.lon, takeoffAlt = first?.gpsAlt, samples = samples.size
+                takeoffLat = first?.lat, takeoffLon = first?.lon, takeoffAlt = heightOf(first) ?: first?.gpsAlt, samples = samples.size // Wave 6, 6.4
             )
         }
         val j = journal
@@ -426,7 +464,7 @@ object FlightRecorder {
         val st = _state.value
         if (!st.recording) return
         val p = RecordingHealth.problem(gpsOn, lastFixWall.takeIf { it > 0 }, st.hasBarometer, lastBaroWall.takeIf { it > 0 }, nowMs,
-            resumedWall.takeIf { it > 0 })
+            resumedWall.takeIf { it > 0 }, varioLost = ExtVario.lostNote(nowMs, phoneBarometer)) // Wave 6, 6.1; review fix: the vario's note first
         if (p != st.problem) _state.update { it.copy(problem = p) }
         val a = arm
         if (st.armed && a != null && a.tick(nowMs) == ArmStep.TIMED_OUT) { arm = null; signal(ArmSignal.TimedOut); return }
@@ -473,6 +511,7 @@ object FlightRecorder {
             }
             while (k < accel.size && accel[k].t <= s.t) detector.addAccel(accel[k++])
             detector.add(s, track)
+            altimeter.update(s.t, s.lat, s.lon, s.gpsAlt, null, s.baroAlt, detector.phase == FlightPhase.ON_GROUND) // Wave 6, 6.4
             path.add(doubleArrayOf(s.lat, s.lon))
         }
         lastTrack = track
@@ -491,9 +530,9 @@ object FlightRecorder {
             recording = true, demo = a.demo,
             startMs = first?.t?.coerceAtMost(nowMs) ?: a.startMs,
             hasBarometer = hasBarometer, hr = currentHr(),
-            altM = last?.gpsAlt ?: 0.0, samples = samples.size,
+            altM = heightOf(last) ?: last?.gpsAlt ?: 0.0, samples = samples.size, gpsAltM = last?.gpsAlt ?: 0.0, // Wave 6, 6.4
             lat = last?.lat ?: 0.0, lon = last?.lon ?: 0.0,
-            takeoffLat = first?.lat, takeoffLon = first?.lon, takeoffAlt = first?.gpsAlt,
+            takeoffLat = first?.lat, takeoffLon = first?.lon, takeoffAlt = heightOf(first) ?: first?.gpsAlt,
             trackDeg = track?.toFloat(), phase = detector.phase, fixMs = last?.t ?: 0L,
             lastThermalClimb = flightEvents.filterIsInstance<FlightEvent.ThermalLeft>().lastOrNull()?.avgClimb,
             autoStop = arm != null

@@ -252,10 +252,12 @@ fun HomeScreen(
                 val withTask = if (!edit && activeTask != null && layout.none { it.first == TileId.TASK }) layout + (TileId.TASK to Sz.S) else layout
                 // Wave 5, R9: with demo off, tiles with no data yet stay hidden (edit mode shows all of them).
                 val realFlight = flights.firstOrNull { !DemoFlights.isDemo(it.id) }
+                val healthNight = rememberHealthNight() // Wave 6, 6.7: last night from Health Connect, when linked
                 val shown = HomeTiles.visible(withTask, HomeFacts(
                     demo = demo, edit = edit, hasReadiness = hasReadiness || readinessToday != null,
                     hasFlightHrv = realFlight?.rmssdMs != null, hasRealFlights = realFlight != null,
-                    hasForecast = weather != null, strapConnected = strap is StrapState.Connected
+                    hasForecast = weather != null, strapConnected = strap is StrapState.Connected,
+                    hasSleep = healthNight?.asleepMin != null // Wave 6, 6.7
                 ))
                 BentoGrid(
                     items = shown,
@@ -273,6 +275,7 @@ fun HomeScreen(
                             TileId.MONTH -> onStats()
                             TileId.TOUR -> onTour() // Wave 3, T1
                             TileId.TASK -> onTask() // Wave 4, I4-task
+                            TileId.GONOGO -> onGoNoGo() // Wave 7, 7.1
                             else -> detail = id
                         }
                     },
@@ -303,6 +306,8 @@ fun HomeScreen(
                 }
 
                 CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
+                GoNoGoHomeCards(weather, onGoNoGo, onFlyable) // Wave 7, 7.2 and 7.7: currency card when flagged, Flyable pill
+                ProgressPills(onConfidence, onSivLog, onLicence) // Lead merge, Wave 7: 7.3, 7.5 and 7.4 (ui/ProgressPills.kt)
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
                     if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
@@ -408,12 +413,13 @@ private fun explain(id: TileId, demo: Boolean): String {
         TileId.READY -> "Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data." + sample
         TileId.PULSE -> "Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off." + sample
         TileId.HRV -> "Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested." + sample
-        TileId.SLEEP -> "Sleep will come from your watch or phone once that link is built."
+        TileId.SLEEP -> "Last night's sleep from your watch or ring, through Health Connect (Settings, Watch or ring)." + sample // Wave 6, 6.7
         TileId.WIND -> "Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour." + sample
         TileId.WINDOW -> "When thermals are workable today, and the best part of the day, from the forecast. A rough guess." + sample
         TileId.FOCUS -> "One thing to work on today, taken from your last flights."
         TileId.BREATHE -> "Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down."
         TileId.MONTH -> "Your airtime over the last 30 days, by week."
+        TileId.GONOGO -> "Each hour today against your own limits: green inside, yellow close, red outside. Beta: a guide, you decide." + sample // Wave 7, 7.1
         else -> ""
     }
 }

@@ -1,9 +1,200 @@
 package com.paraglidingatlas.garud.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.data.DayPlan
+import com.paraglidingatlas.garud.data.FlyKind
+import com.paraglidingatlas.garud.data.FlyPlace
+import com.paraglidingatlas.garud.data.FlyRow
+import com.paraglidingatlas.garud.data.Flyable
+import com.paraglidingatlas.garud.data.FlyableStore
+import com.paraglidingatlas.garud.data.GoNoGo
+import com.paraglidingatlas.garud.data.LogbookIndex
+import com.paraglidingatlas.garud.data.PersonalLimits
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.ReadinessNote
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.SiteGeo
+import com.paraglidingatlas.garud.data.SiteStore
+import com.paraglidingatlas.garud.data.Stats
+import com.paraglidingatlas.garud.data.Weather
+import com.paraglidingatlas.garud.data.WeatherForecast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Wave 7, 7.7: flyable for you, per site. Agent D replaces this stub. */
+/** What the list is built from, read off the main thread. */
+private data class FlyInputs(val places: List<FlyPlace>, val here: Pair<Double, Double>?)
+
+/**
+ * Wave 7, 7.7: flyable for you. The pilot's places (Atlas sites, saved take-offs, take-offs from the logbook), each with
+ * the best window and verdict for today, tomorrow and the day after against their limits, today's readiness, and their
+ * record there. Sorted by verdict, then distance. One forecast download for all of them, cached; sample in demo mode.
+ */
 @Composable
 fun FlyableScreen(onBack: () -> Unit, onSite: (String) -> Unit, onLimits: () -> Unit) {
-    StubScreen("FlyableScreen", onBack)
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val saved by Places.all.collectAsStateWithLifecycle()
+    val demo = prefs.demo
+    var inputs by remember { mutableStateOf<FlyInputs?>(null) }
+    LaunchedEffect(saved) {
+        inputs = withContext(Dispatchers.IO) {
+            val sites = runCatching { SiteStore.load(context)?.sites }.getOrNull().orEmpty()
+            val entries = runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList())
+            val here = Here.lastKnown(context)?.let { it.latitude to it.longitude }
+            FlyInputs(Flyable.forRequest(Flyable.places(sites, saved, entries), here), here)
+        }
+    }
+    val state by FlyableStore.state.collectAsStateWithLifecycle()
+    LaunchedEffect(inputs, demo) { inputs?.let { if (!demo) FlyableStore.refresh(context, it.places) } }
+    val readiness = rememberReadinessNote()
+    val now = System.currentTimeMillis()
+    val limits = PersonalLimits.of(prefs)
+    val rows = remember(inputs, state.saved, demo, limits, readiness) {
+        inputs?.let { inp ->
+            Flyable.rank(inp.places.mapIndexed { i, p ->
+                val f: WeatherForecast? = if (demo) sampleForecast(now, i) else state.saved?.forecasts?.get(p.key)
+                val ground = if (demo) 0.0 else p.elevM.takeIf { !it.isNaN() } ?: f?.elevationM ?: 0.0
+                FlyRow(p, inp.here?.let { h -> Stats.haversine(h.first, h.second, p.lat, p.lon) },
+                    f?.let { GoNoGo.days(it, ground, limits, now, readiness, count = 3) }.orEmpty())
+            })
+        }
+    }
+    FlyableContent(
+        rows = rows, readiness = readiness, demo = demo, nowMs = now,
+        fetchedMs = if (demo) null else state.saved?.fetchedMs, loading = state.loading && !demo, problem = if (demo) null else state.problem,
+        limitsLine = PersonalLimits.summary(limits),
+        onBack = onBack, onSite = onSite, onLimits = onLimits,
+        onRefresh = { inputs?.let { inp -> if (!demo) scope.launch { FlyableStore.refresh(context, inp.places, force = true) } } }
+    )
+}
+
+/** The list's layout, apart from loading, so it can be checked without a phone. */
+@Composable
+fun FlyableContent(
+    rows: List<FlyRow>?,
+    readiness: ReadinessNote?,
+    demo: Boolean,
+    nowMs: Long,
+    fetchedMs: Long?,
+    loading: Boolean,
+    problem: String?,
+    limitsLine: String,
+    onBack: () -> Unit = {},
+    onSite: (String) -> Unit = {},
+    onLimits: () -> Unit = {},
+    onRefresh: () -> Unit = {}
+) {
+    val c = LocalBento.current
+    Column(
+        Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ScreenHeader("Beta · a guide, you decide", "Flyable for you", onBack) {
+            if (!demo) RoundButton("↻", "Refresh", onRefresh)
+        }
+        if (demo) Body("Demo mode: the forecasts are samples.", c.sky, 13.sp, FontWeight.SemiBold)
+        Kicker(
+            when {
+                demo -> "Sample forecasts"
+                fetchedMs != null -> "Open-Meteo forecast, ${Weather.ageText(fetchedMs, nowMs)}" + if (loading) " · updating…" else ""
+                loading -> "Loading the forecasts…"
+                else -> "No forecast yet"
+            } + (problem?.let { " · $it" } ?: ""),
+            if (fetchedMs != null && Weather.isStale(fetchedMs, nowMs)) c.warn else c.mu
+        )
+        Body(readiness?.line ?: "No readiness check today: today is judged on the weather and your limits only.",
+            if (readiness?.low == true) c.warn else c.mu, 13.sp, FontWeight.SemiBold)
+
+        when {
+            rows == null -> Body("Reading your places…", c.mu, 14.sp)
+            rows.isEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Body("No places yet. Fly once, save a take-off, or open the site guide.", c.tx, 15.sp)
+            }
+            else -> rows.forEach { r -> PlaceRow(r, nowMs, onSite) }
+        }
+        Pill("Your limits", onLimits, Modifier.fillMaxWidth(), strong = true)
+        Body("Beta. Best window and verdict per day from your limits ($limitsLine); readiness counts for today only. " +
+            "A forecast is a model: a guide, you decide.", c.mu, 12.sp)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun PlaceRow(r: FlyRow, nowMs: Long, onSite: (String) -> Unit) {
+    val c = LocalBento.current
+    val p = r.place
+    BTile(Modifier.fillMaxWidth(), onClick = p.siteId?.let { id -> { onSite(id) } }) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(verdictColour(r.leadVerdict)))
+                Spacer(Modifier.width(10.dp))
+                Text(p.name, color = c.tx, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                r.distanceM?.let { Kicker(SiteGeo.distanceText(it)) }
+                if (p.siteId != null) Text(" ›", color = c.mu, fontSize = 18.sp)
+            }
+            Kicker(p.kind.label + " · " + Flyable.recordLine(p.record, nowMs), if (p.kind == FlyKind.LOGBOOK || p.record != null) c.tx else c.mu)
+            if (r.days.isEmpty()) Kicker("No forecast for this place yet")
+            else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                r.days.forEachIndexed { i, d -> DayChip(i, d, Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayChip(i: Int, d: DayPlan?, modifier: Modifier) {
+    val c = LocalBento.current
+    val v = d?.verdict
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).background(c.bg).border(1.dp, verdictColour(v).copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        Kicker(dayName(i))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(verdictColour(v)))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                when { d == null || v == null -> "—"; else -> d.best?.let { Flyable.windowShort(it) } ?: v.short },
+                color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1
+            )
+        }
+    }
 }

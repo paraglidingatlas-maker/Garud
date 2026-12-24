@@ -108,7 +108,12 @@ fun SettingsScreen(
         onWelcome = onWelcome, // Wave 5, R1
         onBattery = onBattery, // Wave 5, R3
         onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
-        onFeedback = onFeedback // Wave 5, R8
+        onFeedback = onFeedback, // Wave 5, R8
+        onFlightPages = onFlightPages, // Wave 6, 6.3
+        onLimits = onLimits, // Wave 7, 7.1
+        onLicence = onLicence, // Wave 7, 7.4
+        onExtVario = onExtVario, onAltimeter = onAltimeter, // Wave 6, 6.1 and 6.4
+        onHealthLink = onHealthLink // Wave 6, 6.7
     )
 }
 
@@ -128,9 +133,14 @@ fun SettingsContent(
     onGear: () -> Unit = {},
     onBattery: () -> Unit = {}, // Wave 5, R3
     onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
+    onFlightPages: () -> Unit = {}, // Wave 6, 6.3
     onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
-    onWelcome: () -> Unit = {} // Wave 5, R1
+    onWelcome: () -> Unit = {}, // Wave 5, R1
+    onLimits: () -> Unit = {}, // Wave 7, 7.1
+    onLicence: () -> Unit = {}, // Wave 7, 7.4
+    onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, // Wave 6, 6.1 and 6.4
+    onHealthLink: () -> Unit = {} // Wave 6, 6.7
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -143,6 +153,7 @@ fun SettingsContent(
 
         WingSection(prefs, u, onChange)
         Pill("Gear log: wing hours, line check, reserve repack", onGear, Modifier.fillMaxWidth())
+        LimitsSettingsSection(prefs, onLimits) // Wave 7, 7.1
 
         Section("Pilot") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -192,6 +203,8 @@ fun SettingsContent(
         }
 
         RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
+        VarioAltimeterSections(prefs, onExtVario, onAltimeter) // Wave 6, 6.1 and 6.4 (ui/ExtVarioScreen.kt)
+        BatterySection(prefs, onChange) // Wave 6, 6.5: low-power mode (ui/BatteryUi.kt)
 
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
@@ -206,8 +219,11 @@ fun SettingsContent(
         AirspaceTerrainSection(prefs, onChange)
 
         LiveTrackingSection(prefs, onChange) // Wave 3, S2
+        PureTrackSection(prefs, onChange) // Wave 6, 6.6 (ui/BatteryUi.kt)
+        HealthLinkSection(onHealthLink) // Wave 6, 6.7: watch or ring (ui/HealthLinkScreen.kt)
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
         InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
+        FlightPagesSection(prefs, onChange, onFlightPages) // Wave 6, 6.2 and 6.3: flight pages, thermal assistant (ui/FlightPagesScreen.kt)
         ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)
 
         Section("Retrieve") {
@@ -224,6 +240,7 @@ fun SettingsContent(
         }
 
         YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
+        LicenceSection(onLicence) // Wave 7, 7.4: licence logbook, in ui/LicenceScreen.kt
 
         Section("Demo") {
             Toggle("Demo mode", if (prefs.demo) "Readings, strap and flights are invented" else "Uses the real GPS, barometer and strap", prefs.demo) { v ->

@@ -40,7 +40,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onReplay = { router.open(Screen.Replay(screen.id)) }, onShareCard = { router.open(Screen.ShareCard(screen.id)) },
             onThermal = { router.open(Screen.Thermal(screen.id, it)) },
             onEdit = { router.open(Screen.EditFlight(screen.id)) }, // Wave 5, R7
-            onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }) // Wave 7, 7.5 and 7.6
+            onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }, // Wave 7, 7.5 and 7.6
+            onScarePlan = { router.open(Screen.Confidence) }) // Wave 7, 7.3
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -99,7 +100,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.HealthLink -> HealthLinkScreen(onBack = back)
         // Wave 7
         Screen.GoNoGo -> GoNoGoScreen(onBack = back, onLimits = { router.open(Screen.Limits) },
-            onReadiness = { router.open(Screen.Readiness) }, onWeather = { router.open(Screen.Weather) })
+            onReadiness = { router.open(Screen.Readiness) }, onWeather = { router.open(Screen.Weather) },
+            onSite = { router.open(Screen.Site(it)) }, onFlyable = { router.open(Screen.Flyable) }) // Wave 7, 7.1 and 7.7
         Screen.Limits -> LimitsScreen(onBack = back)
         Screen.Flyable -> FlyableScreen(onBack = back, onSite = { router.open(Screen.Site(it)) },
             onLimits = { router.open(Screen.Limits) })

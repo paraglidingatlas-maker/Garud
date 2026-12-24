@@ -156,7 +156,8 @@ enum class TileId(val label: String, val sizes: List<Sz>) {
     LAST("Last flight", listOf(Sz.W)),
     STRAP("Strap", listOf(Sz.S)),
     TOUR("Tour", listOf(Sz.S, Sz.M)), // Wave 3, T1
-    TASK("Task", listOf(Sz.S, Sz.M)) // Wave 4, I4-task
+    TASK("Task", listOf(Sz.S, Sz.M)), // Wave 4, I4-task
+    GONOGO("Go or no-go", listOf(Sz.W, Sz.M)) // Wave 7, 7.1
 }
 
 enum class Moment(val label: String) { MORNING("Morning"), LAUNCH("At launch"), LANDED("Just landed") }
@@ -166,12 +167,14 @@ typealias Layout = List<Pair<TileId, Sz>>
 object BentoLayouts {
     val defaults: Map<Moment, Layout> = mapOf(
         Moment.MORNING to listOf( // Wave 5, R2: START near the top
-            TileId.HERO to Sz.L, TileId.START to Sz.M, TileId.READY to Sz.M, TileId.WINDOW to Sz.W, TileId.WIND to Sz.M,
+            TileId.HERO to Sz.L, TileId.START to Sz.M, TileId.READY to Sz.M, TileId.GONOGO to Sz.W, // Wave 7, 7.1: GONOGO
+            TileId.WINDOW to Sz.W, TileId.WIND to Sz.M,
             TileId.PULSE to Sz.S, TileId.HRV to Sz.S, TileId.FOCUS to Sz.W, TileId.SLEEP to Sz.S,
             TileId.MONTH to Sz.S, TileId.LAST to Sz.W
         ),
         Moment.LAUNCH to listOf(
-            TileId.START to Sz.L, TileId.PULSE to Sz.M, TileId.BREATHE to Sz.M, TileId.CHECK to Sz.M,
+            TileId.START to Sz.L, TileId.GONOGO to Sz.W, // Wave 7, 7.1: GONOGO
+            TileId.PULSE to Sz.M, TileId.BREATHE to Sz.M, TileId.CHECK to Sz.M,
             TileId.WIND to Sz.M, TileId.STRAP to Sz.S, TileId.TOUR to Sz.S, TileId.FOCUS to Sz.W // Wave 3, T1: TOUR
         ),
         Moment.LANDED to listOf( // Wave 5, R2: START near the top
@@ -423,8 +426,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         TileId.SLEEP -> Column(Modifier.fillMaxSize()) {
             Kicker("Sleep")
             Spacer(Modifier.height(4.dp))
-            Big(if (d.demo) "7:20" else "—", 30.sp)
-            if (!d.demo) Kicker("Not connected yet")
+            if (d.demo) Big("7:20", 30.sp) else HealthSleepTileValue() // Wave 6, 6.7: from Health Connect
         }
         TileId.WIND -> if (!d.demo && d.weather != null) WeatherWindTile(d.weather, s == Sz.M)
         else if (s == Sz.M) Column(Modifier.fillMaxSize()) {
@@ -553,6 +555,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         }
         TileId.TOUR -> TourTileContent(s == Sz.M) // Wave 3, T1
         TileId.TASK -> TaskTileContent(s == Sz.M) // Wave 4, I4-task
+        TileId.GONOGO -> GoNoGoTileContent(wide = s == Sz.W, d = d) // Wave 7, 7.1
     }
 }
 

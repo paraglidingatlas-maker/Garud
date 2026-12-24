@@ -17,6 +17,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Wave 4, I4-task: reading a task QR code; asked only when the pilot taps "Scan QR". -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Wave 6, 6.7: Health Connect, read only: sleep, overnight variability and resting pulse for readiness. -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
 
     <!-- Bluetooth chest strap. Android 12+ uses the two runtime permissions below. -->
     <uses-permission
@@ -61,6 +65,8 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Wave 6, 6.7: Health Connect must be visible to be used (Android 11 to 13 app). -->
+        <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
     <!-- Wave 5, R6: Android backup of the logbook and settings only; see res/xml/data_extraction_rules.xml. -->
@@ -95,6 +101,28 @@
             android:screenOrientation="portrait"
             tools:replace="screenOrientation"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <!-- Wave 6, 6.7: Health Connect shows this to explain what Garud reads and why (Android 13 and before). -->
+        <activity
+            android:name=".ui.HealthRationaleActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- Wave 6, 6.7: the same screen from the phone's own permission pages (Android 14 and later). -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".ui.HealthRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Wave 3, S3: "I'm OK" on the crash alarm notification. -->
         <receiver

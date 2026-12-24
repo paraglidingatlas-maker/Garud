@@ -16,7 +16,9 @@ data class HomeFacts(
     /** A forecast has been saved for the wind and thermal-window tiles. */
     val hasForecast: Boolean,
     /** A chest strap is connected now. */
-    val strapConnected: Boolean
+    val strapConnected: Boolean,
+    /** Wave 6, 6.7: last night's sleep came from a watch or ring through Health Connect. */
+    val hasSleep: Boolean = false
 )
 
 /** Wave 5, R9 and R2: the calmer home. Which tiles show, and which extra buttons the home needs. */
@@ -24,7 +26,7 @@ object HomeTiles {
 
     /**
      * The tiles to show from [layout]. Demo mode and edit mode show every tile. Otherwise tiles with nothing
-     * real to show are left out: sleep (no source yet), readiness and variability before any readiness data,
+     * real to show are left out: sleep (until a watch or ring is linked, Wave 6, 6.7), readiness and variability before any readiness data,
      * focus before a real flight, wind and thermal window before a forecast, pulse without a strap (the strap
      * tile stays: it is the way in). Order and sizes are kept.
      */
@@ -32,12 +34,13 @@ object HomeTiles {
         if (f.demo || f.edit) return layout
         return layout.filter { (id, _) ->
             when (id) {
-                TileId.SLEEP -> false
+                TileId.SLEEP -> f.hasSleep // Wave 6, 6.7: from Health Connect when linked
                 TileId.READY -> f.hasReadiness
                 TileId.HRV -> f.hasReadiness || f.hasFlightHrv
                 TileId.FOCUS -> f.hasRealFlights
                 TileId.WIND, TileId.WINDOW -> f.hasForecast
                 TileId.PULSE -> f.strapConnected
+                TileId.GONOGO -> f.hasForecast // Wave 7, 7.1
                 else -> true
             }
         }

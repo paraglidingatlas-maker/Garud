@@ -29,7 +29,13 @@ data class ReadinessCheck(
     val rmssdMs: Int? = null,
     /** Pulse and variability were invented in demo mode; kept out of the baseline. */
     val sampleBody: Boolean = false,
-    val score: Int? = null
+    val score: Int? = null,
+    // Wave 6, 6.7: where pulse and variability came from: null is the chest strap's morning reading, "hc:<app>" a
+    // watch or ring through Health Connect. Each source has its own baseline. The names are for the result line.
+    val bodySource: String? = null,
+    val bodySourceName: String? = null,
+    /** Wave 6, 6.7: sleep hours came from this app (Health Connect), not typed in. */
+    val sleepSourceName: String? = null
 ) {
     val hasSleep get() = sleepH != null || sleepQuality != null
     val hasReaction get() = reactionMs != null
@@ -159,7 +165,9 @@ data class ReadinessResult(
     val score: Int?,
     val parts: List<PartResult>,
     val focus: String,
-    val baseline: Baseline
+    val baseline: Baseline,
+    /** Wave 6, 6.7: "from Samsung Health, last night" when pulse and variability came from a watch or ring. */
+    val bodyFrom: String? = null
 )
 
 fun median(values: List<Double>): Double? {
@@ -187,10 +195,14 @@ object Readiness {
     const val FOCUS_SLEEP = "Pick a calm window and land early."
     const val FOCUS_NORMAL = "Normal day. Fly your plan."
 
-    /** Medians of the last [WINDOW] checks in [history] (any order). Invented pulse values are left out. */
-    fun baseline(history: List<ReadinessCheck>): Baseline {
+    /**
+     * Medians of the last [WINDOW] checks in [history] (any order). Invented pulse values are left out. Wave 6, 6.7:
+     * pulse and variability come only from checks of the same [bodySource] (null: the strap), since a watch and a
+     * strap measure differently.
+     */
+    fun baseline(history: List<ReadinessCheck>, bodySource: String? = null): Baseline {
         val last = history.sortedBy { it.timeMs }.takeLast(WINDOW)
-        val real = last.filter { !it.sampleBody }
+        val real = last.filter { !it.sampleBody && it.bodySource == bodySource } // Wave 6, 6.7: same source only
         return Baseline(
             checks = history.size,
             sleepH = median(last.mapNotNull { it.sleepH }),
@@ -221,8 +233,9 @@ object Readiness {
      * score = the mean of the parts done.
      */
     fun result(check: ReadinessCheck, history: List<ReadinessCheck>): ReadinessResult {
-        val b = baseline(history)
+        val b = baseline(history, check.bodySource) // Wave 6, 6.7: the body baseline of this check's source
         val parts = ArrayList<PartResult>()
+        val bodyFrom = check.bodySourceName?.takeIf { check.bodySource != null && check.hasBody }?.let { "from $it, last night" }
         var bodyWorse = false
 
         if (check.hasSleep) {
@@ -233,7 +246,8 @@ object Readiness {
                 check.sleepQuality?.let { (it - baseQ) / 1.5 }
             ))!!
             val text = listOfNotNull(check.sleepH?.let { "${f1(it)} h" }, check.sleepQuality?.let { "quality $it of 5" }).joinToString(", ") +
-                (b.sleepH?.let { " (usual ${f1(it)} h)" } ?: "")
+                (b.sleepH?.let { " (usual ${f1(it)} h)" } ?: "") +
+                (check.sleepSourceName?.let { " (from $it)" } ?: "") // Wave 6, 6.7
             parts.add(PartResult(ReadinessPart.SLEEP, compare(d), partScore(d), text))
         }
         if (check.reactionMs != null) {
@@ -255,12 +269,13 @@ object Readiness {
             val usual = listOfNotNull(b.pulse?.let { "${it.roundToInt()} bpm" }, b.rmssdMs?.let { "${it.roundToInt()} ms" })
             val text = listOfNotNull(check.pulse?.let { "$it bpm" }, check.rmssdMs?.let { "variability $it ms" }).joinToString(", ") +
                 (if (usual.isNotEmpty()) " (usual ${usual.joinToString(", ")})" else "") +
-                (if (check.sampleBody) " (sample)" else "")
+                (if (check.sampleBody) " (sample)" else "") +
+                (bodyFrom?.let { " ($it)" } ?: "") // Wave 6, 6.7
             parts.add(PartResult(ReadinessPart.BODY, compare(d, bodyWorse), partScore(d), text))
         }
 
         val score = if (parts.isEmpty()) null else parts.map { it.score }.average().roundToInt()
-        return ReadinessResult(score, parts, focus(parts), b)
+        return ReadinessResult(score, parts, focus(parts), b, bodyFrom)
     }
 
     /** One focus point, the first rule that applies: reactions, then pulse, then sleep. */
@@ -303,6 +318,9 @@ object Readiness {
                 c.rmssdMs?.let { put("rmssd", it) }
                 if (c.sampleBody) put("sample", true)
                 c.score?.let { put("score", it) }
+                c.bodySource?.let { put("bodySrc", it) } // Wave 6, 6.7
+                c.bodySourceName?.let { put("bodyName", it) }
+                c.sleepSourceName?.let { put("sleepName", it) }
             })
         }
     }.toString()
@@ -322,7 +340,11 @@ object Readiness {
                 pulse = int("pulse"),
                 rmssdMs = int("rmssd"),
                 sampleBody = o.optBoolean("sample", false),
-                score = int("score")
+                score = int("score"),
+                // Wave 6, 6.7
+                bodySource = o.optString("bodySrc").ifEmpty { null },
+                bodySourceName = o.optString("bodyName").ifEmpty { null },
+                sleepSourceName = o.optString("sleepName").ifEmpty { null }
             )
         }
     }.getOrDefault(emptyList())

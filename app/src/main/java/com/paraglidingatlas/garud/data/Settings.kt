@@ -104,7 +104,46 @@ data class Prefs(
     // Wave 5, R10: glove mode (bigger SOS and mute, lock), volume keys change page, high contrast in flight
     val gloveMode: Boolean = false,
     val volumeKeysPage: Boolean = false,
-    val contrastInFlight: Boolean = false
+    val contrastInFlight: Boolean = false,
+    // Wave 6, 6.2 and 6.3 (Agent B): the flight pages (FlightPagesCodec text; "" = the standard pages) and the
+    // thermal assistant (AssistMode key; track up unless north up)
+    val flightPages: String = "",
+    val thermalAssist: String = "circling",
+    val thermalAssistNorthUp: Boolean = false,
+    // Wave 7, 7.1 (Agent D): personal limits for go or no-go; null means the default for the wing class
+    val limWindKmh: Double? = null,
+    val limGustKmh: Double? = null,
+    val limSpreadKmh: Double? = null,
+    val limWindAloftKmh: Double? = null,
+    /** A [WeatherThermals] ordinal, 1 (weak) to 3 (strong). */
+    val limThermals: Int? = null,
+    val limBaseM: Double? = null,
+    val limRainPct: Double? = null,
+    // Wave 7, 7.4 (Agent F): licence logbook. Federation is a [Federation] name ("" not chosen); skill dates are
+    // encoded by [Licence.encodeDates].
+    val licenceFederation: String = "",
+    val licenceLevel: String = "",
+    val licenceNumber: String = "",
+    val licenceSchool: String = "",
+    val licenceSkills: String = "",
+    // Wave 6, Agent A: Bluetooth vario (6.1) and altimeter setting (6.4)
+    val extVarioAddress: String = "",
+    val extVarioName: String = "",
+    val extVarioClassic: Boolean = false,
+    val altMode: AltMode = AltMode.AUTO,
+    val qnhHpa: Double = Altimeter.STD_HPA,
+    val qnhAtMs: Long = 0L,
+    val qnhFromWeb: Boolean = false,
+    val takeoffHeightM: Double? = null,
+    val takeoffName: String = "",
+    val takeoffLat: Double? = null,
+    val takeoffLon: Double? = null,
+    // ---- Wave 6, Agent C (6.5, 6.6) ----
+    // 6.5: low-power recording (GPS every 2 s, live points every 60 s at least, slower accelerometer, no map downloads in the air)
+    val lowPower: Boolean = false,
+    // 6.6: send positions to PureTrack while recording, under this device id (the pilot links it in PureTrack)
+    val puretrackOn: Boolean = false,
+    val puretrackId: String = ""
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -147,7 +186,23 @@ data class Prefs(
         // Wave 5
         "set.welcomeDone" to welcomeDone, "set.preflight" to preflightCheck, "set.autoStop" to autoStop,
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
-        "set.contrast" to contrastInFlight
+        "set.contrast" to contrastInFlight,
+        // Wave 6, 6.2 and 6.3 (Agent B)
+        "set.flightPages" to flightPages, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp,
+        // Wave 7, 7.1 (Agent D)
+        "set.lim.wind" to limWindKmh?.toString(), "set.lim.gust" to limGustKmh?.toString(),
+        "set.lim.spread" to limSpreadKmh?.toString(), "set.lim.aloft" to limWindAloftKmh?.toString(),
+        "set.lim.therm" to limThermals, "set.lim.base" to limBaseM?.toString(), "set.lim.rain" to limRainPct?.toString(),
+        // Wave 7, 7.4 (Agent F)
+        "set.licFed" to licenceFederation, "set.licLevel" to licenceLevel, "set.licNumber" to licenceNumber,
+        "set.licSchool" to licenceSchool, "set.licSkills" to licenceSkills,
+        // Wave 6, Agent A (6.1, 6.4). The fetch time is text: the store keeps no Long.
+        "set.extVarioAddr" to extVarioAddress, "set.extVarioName" to extVarioName, "set.extVarioClassic" to extVarioClassic,
+        "set.altMode" to altMode.name, "set.qnh" to qnhHpa.toString(), "set.qnhAt" to qnhAtMs.toString(),
+        "set.qnhWeb" to qnhFromWeb, "set.toHeight" to takeoffHeightM?.toString(), "set.toName" to takeoffName,
+        "set.toLat" to takeoffLat?.toString(), "set.toLon" to takeoffLon?.toString(),
+        // Wave 6, Agent C (6.5, 6.6)
+        "set.lowPower" to lowPower, "set.ptOn" to puretrackOn, "set.ptId" to puretrackId
     )
 
     companion object {
@@ -174,6 +229,7 @@ data class Prefs(
             }?.takeIf { !it.isNaN() && !it.isInfinite() }
             fun s(k: String, def: String) = m[k] as? String ?: def
             fun <E : Enum<E>> e(k: String, values: Array<E>, def: E) = values.firstOrNull { it.name == m[k] } ?: def
+            fun lim(k: String, kind: LimitKind): Double? = f(k)?.takeIf { it in PersonalLimits.RANGES.getValue(kind) } // Wave 7, 7.1
             val w = d.wing
             return Prefs(
                 alt = e("set.alt", AltUnit.entries.toTypedArray(), d.alt),
@@ -219,7 +275,33 @@ data class Prefs(
                 autoStop = b("set.autoStop", d.autoStop),
                 reportsChoice = i("set.reports")?.takeIf { it in -1..1 } ?: d.reportsChoice,
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
-                contrastInFlight = b("set.contrast", d.contrastInFlight)
+                contrastInFlight = b("set.contrast", d.contrastInFlight),
+                // Wave 6, 6.2 and 6.3 (Agent B)
+                flightPages = s("set.flightPages", d.flightPages),
+                thermalAssist = AssistMode.of(m["set.thAssist"] as? String).key,
+                thermalAssistNorthUp = b("set.thAssistNorth", d.thermalAssistNorthUp),
+                // Wave 7, 7.1 (Agent D): a value outside its range is dropped (back to the default)
+                limWindKmh = lim("set.lim.wind", LimitKind.WIND), limGustKmh = lim("set.lim.gust", LimitKind.GUST),
+                limSpreadKmh = lim("set.lim.spread", LimitKind.SPREAD), limWindAloftKmh = lim("set.lim.aloft", LimitKind.WIND_ALOFT),
+                limThermals = i("set.lim.therm")?.takeIf { it.toDouble() in PersonalLimits.RANGES.getValue(LimitKind.THERMALS) },
+                limBaseM = lim("set.lim.base", LimitKind.BASE), limRainPct = lim("set.lim.rain", LimitKind.RAIN),
+                // Wave 7, 7.4 (Agent F)
+                licenceFederation = s("set.licFed", d.licenceFederation).takeIf { f -> f.isEmpty() || Licence.federation(f) != null } ?: d.licenceFederation,
+                licenceLevel = s("set.licLevel", d.licenceLevel), licenceNumber = s("set.licNumber", d.licenceNumber),
+                licenceSchool = s("set.licSchool", d.licenceSchool), licenceSkills = s("set.licSkills", d.licenceSkills),
+                // Wave 6, Agent A (6.1, 6.4)
+                extVarioAddress = s("set.extVarioAddr", d.extVarioAddress), extVarioName = s("set.extVarioName", d.extVarioName),
+                extVarioClassic = b("set.extVarioClassic", d.extVarioClassic),
+                altMode = e("set.altMode", AltMode.entries.toTypedArray(), d.altMode),
+                qnhHpa = f("set.qnh")?.takeIf { it in Altimeter.QNH_RANGE } ?: d.qnhHpa,
+                qnhAtMs = f("set.qnhAt")?.toLong()?.takeIf { it >= 0 } ?: d.qnhAtMs,
+                qnhFromWeb = b("set.qnhWeb", d.qnhFromWeb),
+                takeoffHeightM = f("set.toHeight")?.takeIf { it in Altimeter.HEIGHT_RANGE },
+                takeoffName = s("set.toName", d.takeoffName),
+                takeoffLat = f("set.toLat")?.takeIf { it in -90.0..90.0 }, takeoffLon = f("set.toLon")?.takeIf { it in -180.0..180.0 },
+                // Wave 6, Agent C (6.5, 6.6)
+                lowPower = b("set.lowPower", d.lowPower), puretrackOn = b("set.ptOn", d.puretrackOn),
+                puretrackId = s("set.ptId", d.puretrackId)
             )
         }
 

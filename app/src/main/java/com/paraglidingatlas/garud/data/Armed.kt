@@ -237,11 +237,14 @@ object RecordingHealth {
      * [resumedAtMs]: when the recording was picked back up after Android stopped it, if it was. A resumed service
      * may get no location at all (started from the background), so no fix for a minute after it is a problem too.
      */
-    fun problem(gpsOn: Boolean, lastFixMs: Long?, hasBarometer: Boolean, lastBaroMs: Long?, nowMs: Long, resumedAtMs: Long? = null): String? = when {
+    fun problem(gpsOn: Boolean, lastFixMs: Long?, hasBarometer: Boolean, lastBaroMs: Long?, nowMs: Long, resumedAtMs: Long? = null,
+                /** Review fix: the Bluetooth vario's own note when it went quiet ("Vario lost, ..."), said instead of the barometer's. */
+                varioLost: String? = null): String? = when {
         !gpsOn -> "Location is off: turn it on to keep recording"
         lastFixMs != null && nowMs - lastFixMs >= NO_FIX_MS -> "No GPS fix for ${since(nowMs - lastFixMs)}"
         lastFixMs == null && resumedAtMs != null && nowMs - resumedAtMs >= NO_FIX_AFTER_RESUME_MS ->
             "No GPS since the recording was picked back up"
+        varioLost != null -> varioLost
         hasBarometer && lastBaroMs != null && nowMs - lastBaroMs >= BARO_STALE_MS -> "Barometer stopped: climb from GPS"
         else -> null
     }

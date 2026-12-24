@@ -18,6 +18,10 @@ val openAipKey: String = System.getenv("OPENAIP_API_KEY")?.takeIf { it.isNotBlan
 val supabaseUrl: String = (findProperty("garud.supabaseUrl") as String?)?.trim() ?: ""
 val supabaseKey: String = (findProperty("garud.supabaseKey") as String?)?.trim() ?: ""
 
+// Wave 6, 6.6: PureTrack insert key, issued by PureTrack for the app. Never committed: pass -Pgarud.puretrackKey=...
+// (or the ORG_GRADLE_PROJECT_garud.puretrackKey environment variable in CI). Empty means "not set up in this build".
+val puretrackKey: String = (findProperty("garud.puretrackKey") as String?)?.trim() ?: ""
+
 android {
     namespace = "com.paraglidingatlas.garud"
     compileSdk = 35
@@ -31,6 +35,7 @@ android {
         buildConfigField("String", "OPENAIP_API_KEY", "\"$openAipKey\"")
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
+        buildConfigField("String", "PURETRACK_KEY", "\"$puretrackKey\"") // Wave 6, 6.6
     }
 
     signingConfigs {
@@ -78,6 +83,10 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     // Wave 4, I4-task: reading XCTrack task QR codes (Apache 2.0, no Play Services).
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // Wave 6, 6.7: Health Connect (AndroidX, not Play Services): sleep, overnight variability and resting pulse.
+    // 1.1.0 (the only stable) needs compileSdk 36 and AGP 8.9.1; alpha12 is the last that builds with this
+    // project's compileSdk 35 and AGP 8.7.3. Move to 1.1.0 when the toolchain is raised (lead's decision).
+    implementation("androidx.health.connect:connect-client:1.1.0-alpha12")
 
     testImplementation("junit:junit:4.13.2")
     // The real org.json for unit tests (Android's copy is only a stub on the JVM).

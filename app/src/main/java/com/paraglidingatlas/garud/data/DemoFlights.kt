@@ -254,8 +254,10 @@ object DemoFlights {
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-            val (samples, rr) = build(seed, cal.timeInMillis, seconds)
-            FlightStore.save(context, samples, rr, demo = true, extras = FlightExtras(events = EventDetector.run(samples)))
+            val (built, rr) = build(seed, cal.timeInMillis, seconds)
+            // Wave 7, 7.5 and 7.6: invented motion with collapse-like moments (and big ears on the first), marked sample.
+            val (samples, accel) = DemoMotion.invent(built, seed, collapses = if (seed == 37L) 2 else 1, bigEars = seed == 11L)
+            FlightStore.save(context, samples, rr, demo = true, extras = FlightExtras(events = EventDetector.run(samples), accel = accel))
         }
     }
 

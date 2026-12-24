@@ -55,6 +55,20 @@ object Preflight {
         }
     }
 
+    /**
+     * Wave 6, 6.5: how long the battery should last at the pilot's usual rate ([hours], null before a first measured
+     * flight). Under 1 h red, under 2 h amber, else green; low-power mode on is said.
+     */
+    fun batteryPlan(hours: Double?, lowPower: Boolean): CheckRow {
+        val lp = if (lowPower) " · low-power mode on" else ""
+        return when {
+            hours == null -> CheckRow("Battery plan", Grade.GREEN, "Measured from your first flight$lp")
+            hours < 1.0 -> CheckRow("Battery plan", Grade.RED, "At your usual rate: about ${BatteryPlan.hm(hours)}$lp")
+            hours < BatteryPlan.OFFER_HOURS -> CheckRow("Battery plan", Grade.AMBER, "At your usual rate: about ${BatteryPlan.hm(hours)}$lp")
+            else -> CheckRow("Battery plan", Grade.GREEN, "At your usual rate: about ${BatteryPlan.hm(hours)}$lp")
+        }
+    }
+
     fun batterySaving(ignoring: Boolean) =
         if (ignoring) CheckRow("Battery saving", Grade.GREEN, "Garud may run with the screen off")
         else CheckRow("Battery saving", Grade.AMBER, "Android may stop the recording with the screen off")
@@ -62,6 +76,30 @@ object Preflight {
     fun notifications(allowed: Boolean) =
         if (allowed) CheckRow("Notifications", Grade.GREEN, "Allowed")
         else CheckRow("Notifications", Grade.AMBER, "Off: you will not see that recording is on")
+
+    // Wave 7, 7.2: currency from the logbook and gear log; a flag is amber (to think about), never red.
+    fun currency(c: CurrencyFacts): CheckRow = when (c.flags.size) {
+        0 -> CheckRow("Currency", Grade.GREEN, c.summary)
+        1 -> CheckRow("Currency", Grade.AMBER, c.flags[0].line)
+        else -> CheckRow("Currency", Grade.AMBER, c.flags[0].line + " (+${c.flags.size - 1} more)")
+    }
+
+    // Wave 6, 6.1: the Bluetooth vario. [remembered] the saved device's name, blank for none.
+    fun vario(remembered: String, connectedName: String?, fresh: Boolean) = when {
+        connectedName != null && fresh -> CheckRow("Vario", Grade.GREEN, "$connectedName connected")
+        connectedName != null -> CheckRow("Vario", Grade.AMBER, "$connectedName connected, no data yet")
+        remembered.isNotBlank() -> CheckRow("Vario", Grade.AMBER, "$remembered not connected, phone barometer")
+        else -> CheckRow("Vario", Grade.GREEN, "None: phone barometer")
+    }
+
+    // Wave 6, 6.4: the altimeter setting. Amber for an old QNH, or a setting that cannot apply.
+    fun altimeter(s: AltSetup, qnhAtMs: Long, nowMs: Long, takeoffName: String, hasBarometer: Boolean): CheckRow {
+        val line = Altimeter.describe(s, qnhAtMs, nowMs, takeoffName, hasBarometer)
+        val amber = (!hasBarometer && s.mode != AltMode.AUTO) ||
+            (s.mode == AltMode.QNH && Altimeter.isOld(qnhAtMs, nowMs)) ||
+            (s.mode == AltMode.TAKEOFF && s.takeoffM == null)
+        return CheckRow("Altimeter", if (amber) Grade.AMBER else Grade.GREEN, line + if (s.mode == AltMode.QNH && amber && hasBarometer) ": get a new one" else "")
+    }
 
     /** The worst grade of the rows. */
     fun overall(rows: List<CheckRow>): Grade = rows.maxOfOrNull { it.grade } ?: Grade.GREEN

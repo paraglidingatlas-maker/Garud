@@ -15,6 +15,7 @@ import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Looper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +75,11 @@ data class PreflightFacts(
     val batteryPercent: Int? = null,
     val charging: Boolean = false,
     val ignoringBatteryOptimisation: Boolean = false,
-    val notificationsAllowed: Boolean = false
+    val notificationsAllowed: Boolean = false,
+    val currency: CheckRow? = null, // Wave 7, 7.2
+    // Wave 6, 6.5: hours left at the usual rate (null before a measured flight), and low-power mode
+    val batteryHours: Double? = null,
+    val lowPower: Boolean = false
 ) {
     fun rows(): List<CheckRow> = listOf(
         Preflight.location(locationAllowed, gpsOn),
@@ -81,9 +87,10 @@ data class PreflightFacts(
         Preflight.barometer(hasBarometer, baroReading),
         Preflight.strap(strapConnected, hr),
         Preflight.battery(batteryPercent, charging),
+        Preflight.batteryPlan(batteryHours, lowPower), // Wave 6, 6.5
         Preflight.batterySaving(ignoringBatteryOptimisation),
         Preflight.notifications(notificationsAllowed)
-    )
+    ) + listOfNotNull(currency) // Wave 7, 7.2
 }
 
 /**
@@ -101,6 +108,7 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
     var baroAt by remember { mutableLongStateOf(0L) }
     var notice by remember { mutableStateOf<String?>(null) }
     var pendingArm by remember { mutableStateOf<Boolean?>(null) }
+    val batteryHistory = rememberBatteryHistory() // Wave 6, 6.5
 
     fun go(armed: Boolean) {
         if (prefs.demo) { DemoFlight.start(context, armed); return }
@@ -157,19 +165,26 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
         onDispose { try { sm?.unregisterListener(listener) } catch (_: Exception) {} }
     }
 
+    val currencyRow = rememberCurrencyRow() // Wave 7, 7.2
     val facts = sys.copy(
+        currency = currencyRow, // Wave 7, 7.2
         locationAllowed = locationAllowed,
         accuracyM = accuracy,
         waitedMs = now - openedAt,
         hasBarometer = pressure != null,
         baroReading = baroAt != 0L && now - baroAt < 3000,
         strapConnected = strap is StrapState.Connected,
-        hr = hr.takeIf { strap is StrapState.Connected }
+        hr = hr.takeIf { strap is StrapState.Connected },
+        // Wave 6, 6.5
+        batteryHours = com.paraglidingatlas.garud.data.BatteryPlan.hoursLeft(sys.batteryPercent,
+            batteryHistory?.let { com.paraglidingatlas.garud.data.BatteryPlan.usualDrain(it, prefs.lowPower) }),
+        lowPower = prefs.lowPower
     )
 
     PreflightContent(
         facts = facts, demo = prefs.demo, notice = notice, onBack = onBack, onBattery = onBattery, onStrap = onStrap,
         onAllow = { ask.ask() }, refusedForGood = ask.refusedForGood,
+        onLowPower = { Settings.update(context) { it.copy(lowPower = !it.lowPower) } }, // Wave 6, 6.5
         onStart = { armed -> if (prefs.demo || locationAllowed) go(armed) else { pendingArm = armed; ask.ask() } }
     )
 }
@@ -204,10 +219,11 @@ fun PreflightContent(
     onStrap: () -> Unit = {},
     onAllow: () -> Unit = {},
     refusedForGood: Boolean = false,
-    onStart: (armed: Boolean) -> Unit = {}
+    onStart: (armed: Boolean) -> Unit = {},
+    onLowPower: () -> Unit = {} // Wave 6, 6.5
 ) {
     val c = LocalBento.current
-    val rows = facts.rows()
+    val rows = facts.rows() + varioAltimeterRows(facts.hasBarometer) // Wave 6, 6.1 and 6.4
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -221,6 +237,7 @@ fun PreflightContent(
                 "Location" -> if (!facts.locationAllowed) (if (refusedForGood) "Open phone settings" else "Allow location") to onAllow else null
                 "Chest strap" -> if (!facts.strapConnected) "Connect" to onStrap else null
                 "Battery saving" -> if (!facts.ignoringBatteryOptimisation) "Fix" to onBattery else null
+                "Battery plan" -> (if (facts.lowPower) "Normal power" else "Use low power") to onLowPower // Wave 6, 6.5
                 "Notifications" -> if (!facts.notificationsAllowed) (if (refusedForGood) "Open phone settings" else "Allow") to onAllow else null
                 else -> null
             }
@@ -257,7 +274,10 @@ private fun CheckLine(row: CheckRow, action: Pair<String, () -> Unit>?) {
             }
             if (action != null) {
                 Spacer(Modifier.width(8.dp))
-                Pill(action.first, action.second, strong = row.grade == Grade.RED)
+                // Review fix (screenshots): a plain pill on a tile gets an outline, so it reads as a button.
+                val strong = row.grade == Grade.RED
+                Pill(action.first, action.second, strong = strong,
+                    modifier = if (strong) Modifier else Modifier.border(1.5.dp, LocalBento.current.tx.copy(alpha = 0.35f), RoundedCornerShape(18.dp)))
             }
         }
     }

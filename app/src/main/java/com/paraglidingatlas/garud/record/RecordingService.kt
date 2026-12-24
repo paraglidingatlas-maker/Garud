@@ -43,6 +43,7 @@ class RecordingService : Service() {
     private var journal: FlightJournal? = null
     private val baroFilter = VarioFilter()
     private var rateWatch: Job? = null // Wave 3, S3
+    private var lowPowerWatch: Job? = null // Wave 6, 6.5
 
     // Wave 5, R3: every method written out, as Android before 10 calls the status ones and has no defaults for them.
     private val locationListener = object : LocationListener {
@@ -52,7 +53,8 @@ class RecordingService : Service() {
                 lat = loc.latitude,
                 lon = loc.longitude,
                 gpsAltOrNull = if (loc.hasAltitude()) loc.altitude else null,
-                speed = if (loc.hasSpeed()) loc.speed else 0f
+                speed = if (loc.hasSpeed()) loc.speed else 0f,
+                vAccM = if (loc.hasVerticalAccuracy()) loc.verticalAccuracyMeters else null // Wave 6, 6.4
             )
         }
         override fun onProviderEnabled(provider: String) { checkNow() }
@@ -92,6 +94,7 @@ class RecordingService : Service() {
 
     private val pressureListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
+            if (ExtVario.fresh()) { baroFilter.reset(); return } // Wave 6, 6.1: the Bluetooth vario is in use
             val alt = SensorManager.getAltitude(
                 SensorManager.PRESSURE_STANDARD_ATMOSPHERE, e.values[0]
             ).toDouble()
@@ -131,6 +134,7 @@ class RecordingService : Service() {
             com.paraglidingatlas.garud.data.Sos.load(this)
             com.paraglidingatlas.garud.data.LiveStatePrefs.of(this) // moves the live keys before the tour and alerts read them
             com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // live tracking on a resumed flight
+            AltimeterFeed.install(this) // Wave 6, 6.4
         } catch (_: Exception) {}
     }
 
@@ -287,6 +291,11 @@ class RecordingService : Service() {
      */
     private fun accelRate(crashOn: Boolean = Settings.state.value.crashOn): Int =
         if (FlightRecorder.state.value.armed) SensorManager.SENSOR_DELAY_NORMAL else CrashWatch.accelRate(crashOn)
+            // Wave 6, 6.5: low-power mode halves the crash watch's rate (about 25 a second instead of 50)
+            .let { if (it == SensorManager.SENSOR_DELAY_GAME && Settings.state.value.lowPower) LOW_POWER_ACCEL_US else it }
+
+    /** Wave 6, 6.5: GPS once a second, or every 2 s in low-power mode (the IGC stays valid). */
+    private fun gpsEveryMs(): Long = if (Settings.state.value.lowPower) 2000L else 1000L
 
     /** Listens to the accelerometer again at [accelRate] (armed or not, crash watch on or off). */
     private fun relistenAccel() {
@@ -366,6 +375,7 @@ class RecordingService : Service() {
     /** Registers the barometer, accelerometer and GPS; false (and finished) when GPS would not start. */
     @SuppressLint("MissingPermission", "WakelockTimeout")
     private fun startSensors(sm: SensorManager, pressure: Sensor?): Boolean {
+        ExtVario.ensure(this, forRecording = true) // Wave 6, 6.1: the remembered Bluetooth vario (review fix: held by the recording)
         if (pressure != null) {
             sm.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_GAME)
         }
@@ -387,11 +397,20 @@ class RecordingService : Service() {
         val lm = getSystemService(LocationManager::class.java)
         try {
             lm.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper()
+                LocationManager.GPS_PROVIDER, gpsEveryMs(), 0f, locationListener, Looper.getMainLooper() // Wave 6, 6.5
             )
         } catch (e: Exception) {
             finish()
             return false
+        }
+
+        // Wave 6, 6.5: low-power mode switched mid-flight: GPS and the accelerometer listen again at the new rate.
+        lowPowerWatch?.cancel()
+        lowPowerWatch = CoroutineScope(Dispatchers.Main).launch {
+            Settings.state.map { p -> p.lowPower }.distinctUntilChanged().drop(1).collect {
+                try { lm.removeUpdates(locationListener); lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, gpsEveryMs(), 0f, locationListener, Looper.getMainLooper()) } catch (_: Exception) {}
+                relistenAccel()
+            }
         }
 
         val pm = getSystemService(PowerManager::class.java)
@@ -564,8 +583,10 @@ class RecordingService : Service() {
         main.removeCallbacksAndMessages(null) // Wave 5, R3: the ticker and any pending notification change
         stickyResumeAt = 0L
         rateWatch?.cancel(); rateWatch = null // Wave 3, S3
+        lowPowerWatch?.cancel(); lowPowerWatch = null // Wave 6, 6.5
         VarioSound.stop()
         Speech.stop()
+        ExtVario.releaseIfAuto() // Wave 6, 6.1
         try {
             getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         } catch (_: Exception) {
@@ -607,6 +628,8 @@ class RecordingService : Service() {
         private const val LAND_AGAIN_MS = 5_000L
         /** The voice and helpers start listening first, then hear the armed flight's take-off. */
         private const val ANNOUNCE_AFTER_MS = 1_000L
+        /** Wave 6, 6.5: the accelerometer's period in low-power mode with crash detection on, microseconds. */
+        private const val LOW_POWER_ACCEL_US = 40_000
 
         private val _startProblem = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
         /** Wave 5, R3: why the last start was refused ("Could not start recording: …"), for the home screen; null when fine. */
