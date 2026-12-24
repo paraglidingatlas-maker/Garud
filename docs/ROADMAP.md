@@ -96,6 +96,14 @@ EN-B polar, marked generic.
 | I4 | **Tasks and turnpoints, final glide, live cross-country score** (free distance, flat and FAI triangles) | Scoring tested against known flights | To do |
 | P3 | **Site guide**: Atlas destinations with take-offs, landings and hazards, linked to podcast episodes | Needs D3; offline | To do |
 
+## Proposed next (committee, 24 Dec 2026, waiting for the owner)
+
+The owner asked a committee of agents what else would make Garud more usable in the market. The merged, ranked
+answer is `docs/MARKET_REVIEW.md`: Wave 5 ready for real pilots (first run, reliable recording, IGC import, backup,
+better logbook), Wave 6 in the air (Bluetooth varios, thermal assistant, custom pages), Wave 7 judgement and progress
+(go/no-go, currency, fear trend, licence logbook), Wave 8 growth and business. Nothing moves into this file until
+the owner picks.
+
 ## Release
 
 After each wave: version bump, release notes in plain words, owner test checklist, then the brief updated. After
