@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Wave 5, R6: Android backup before Android 12. The same as data_extraction_rules.xml: the logbook, the gear log
+    and the settings only. Live-tracking identity and tokens ("garud.live", "garud.livestate"), the in-flight journal,
+    downloads and caches are not listed, so they are not backed up.
+-->
+<full-backup-content>
+    <include domain="file" path="flights/" />
+    <include domain="file" path="gear.json" />
+    <include domain="sharedpref" path="garud.xml" />
+</full-backup-content>
