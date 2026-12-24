@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.45** (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: 0.1.50** (`test-50`, commit aedae7a, Waves 6 and 7): Bluetooth vario, altimeter setting (Auto/QNH/take-off height), thermal assistant, choose your flight pages, battery planner and low-power mode, PureTrack (needs a key), readiness from a watch or ring (Health Connect), go or no-go with personal limits, currency check, flyable for you, fear and confidence trend with a return-after-a-scare plan, licence logbook PDF, SIV and manoeuvre log, collapse-like moments; 655 unit tests. Before it 0.1.45 (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -469,6 +469,27 @@ exception), tour clients Pro free, iPhone timing. His test reports on 0.1.33 and
   updates the brief and asks the owner to start "Garud Flight Companion 18" himself, which opens another 7 automatic
   hand-overs. Every chat checks its depth with `get_session` before handing over.
 - Chat 9 (24 Dec 2026): read in, no owner reports yet, no code changes. Handed over at the owner's request.
+
+**Chat 10, 24 Dec 2026:**
+- Owner picked "Waves 6 and 7 together". Built by six builders (A: 6.1 6.4, B: 6.2 6.3, C: 6.5 6.6 6.7, D: 7.1 7.2 7.7,
+  E: 7.5 7.6, F: 7.3 7.4), lead merge, two cold reviews (4 must-fix, 19 smaller), two fix agents, Paparazzi check (the
+  battery chip had pushed Sound off the flight top row; fixed and rechecked). Spec, merge notes, decisions and the owner
+  checklist: `docs/specs/wave6-7.md`. Build **0.1.50** sent to the owner as a file.
+- Build environment this chat: SDK in `/root/android-sdk`; the Gradle init script must NOT touch project repositories
+  (settings prefer settings repositories): only `pluginManagement` and `dependencyResolutionManagement` in
+  `settingsEvaluated`. `/home/user/gbuild.sh` (not in the repo) limited builders to three gradle builds at once.
+  Builders worked in plain `git worktree`s under `/home/user/wt/` (the Agent tool's own worktree isolation would use the
+  session's first repository, Misc).
+- Lead decisions: Health Connect `connect-client 1.1.0-alpha12` (stable needs compileSdk 36 / AGP 8.9.1: raise later);
+  shown altitude is now height above sea level from the altimeter (IGC unchanged).
+- Waiting on the owner: PureTrack insert key (CI secret `PURETRACK_KEY`); default go/no-go limits; generic federation
+  skill lists; Auto altitude as default; faster accelerometer in flight for collapse detection (battery cost). Health
+  Connect needs a Play declaration form before release (sleep, HRV, resting pulse; read only).
+
+**Waves 6 and 7 checklist for the owner:** end of `docs/specs/wave6-7.md` (12 steps).
+
+**Next (chat 11):** his reports on 0.1.50 (and 0.1.45 and earlier) first, fixes before anything new. Then Wave 8 from
+`docs/MARKET_REVIEW.md` needs his decisions (Play account type, money, tour clients, iPhone timing).
 
 **Wave 5 checklist for the owner:** end of `docs/specs/wave5.md` (11 steps; most important: the restart test,
 swipe Garud away during a real recording and reopen it; import an IGC; export the zip).
