@@ -61,4 +61,14 @@ class RouterTest {
         assertEquals(listOf(Screen.Home), Router.restore(null).stack.value)
         assertNull(Screen.parse("finding/-1/a"))
     }
+
+    @Test
+    fun thermalAndStatsKeysRoundTrip() {
+        val r = Router()
+        listOf(Screen.Debrief("demo-1"), Screen.Thermal("demo-1", 3), Screen.Stats).forEach { r.open(it) }
+        assertEquals(r.stack.value, Router.restore(r.save()).stack.value)
+        assertEquals(Screen.Thermal("20261223-101500", 0), Screen.parse("thermal/0/20261223-101500"))
+        assertNull(Screen.parse("thermal/-2/a"))
+        assertNull(Screen.parse("thermal/1/"))
+    }
 }

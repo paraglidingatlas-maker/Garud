@@ -45,7 +45,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {}) {
+fun DebriefScreen(
+    id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {},
+    onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}, onThermal: (Int) -> Unit = {}
+) {
     val context = LocalContext.current
     var flight by remember { mutableStateOf<Flight?>(null) }
     var missing by remember { mutableStateOf(false) }
@@ -65,7 +68,10 @@ fun DebriefScreen(id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {},
         onDelete = { confirmDelete = true },
         onFinding = onFinding,
         onMoment = onMoment,
-        onRetrieve = onRetrieve
+        onRetrieve = onRetrieve,
+        onReplay = onReplay,
+        onShareCard = onShareCard,
+        onThermal = onThermal
     )
 
     if (confirmDelete) {
@@ -96,6 +102,9 @@ fun DebriefContent(
     onFinding: (Int) -> Unit = {},
     onMoment: (Long) -> Unit = {},
     onRetrieve: () -> Unit = {},
+    onReplay: () -> Unit = {},
+    onShareCard: () -> Unit = {},
+    onThermal: (Int) -> Unit = {},
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -144,6 +153,7 @@ fun DebriefContent(
         }
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
         RetrieveButton(latest, onRetrieve)
+        ReplayShareRow(onReplay, onShareCard)
         if (ratedAtOpen) FeelCard(f, body)
 
         // Findings, numbered to match the marks on the charts.
@@ -179,6 +189,9 @@ fun DebriefContent(
                 }
             }
         }
+
+        // Wave 2, A1 and A2: time split and thermals.
+        FlightMadeOfSection(f, onThermal)
 
         // Altitude.
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
@@ -238,6 +251,9 @@ fun DebriefContent(
                 }
             }
         }
+
+        // Speed to fly (A4).
+        StfDebriefSection(f)
 
         VoiceNotesCard(f, latest)
         Spacer(Modifier.height(4.dp))

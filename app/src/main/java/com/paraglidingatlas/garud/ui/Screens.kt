@@ -21,10 +21,14 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onReadiness = { router.open(Screen.Readiness) },
             onBreathe = { router.open(Screen.Breathing) },
             onGear = { router.open(Screen.Gear) },
-            onRetrieve = { router.open(Screen.Retrieve(it)) }
+            onRetrieve = { router.open(Screen.Retrieve(it)) },
+            onWeather = { router.open(Screen.Weather) },
+            onStats = { router.open(Screen.Stats) }
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
-            onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) })
+            onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
+            onReplay = { router.open(Screen.Replay(screen.id)) }, onShareCard = { router.open(Screen.ShareCard(screen.id)) },
+            onThermal = { router.open(Screen.Thermal(screen.id, it)) })
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -42,5 +46,13 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Breathing -> BreathingScreen(strap, live.hr, demo, onBack = back)
         is Screen.Retrieve -> RetrieveScreen(screen.id, onBack = back)
         Screen.Gear -> GearScreen(onBack = back)
+        is Screen.Replay -> ReplayScreen(screen.id, onBack = back)
+        is Screen.ShareCard -> ShareCardScreen(screen.id, onBack = back)
+        Screen.Weather -> WeatherScreen(onBack = back)
+        // Wave 2, A1 and A2. Keyed, so stepping to the next thermal starts the screen (and its map) afresh.
+        is Screen.Thermal -> key(screen.key) {
+            ThermalScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Thermal(screen.id, it)) })
+        }
+        Screen.Stats -> StatsScreen(onBack = back)
     }
 }

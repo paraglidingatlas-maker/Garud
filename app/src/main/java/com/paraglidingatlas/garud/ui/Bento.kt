@@ -302,6 +302,8 @@ data class HomeData(
     val checks: Map<String, Boolean>,
     /** Today's readiness score, from the readiness check; null if none today. */
     val readinessToday: Int? = null,
+    /** The real forecast for the wind and thermal-window tiles (Wave 2, I5); null in demo mode or before one loads. */
+    val weather: com.paraglidingatlas.garud.data.WeatherSaved? = null,
     val onToggleCheck: (String) -> Unit
 )
 
@@ -422,7 +424,8 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             Big(if (d.demo) "7:20" else "—", 30.sp)
             if (!d.demo) Kicker("Not connected yet")
         }
-        TileId.WIND -> if (s == Sz.M) Column(Modifier.fillMaxSize()) {
+        TileId.WIND -> if (!d.demo && d.weather != null) WeatherWindTile(d.weather, s == Sz.M)
+        else if (s == Sz.M) Column(Modifier.fillMaxSize()) {
             Kicker(if (d.demo) "Wind at launch · sample" else "Wind")
             Spacer(Modifier.height(10.dp))
             if (d.demo) {
@@ -433,19 +436,19 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                 }
                 Spacer(Modifier.weight(1f))
                 Kicker("Gusts 18 · within limits", c.ok)
-            } else Body("Forecast not connected yet.", c.mu, 14.sp)
+            } else Body("No forecast yet. Set a goal or allow location, with signal.", c.mu, 14.sp)
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Kicker(if (d.demo) "Wind NE" else "Wind", modifier = Modifier.weight(1f))
             Big(if (d.demo) "12" else "—", 30.sp, c.sky)
         }
-        TileId.WINDOW -> Column(Modifier.fillMaxSize()) {
+        TileId.WINDOW -> if (!d.demo && d.weather != null) WeatherWindowTile(d.weather) else Column(Modifier.fillMaxSize()) {
             Row {
                 Kicker(if (d.demo) "Thermals today · sample" else "Thermal window", modifier = Modifier.weight(1f))
                 if (d.demo) Kicker("Base 3 200 m", c.ok)
             }
             Spacer(Modifier.height(6.dp))
             if (d.demo) ThermalBar(Modifier.fillMaxWidth().height(10.dp))
-            else Body("Forecast not connected yet.", c.mu, 14.sp)
+            else Body("No forecast yet. Tap to load it.", c.mu, 14.sp)
         }
         TileId.FOCUS -> Column(Modifier.fillMaxSize()) {
             Kicker("Focus today", c.softTx)

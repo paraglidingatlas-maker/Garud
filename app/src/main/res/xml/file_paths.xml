@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <files-path name="flights" path="flights/" />
+    <!-- Share card images and IGC copies made for sharing (Wave 2, P1). -->
+    <cache-path name="share" path="share/" />
 </paths>

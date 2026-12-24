@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -98,13 +102,23 @@ class MapMarks(
     val goal: Place? = null,
     val places: List<Place> = emptyList(),
     /** A colour (ARGB) for each point of [path], e.g. stress from pulse; null draws the track in orange. */
-    val pathColors: List<Int>? = null
+    val pathColors: List<Int>? = null,
+    /**
+     * For the replay: the track is drawn faint with the part up to and including this index of [path] bright,
+     * and [pathColors] is not used. Drawn as two paths built from one projection of the track (redone only
+     * when the track or the zoom changes), so a frame costs no work per point.
+     */
+    val flownTo: Int? = null,
+    /** Airspace to outline (I2, beta); tap one for its name and limits. */
+    val airspaces: List<com.paraglidingatlas.garud.data.Airspace> = emptyList()
 )
 
 private val Track = Color(0xFFFF6A1A)
 private val Goal = Color(0xFF0E9F7E)
 private val Me = Color(0xFF2B8FD6)
 private val Ink = Color(0xFF14171C)
+private val Flown = Color(0xFFFF6A1A)
+private val Unflown = Color(0xFFFFC7A6)
 
 /** Draws the track, take-off, places, goal and the glider on the osmdroid map. */
 private class MarksOverlay : Overlay() {
@@ -113,12 +127,61 @@ private class MarksOverlay : Overlay() {
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
+    private val geo = GeoPoint(0.0, 0.0)
+
+    // The replay's track (see [MapMarks.flownTo]): its points projected once, relative to the first point,
+    // which is a pure shift for as long as the zoom stays the same.
+    private var projectedFor: List<DoubleArray>? = null
+    private var projectedZoom = Double.NaN
+    private var projected = FloatArray(0)
+    private val whole = android.graphics.Path()
+    private val flown = android.graphics.Path()
+    private var flownBuiltTo = -1
+
+    private fun project(mv: MapView, path: List<DoubleArray>) {
+        val pj = mv.projection
+        if (projectedFor === path && projectedZoom == pj.zoomLevel) return
+        if (projected.size != path.size * 2) projected = FloatArray(path.size * 2)
+        geo.setCoords(path[0][0], path[0][1]); pj.toPixels(geo, pt)
+        val ox = pt.x; val oy = pt.y
+        whole.rewind()
+        for (i in path.indices) {
+            geo.setCoords(path[i][0], path[i][1]); pj.toPixels(geo, pt)
+            val x = (pt.x - ox).toFloat(); val y = (pt.y - oy).toFloat()
+            projected[2 * i] = x; projected[2 * i + 1] = y
+            if (i == 0) whole.moveTo(x, y) else whole.lineTo(x, y)
+        }
+        projectedFor = path
+        projectedZoom = pj.zoomLevel
+        flownBuiltTo = -1
+    }
+
+    private fun drawReplayTrack(c: android.graphics.Canvas, mv: MapView, path: List<DoubleArray>, cut: Int, d: Float) {
+        project(mv, path)
+        val to = cut.coerceIn(0, path.lastIndex)
+        if (flownBuiltTo != to) {
+            flown.rewind()
+            flown.moveTo(projected[0], projected[1])
+            for (i in 1..to) flown.lineTo(projected[2 * i], projected[2 * i + 1])
+            flownBuiltTo = to
+        }
+        geo.setCoords(path[0][0], path[0][1]); mv.projection.toPixels(geo, pt)
+        c.save()
+        c.translate(pt.x.toFloat(), pt.y.toFloat())
+        line.color = android.graphics.Color.WHITE; line.strokeWidth = 7 * d; c.drawPath(whole, line)
+        line.color = Unflown.toArgb(); line.strokeWidth = 4 * d; c.drawPath(whole, line)
+        if (to > 0) { line.color = Flown.toArgb(); c.drawPath(flown, line) }
+        c.restore()
+    }
 
     override fun draw(c: android.graphics.Canvas, mv: MapView, shadow: Boolean) {
         if (shadow) return
         val pj = mv.projection
         val d = mv.resources.displayMetrics.density
-        fun xy(lat: Double, lon: Double): android.graphics.Point { pj.toPixels(GeoPoint(lat, lon), pt); return pt }
+        fun xy(lat: Double, lon: Double): android.graphics.Point { geo.setCoords(lat, lon); pj.toPixels(geo, pt); return pt }
+
+        // Airspace outlines (beta), under everything else.
+        if (marks.airspaces.isNotEmpty()) drawAirspaces(c, mv, marks.airspaces, d)
 
         // Places as small dots with their names.
         text.textSize = 13 * d
@@ -131,7 +194,9 @@ private class MarksOverlay : Overlay() {
         }
 
         // The track flown so far.
-        if (marks.path.size >= 2) {
+        val cut = marks.flownTo
+        if (cut != null && marks.path.size >= 2) drawReplayTrack(c, mv, marks.path, cut, d)
+        else if (marks.path.size >= 2) {
             val path = android.graphics.Path()
             marks.path.forEachIndexed { i, p ->
                 val q = xy(p[0], p[1])
@@ -141,11 +206,12 @@ private class MarksOverlay : Overlay() {
             val cols = marks.pathColors
             if (cols != null && cols.size == marks.path.size) {
                 line.strokeWidth = 4 * d
-                var a = xy(marks.path[0][0], marks.path[0][1]).let { floatArrayOf(it.x.toFloat(), it.y.toFloat()) }
+                var ax = xy(marks.path[0][0], marks.path[0][1]).x.toFloat()
+                var ay = pt.y.toFloat()
                 for (i in 1 until marks.path.size) {
                     val q = xy(marks.path[i][0], marks.path[i][1])
-                    line.color = cols[i]; c.drawLine(a[0], a[1], q.x.toFloat(), q.y.toFloat(), line)
-                    a = floatArrayOf(q.x.toFloat(), q.y.toFloat())
+                    line.color = cols[i]; c.drawLine(ax, ay, q.x.toFloat(), q.y.toFloat(), line)
+                    ax = q.x.toFloat(); ay = q.y.toFloat()
                 }
             } else {
                 line.color = Track.toArgb(); line.strokeWidth = 4 * d; c.drawPath(path, line)
@@ -215,6 +281,9 @@ fun FlightMap(
 ) {
     if (LocalInspectionMode.current) { MapPreview(marks, modifier); return }
     val overlay = remember { MarksOverlay() }
+    // The airspace tapped last (I2): its name and limits are shown over the map until tapped away.
+    var tapped by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.Airspace>>(emptyList()) }
+    val marksNow = rememberUpdatedState(marks)
     val holder = remember { arrayOfNulls<MapView>(1) }
     val lastRecentre = remember { intArrayOf(-1) }
     DisposableEffect(Unit) { onDispose { holder[0]?.onDetach() } }
@@ -228,9 +297,16 @@ fun FlightMap(
                     isTilesScaledToDpi = true
                     controller.setZoom(zoom)
                     (centre ?: marks.me ?: marks.goal?.let { GeoPoint(it.lat, it.lon) })?.let { controller.setCenter(it) }
-                    if (onLongPress != null) overlays.add(MapEventsOverlay(object : MapEventsReceiver {
-                        override fun singleTapConfirmedHelper(p: GeoPoint?) = false
-                        override fun longPressHelper(p: GeoPoint?): Boolean { p?.let { onLongPress(it.latitude, it.longitude) }; return true }
+                    overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+                        override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                            p ?: return false
+                            tapped = airspacesAt(marksNow.value.airspaces, p.latitude, p.longitude)
+                            return tapped.isNotEmpty()
+                        }
+                        override fun longPressHelper(p: GeoPoint?): Boolean {
+                            if (onLongPress == null) return false
+                            p?.let { onLongPress(it.latitude, it.longitude) }; return true
+                        }
                     }))
                     overlays.add(overlay)
                     setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_MOVE) onDrag(); false }
@@ -252,6 +328,7 @@ fun FlightMap(
             Maps.CREDIT, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
             modifier = Modifier.align(Alignment.BottomStart).background(Color.White.copy(alpha = 0.8f)).padding(horizontal = 6.dp, vertical = 2.dp)
         )
+        if (marks.airspaces.isNotEmpty()) AirspaceLegend(tapped, { tapped = emptyList() }, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 22.dp))
     }
 }
 
@@ -275,12 +352,27 @@ private fun MapPreview(marks: MapMarks, modifier: Modifier) {
             fun o(lat: Double, lon: Double) = Offset(size.width / 2 + ((lon - clo) * s).toFloat(), size.height / 2 - ((lat - cla) * s).toFloat())
             // Contour-like rings, so it reads as a map.
             for (k in 1..6) drawCircle(Color(0xFFD6CDB6), size.minDimension * k / 7f, Offset(size.width * 0.3f, size.height * 0.7f), style = Stroke(1.dp.toPx()))
+            for (a in marks.airspaces) {
+                if (a.type in com.paraglidingatlas.garud.data.AirspaceTypes.NOT_DRAWN) continue
+                val p = Path()
+                a.polygon.forEachIndexed { i, q -> val v = o(q[0], q[1]); if (i == 0) p.moveTo(v.x, v.y) else p.lineTo(v.x, v.y) }
+                p.close()
+                val col = Color(airspaceColour(a.type))
+                drawPath(p, col.copy(alpha = 0.10f))
+                drawPath(p, col, style = Stroke(2.5.dp.toPx()))
+            }
             if (marks.path.size >= 2) {
                 val p = Path()
                 marks.path.forEachIndexed { i, q -> val v = o(q[0], q[1]); if (i == 0) p.moveTo(v.x, v.y) else p.lineTo(v.x, v.y) }
                 drawPath(p, Color.White, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 val cols = marks.pathColors
-                if (cols != null && cols.size == marks.path.size) {
+                val cut = marks.flownTo
+                if (cut != null) {
+                    drawPath(p, Unflown, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val f = Path()
+                    for (i in 0..cut.coerceIn(0, marks.path.lastIndex)) { val v = o(marks.path[i][0], marks.path[i][1]); if (i == 0) f.moveTo(v.x, v.y) else f.lineTo(v.x, v.y) }
+                    drawPath(f, Flown, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                } else if (cols != null && cols.size == marks.path.size) {
                     for (i in 1 until marks.path.size) drawLine(Color(cols[i]), o(marks.path[i - 1][0], marks.path[i - 1][1]),
                         o(marks.path[i][0], marks.path[i][1]), 4.dp.toPx(), StrokeCap.Round)
                 } else drawPath(p, Track, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -297,5 +389,6 @@ private fun MapPreview(marks: MapMarks, modifier: Modifier) {
         }
         Text(Maps.CREDIT, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
             modifier = Modifier.align(Alignment.BottomStart).background(Color.White.copy(alpha = 0.8f)).padding(horizontal = 6.dp, vertical = 2.dp))
+        if (marks.airspaces.isNotEmpty()) AirspaceLegend(emptyList(), {}, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 22.dp))
     }
 }

@@ -1,0 +1,225 @@
+package com.paraglidingatlas.garud.record
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Location
+import android.os.Build
+import com.paraglidingatlas.garud.data.Airspace
+import com.paraglidingatlas.garud.data.AirspaceOptions
+import com.paraglidingatlas.garud.data.AirspaceSession
+import com.paraglidingatlas.garud.data.AirspaceStore
+import com.paraglidingatlas.garud.data.AirspaceWarner
+import com.paraglidingatlas.garud.data.FlightEvent
+import com.paraglidingatlas.garud.data.FlightPhase
+import com.paraglidingatlas.garud.data.Places
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.Terrain
+import com.paraglidingatlas.garud.data.TerrainFix
+import com.paraglidingatlas.garud.data.TerrainStore
+import com.paraglidingatlas.garud.data.TerrainWarner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+import kotlin.math.floor
+
+/**
+ * Airspace and terrain warnings during a recording (I2, I3, beta). Started and stopped by [Speech] with the
+ * recording, next to [VoiceFeed]. Runs the pure rules ([AirspaceWarner], [TerrainWarner]) on each fix, off
+ * the main thread, and hands the results to the live screen ([banner], [live]) and to [Speech.say] with a
+ * [Speech.SAFETY_KEY] key, so they are spoken even with routine voice off, never when muted. Banners show
+ * while recording, on the ground too; voice only once the flight has taken off.
+ *
+ * Never blocks a flight: missing airspace or terrain is said once in a banner and the flight carries on.
+ */
+@SuppressLint("StaticFieldLeak") // holds only the application context
+object SafetyFeed {
+    enum class Kind { AIRSPACE, TERRAIN, INFO }
+
+    /**
+     * A warning or note for the status row. [beta] is set on the first note and on the first warning of each
+     * recording, so the first real airspace or terrain warning carries the beta tag too.
+     */
+    data class Banner(val id: Long, val text: String, val kind: Kind, val beta: Boolean, val atMs: Long) {
+        fun leftMs(nowMs: Long): Long = atMs + BANNER_MS - nowMs
+    }
+
+    /**
+     * What the live pages show: height above ground (null without terrain), the ground along the line to the
+     * goal as height above the goal, and whether heights were turned from GPS into height above sea level
+     * ([corrected] false on Android below 14: AGL is then approximate, off by the geoid, tens of metres).
+     */
+    data class Live(val aglM: Double? = null, val goalProfile: List<Double?>? = null, val corrected: Boolean = true)
+
+    const val BANNER_MS = 10_000L
+    const val LEFT_AREA_TEXT = "Outside saved airspace area"
+    private const val PROFILE_POINTS = 40
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var job: Job? = null
+    private var app: Context? = null
+    private var seq = 0L
+
+    private val _banner = MutableStateFlow<Banner?>(null)
+    val banner: StateFlow<Banner?> = _banner
+    private val _live = MutableStateFlow(Live())
+    val live: StateFlow<Live> = _live
+    private val _airspaces = MutableStateFlow<List<Airspace>>(emptyList())
+    /** The airspace this recording warns about, for the live Map page; empty when not recording or none saved. */
+    val airspaces: StateFlow<List<Airspace>> = _airspaces
+
+    private sealed interface In {
+        class E(val e: FlightEvent) : In
+        class F(val s: LiveState) : In
+    }
+
+    @Synchronized
+    fun start(context: Context) {
+        job?.cancel()
+        app = context.applicationContext
+        TerrainStore.init(context)
+        _banner.value = null
+        _live.value = Live()
+        _airspaces.value = emptyList()
+        val run = Run()
+        job = scope.launch {
+            merge(
+                FlightRecorder.events.map { In.E(it) },
+                FlightRecorder.state.filter { it.recording && it.hasFix }.distinctUntilChangedBy { it.samples }.map { In.F(it) }
+            ).collect { x ->
+                try {
+                    when (x) {
+                        is In.E -> run.onEvent(x.e)
+                        is In.F -> run.onFix(x.s)
+                    }
+                } catch (_: Exception) {
+                    // A safety layer must never stop the recording; a bad fix or file is skipped.
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    fun stop() {
+        job?.cancel()
+        job = null
+        _banner.value = null
+        _live.value = Live()
+        _airspaces.value = emptyList()
+    }
+
+    private fun show(text: String, kind: Kind, run: Run) {
+        val warning = kind != Kind.INFO
+        val beta = if (warning) !run.betaWarnShown else !run.betaNoteShown
+        if (warning) run.betaWarnShown = true else run.betaNoteShown = true
+        _banner.value = Banner(++seq, text, kind, beta, System.currentTimeMillis())
+    }
+
+    /** One recording's state; touched only by the single collector. */
+    private class Run {
+        val air = AirspaceSession()
+        val terrain = TerrainWarner()
+        var takeoffMs: Long? = null
+        var landed = false
+        var betaNoteShown = false
+        var betaWarnShown = false
+        var toldAge = false
+        var fixes = 0
+        val geoid = HashMap<Long, Double?>()
+
+        fun onEvent(e: FlightEvent) {
+            when (e) {
+                is FlightEvent.TakeOff -> { takeoffMs = e.t; landed = false; air.onTakeOff() }
+                is FlightEvent.Landing -> landed = true
+                else -> {}
+            }
+        }
+
+        fun onFix(s: LiveState) {
+            val ctx = app ?: return
+            val p = Settings.state.value
+            fixes++
+            val flying = s.phase != FlightPhase.ON_GROUND && takeoffMs != null && !landed
+            TerrainStore.ensureAround(s.lat, s.lon)
+            val offset = geoidOffset(ctx, s.lat, s.lon, s.altM)
+            val msl = s.altM - (offset ?: 0.0)
+            val ground = TerrainStore.heightAt(s.lat, s.lon)
+            val agl = Terrain.agl(msl, ground)
+
+            // Airspace: this recording's own copy, read from the saved areas around the pilot.
+            if (p.airspaceWarn && AirspaceStore.hasKey(p)) {
+                if (air.needsLoad(s.lat, s.lon, s.fixMs)) {
+                    val loaded = AirspaceStore.loadNear(ctx, s.lat, s.lon, publish = false)
+                    air.onLoaded(s.lat, s.lon, s.fixMs, loaded?.items, loaded?.areas.orEmpty())
+                    _airspaces.value = air.items
+                    if (!toldAge && loaded != null) {
+                        toldAge = true
+                        val age = AirspaceWarner.ageDays(loaded.savedMs, System.currentTimeMillis())
+                        if (age > AirspaceStore.OLD_DAYS) show("Airspace data is $age days old", Kind.INFO, this)
+                    }
+                }
+                when (air.coverage(s.lat, s.lon)) {
+                    AirspaceSession.Note.NONE_SAVED -> show("No airspace saved for this area. Save it on the Goal screen.", Kind.INFO, this)
+                    AirspaceSession.Note.LEFT_AREA -> {
+                        show(LEFT_AREA_TEXT, Kind.INFO, this)
+                        if (flying) Speech.say(LEFT_AREA_TEXT, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air.left")
+                    }
+                    null -> {}
+                }
+                val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, AirspaceOptions(p.airspaceEfg, p.alt, p.dist))
+                if (flying) for (a in alerts) Speech.say(a.spoken, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air." + a.airspace.id)
+                alerts.firstOrNull()?.let { show(it.text, Kind.AIRSPACE, this) }
+            }
+
+            // Terrain. Quiet on a landing approach: low near the goal, a saved place or the take-off point.
+            val goal = Places.goal.value
+            val spots = buildList {
+                goal?.let { add(doubleArrayOf(it.lat, it.lon)) }
+                Places.all.value.forEach { add(doubleArrayOf(it.lat, it.lon)) }
+                val tl = s.takeoffLat; val tn = s.takeoffLon
+                if (tl != null && tn != null) add(doubleArrayOf(tl, tn))
+            }
+            val approach = TerrainWarner.landingApproach(s.lat, s.lon, agl, spots)
+            val check = terrain.check(
+                TerrainFix(s.fixMs, s.lat, s.lon, msl, s.speedMs.toDouble(), s.trackDeg?.toDouble(), s.vario.toDouble()),
+                takeoffMs, landed, approach, TerrainStore
+            )
+            if (p.terrainWarn && check.warn && flying) {
+                Speech.say("Terrain close", SpeechPriority.EVENT, Speech.SAFETY_KEY + "terrain")
+                show("Terrain close ahead", Kind.TERRAIN, this)
+            }
+
+            // The ground along the line to the goal, for the Glide page, every few fixes.
+            val profile = if (goal == null) null else if (fixes % 5 == 1 || _live.value.goalProfile == null)
+                Terrain.profile(s.lat, s.lon, goal.lat, goal.lon, PROFILE_POINTS, TerrainStore).takeIf { l -> l.any { it != null } }
+                    ?.let { l -> Terrain.aboveGoal(l, goal.alt, geoidOffset(ctx, goal.lat, goal.lon, goal.alt.takeIf { it.isFinite() } ?: 0.0)) }
+                else _live.value.goalProfile
+            _live.value = Live(check.aglM, profile, offset != null)
+        }
+
+        /**
+         * GPS altitude is height above the WGS84 ellipsoid; terrain and airspace are above sea level. The
+         * difference (the geoid, -100 to +85 m; about +40 m in Oslo) comes from Android's own model on
+         * Android 14 and later, cached per quarter degree. Older phones: null, so heights stay uncorrected.
+         */
+        fun geoidOffset(ctx: Context, lat: Double, lon: Double, alt: Double): Double? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+            val cell = floor(lat * 4).toLong() * 10_000 + floor(lon * 4).toLong()
+            if (geoid.containsKey(cell)) return geoid[cell]
+            val off = try {
+                val loc = Location("garud").apply { latitude = lat; longitude = lon; altitude = alt }
+                android.location.altitude.AltitudeConverter().addMslAltitudeToLocation(ctx, loc)
+                if (loc.hasMslAltitude()) alt - loc.mslAltitudeMeters else null
+            } catch (_: Exception) { null }
+            geoid[cell] = off
+            return off
+        }
+    }
+}
