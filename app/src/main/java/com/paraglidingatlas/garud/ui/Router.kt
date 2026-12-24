@@ -36,6 +36,8 @@ sealed interface Screen {
     // Wave 3, T1: tour mode (start or join a group) and the guide view.
     data object Tour : Screen { override val key = "tour" }
     data object TourGuide : Screen { override val key = "tourguide" }
+    // Wave 4, I4-task: the task for the next flight.
+    data object Task : Screen { override val key = "task" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -74,6 +76,7 @@ sealed interface Screen {
                 "stats" -> Stats
                 "tour" -> Tour // Wave 3, T1
                 "tourguide" -> TourGuide // Wave 3, T1
+                "task" -> Task // Wave 4, I4-task
                 else -> null
             }
         }

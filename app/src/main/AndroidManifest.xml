@@ -15,6 +15,8 @@
     <!-- Map tiles (OpenTopoMap). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Wave 4, I4-task: reading a task QR code; asked only when the pilot taps "Scan QR". -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <!-- Bluetooth chest strap. Android 12+ uses the two runtime permissions below. -->
     <uses-permission
@@ -40,6 +42,13 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.microphone"
+        android:required="false" />
+    <!-- Wave 4, I4-task -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
         android:required="false" />
 
     <!-- SOS opens the phone's own messaging and phone apps; Garud never sends a text itself. -->
@@ -76,6 +85,13 @@
             android:name=".record.RecordingService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Wave 4, I4-task: the QR scanner, upright like the rest of the app. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="portrait"
+            tools:replace="screenOrientation"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <!-- Wave 3, S3: "I'm OK" on the crash alarm notification. -->
         <receiver

@@ -90,7 +90,8 @@ fun HomeScreen(
     onGear: () -> Unit = {}, onRetrieve: (String) -> Unit = {},
     onWeather: () -> Unit = {},
     onStats: () -> Unit = {},
-    onTour: () -> Unit = {} // Wave 3, T1
+    onTour: () -> Unit = {}, // Wave 3, T1
+    onTask: () -> Unit = {} // Wave 4, I4-task
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
@@ -226,8 +227,12 @@ fun HomeScreen(
 
                 if (edit) Kicker("Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “${moment.label}”.", c.mu)
 
+                // Wave 4, I4-task: an active task shows its tile at the end even when the layout has none.
+                val activeTask by com.paraglidingatlas.garud.data.TaskStore.active.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.TaskStore.ensureLoaded(context) } }
+                val shown = if (!edit && activeTask != null && layout.none { it.first == TileId.TASK }) layout + (TileId.TASK to Sz.S) else layout
                 BentoGrid(
-                    items = layout,
+                    items = shown,
                     edit = edit,
                     onTap = { id ->
                         when (id) {
@@ -241,6 +246,7 @@ fun HomeScreen(
                             TileId.WIND, TileId.WINDOW -> onWeather()
                             TileId.MONTH -> onStats()
                             TileId.TOUR -> onTour() // Wave 3, T1
+                            TileId.TASK -> onTask() // Wave 4, I4-task
                             else -> detail = id
                         }
                     },

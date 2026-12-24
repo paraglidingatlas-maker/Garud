@@ -24,7 +24,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onRetrieve = { router.open(Screen.Retrieve(it)) },
             onWeather = { router.open(Screen.Weather) },
             onStats = { router.open(Screen.Stats) },
-            onTour = { router.open(Screen.Tour) } // Wave 3, T1
+            onTour = { router.open(Screen.Tour) }, // Wave 3, T1
+            onTask = { router.open(Screen.Task) } // Wave 4, I4-task
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
@@ -35,7 +36,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
         }
         Screen.Strap -> StrapScreen(strap, live.hr, demo, onBack = back)
-        Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) })
+        Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) }, onTask = { router.open(Screen.Task) }) // Wave 4, I4-task: onTask
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
         Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) })
@@ -57,5 +58,6 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Stats -> StatsScreen(onBack = back)
         Screen.Tour -> TourScreen(onBack = back, onGuide = { router.open(Screen.TourGuide) }) // Wave 3, T1
         Screen.TourGuide -> TourGuideScreen(onBack = back) // Wave 3, T1
+        Screen.Task -> TaskScreen(onBack = back) // Wave 4, I4-task
     }
 }
