@@ -382,14 +382,24 @@ the project with a direct link and numbered steps). Known follow-ups: HomeScreen
 stress colours on real strap flights; OpenAIP `pos` query on the phone; centring scores on real flights.
 
 **Chat 6, 24 Dec 2026:**
-- Wave 3 started: spec `docs/specs/wave3.md` (Supabase without SDK: plain HTTPS to security-definer SQL functions, RLS on
-  with no policies, random track id = share link, write token stored only as SHA-256; web viewer on GitHub Pages;
-  crash alert goes to the live service and opens SOS, Garud still cannot send texts itself). Contract
-  `data/LiveApi.kt`; Supabase URL and publishable key go in `gradle.properties` (public by design), empty until the
-  owner sends them. Builders A (S2), B (S3), C (T1) run in worktrees on branches `wave3-a/b/c`, merged into `wave3`.
-- Asked the owner for D1 (Supabase project, EU). Still to do by him later: paste `backend/supabase/schema.sql` into
-  the SQL editor; turn on GitHub Pages (Source: GitHub Actions).
+- Wave 3 built, reviewed, fixed and merged (spec, all builder choices and review fixes in `docs/specs/wave3.md`): S2 live
+  tracking (share link, queue while offline, battery on the debrief, web viewer `web/live/`), S3 crash detection
+  (alarm, countdown, "I'm OK", alert through the service, SOS card), T1 tour mode (guide map and urgency list, join by
+  code, Landed OK / Need pickup, guide alerts in the air, sample group in demo mode). 326 tests, lint clean.
+- Live service: Supabase without SDK, plain HTTPS to security-definer SQL functions (`backend/supabase/schema.sql`,
+  tested on local Postgres 16), RLS on with no policies. Owner made the project "Garud" (org "paraglidingatlas-maker's
+  Org", free, West EU Ireland), URL `https://iwkmnclwmyhbbgifigvv.supabase.co` (in `gradle.properties` and
+  `web/live/config.js`). Created with auto-grant to new tables OFF and auto-RLS ON.
+- STILL NEEDED to switch the live service on: (1) the publishable key into `gradle.properties` (`garud.supabaseKey`)
+  and `web/live/config.js`; (2) `schema.sql` run in the Supabase SQL editor (or by Claude through the Supabase
+  connector: the owner was connecting it at https://claude.ai/customize/connectors; it had not appeared in chat 6);
+  (3) GitHub Pages on, Source "GitHub Actions" (https://github.com/paraglidingatlas-maker/Garud/settings/pages). Until
+  then the app says "Live service not set up yet"; crash alarm, SOS card and the sample tour group work without it.
 - Still open from 0.1.26: airspace check on the phone (see "Open for 0.1.26").
+
+**Wave 3 checklist for the owner:** see the end of `docs/specs/wave3.md`. Without the live service: Settings, Crash
+detection on, "Test the alarm", "Simulate a crash" (alarm, countdown, "I'm OK"; let it run out once: SOS card with a
+TEST ONLY text); Tour tile, "See the sample group" (demo mode on).
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
