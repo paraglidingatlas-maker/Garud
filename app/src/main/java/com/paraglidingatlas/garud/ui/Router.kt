@@ -29,6 +29,10 @@ sealed interface Screen {
     data class Replay(val id: String) : Screen { override val key = "replay/$id" }
     data class ShareCard(val id: String) : Screen { override val key = "sharecard/$id" }
     data object Weather : Screen { override val key = "weather" }
+    /** Wave 2, A1: one thermal of a flight, by its place in the flight's list of thermals. */
+    data class Thermal(val id: String, val index: Int) : Screen { override val key = "thermal/$index/$id" }
+    /** Wave 2, A2: the monthly time split. */
+    data object Stats : Screen { override val key = "stats" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -59,6 +63,12 @@ sealed interface Screen {
                 "replay" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Replay(key.substringAfter('/')) }
                 "sharecard" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { ShareCard(key.substringAfter('/')) }
                 "weather" -> Weather
+                "thermal" -> {
+                    val i = parts.getOrNull(1)?.toIntOrNull()
+                    val id = parts.getOrNull(2)
+                    if (i != null && i >= 0 && !id.isNullOrEmpty()) Thermal(id, i) else null
+                }
+                "stats" -> Stats
                 else -> null
             }
         }

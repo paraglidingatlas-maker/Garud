@@ -88,7 +88,8 @@ fun HomeScreen(
     onGoal: () -> Unit = {}, onSos: () -> Unit = {}, onMap: () -> Unit = {}, onSettings: () -> Unit = {},
     onReadiness: () -> Unit = {}, onBreathe: () -> Unit = {},
     onGear: () -> Unit = {}, onRetrieve: (String) -> Unit = {},
-    onWeather: () -> Unit = {}
+    onWeather: () -> Unit = {},
+    onStats: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
@@ -237,6 +238,7 @@ fun HomeScreen(
                             TileId.READY -> onReadiness()
                             TileId.BREATHE -> onBreathe()
                             TileId.WIND, TileId.WINDOW -> onWeather()
+                            TileId.MONTH -> onStats()
                             else -> detail = id
                         }
                     },
@@ -292,6 +294,7 @@ fun HomeScreen(
                 HomeGearRetrieveRow(latest?.id?.takeIf { moment == Moment.LANDED }, onGear, onRetrieve)
                 Pill("Map", onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 Pill("Check readiness", onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill("Monthly stats", onStats, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 
                 // Logbook
                 Spacer(Modifier.height(4.dp))
