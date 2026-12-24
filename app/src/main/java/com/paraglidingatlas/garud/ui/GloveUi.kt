@@ -86,9 +86,8 @@ object FlightKeys {
      */
     fun onKeyDown(keyCode: Int, repeatCount: Int = 0): Boolean {
         val live = FlightRecorder.state.value
-        // Agent B's armed mode (Wave 5, R4) adds LiveState.armed; until it is merged only `recording` is checked.
         val step = PageKeys.step(
-            keyCode, Settings.state.value.volumeKeysPage, live.recording, armed = false,
+            keyCode, Settings.state.value.volumeKeysPage, live.recording, armed = live.armed,
             crashShowing = CrashWatch.state.value.phase != CrashPhase.IDLE
         ) ?: return false
         if (repeatCount == 0) _steps.tryEmit(step)

@@ -299,6 +299,7 @@ fun HomeScreen(
                     })
                 }
 
+                CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
                     if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
@@ -310,8 +311,17 @@ fun HomeScreen(
                     if (loaded != null) Kicker("${flights.size} flight${if (flights.size == 1) "" else "s"}")
                 }
                 if (loaded != null && flights.isEmpty()) Body("No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files.", c.mu, 14.sp)
+                // Lead merge: the five latest as logbook rows (site, wing, the pilot's units), read on IO.
+                var latestRows by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.LogbookEntry>?>(null) }
+                LaunchedEffect(loaded) {
+                    latestRows = withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.LogbookIndex.latest(context, HomeTiles.LATEST) }
+                }
                 if (flights.isNotEmpty()) Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
-                    flights.take(HomeTiles.LATEST).forEachIndexed { i, f ->
+                    val rows = latestRows
+                    if (rows != null) rows.forEachIndexed { i, e ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
+                        LogbookRow(e, onClick = { onOpen(e.id) })
+                    } else flights.take(HomeTiles.LATEST).forEachIndexed { i, f ->
                         if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
                         FlightRow(f) { onOpen(f.id) }
                     }
