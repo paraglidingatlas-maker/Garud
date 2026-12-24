@@ -107,15 +107,26 @@ fun ReadinessScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Un
     ) {
         ScreenHeader(if (step == Step.RESULT) "Before launch" else "Before launch · step ${step.ordinal + 1} of 3", "Readiness", onBack)
         when (step) {
-            Step.SLEEP -> SleepStep(history.lastOrNull()?.sleepH ?: 7.0) { h, q ->
-                check = check.copy(sleepH = h, sleepQuality = q); step = Step.REACTION
+            Step.SLEEP -> {
+                // Wave 6, 6.7: last night's sleep from a watch or ring, when linked
+                HealthSleepOffer { h, app -> check = check.copy(sleepH = h, sleepSourceName = app); step = Step.REACTION }
+                SleepStep(history.lastOrNull()?.sleepH ?: 7.0) { h, q ->
+                    check = check.copy(sleepH = h, sleepQuality = q); step = Step.REACTION
+                }
             }
             Step.REACTION -> ReactionStep { s ->
                 if (s != null && s.medianMs != null) check = check.copy(reactionMs = s.medianMs, lapses = s.lapses, falseStarts = s.falseStarts)
                 step = Step.BODY
             }
-            Step.BODY -> BodyStep(strap, hr, demo, onStrap) { pulse, rmssd, sample ->
-                check = check.copy(pulse = pulse, rmssdMs = rmssd, sampleBody = sample); step = Step.RESULT
+            Step.BODY -> {
+                // Wave 6, 6.7: overnight variability and resting pulse from a watch or ring (its own baseline)
+                HealthBodyOffer { n ->
+                    check = check.copy(pulse = n.restingHr, rmssdMs = n.rmssdMs, sampleBody = false, bodySource = n.source, bodySourceName = n.appName)
+                    step = Step.RESULT
+                }
+                BodyStep(strap, hr, demo, onStrap) { pulse, rmssd, sample ->
+                    check = check.copy(pulse = pulse, rmssdMs = rmssd, sampleBody = sample); step = Step.RESULT
+                }
             }
             Step.RESULT -> ReadinessResultView(result!!, onBreathe, onBack)
         }

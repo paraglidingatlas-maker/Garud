@@ -423,8 +423,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         TileId.SLEEP -> Column(Modifier.fillMaxSize()) {
             Kicker("Sleep")
             Spacer(Modifier.height(4.dp))
-            Big(if (d.demo) "7:20" else "—", 30.sp)
-            if (!d.demo) Kicker("Not connected yet")
+            if (d.demo) Big("7:20", 30.sp) else HealthSleepTileValue() // Wave 6, 6.7: from Health Connect
         }
         TileId.WIND -> if (!d.demo && d.weather != null) WeatherWindTile(d.weather, s == Sz.M)
         else if (s == Sz.M) Column(Modifier.fillMaxSize()) {

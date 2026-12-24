@@ -252,10 +252,12 @@ fun HomeScreen(
                 val withTask = if (!edit && activeTask != null && layout.none { it.first == TileId.TASK }) layout + (TileId.TASK to Sz.S) else layout
                 // Wave 5, R9: with demo off, tiles with no data yet stay hidden (edit mode shows all of them).
                 val realFlight = flights.firstOrNull { !DemoFlights.isDemo(it.id) }
+                val healthNight = rememberHealthNight() // Wave 6, 6.7: last night from Health Connect, when linked
                 val shown = HomeTiles.visible(withTask, HomeFacts(
                     demo = demo, edit = edit, hasReadiness = hasReadiness || readinessToday != null,
                     hasFlightHrv = realFlight?.rmssdMs != null, hasRealFlights = realFlight != null,
-                    hasForecast = weather != null, strapConnected = strap is StrapState.Connected
+                    hasForecast = weather != null, strapConnected = strap is StrapState.Connected,
+                    hasSleep = healthNight?.asleepMin != null // Wave 6, 6.7
                 ))
                 BentoGrid(
                     items = shown,
@@ -408,7 +410,7 @@ private fun explain(id: TileId, demo: Boolean): String {
         TileId.READY -> "Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data." + sample
         TileId.PULSE -> "Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off." + sample
         TileId.HRV -> "Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested." + sample
-        TileId.SLEEP -> "Sleep will come from your watch or phone once that link is built."
+        TileId.SLEEP -> "Last night's sleep from your watch or ring, through Health Connect (Settings, Watch or ring)." + sample // Wave 6, 6.7
         TileId.WIND -> "Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour." + sample
         TileId.WINDOW -> "When thermals are workable today, and the best part of the day, from the forecast. A rough guess." + sample
         TileId.FOCUS -> "One thing to work on today, taken from your last flights."
