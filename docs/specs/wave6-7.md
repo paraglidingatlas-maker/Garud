@@ -301,6 +301,46 @@ entry points the builders left to the lead, full build, two cold reviews (in the
 F), fix agents, Paparazzi check of every new screen, merge to `main`, CI build, file sent to the owner, owner
 checklist below.
 
+## What happened at merge and review (chat 10)
+
+- Six builders (A to F) in worktrees, lead merge into `wave6-7` (only "both added a line" clashes: Prefs blocks,
+  SettingsContent parameters, pre-flight rows, backup rules). Lead wiring: home pills Confidence / SIV log / Licence
+  (`ui/ProgressPills.kt`), the licence logbook reads Agent E's `ManoeuvreStore.allTags`, the altimeter label reaches the
+  custom flight pages (`LocalAltimeterLabel`), PureTrack key passed to CI as secret `PURETRACK_KEY`, stub removed.
+- Two cold reviews. In the air, must-fix: PureTrack kept sending after switching off mid-flight; a typed take-off height
+  applied at every site; Auto altitude jumped about 45 m at each geoid cell on Android 14+. On the ground, must-fix: a
+  missing forecast value was skipped, so the hour could be green. Plus 19 smaller fixes (low-power 2 s fixes doubling the
+  "30 s" windows and the manoeuvre windows, sunset in the Americas, brightness never raised, one Health Connect app per
+  baseline, QNH older than 6 h falls back to Auto (judged on the ground, frozen at take-off), wind at 1500 m level choice,
+  calendar days, launch pulse against resting pulse with a confounder line, and more). All fixed with tests.
+- Paparazzi check of every new screen, light and dark. Worst find: the battery chip pushed "Sound" off the in-flight status
+  row (no mute in the air). Fixed: SOS, lock and Sound are measured first; narrow phones get short forms. Rechecked at
+  360 dp, normal and glove. Also fixed: thermal assistant on a near-black panel (strong lift was green on green), box
+  sizing, cut-off safety notes, flat buttons, dates as "21 Dec 2026".
+- Decisions taken by the lead: Health Connect `connect-client 1.1.0-alpha12` (stable 1.1.0 needs compileSdk 36 and AGP
+  8.9.1; raise the toolchain later). Shown altitude is now the altimeter's height above sea level (Auto: barometer anchored
+  to GPS), usually 10 to 40 m different from earlier builds; IGC files unchanged. 655 unit tests, lint no errors.
+
 ## Owner checklist (build after 0.1.45)
 
-Written at merge.
+1. **Altimeter:** Settings > Altimeter. Try "Get QNH here", then a simulated flight: the altitude tile says "Auto" or "QNH".
+2. **Flight pages:** Settings > Flight pages. Turn on the Vario page, make a custom page with a few boxes, reorder, then a
+   simulated flight: the pages and tabs follow. The top row must always show SOS, the lock and Sound.
+3. **Thermal assistant:** in the simulated flight, once it circles, the Thermal page shows the circle with the core marked.
+4. **Bluetooth vario** (only if you have one): Settings > Bluetooth vario, connect, check climb and pressure move.
+5. **Battery:** the battery percent in the flight top row; Settings > Battery > low-power mode; the pre-flight check's
+   battery plan row.
+6. **Watch or ring:** Settings > Watch or ring. Link Health Connect; with Samsung Health sleep data, readiness shows last
+   night's values and the Sleep tile on home fills in.
+7. **Go or no-go:** home tile or card. Set Your limits (Settings), check the hour strip and the reasons; Flyable for you.
+8. **Currency:** the pre-flight check shows a Currency row (days since last flight, new wing, new site).
+9. **Manoeuvres:** add the sample flights again (Settings > Remove sample flights, then add them), open a sample debrief:
+   Manoeuvres tile, the collapse-like moments, tag a manoeuvre; home > SIV log.
+10. **Confidence:** home > Confidence; on a debrief, "I had a scare" opens the plan.
+11. **Licence:** home > Licence: choose your federation, tick skills, "Make PDF" and share it to yourself.
+12. **PureTrack:** Settings shows "not set up in this build yet" until PureTrack issues a key.
+
+Questions for the owner: PureTrack insert key (request on puretrack.io); the default go/no-go limits (EN-B: wind 20,
+gusts 25, spread 10, 25 km/h at 1500 m, thermals up to strong, base 800 m over take-off, rain 30%); the generic
+federation skill lists; whether "Auto" altitude is the default he wants; a faster accelerometer rate in flight for better
+collapse detection (costs battery; today about 5 Hz with crash detection off).
