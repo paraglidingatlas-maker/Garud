@@ -40,9 +40,12 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.paraglidingatlas.garud.data.Reports.install(this, { FlightRecorder.state.value.recording }, { com.paraglidingatlas.garud.ui.personalNames() }) // Wave 5, R8
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Settings.load(this)
+        // Wave 5: live-service state and the saved alarm volume leave the backed-up "garud" file before anything reads them.
+        com.paraglidingatlas.garud.data.LiveStatePrefs.of(this)
         // Wave 3, S3: a crash alarm volume left raised (the app was closed mid-alarm) is put back.
         com.paraglidingatlas.garud.record.CrashAlarm.restoreSavedVolume(this)
         Places.load(this)
@@ -59,13 +62,29 @@ class MainActivity : ComponentActivity() {
             val stack by router.stack.collectAsStateWithLifecycle()
             val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle() // Wave 3, S3
 
+            LaunchedEffect(Unit) { com.paraglidingatlas.garud.data.Reports.onAppOpen(this@MainActivity) } // Wave 5, R8: crash reports
             // A flight cut short by a crash or forced close is saved from its journal and opened.
             LaunchedEffect(Unit) {
                 val ctx = this@MainActivity
-                val id = withContext(Dispatchers.IO) { FlightJournal.recover(ctx, FlightRecorder.state.value.recording) }
+                // Wave 5, R3: a flight Android stopped a few minutes ago goes on in the same journal (one flight with
+                // a gap) instead of being saved now. The service takes the journal under a lock, so a service Android
+                // restarted by itself and this step never both pick it.
+                val plan = withContext(Dispatchers.IO) { FlightJournal.plan(ctx, System.currentTimeMillis()) }
+                val resume = plan == FlightJournal.Companion.Plan.RESUME && !FlightRecorder.state.value.recording &&
+                    com.paraglidingatlas.garud.ui.Perms.has(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION)
+                if (resume) com.paraglidingatlas.garud.record.RecordingService.resume(ctx)
+                val id = withContext(Dispatchers.IO) { FlightJournal.recover(ctx, FlightRecorder.state.value.recording || resume) }
                 if (id != null) {
                     Toast.makeText(ctx, "Recovered a flight that was cut short", Toast.LENGTH_LONG).show()
                     router.resetTo(Screen.Debrief(id))
+                }
+            }
+            // Wave 5, R3: said once, however the recording came back (from here or restarted by Android).
+            val resumedNote by FlightRecorder.resumed.collectAsStateWithLifecycle()
+            LaunchedEffect(resumedNote) {
+                if (resumedNote) {
+                    Toast.makeText(this@MainActivity, "Recording resumed after Android stopped it", Toast.LENGTH_LONG).show()
+                    FlightRecorder.resumed.value = false
                 }
             }
             // A flight that has just been saved opens straight into its debrief.
@@ -105,6 +124,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    // Wave 5, R10: volume keys change the in-flight page when the pilot turned it on (see ui/GloveUi.kt).
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean =
+        com.paraglidingatlas.garud.ui.FlightKeys.onKeyDown(keyCode, event?.repeatCount ?: 0) || super.onKeyDown(keyCode, event)
 
     private companion object {
         val RouterSaver = Saver<Router, String>(save = { it.save() }, restore = { Router.restore(it) })

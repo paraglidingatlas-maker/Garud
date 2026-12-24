@@ -63,6 +63,7 @@ select pg_temp.expect_fail('select * from public.tracks', 'permission denied for
 select pg_temp.expect_fail('select * from public.positions', 'permission denied for table positions');
 select pg_temp.expect_fail('insert into public.groups(code, guide_hash) values (''ABCDEF'', ''x'')', 'permission denied for table groups');
 select pg_temp.expect_fail('select * from public.alerts', 'permission denied for table alerts');
+select pg_temp.expect_fail('select * from public.reports', 'permission denied for table reports'); -- Wave 5, R8
 select pg_temp.expect_fail('select public._garud_hash(''x'')', 'permission denied for function _garud_hash');
 select pg_temp.expect_fail('select public._garud_track(''aaaaaaaaaaa1'', ''x'')', 'permission denied for function _garud_track');
 -- cleanup is for pg_cron and the owner only.
@@ -75,7 +76,7 @@ select pg_temp.expect_fail('select * from public.tracks', 'permission denied');
 reset role;
 do $$ begin
     assert (select bool_and(relrowsecurity) from pg_class
-            where relname in ('tracks', 'positions', 'groups', 'alerts') and relnamespace = 'public'::regnamespace),
+            where relname in ('tracks', 'positions', 'groups', 'alerts', 'reports') and relnamespace = 'public'::regnamespace),
            'row level security must be on for every table';
     assert not exists (select 1 from pg_policies where schemaname = 'public'), 'there must be no policies';
 end $$;
@@ -87,10 +88,10 @@ declare
     f regprocedure;
     pub text[] := array['register_track', 'push_positions', 'set_state', 'delete_track', 'get_track', 'raise_alert',
                         'cancel_alert', 'cancel_alerts', 'create_group', 'join_group', 'leave_group',
-                        'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group'];
+                        'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group', 'report_problem'];
     seen int := 0;
 begin
-    foreach t in array array['tracks', 'positions', 'groups', 'alerts'] loop
+    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports'] loop
         assert not has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
                'anon has a right on ' || t;
         assert not has_table_privilege('authenticated', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
@@ -471,6 +472,76 @@ reset role;
 delete from public.tracks where id like 'cap%' or id = 'eeeeeeeeeee5';
 delete from public.groups where code like 'CAP%' or code = 'NEWGR2';
 \echo 'abuse limits ok'
+
+-- ------------------------------------------------------------- Wave 5, R8: crash reports and feedback
+set role anon;
+select public.report_problem('install0001aa', 'crash', '0.1.40', '14 (API 34)', 'samsung SM-G991B', 'java.lang.IllegalStateException: boom');
+select public.report_problem('install0001aa', 'feedback', '0.1.40', '14 (API 34)', 'samsung SM-G991B', 'The map is great');
+-- Missing app, os and device are stored as blank.
+select public.report_problem('install0002bb', 'feedback', null, null, null, 'Hello');
+select pg_temp.expect_fail($q$select public.report_problem('short', 'crash', '', '', '', 'x')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.report_problem(null, 'crash', '', '', '', 'x')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.report_problem('bad id with spaces', 'crash', '', '', '', 'x')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.report_problem('install0001aa', 'spam', '', '', '', 'x')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.report_problem('install0001aa', 'crash', '', '', '', '   ')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.report_problem('install0001aa', 'crash', '', '', '', repeat('x', 20001))$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.report_problem('install0001aa', 'crash', repeat('1', 41), '', '', 'x')$q$, 'bad_input');
+select public.report_problem('install0001aa', 'crash', '', '', '', repeat('x', 20000));
+reset role;
+do $$ begin
+    assert (select count(*) from public.reports where install = 'install0001aa') = 3, 'three reports stored';
+    assert (select app || '|' || os || '|' || device from public.reports where install = 'install0002bb') = '||', 'blanks stored';
+    assert (select length(body) from public.reports where install = 'install0001aa' order by id desc limit 1) = 20000, 'full text kept';
+end $$;
+-- At most 10 an hour from one install; another install is not held back.
+set role anon;
+select public.report_problem('install0001aa', 'crash', '', '', '', 'n' || g) from generate_series(4, 10) g;
+select pg_temp.expect_fail($q$select public.report_problem('install0001aa', 'crash', '', '', '', 'eleven')$q$, 'busy');
+select public.report_problem('install0002bb', 'crash', '', '', '', 'other install');
+reset role;
+update public.reports set created_at = now() - interval '2 hours' where install = 'install0001aa';
+set role anon;
+select public.report_problem('install0001aa', 'crash', '', '', '', 'an hour later');
+reset role;
+-- At most 1000 an hour across the service.
+insert into public.reports (install, kind, body) select 'flood' || g, 'crash', 'x' from generate_series(1, 1000) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.report_problem('install0003cc', 'crash', '', '', '', 'x')$q$, 'busy');
+reset role;
+delete from public.reports where install like 'flood%';
+-- At most 5000 a day across the service.
+insert into public.reports (install, kind, body, created_at)
+    select 'flood' || g, 'crash', 'x', now() - interval '3 hours' from generate_series(1, 5000) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.report_problem('install0003cc', 'crash', '', '', '', 'x')$q$, 'busy');
+reset role;
+update public.reports set created_at = now() - interval '25 hours' where install like 'flood%';
+set role anon;
+select public.report_problem('install0003cc', 'crash', '', '', '', 'a day later');
+reset role;
+delete from public.reports where install like 'flood%';
+-- None while the table holds 50 000 rows or more, however old.
+insert into public.reports (install, kind, body, created_at)
+    select 'flood' || g, 'crash', 'x', now() - interval '30 days' from generate_series(1, 50000 - (select count(*) from public.reports)) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.report_problem('install0003cc', 'crash', '', '', '', 'full')$q$, 'busy');
+reset role;
+delete from public.reports where id = (select min(id) from public.reports where install like 'flood%');
+set role anon;
+select public.report_problem('install0003cc', 'crash', '', '', '', 'one place free');
+reset role;
+delete from public.reports where install like 'flood%';
+-- Kept 90 days.
+update public.reports set created_at = now() - interval '91 days' where install = 'install0002bb';
+update public.reports set created_at = now() - interval '89 days' where install = 'install0003cc';
+select public.cleanup();
+do $$ begin
+    assert not exists (select 1 from public.reports where install = 'install0002bb'), 'old reports removed';
+    assert exists (select 1 from public.reports where install = 'install0001aa'), 'recent reports kept';
+    assert (select count(*) from public.reports where install = 'install0003cc') = 2, 'reports of 89 days kept';
+end $$;
+delete from public.reports;
+\echo 'reports ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');

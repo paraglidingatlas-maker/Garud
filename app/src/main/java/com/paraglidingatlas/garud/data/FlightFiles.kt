@@ -23,11 +23,30 @@ data class Annotation(val t: Long, val text: String)
 data class FlightNotes(
     val rating: SelfRating? = null,
     val voiceNotes: List<VoiceNote> = emptyList(),
-    val annotations: List<Annotation> = emptyList()
+    val annotations: List<Annotation> = emptyList(),
+    // Wave 5, R7: logbook fields. [site] null means not looked up yet; "" means looked up and nothing near.
+    // [wingName] null means "the wing in meta.json"; [text] is the pilot's own note on the flight.
+    val site: String? = null,
+    val wingName: String? = null,
+    val text: String = ""
 )
 
 /** Written with every flight from version 2 on. A v1 flight has none. */
-data class FlightMeta(val version: Int = FlightFiles.VERSION, val app: String = "", val wing: Wing? = null, val demo: Boolean = false)
+data class FlightMeta(
+    val version: Int = FlightFiles.VERSION, val app: String = "", val wing: Wing? = null, val demo: Boolean = false,
+    // Wave 5, R5: where the flight came from: [SOURCE_GARUD] (recorded here) or [SOURCE_IMPORT] (an IGC file from
+    // another device). [sourceName] is the imported file's name, [sourceGlider] the glider type in its header.
+    val source: String = SOURCE_GARUD, val sourceName: String? = null, val sourceGlider: String? = null
+) {
+    // Wave 5, R5
+    val imported: Boolean get() = source == SOURCE_IMPORT
+
+    companion object {
+        // Wave 5, R5
+        const val SOURCE_GARUD = "garud"
+        const val SOURCE_IMPORT = "import"
+    }
+}
 
 /** Everything recorded besides the samples and beat intervals. */
 data class FlightExtras(
@@ -66,12 +85,14 @@ object FlightFiles {
 
     fun write(
         dir: File, id: String, samples: List<Sample>, rr: List<RrInterval>,
-        extras: FlightExtras = FlightExtras(), meta: FlightMeta = FlightMeta()
+        extras: FlightExtras = FlightExtras(), meta: FlightMeta = FlightMeta(),
+        /** Wave 5, R7: the pilot's name for the IGC header. */
+        pilot: String = Igc.DEFAULT_PILOT
     ): FlightSummary {
         dir.mkdirs()
         val summary = Stats.summarise(id, samples, rr)
         File(dir, SUMMARY).writeText(summaryJson(summary).toString())
-        File(dir, IGC).writeText(Igc.write(samples))
+        File(dir, IGC).writeText(Igc.write(samples, pilot, Igc.gliderOf(meta.wing))) // Wave 5, R7: pilot and glider
         File(dir, SAMPLES).bufferedWriter().use { w ->
             w.write("t_ms,lat,lon,gps_alt_m,baro_alt_m,speed_ms,vario_ms,hr_bpm\n")
             for (s in samples) w.write(FlightJournal.line(s))
@@ -106,7 +127,7 @@ object FlightFiles {
     /** Reads a whole flight folder, or null if the version 1 files are missing or damaged. */
     fun read(dir: File): Flight? = try {
         val summary = summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
-        val samples = FlightJournal.parse(File(dir, SAMPLES).readText())
+        val samples = samplesOf(dir)
         val rrFile = File(dir, RR)
         val rr = if (!rrFile.exists()) emptyList() else parseRr(rrFile.readText())
         Flight(
@@ -119,6 +140,18 @@ object FlightFiles {
         )
     } catch (e: Exception) {
         null
+    }
+
+    /**
+     * Wave 5, R6: the points from samples.csv, or, when it is missing (a zip or backup that kept only the IGC),
+     * rebuilt from flight.igc with [IgcRead] (speed and climb worked out as for an imported flight).
+     */
+    internal fun samplesOf(dir: File): List<Sample> {
+        val csv = File(dir, SAMPLES)
+        if (csv.exists()) return FlightJournal.parse(csv.readText())
+        val igc = File(dir, IGC)
+        val text = String(igc.readBytes(), Charsets.ISO_8859_1)
+        return FlightImport.derive(FlightImport.inOrder(IgcRead.samples(text)))
     }
 
     fun readSummary(dir: File): FlightSummary? = try {
@@ -204,6 +237,18 @@ object FlightFiles {
         next
     }
 
+    /**
+     * Wave 5: as [updateNotes], but only when notes.json is missing or reads; a file that exists and does not read
+     * is never written over (it may hold the pilot's notes, to be recovered). Returns null then.
+     */
+    fun updateNotesIfReadable(dir: File, change: (FlightNotes) -> FlightNotes): FlightNotes? = synchronized(notesLock) {
+        val f = File(dir, NOTES)
+        val current = if (!f.exists()) FlightNotes() else try { notesFrom(JSONObject(f.readText())) } catch (e: Exception) { return null }
+        val next = change(current)
+        writeNotes(dir, next)
+        next
+    }
+
     fun readNotes(dir: File): FlightNotes = optional(dir, NOTES) { notesFrom(JSONObject(it)) } ?: FlightNotes()
 
     fun notesJson(n: FlightNotes) = JSONObject().apply {
@@ -214,6 +259,10 @@ object FlightFiles {
             n.voiceNotes.forEach { put(JSONObject().put("file", it.file).put("t_ms", it.t).put("length_ms", it.lengthMs)) }
         })
         put("annotations", JSONArray().apply { n.annotations.forEach { put(JSONObject().put("t_ms", it.t).put("text", it.text)) } })
+        // Wave 5, R7
+        n.site?.let { put("site", it) }
+        n.wingName?.let { put("wingName", it) }
+        if (n.text.isNotEmpty()) put("text", n.text)
     }
 
     fun notesFrom(o: JSONObject): FlightNotes {
@@ -229,7 +278,10 @@ object FlightFiles {
         val notes = o.optJSONArray("annotations")?.let { a ->
             (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { Annotation(it.optLong("t_ms"), it.optString("text")) } }
         } ?: emptyList()
-        return FlightNotes(rating, voice, notes)
+        // Wave 5, R7: logbook fields, absent in notes written before Wave 5.
+        val site = if (o.has("site") && !o.isNull("site")) o.optString("site") else null
+        val wingName = if (o.has("wingName") && !o.isNull("wingName")) o.optString("wingName") else null
+        return FlightNotes(rating, voice, notes, site, wingName, o.optString("text", ""))
     }
 
     // ---------- meta and summary ----------
@@ -238,6 +290,10 @@ object FlightFiles {
         put("version", m.version)
         put("app", m.app)
         put("demo", m.demo)
+        // Wave 5, R5
+        put("source", m.source)
+        m.sourceName?.let { put("sourceName", it) }
+        m.sourceGlider?.let { put("sourceGlider", it) }
         m.wing?.let { w ->
             put("wing", JSONObject().apply {
                 put("make", w.make); put("model", w.model); put("size", w.size); put("cert", w.cert.name)
@@ -266,7 +322,13 @@ object FlightFiles {
                 referenceKg = if (w.has("referenceKg")) w.optDouble("referenceKg") else null
             )
         }
-        return FlightMeta(o.optInt("version", 1), o.optString("app"), wing, o.optBoolean("demo", false))
+        return FlightMeta(
+            o.optInt("version", 1), o.optString("app"), wing, o.optBoolean("demo", false),
+            // Wave 5, R5: older flights have no source: recorded by Garud.
+            source = o.optString("source").ifBlank { FlightMeta.SOURCE_GARUD },
+            sourceName = o.optString("sourceName").takeIf { o.has("sourceName") },
+            sourceGlider = o.optString("sourceGlider").takeIf { o.has("sourceGlider") }
+        )
     }
 
     fun summaryJson(s: FlightSummary) = JSONObject().apply {

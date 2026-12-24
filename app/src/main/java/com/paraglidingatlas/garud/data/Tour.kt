@@ -328,7 +328,8 @@ object Tour {
     private var raising: Job? = null
     private var rejoining: Job? = null
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("garud", Context.MODE_PRIVATE)
+    // Wave 5, R6: kept out of the "garud" file, which Android backs up; moved there once by [LiveStatePrefs].
+    private fun prefs(c: Context) = LiveStatePrefs.of(c)
 
     /** Reads the saved session once; safe to call from anywhere. Resumes a state that had not been sent. */
     fun ensureLoaded(context: Context) {

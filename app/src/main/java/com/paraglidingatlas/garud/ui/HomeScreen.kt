@@ -2,11 +2,7 @@ package com.paraglidingatlas.garud.ui
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.LocationManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,7 +38,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.FlightSummary
@@ -73,13 +69,8 @@ import androidx.activity.compose.BackHandler
 import com.paraglidingatlas.garud.data.Look
 import java.util.Calendar
 
-private fun flightPermissions(): Array<String> = buildList {
-    add(Manifest.permission.ACCESS_FINE_LOCATION)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-}.toTypedArray()
-
-private fun Context.has(permission: String) =
-    ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+/** Wave 5, R1: a message under the grid; [openSettings] adds an "Open phone settings" button. */
+private data class HomeNotice(val text: String, val openSettings: Boolean = false)
 
 
 @Composable
@@ -98,47 +89,57 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<HomeNotice?>(null) }
     var logbookVersion by remember { mutableIntStateOf(0) }
-    val flights = remember(logbookVersion) { FlightStore.list(context) }
+    // Wave 5, R9: the logbook is read off the main thread; null until it is in.
+    var loaded by remember { mutableStateOf<List<FlightSummary>?>(null) }
+    LaunchedEffect(logbookVersion, live.recording) { loaded = withContext(Dispatchers.IO) { FlightStore.list(context) } }
+    val flights = loaded ?: emptyList()
+    val set by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle() // Wave 5, R1/R2
 
-    // On first run the logbook starts with sample flights, so there is something to look at.
-    // Once removed they stay removed.
+    // Wave 5, R1: new installs get the welcome cards once, and no sample flights by themselves (the welcome
+    // offers them). The marker is still written so the settings migration keeps telling old installs apart.
     LaunchedEffect(Unit) {
-        if (!prefs.getBoolean("samplesOffered", false)) {
-            prefs.edit().putBoolean("samplesOffered", true).apply()
-            if (flights.isEmpty()) {
-                withContext(Dispatchers.IO) { DemoFlights.addSamples(context) }
-                logbookVersion++
-            }
+        if (!prefs.getBoolean(com.paraglidingatlas.garud.data.Prefs.KEY_SAMPLES_OFFERED, false)) {
+            prefs.edit().putBoolean(com.paraglidingatlas.garud.data.Prefs.KEY_SAMPLES_OFFERED, true).apply()
         }
+        if (!com.paraglidingatlas.garud.data.Settings.state.value.welcomeDone && WelcomeOnce.take()) onWelcome()
     }
 
     fun startFlight() {
         val lm = context.getSystemService(LocationManager::class.java)
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            notice = "Location is switched off. Turn it on in the phone's quick settings, then try again."
+            notice = HomeNotice("Location is switched off. Turn it on in the phone's quick settings, then try again.")
             return
         }
         notice = null
         RecordingService.start(context)
     }
 
-    val flightLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) startFlight()
-        else notice = "Garud needs precise location to record a flight. Allow it in the phone's app settings."
+    // Wave 5, R1/R2: the permission ask shared by every Wave 5 screen; once Android stops showing its dialog,
+    // the notice offers the phone's settings instead.
+    val fine = Manifest.permission.ACCESS_FINE_LOCATION
+    val locationRefused = HomeNotice("Garud needs precise location to record a flight. Allow it in the phone's settings.", openSettings = true)
+    val flightAsk = rememberPermissionAsk(Perms.flight()) {
+        if (Perms.has(context, fine)) startFlight()
+        else notice = if (Perms.refusedForGood(context, fine)) locationRefused
+            else HomeNotice("Garud needs precise location to record a flight. Tap Start again to allow it.")
     }
 
     val demo by DemoMode.on.collectAsStateWithLifecycle()
     val dark by Look.dark.collectAsStateWithLifecycle()
     val c = bentoColors(dark)
 
+    // Wave 5, R2: Start from any layout. Demo plays the simulated flight; a real flight goes through the
+    // pre-flight check when it is switched on, else straight to the permission ask and the recording.
     fun onStart() {
-        if (demo) DemoFlight.start(context)
-        else if (context.has(Manifest.permission.ACCESS_FINE_LOCATION)) startFlight()
-        else flightLauncher.launch(flightPermissions())
+        when {
+            demo -> DemoFlight.start(context)
+            set.preflightCheck -> onPreflight()
+            Perms.has(context, fine) -> startFlight()
+            Perms.refusedForGood(context, fine) -> notice = locationRefused
+            else -> flightAsk.ask()
+        }
     }
 
     val latest = flights.maxByOrNull { it.startMs }
@@ -151,7 +152,9 @@ fun HomeScreen(
             else -> Moment.LAUNCH
         }
     }
-    var moment by rememberSaveable { mutableStateOf(defaultMoment) }
+    // Wave 5, R9: the logbook loads after the first frame, so the moment follows the default until the pilot picks one.
+    var picked by rememberSaveable { mutableStateOf<Moment?>(null) }
+    val moment = picked ?: defaultMoment
     var edit by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<TileId?>(null) }
     var layoutVersion by remember { mutableIntStateOf(0) }
@@ -174,6 +177,10 @@ fun HomeScreen(
         pulseHistory = emptyList()
     }
     val readinessToday = rememberReadinessToday()
+    // Wave 5, R9: whether readiness has any data yet (off the main thread).
+    val hasReadiness by produceState(false) {
+        value = withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.ReadinessStore.load(context).isNotEmpty() }
+    }
     // Weather (I5): the real forecast for the wind and thermal-window tiles when demo mode is off.
     val weather = rememberWeather(enabled = !demo).second.saved
     val data = HomeData(demo, pulseNow, pulseHistory, strap, latest, flights, checks, readinessToday = readinessToday, weather = weather) { k -> checks[k] = !(checks[k] ?: false) }
@@ -189,6 +196,7 @@ fun HomeScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                StartProblemNote() // Wave 5, R3: "Could not start recording: …"
                 // Header
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -219,7 +227,7 @@ fun HomeScreen(
                         Box(
                             Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                                 .background(if (on) c.tx else Color.Transparent)
-                                .clickable { moment = m; edit = false }
+                                .clickable { picked = m; edit = false }
                                 .padding(vertical = 9.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -228,12 +236,24 @@ fun HomeScreen(
                     }
                 }
 
+                // Wave 5, R2: a layout without the Start tile gets a full-width Start button.
+                if (HomeTiles.needsStartButton(layout, edit)) {
+                    WidePill(if (demo) "Start simulated flight" else "Start flight", { onStart() }, strong = true)
+                }
+
                 if (edit) Kicker("Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “${moment.label}”.", c.mu)
 
                 // Wave 4, I4-task: an active task shows its tile at the end even when the layout has none.
                 val activeTask by com.paraglidingatlas.garud.data.TaskStore.active.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.TaskStore.ensureLoaded(context) } }
-                val shown = if (!edit && activeTask != null && layout.none { it.first == TileId.TASK }) layout + (TileId.TASK to Sz.S) else layout
+                val withTask = if (!edit && activeTask != null && layout.none { it.first == TileId.TASK }) layout + (TileId.TASK to Sz.S) else layout
+                // Wave 5, R9: with demo off, tiles with no data yet stay hidden (edit mode shows all of them).
+                val realFlight = flights.firstOrNull { !DemoFlights.isDemo(it.id) }
+                val shown = HomeTiles.visible(withTask, HomeFacts(
+                    demo = demo, edit = edit, hasReadiness = hasReadiness || readinessToday != null,
+                    hasFlightHrv = realFlight?.rmssdMs != null, hasRealFlights = realFlight != null,
+                    hasForecast = weather != null, strapConnected = strap is StrapState.Connected
+                ))
                 BentoGrid(
                     items = shown,
                     edit = edit,
@@ -279,7 +299,37 @@ fun HomeScreen(
                     })
                 }
 
-                notice?.let { Body(it, c.orange, 14.sp) }
+                CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
+                notice?.let { n ->
+                    Body(n.text, c.orange, 14.sp)
+                    if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
+                }
+
+                // Wave 5, R9: the logbook comes right after the grid: the five latest, then the full logbook and import.
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("Logbook", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    if (loaded != null) Kicker("${flights.size} flight${if (flights.size == 1) "" else "s"}")
+                }
+                if (loaded != null && flights.isEmpty()) Body("No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files.", c.mu, 14.sp)
+                // Lead merge: the five latest as logbook rows (site, wing, the pilot's units), read on IO.
+                var latestRows by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.LogbookEntry>?>(null) }
+                LaunchedEffect(loaded) {
+                    latestRows = withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.LogbookIndex.latest(context, HomeTiles.LATEST) }
+                }
+                if (flights.isNotEmpty()) Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
+                    val rows = latestRows
+                    if (rows != null) rows.forEachIndexed { i, e ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
+                        LogbookRow(e, onClick = { onOpen(e.id) })
+                    } else flights.take(HomeTiles.LATEST).forEachIndexed { i, f ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
+                        FlightRow(f) { onOpen(f.id) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (flights.isNotEmpty()) Pill("All flights (${flights.size}) ›", onLogbook, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                    Pill("Import", onImport, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                }
 
                 // Before you fly: goal and SOS contact.
                 val goal by com.paraglidingatlas.garud.data.Places.goal.collectAsStateWithLifecycle()
@@ -305,22 +355,9 @@ fun HomeScreen(
                 SitesHomeTile(onSites, onSite) // Wave 4, P3
                 HomeGearRetrieveRow(latest?.id?.takeIf { moment == Moment.LANDED }, onGear, onRetrieve)
                 Pill("Map", onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                Pill("Check readiness", onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                Pill("Monthly stats", onStats, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-
-                // Logbook
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("Logbook", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                    Kicker("${flights.size} flight${if (flights.size == 1) "" else "s"}")
-                }
-                if (flights.isEmpty()) Body("No flights yet. Start one outdoors with a clear view of the sky.", c.mu, 14.sp)
-                Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
-                    flights.forEachIndexed { i, f ->
-                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
-                        FlightRow(f) { onOpen(f.id) }
-                    }
-                }
+                // Wave 5, R9: no pill that repeats a tile already on screen.
+                if (HomeTiles.showReadinessPill(shown)) Pill("Check readiness", onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                if (HomeTiles.showStatsPill(shown)) Pill("Monthly stats", onStats, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 
                 // Strap and settings
                 Column(

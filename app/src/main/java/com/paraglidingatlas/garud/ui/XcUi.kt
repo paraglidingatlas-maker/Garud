@@ -48,7 +48,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.Flight
-import com.paraglidingatlas.garud.data.FlightFiles
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.XcEntry
 import com.paraglidingatlas.garud.data.XcLive
@@ -63,6 +62,7 @@ import com.paraglidingatlas.garud.data.Budget
 import com.paraglidingatlas.garud.data.XcType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
@@ -90,12 +90,19 @@ private fun pts(v: Double) = String.format(Locale.US, "%.1f", v)
 @Composable
 fun XcDebriefSection(f: Flight) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var score by remember(f) { mutableStateOf<XcScore?>(null) }
     if (!LocalInspectionMode.current) LaunchedEffect(f) {
         score = withContext(Dispatchers.Default) { XcStore.get(context, f) }
     }
     val s = score ?: return
-    XcDebriefTile(s, f, onUpload = { uploadToXContest(context, f.summary.id) })
+    XcDebriefTile(s, f, onUpload = {
+        scope.launch {
+            // Wave 5: the IGC copy (pilot and glider in the header) is read and written off the main thread.
+            val file = withContext(Dispatchers.IO) { IgcShare.file(context, f.summary.id) }
+            uploadToXContest(context, f.summary.id, file)
+        }
+    })
 }
 
 /** The tile itself, apart from loading, so it can be checked without a phone. */
@@ -144,10 +151,10 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
 }
 
 /** Opens XContest's "add flight" page, then the share sheet for the IGC on top (save it, then pick it on the page). */
-private fun uploadToXContest(context: Context, id: String) {
+private fun uploadToXContest(context: Context, id: String, igc: java.io.File?) {
     try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(XcRules.UPLOAD_URL))) } catch (_: ActivityNotFoundException) {}
-    val file = FlightStore.file(context, id, FlightFiles.IGC)
-    if (!file.exists()) return
+    // Wave 5, R7: pilot and glider in the header ([IgcShare], read on IO by the caller); imported files are unchanged.
+    val file = igc ?: return
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/octet-stream")

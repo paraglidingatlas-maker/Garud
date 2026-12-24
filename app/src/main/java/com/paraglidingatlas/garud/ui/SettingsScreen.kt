@@ -101,7 +101,11 @@ fun SettingsScreen(
         },
         onTestVoice = { Speech.test(context) },
         voiceUnavailable = voiceUnavailable,
-        onGear = onGear
+        onGear = onGear,
+        onWelcome = onWelcome, // Wave 5, R1
+        onBattery = onBattery, // Wave 5, R3
+        onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
+        onFeedback = onFeedback // Wave 5, R8
     )
 }
 
@@ -119,7 +123,11 @@ fun SettingsContent(
     /** The phone's text-to-speech engine would not start. */
     voiceUnavailable: Boolean = false,
     onGear: () -> Unit = {},
-    scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
+    onBattery: () -> Unit = {}, // Wave 5, R3
+    onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
+    onFeedback: () -> Unit = {}, // Wave 5, R8
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    onWelcome: () -> Unit = {} // Wave 5, R1
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -180,6 +188,8 @@ fun SettingsContent(
             Note("Muted in flight means silent: no beeps and no voice.")
         }
 
+        RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
+
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
             if (prefs.drinkOn) NumberField("Every, minutes", prefs.drinkEveryMin.toDouble(),
@@ -194,6 +204,8 @@ fun SettingsContent(
 
         LiveTrackingSection(prefs, onChange) // Wave 3, S2
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
+        InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
+        ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)
 
         Section("Retrieve") {
             TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }
@@ -208,6 +220,8 @@ fun SettingsContent(
             Note("Gets your landing spot from “Send to retrieve” after a flight.")
         }
 
+        YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
+
         Section("Demo") {
             Toggle("Demo mode", if (prefs.demo) "Readings, strap and flights are invented" else "Uses the real GPS, barometer and strap", prefs.demo) { v ->
                 onChange { it.copy(demo = v) }
@@ -216,6 +230,7 @@ fun SettingsContent(
                 when { busy -> "Working…"; hasSamples -> "Remove sample flights"; else -> "Add sample flights" },
                 onSamples, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
             )
+            Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
         Spacer(Modifier.height(20.dp))
     }

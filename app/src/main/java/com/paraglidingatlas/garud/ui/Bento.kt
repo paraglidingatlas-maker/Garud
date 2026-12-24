@@ -165,8 +165,8 @@ typealias Layout = List<Pair<TileId, Sz>>
 
 object BentoLayouts {
     val defaults: Map<Moment, Layout> = mapOf(
-        Moment.MORNING to listOf(
-            TileId.HERO to Sz.L, TileId.WINDOW to Sz.W, TileId.READY to Sz.M, TileId.WIND to Sz.M,
+        Moment.MORNING to listOf( // Wave 5, R2: START near the top
+            TileId.HERO to Sz.L, TileId.START to Sz.M, TileId.READY to Sz.M, TileId.WINDOW to Sz.W, TileId.WIND to Sz.M,
             TileId.PULSE to Sz.S, TileId.HRV to Sz.S, TileId.FOCUS to Sz.W, TileId.SLEEP to Sz.S,
             TileId.MONTH to Sz.S, TileId.LAST to Sz.W
         ),
@@ -174,8 +174,8 @@ object BentoLayouts {
             TileId.START to Sz.L, TileId.PULSE to Sz.M, TileId.BREATHE to Sz.M, TileId.CHECK to Sz.M,
             TileId.WIND to Sz.M, TileId.STRAP to Sz.S, TileId.TOUR to Sz.S, TileId.FOCUS to Sz.W // Wave 3, T1: TOUR
         ),
-        Moment.LANDED to listOf(
-            TileId.FLIGHT to Sz.L, TileId.PULSE to Sz.M, TileId.MONTH to Sz.M, TileId.READY to Sz.S,
+        Moment.LANDED to listOf( // Wave 5, R2: START near the top
+            TileId.FLIGHT to Sz.L, TileId.START to Sz.M, TileId.PULSE to Sz.M, TileId.MONTH to Sz.M, TileId.READY to Sz.S,
             TileId.SLEEP to Sz.S, TileId.LAST to Sz.W
         )
     )

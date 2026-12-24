@@ -40,6 +40,7 @@ import com.paraglidingatlas.garud.data.Findings
 import com.paraglidingatlas.garud.data.Flight
 import com.paraglidingatlas.garud.data.FlightStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -47,9 +48,11 @@ import kotlin.math.roundToInt
 @Composable
 fun DebriefScreen(
     id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {},
-    onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}, onThermal: (Int) -> Unit = {}
+    onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}, onThermal: (Int) -> Unit = {},
+    onEdit: () -> Unit = {} // Wave 5, R7: site, wing and notes
 ) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope() // Wave 5, R7
     var flight by remember { mutableStateOf<Flight?>(null) }
     var missing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -63,7 +66,8 @@ fun DebriefScreen(
         flight = flight,
         missing = missing,
         onBack = onBack,
-        onShareIgc = { flight?.let { share(context, id, "flight.igc", "Garud flight ${it.summary.id}.igc") } },
+        // Wave 5, R7: shared with the pilot and glider in the header (imported files unchanged).
+        onShareIgc = { flight?.let { f -> scope.launch { withContext(Dispatchers.IO) { IgcShare.file(context, id) }?.let { shareAt(context, it, "Garud flight ${f.summary.id}.igc") } } } },
         onShareCsv = { flight?.let { share(context, id, "samples.csv", "Garud flight ${it.summary.id}.csv") } },
         onDelete = { confirmDelete = true },
         onFinding = onFinding,
@@ -71,7 +75,8 @@ fun DebriefScreen(
         onRetrieve = onRetrieve,
         onReplay = onReplay,
         onShareCard = onShareCard,
-        onThermal = onThermal
+        onThermal = onThermal,
+        onEdit = onEdit // Wave 5, R7
     )
 
     if (confirmDelete) {
@@ -105,6 +110,7 @@ fun DebriefContent(
     onReplay: () -> Unit = {},
     onShareCard: () -> Unit = {},
     onThermal: (Int) -> Unit = {},
+    onEdit: () -> Unit = {}, // Wave 5, R7
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
 ) {
     val c = LocalBento.current
@@ -152,7 +158,11 @@ fun DebriefContent(
             }
         }
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
-        RetrieveButton(latest, onRetrieve)
+        // Wave 5, R5: an imported flight says where it came from; it has no pulse, voice notes or retrieve.
+        val imported = f.meta?.imported == true
+        if (imported) Body(importedLine(f), c.mu, 13.sp)
+        LogbookLine(f, onEdit) // Wave 5, R7: site, wing and notes, with Edit
+        RetrieveButton(latest && !imported, onRetrieve)
         ReplayShareRow(onReplay, onShareCard)
         if (ratedAtOpen) FeelCard(f, body)
 
@@ -217,7 +227,7 @@ fun DebriefContent(
             }
         }
         val seen = remember(f) { f.samples.mapNotNull { it.hr?.toFloat() } }
-        BTile(Modifier.fillMaxWidth()) {
+        if (!imported || seen.size >= 10) BTile(Modifier.fillMaxWidth()) { // Wave 5, R5
             Column {
                 if (seen.size < 10) {
                     Kicker("Pulse")
@@ -261,7 +271,7 @@ fun DebriefContent(
 
         LiveDebriefLine(f) // Wave 3, S2: points sent and battery, when live tracking was on
 
-        VoiceNotesCard(f, latest)
+        if (!imported) VoiceNotesCard(f, latest) // Wave 5, R5
         Spacer(Modifier.height(4.dp))
         WidePill("Share IGC track", onShareIgc)
         WidePill("Share full data (CSV)", onShareCsv)
@@ -295,6 +305,13 @@ private fun TimeAxis(durationS: Long) {
     }
 }
 
+// Wave 5, R5
+private fun importedLine(f: Flight): String {
+    val m = f.meta
+    val glider = m?.sourceGlider?.let { " · $it" } ?: ""
+    return "Imported from ${m?.sourceName?.ifBlank { null } ?: "an IGC file"}$glider. No pulse: the file has none."
+}
+
 private fun airtime(s: Long) = String.format(Locale.US, "%d:%02d", s / 3600, (s % 3600) / 60)
 
 private fun numberWord(n: Int) = listOf("No", "One", "Two", "Three", "Four", "Five").getOrElse(n) { n.toString() }
@@ -302,6 +319,11 @@ private fun numberWord(n: Int) = listOf("No", "One", "Two", "Three", "Four", "Fi
 private fun share(context: Context, id: String, fileName: String, title: String) {
     val file = FlightStore.file(context, id, fileName)
     if (!file.exists()) return
+    shareAt(context, file, title)
+}
+
+/** Wave 5, R7: the share sheet for one file (in the flights or share folder). */
+private fun shareAt(context: Context, file: java.io.File, title: String) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/octet-stream")
@@ -309,4 +331,23 @@ private fun share(context: Context, id: String, fileName: String, title: String)
         .putExtra(Intent.EXTRA_SUBJECT, title)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(send, "Share flight"))
+}
+
+/** Wave 5, R7: the flight's site, wing and note under the airtime, with a small Edit button. */
+@Composable
+private fun LogbookLine(f: Flight, onEdit: () -> Unit) {
+    val c = LocalBento.current
+    val wing = f.notes.wingName ?: f.meta?.wing?.takeIf { !it.generic }?.name.orEmpty()
+    val where = listOf(f.notes.site.orEmpty(), wing).filter { it.isNotBlank() }.joinToString("  ·  ")
+    BTile(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(where.ifEmpty { "No site or wing yet" }, color = if (where.isEmpty()) c.mu else c.tx, fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                if (f.notes.text.isNotBlank()) Body(f.notes.text, c.tx, 14.sp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Pill("Edit", onEdit)
+        }
+    }
 }

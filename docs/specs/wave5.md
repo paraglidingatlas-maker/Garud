@@ -230,7 +230,7 @@ notification gets "Disarm".
   existing functions: table `public.reports` (id bigserial, install text, kind text, app text, os text, device text,
   body text, created_at timestamptz default now()), RLS on with no policies, a security-definer function with input
   checks and a rate limit (`_garud_check_rate`, at most 10 an hour per install), granted to `anon`; cleanup removes
-  reports older than 180 days (extend `_garud_cleanup`). Test it on local Postgres 16 if it is in the box (the Wave 3
+  reports older than 90 days (extend `_garud_cleanup`; was 180, shortened at review). Test it on local Postgres 16 if it is in the box (the Wave 3
   notes say how); the lead applies it to the live project.
 - `FeedbackScreen`: a text box, "Include the app log" (own process `logcat -d` last 500 lines, scrubbed the same way;
   shown before sending), Send. Opened from Settings ("Send feedback", one line, `onFeedback`) with a Settings section
@@ -263,6 +263,48 @@ check, battery guide, armed card, import result, backup, logbook, edit flight, f
 screen, glove and contrast), apply the R8 SQL to the live project with the Supabase tools and test it with curl,
 merge to `main`, build, send the file to the owner with the checklist below.
 
-## Owner checklist (fill in after the build)
+## What happened at merge and review (chat 8)
 
-To be written at merge time.
+- Lead merge: logbook rows (`LogbookRow`, the pilot's units) and `CrashReportCard` on home; volume keys off while
+  armed; coarse location asked with fine; permission refusal markers in their own prefs file (`garud.perms`).
+- Two cold reviews (recording side, data side). Recording fixes: an armed "flight" that is really the lift or the
+  drive up (under 3 min, under 50 m from the take-off point and under 1 km, or a ride that ends 100 m+ above take-off
+  without dropping 50 m) goes back to armed instead of saving and stopping; SOS on the armed card; after a restart by
+  Android with no GPS for 60 s the service stands down and posts "Recording stopped by Android: open Garud to
+  continue"; slow accelerometer while armed; no-barometer warning under Arm; the service loads settings itself
+  (`RecordingService.onCreate`); orphaned resume and dropped-start fixes; "saved" marker so a flight is never saved
+  twice; one clock for beats and samples; lock reachable under a banner.
+- Data fixes: live tokens moved out of the backed-up prefs at every app start (deleted on a restored phone); reports
+  dropped only on bad input, feedback says "Sent" only when accepted; **Android backup now holds settings, places,
+  tasks, gear log and readiness only, not flights** (25 MB cap; the zip keeps flights); a flight without samples.csv
+  opens from its IGC; zip carries gear, places, readiness and tasks; imported IGC shared byte for byte; gear hours
+  for imports follow the pilot's answer; stricter wing match; broken notes never overwritten; better scrubbing;
+  atomic restore; logbook search precomputed.
+- Live Supabase: migration `garud_reports` applied (owner approved, 24 Dec 2026): table `reports` (RLS on, no
+  policies), `report_problem` granted to anon, limits 10/h per install, 1000/h and 5000/day overall, refuse at 50 000
+  rows, kept 90 days. Checked with curl (accepted, bad input refused, table closed); test row deleted. The live
+  function counts rows with `count(*) >= 50000`; schema.sql uses `offset 49999`: same result.
+- Paparazzi check of every new screen in light and dark (welcome cards, pre-flight, battery guide, armed card,
+  problem line, locked, glove, contrast, import, backup, logbook, edit flight, feedback, crash card): all fine.
+- 486 unit tests, lint no errors.
+
+## Owner checklist (build after 0.1.39)
+
+1. **Demo mode:** your phone keeps its demo setting and does not show the welcome. Settings > Demo > "Show the
+   welcome cards again": swipe the three cards, allow location and notifications, try "Add sample flights".
+2. **Home:** Start is there in Morning, At launch and Just landed. With demo off, empty tiles (sleep etc.) are gone.
+   Logbook sits under the tiles with "All flights" and "Import".
+3. **Pre-flight check** (demo off, Start): GPS accuracy turns green outdoors, barometer, strap, battery, battery
+   saving ("Fix" opens the Samsung guide: do the two steps it lists).
+4. **Armed mode** (best tested with demo on: Settings > Recording > "Simulated flight, armed"): armed card with SOS,
+   recording starts at take-off, stops by itself after landing. Real test later: arm on launch, not before the lift.
+5. **Notification:** during a flight pull down the shade, "Land and save" twice within 5 s saves.
+6. **Restart test (important):** start a real recording outdoors, then swipe Garud away from recent apps. Wait a
+   minute, open Garud: the recording should carry on ("Recording resumed…") and save as one flight.
+7. **Import:** Logbook > Import > choose an IGC file from XCTrack or your old vario (or a folder). Open its debrief.
+8. **Backup:** Settings > Your flights > Backup and export > Export all flights; save the zip to Drive. Restore it
+   (nothing should be added twice).
+9. **Logbook:** All flights: search, filters, Edit (site, wing, notes). Share an IGC and check the pilot name.
+10. **In flight:** Settings > In flight: glove mode, volume keys change page, high contrast; in a simulated flight
+    lock the screen (padlock), unlock by holding.
+11. **Feedback:** Settings > Send feedback: send one line (I will see it in the database).

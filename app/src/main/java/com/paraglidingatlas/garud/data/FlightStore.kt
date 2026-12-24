@@ -26,7 +26,8 @@ object FlightStore {
         f.timeZone = TimeZone.getTimeZone("UTC")
         val id = (if (demo) DemoFlights.PREFIX else "") + f.format(Date(samples.first().t))
         val meta = FlightMeta(app = appVersion(context), wing = Settings.state.value.wing, demo = demo)
-        FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta)
+        FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta,
+            pilot = Igc.pilotOf(Settings.state.value.pilotName)) // Wave 5, R7: pilot in the IGC header
         task?.let { runCatching { FlightFiles.writeTask(File(root(context), id), it) } } // Wave 4, I4-task
         return id
     }
@@ -36,7 +37,7 @@ object FlightStore {
 
     fun list(context: Context): List<FlightSummary> =
         (root(context).listFiles() ?: emptyArray())
-            .filter { it.isDirectory }
+            .filter { it.isDirectory && !it.name.startsWith(".") } // Wave 5: ".restore-" staging folders are not flights
             .mapNotNull { FlightFiles.readSummary(it) }
             .sortedByDescending { it.startMs }
 
@@ -65,6 +66,9 @@ object FlightStore {
         val list = try { FlightFiles.parseEvents(events.readText()) } catch (e: Exception) { return@mapNotNull null }
         Gear.airtimeS(list, f.startMs + f.durationS * 1000)?.let { f.id to it }
     }.toMap()
+
+    /** Wave 5 fix: a flight folder [id] with its summary is in the logbook. */
+    fun exists(context: Context, id: String): Boolean = File(File(root(context), id), FlightFiles.SUMMARY).exists()
 
     fun delete(context: Context, id: String) {
         File(root(context), id).deleteRecursively()
