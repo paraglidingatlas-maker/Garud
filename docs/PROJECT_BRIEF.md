@@ -373,7 +373,11 @@ the wind and thermal-window tiles and the weather screen. Goal screen: "Save map
 airspace); airspace on the map (goal near Gardermoen). Simulated flight: Glide page shows "Fly N km/h", AGL on the
 sink tile.
 
-**Next (chat 5 or 6):** his reports first. Then Wave 3 (needs D1: Supabase on his account, EU region; ask him to create
+**Open for 0.1.26 (owner, 24 Dec 2026):** he has NOT yet checked airspace. Keep on the to-do list for this build: airspace
+outlines on the map near Gardermoen, "Save map for this area" saving airspace, and whether OpenAIP's `pos` query works
+from the phone (it was refused from the cloud box). Build 0.1.26 was also sent to him as a file in chat 5.
+
+**Next (chat 6):** his reports first. Then Wave 3 (needs D1: Supabase on his account, EU region; ask him to create
 the project with a direct link and numbered steps). Known follow-ups: HomeScreen logbook read during composition;
 stress colours on real strap flights; OpenAIP `pos` query on the phone; centring scores on real flights.
 
