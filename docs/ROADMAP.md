@@ -98,7 +98,7 @@ EN-B polar, marked generic.
 
 ## Wave 5: ready for real pilots (owner said "start wave 5", 24 Dec 2026)
 
-From the committee review (`docs/MARKET_REVIEW.md`, Wave 5). Spec to write: `docs/specs/wave5.md`.
+From the committee review (`docs/MARKET_REVIEW.md`, Wave 5). Spec: `docs/specs/wave5.md` (chat 8; four builders A: R1 R2 R9, B: R3 R4, C: R5 R6, D: R7 R8 R10).
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
