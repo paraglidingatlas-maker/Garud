@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle // Wave 3, T1
 import com.paraglidingatlas.garud.data.Flight
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.Retrieve
@@ -71,7 +72,47 @@ fun rememberIsLatest(flight: Flight): Boolean {
 @Composable
 fun RetrieveButton(latest: Boolean, onRetrieve: () -> Unit) {
     if (!latest) return
+    TourLandedButtons() // Wave 3, T1: "Landed OK" / "Need pickup" for a pilot in a tour group
     WidePill("Send to retrieve", onRetrieve, strong = true)
+}
+
+/**
+ * Wave 3, T1 (beta): for a pilot in a tour group, two big buttons that tell the guide how the landing went.
+ * The choice is saved at once and sent in the background, retried while there is no signal.
+ */
+@Composable
+fun TourLandedButtons() {
+    if (LocalInspectionMode.current) return
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.Tour.ensureLoaded(context) } }
+    val s by com.paraglidingatlas.garud.data.Tour.state.collectAsStateWithLifecycle()
+    if (s.role != com.paraglidingatlas.garud.data.TourRole.PILOT || !s.inGroup) return
+    val c = LocalBento.current
+    val chosen = s.pending ?: s.sent
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(
+            com.paraglidingatlas.garud.data.PilotState.LANDED_OK to "Landed OK",
+            com.paraglidingatlas.garud.data.PilotState.NEED_PICKUP to "Need pickup"
+        ).forEach { (state, label) ->
+            val on = chosen == state
+            Box(
+                Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.orange else c.tile)
+                    .clickable(role = Role.Button) { com.paraglidingatlas.garud.data.Tour.setOwnState(context, state) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, color = if (on) Color.White else c.tx, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            }
+        }
+    }
+    Body(
+        when {
+            !com.paraglidingatlas.garud.data.Live.configured -> com.paraglidingatlas.garud.data.Live.NOT_SET_UP_TEXT
+            s.pending != null -> "No signal yet: Garud keeps trying to tell ${s.groupName.ifBlank { "the guide" }}."
+            s.sent != null -> "Your guide sees: ${stateWord(s.sent!!)}. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+            else -> "Tell your guide how it went. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+        },
+        if (s.pending != null) c.orange else c.mu, 13.sp
+    )
 }
 
 /** The recording state of one record button. */
