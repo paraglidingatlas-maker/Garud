@@ -14,7 +14,9 @@ import com.paraglidingatlas.garud.data.LiveSession
 import com.paraglidingatlas.garud.data.PilotState
 import com.paraglidingatlas.garud.data.Prefs
 import com.paraglidingatlas.garud.record.LiveFeedLogic
+import com.paraglidingatlas.garud.record.LiveSender
 import com.paraglidingatlas.garud.record.LiveStatus
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -117,7 +119,7 @@ class LiveTest {
     @Test
     fun groupParses() {
         val body = """{"name":"Kerio Valley","pilots":[
-            {"id":"aaaaaaaaaaa1","name":"Anna","state":"need_pickup","battery":50,"last_at":10,"t":9,"lat":0.5,"lon":35.5,"alt":1500,"vario":0,"speed":0,"alert":null},
+            {"id":"3f2a9c0d1e4b5a67","name":"Anna","state":"need_pickup","battery":50,"last_at":10,"joined_at":4,"t":9,"lat":0.5,"lon":35.5,"alt":1500,"vario":0,"speed":0,"alert":null},
             {"id":"bbbbbbbbbbb2","name":"Bo","state":"ground","battery":null,"last_at":3,"t":null,"lat":null,"lon":null,"alt":null,"vario":null,"speed":null,
              "alert":{"id":7,"kind":"sos","t":3,"lat":null,"lon":null}}]}"""
         val g = LiveJson.group(body)
@@ -128,6 +130,9 @@ class LiveTest {
         assertNull(g.pilots[1].last)
         assertEquals(AlertKind.SOS, g.pilots[1].alert!!.kind)
         assertNull(g.pilots[1].alert!!.lat)
+        assertEquals("3f2a9c0d1e4b5a67", g.pilots[0].id)
+        assertEquals(4L, g.pilots[0].joinedAt)
+        assertNull(g.pilots[1].joinedAt)
         assertEquals("Kerio Valley", LiveJson.groupName("""{"name":"Kerio Valley"}"""))
     }
 
@@ -139,6 +144,9 @@ class LiveTest {
         assertEquals("http_401", LiveJson.errorCode(401, "<html>"))
         assertEquals("http_500", LiveJson.errorCode(500, null))
         assertTrue(LiveJson.retryable(503)); assertTrue(LiveJson.retryable(429)); assertFalse(LiveJson.retryable(400))
+        // The hourly limit for new tracks and groups: try again later, like no signal.
+        assertTrue(LiveJson.retryable(400, LiveResult.BUSY)); assertFalse(LiveJson.retryable(400, LiveResult.BAD_TOKEN))
+        assertEquals("busy", LiveJson.errorCode(400, """{"code":"P0001","message":"busy"}"""))
     }
 
     @Test
@@ -156,8 +164,51 @@ class LiveTest {
         val batch = q.peek(3)
         assertEquals(listOf(1L, 2L, 3L), batch.map { it.t })
         q.add(pt(6)) // arrives while sending
-        q.confirm(batch.size)
+        assertEquals(3, q.confirm(batch))
         assertEquals(listOf(4L, 5L, 6L), q.all().map { it.t })
+        // A second confirm of the same batch removes nothing.
+        assertEquals(0, q.confirm(batch))
+        assertEquals(3, q.size)
+    }
+
+    @Test
+    fun capDropsATenthInOneGo() {
+        val q = LiveQueueCore(cap = 100)
+        assertEquals(10, q.dropStep)
+        assertEquals(0, q.addAll((1L..100L).map { pt(it) }))
+        assertEquals(10, q.add(pt(101))) // full: the oldest ten go at once
+        assertEquals(91, q.size)
+        assertEquals(11L, q.peek(1).first().t)
+        // The next nine fit without dropping anything.
+        assertEquals(0, q.addAll((102L..110L).map { pt(it) }))
+        assertEquals(100, q.size)
+        assertEquals(10, q.add(pt(111)))
+    }
+
+    @Test
+    fun overflowWhileSendingConfirmsOnlyTheRestOfTheBatch() {
+        // Bug before the fix: confirm(count) after the cap dropped part of the batch removed unsent new points.
+        val q = LiveQueueCore(cap = 10)
+        q.addAll((1L..10L).map { pt(it) })
+        val batch = q.peek(5) // 1..5 sent
+        q.add(pt(11)) // full: 1 is dropped (cap 10, step 1)
+        q.add(pt(12)) // 2 dropped
+        assertEquals(3, q.confirm(batch)) // only 3, 4, 5 were still waiting
+        assertEquals((6L..12L).toList(), q.all().map { it.t })
+    }
+
+    @Test
+    fun confirmAfterTheWholeBatchWasDroppedOrClearedRemovesNothing() {
+        val q = LiveQueueCore(cap = 4)
+        q.addAll((1L..4L).map { pt(it) })
+        val batch = q.peek(2)
+        q.addAll(listOf(pt(5), pt(6))) // 1 and 2 dropped
+        assertEquals(0, q.confirm(batch))
+        assertEquals(listOf(3L, 4L, 5L, 6L), q.all().map { it.t })
+        q.clear()
+        q.add(pt(7))
+        assertEquals(0, q.confirm(listOf(pt(3), pt(4))))
+        assertEquals(1, q.size)
     }
 
     @Test
@@ -184,7 +235,7 @@ class LiveTest {
         val f = File(dir, LiveQueue.FILE)
         val a = LiveQueue(f)
         (1L..4L).forEach { a.add(pt(it)) }
-        a.confirm(1)
+        a.confirm(a.peek(1))
         a.add(pt(5))
         a.add(LivePoint(6, 95.0, 0.0, null, null, null)) // unusable: never queued
         val b = LiveQueue(f) // the app restarted
@@ -311,6 +362,67 @@ class LiveTest {
     }
 
     @Test
+    fun wakesAtTheNextDueTime() {
+        val l = LiveFeedLogic(15_000)
+        // Nothing to send: wait for a point or a state, no timer.
+        assertNull(l.nextSendAt(0, queued = 0, stateDirty = false, notBeforeMs = 0))
+        // Never tried: due at once.
+        assertTrue(l.nextSendAt(null, queued = 1, stateDirty = false, notBeforeMs = 0)!! <= 0)
+        assertEquals(30_000L, l.nextSendAt(0, queued = 1, stateDirty = false, notBeforeMs = 0))
+        assertEquals(30_000L, l.nextSendAt(0, queued = 0, stateDirty = true, notBeforeMs = 0))
+        // Backoff later than the interval wins.
+        assertEquals(60_000L, l.nextSendAt(0, queued = 1, stateDirty = false, notBeforeMs = 60_000))
+        // It agrees with sendDue: false just before, true at the time.
+        for ((last, nb) in listOf(0L to 0L, 0L to 60_000L, 10_000L to 5_000L)) {
+            val at = l.nextSendAt(last, 3, false, nb)!!
+            assertFalse(l.sendDue(at - 1, last, 3, false, nb))
+            assertTrue(l.sendDue(at, last, 3, false, nb))
+        }
+    }
+
+    // ---------- sender: one send at a time, confirm by points ----------
+
+    @Test
+    fun sendsOnOneQueueNeverOverlap(): Unit = runBlocking {
+        val dir = Files.createTempDirectory("live").toFile()
+        val q = LiveQueue(File(dir, LiveQueue.FILE))
+        (1L..1200L).forEach { q.add(pt(it * 1000)) }
+        val got = java.util.Collections.synchronizedList(mutableListOf<Long>())
+        val inFlight = java.util.concurrent.atomic.AtomicInteger(0)
+        var overlap = false
+        val push: suspend (List<LivePoint>) -> LiveResult<Int> = { batch ->
+            if (inFlight.incrementAndGet() > 1) overlap = true
+            kotlinx.coroutines.delay(20)
+            got.addAll(batch.map { it.t })
+            inFlight.decrementAndGet()
+            LiveResult.Ok(batch.size)
+        }
+        // The final send of a stopped recording and the first of a new one, at the same time.
+        val a = launch(kotlinx.coroutines.Dispatchers.Default) { LiveSender.drain(q, push) }
+        val b = launch(kotlinx.coroutines.Dispatchers.Default) { LiveSender.drain(q, push) }
+        a.join(); b.join()
+        assertFalse("two sends overlapped", overlap)
+        assertEquals(0, q.size)
+        assertEquals("every point sent exactly once", (1L..1200L).map { it * 1000 }, got.toList())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun senderKeepsPointsOnFailureAndDropsABadBatch(): Unit = runBlocking {
+        val dir = Files.createTempDirectory("live").toFile()
+        val q = LiveQueue(File(dir, LiveQueue.FILE))
+        (1L..3L).forEach { q.add(pt(it)) }
+        val off = LiveSender.drain(q, { LiveResult.Failed(LiveResult.OFFLINE, offline = true) })
+        assertEquals(0, off.sent); assertEquals(3, q.size)
+        // Points added while a send is out are kept: only the sent batch is confirmed.
+        val out = LiveSender.drain(q, { batch -> q.add(pt(99)); LiveResult.Ok(batch.size) })
+        assertEquals(3, out.sent); assertEquals(listOf(99L), q.peek(10).map { it.t })
+        val bad = LiveSender.drain(q, { LiveResult.Failed(LiveResult.BAD_INPUT) })
+        assertEquals(LiveResult.BAD_INPUT, bad.failure?.code); assertEquals(0, q.size)
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun trackNames() {
         assertEquals("Anna", LiveFeedLogic.trackName(" Anna ", false))
         assertEquals("TEST Anna", LiveFeedLogic.trackName("Anna", true))
@@ -322,8 +434,9 @@ class LiveTest {
     fun chipWords() {
         assertNull(LiveStatus(LiveStatus.Kind.OFF).chip)
         assertEquals("Live", LiveStatus(LiveStatus.Kind.SENDING).chip)
-        assertEquals("Live: no signal, 12 queued", LiveStatus(LiveStatus.Kind.QUEUED, queued = 12, offline = true).chip)
-        assertEquals("Live: not set up", LiveStatus(LiveStatus.Kind.NOT_SET_UP).chip)
+        assertEquals("Live · no signal", LiveStatus(LiveStatus.Kind.QUEUED, queued = 12, offline = true).chip)
+        assertEquals("Live · 12 queued", LiveStatus(LiveStatus.Kind.QUEUED, queued = 12).chip)
+        assertEquals("Live · not set up", LiveStatus(LiveStatus.Kind.NOT_SET_UP).chip)
     }
 
     // ---------- battery on the debrief ----------

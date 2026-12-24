@@ -105,7 +105,7 @@ object LiveJson {
             val id = p.optString("id", "").ifEmpty { return@mapNotNull null }
             val last = if (p.has("t") && !p.isNull("t")) pointFrom(p) else null
             LivePilot(id, p.optString("name", ""), PilotState.fromWire(p.optString("state", "")), int(p, "battery"),
-                long(p, "last_at"), last, alertFrom(p.opt("alert")))
+                long(p, "last_at"), last, alertFrom(p.opt("alert")), long(p, "joined_at"))
         }
         return LiveGroup(o.optString("name", ""), pilots)
     }
@@ -126,8 +126,12 @@ object LiveJson {
         return if (msg.matches(Regex("^[a-z_]{2,40}$"))) msg else "http_$status"
     }
 
-    /** True when a refusal is worth trying again later (server busy or paused), like having no signal. */
-    fun retryable(status: Int): Boolean = status >= 500 || status == 408 || status == 429
+    /**
+     * True when a refusal is worth trying again later (server busy or paused, or the service's hourly limit for new
+     * tracks and groups, code `busy`), like having no signal.
+     */
+    fun retryable(status: Int, code: String? = null): Boolean =
+        status >= 500 || status == 408 || status == 429 || code == LiveResult.BUSY
 
     private fun num(o: JSONObject, k: String): Double? =
         if (!o.has(k) || o.isNull(k)) null else o.optDouble(k, Double.NaN).takeIf { it.isFinite() }

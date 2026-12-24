@@ -40,6 +40,9 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi {
     override suspend fun cancelAlert(id: String, token: String, alertId: Long): LiveResult<Unit> =
         call("cancel_alert", LiveJson.args("p_id" to id, "p_token" to token, "p_alert" to alertId)) { }
 
+    override suspend fun cancelAlerts(id: String, token: String): LiveResult<Unit> =
+        call("cancel_alerts", LiveJson.args("p_id" to id, "p_token" to token)) { }
+
     override suspend fun createGroup(code: String, guideToken: String, name: String): LiveResult<Unit> =
         call("create_group", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_name" to name)) { }
 
@@ -57,6 +60,9 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi {
 
     override suspend fun deleteGroup(code: String, guideToken: String): LiveResult<Unit> =
         call("delete_group", LiveJson.args("p_code" to code, "p_guide_token" to guideToken)) { }
+
+    override suspend fun removePilot(code: String, guideToken: String, pilotId: String): LiveResult<Unit> =
+        call("remove_pilot", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_pilot" to pilotId)) { }
 
     private suspend fun <T> call(fn: String, body: JSONObject, parse: (String) -> T): LiveResult<T> = withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null
@@ -85,7 +91,8 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi {
                     LiveResult.Failed(BAD_RESPONSE)
                 }
             } else {
-                LiveResult.Failed(LiveJson.errorCode(status, text), offline = LiveJson.retryable(status))
+                val code = LiveJson.errorCode(status, text)
+                LiveResult.Failed(code, offline = LiveJson.retryable(status, code))
             }
         } catch (_: IOException) {
             // No network, no DNS, refused, timed out, TLS cut: all "try again later".

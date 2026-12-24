@@ -4,20 +4,28 @@ import kotlinx.coroutines.delay
 import java.io.File
 
 /**
- * Wave 3, S2: live points waiting to be sent, oldest first. Pure: no files, no clock. Holds at most [cap] points and
- * drops the oldest first when full. The sender [peek]s a batch and [confirm]s it only after the server said Ok, so a
- * failed send loses nothing.
+ * Wave 3, S2: live points waiting to be sent, oldest first. Pure: no files, no clock. Holds at most [cap] points;
+ * when a point would go over it, the oldest tenth is dropped in one go (so a full queue file is rewritten once per
+ * [dropStep] points, not on every point). The sender [peek]s a batch and [confirm]s exactly that batch only after the
+ * server said Ok, so a failed send loses nothing, and points dropped or added meanwhile never confuse the count.
  */
 class LiveQueueCore(val cap: Int = LiveQueue.CAP) {
     private val items = ArrayDeque<LivePoint>()
 
     val size: Int get() = items.size
 
-    /** Adds a point; returns how many old points were dropped to make room (0 or 1). */
+    /** How many of the oldest points go at once when the queue is full: a tenth of [cap], at least 1. */
+    val dropStep: Int get() = maxOf(1, cap / 10)
+
+    /** Adds a point; returns how many old points were dropped to make room (0, or [dropStep] when it was full). */
     fun add(p: LivePoint): Int {
-        items.addLast(p)
         var dropped = 0
-        while (items.size > cap) { items.removeFirst(); dropped++ }
+        if (items.size >= cap) {
+            val n = minOf(dropStep, items.size)
+            repeat(n) { items.removeFirst() }
+            dropped = n
+        }
+        items.addLast(p)
         return dropped
     }
 
@@ -26,9 +34,24 @@ class LiveQueueCore(val cap: Int = LiveQueue.CAP) {
     /** Up to [n] of the oldest points, without removing them. */
     fun peek(n: Int = LiveQueue.BATCH): List<LivePoint> = items.take(n)
 
-    /** Removes the [n] oldest points: the ones the server accepted. */
-    fun confirm(n: Int) {
-        repeat(minOf(n, items.size)) { items.removeFirst() }
+    /**
+     * Removes the points of [batch] (a [peek] the server accepted) that are still at the front. Points are matched
+     * by value (time and position), not counted: if the cap dropped some of the batch while it was being sent, only
+     * the rest of it goes, and newer points stay. If the queue was cleared meanwhile, nothing is removed. Returns
+     * how many were removed.
+     */
+    fun confirm(batch: List<LivePoint>): Int {
+        if (batch.isEmpty() || items.isEmpty()) return 0
+        // Drops only take from the front, so what is left of the batch is still the queue's front, in order.
+        val start = batch.indexOf(items.first())
+        if (start < 0) return 0
+        var removed = 0
+        for (i in start until batch.size) {
+            if (items.isEmpty() || items.first() != batch[i]) break
+            items.removeFirst()
+            removed++
+        }
+        return removed
     }
 
     fun all(): List<LivePoint> = items.toList()
@@ -71,10 +94,10 @@ class LiveQueue(private val file: File, cap: Int = CAP) {
     @Synchronized
     fun peek(n: Int = BATCH): List<LivePoint> = core.peek(n)
 
+    /** Removes exactly the points of [batch] that are still waiting (see [LiveQueueCore.confirm]). */
     @Synchronized
-    fun confirm(n: Int) {
-        if (n <= 0) return
-        core.confirm(n)
+    fun confirm(batch: List<LivePoint>) {
+        if (core.confirm(batch) == 0) return
         try { rewrite() } catch (_: Exception) {}
     }
 
@@ -92,6 +115,16 @@ class LiveQueue(private val file: File, cap: Int = CAP) {
     }
 
     companion object {
+        @Volatile private var shared: LiveQueue? = null
+
+        /**
+         * The one queue file of this phone, shared by the live feed and "new link" (which empties it, so points of
+         * the old link are never sent to the new one).
+         */
+        fun shared(context: android.content.Context): LiveQueue = shared ?: synchronized(this) {
+            shared ?: LiveQueue(File(context.applicationContext.filesDir, FILE)).also { shared = it }
+        }
+
         const val FILE = "live-queue.jsonl"
         /** At most this many points kept (about 3.5 days at one every 15 s). */
         const val CAP = 20_000
