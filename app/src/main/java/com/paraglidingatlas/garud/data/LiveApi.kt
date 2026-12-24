@@ -26,6 +26,12 @@ interface LiveApi {
 
     suspend fun cancelAlert(id: String, token: String, alertId: Long): LiveResult<Unit>
 
+    /**
+     * Closes every open alert of this track and puts its state back to [PilotState.GROUND] or [PilotState.FLYING]
+     * (review fix 1: an SOS, or a crash alert whose id was lost, must never stay stuck). Safe to call when none is open.
+     */
+    suspend fun cancelAlerts(id: String, token: String): LiveResult<Unit> = LiveResult.Failed(LiveResult.NOT_SET_UP)
+
     /** Fails with code [LiveResult.CODE_TAKEN] when the code is already in use. */
     suspend fun createGroup(code: String, guideToken: String, name: String): LiveResult<Unit>
 
