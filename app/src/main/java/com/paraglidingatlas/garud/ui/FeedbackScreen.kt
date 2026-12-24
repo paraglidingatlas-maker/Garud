@@ -91,7 +91,7 @@ fun FeedbackContent(
         Spacer(Modifier.height(2.dp))
         if (state == FeedbackState.SENT || state == FeedbackState.QUEUED) {
             BTile(Modifier.fillMaxWidth()) {
-                Body(if (state == FeedbackState.SENT) "Sent. Thank you." else "Saved. It will be sent the next time Garud opens with a connection.", c.tx)
+                Body(if (state == FeedbackState.SENT) "Sent. Thank you." else "Saved. It will be sent when Garud can reach the server.", c.tx)
             }
             WidePill("Done", onBack, strong = true)
             return@Column
@@ -142,8 +142,18 @@ private fun appLog(context: Context): String = try {
     "The log could not be read."
 }
 
-/** Names typed into the app, taken out of anything sent. */
-internal fun personalNames(): List<String> {
+/**
+ * What is taken out of anything sent: names typed into the app, saved places and the goal, sites and notes of the
+ * flights the logbook has read. Reads memory only (safe in the crash handler).
+ */
+internal fun personalNames(): Scrub.Personal {
     val p = Settings.state.value
-    return listOfNotNull(p.pilotName, p.retrieveName, Sos.contact.value?.name)
+    val entries = runCatching { com.paraglidingatlas.garud.data.LogbookIndex.cached() }.getOrDefault(emptyList())
+    val places = com.paraglidingatlas.garud.data.Places.all.value.map { it.name } +
+        listOfNotNull(com.paraglidingatlas.garud.data.Places.goal.value?.name) + entries.map { it.site }
+    return Scrub.Personal(
+        names = listOfNotNull(p.pilotName, p.retrieveName, Sos.contact.value?.name),
+        places = places.filter { it.isNotBlank() },
+        notes = entries.map { it.text }.filter { it.isNotBlank() }
+    )
 }

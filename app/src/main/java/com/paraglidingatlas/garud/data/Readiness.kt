@@ -338,6 +338,15 @@ object ReadinessStore {
     fun load(context: Context): List<ReadinessCheck> =
         file(context).takeIf { it.exists() }?.let { Readiness.fromJson(it.readText()) } ?: emptyList()
 
+    /** Wave 5, R6: the history after a restore merged it ([BackupExtras]). */
+    @Synchronized
+    fun replace(context: Context, checks: List<ReadinessCheck>) {
+        val f = file(context)
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(Readiness.toJson(checks.sortedBy { it.timeMs }.takeLast(KEEP)))
+        if (!tmp.renameTo(f)) { f.writeText(tmp.readText()); tmp.delete() }
+    }
+
     @Synchronized
     fun add(context: Context, check: ReadinessCheck) {
         val l = (load(context) + check).sortedBy { it.timeMs }.takeLast(KEEP)

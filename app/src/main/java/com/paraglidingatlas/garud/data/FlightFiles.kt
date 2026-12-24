@@ -127,7 +127,7 @@ object FlightFiles {
     /** Reads a whole flight folder, or null if the version 1 files are missing or damaged. */
     fun read(dir: File): Flight? = try {
         val summary = summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
-        val samples = FlightJournal.parse(File(dir, SAMPLES).readText())
+        val samples = samplesOf(dir)
         val rrFile = File(dir, RR)
         val rr = if (!rrFile.exists()) emptyList() else parseRr(rrFile.readText())
         Flight(
@@ -140,6 +140,18 @@ object FlightFiles {
         )
     } catch (e: Exception) {
         null
+    }
+
+    /**
+     * Wave 5, R6: the points from samples.csv, or, when it is missing (a zip or backup that kept only the IGC),
+     * rebuilt from flight.igc with [IgcRead] (speed and climb worked out as for an imported flight).
+     */
+    internal fun samplesOf(dir: File): List<Sample> {
+        val csv = File(dir, SAMPLES)
+        if (csv.exists()) return FlightJournal.parse(csv.readText())
+        val igc = File(dir, IGC)
+        val text = String(igc.readBytes(), Charsets.ISO_8859_1)
+        return FlightImport.derive(FlightImport.inOrder(IgcRead.samples(text)))
     }
 
     fun readSummary(dir: File): FlightSummary? = try {
@@ -221,6 +233,18 @@ object FlightFiles {
     /** Reads notes.json, applies [change] and writes the result, all under one lock. Returns what was written. */
     fun updateNotes(dir: File, change: (FlightNotes) -> FlightNotes): FlightNotes = synchronized(notesLock) {
         val next = change(readNotes(dir))
+        writeNotes(dir, next)
+        next
+    }
+
+    /**
+     * Wave 5: as [updateNotes], but only when notes.json is missing or reads; a file that exists and does not read
+     * is never written over (it may hold the pilot's notes, to be recovered). Returns null then.
+     */
+    fun updateNotesIfReadable(dir: File, change: (FlightNotes) -> FlightNotes): FlightNotes? = synchronized(notesLock) {
+        val f = File(dir, NOTES)
+        val current = if (!f.exists()) FlightNotes() else try { notesFrom(JSONObject(f.readText())) } catch (e: Exception) { return null }
+        val next = change(current)
         writeNotes(dir, next)
         next
     }

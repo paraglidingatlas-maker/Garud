@@ -75,16 +75,24 @@ object Gear {
     }
 
     /**
-     * Hours of real flights (samples and simulated flights left out) that started at or after [sinceMs]:
-     * airtime from [airtimeS] where the flight has events (by id), else the whole recording.
+     * Hours of real flights (samples and simulated flights left out) that started at or after [sinceMs], and of
+     * the flights in [counted] whatever their date: airtime from [airtimeS] where the flight has events (by id),
+     * else the whole recording.
      */
-    fun loggedHours(flights: List<FlightSummary>, sinceMs: Long?, airtimeS: Map<String, Long> = emptyMap()): Double =
-        flights.filter { !DemoFlights.isDemo(it.id) && (sinceMs == null || it.startMs >= sinceMs) }
+    fun loggedHours(
+        flights: List<FlightSummary>, sinceMs: Long?, airtimeS: Map<String, Long> = emptyMap(), counted: Set<String> = emptySet()
+    ): Double =
+        flights.filter { !DemoFlights.isDemo(it.id) && (it.id in counted || sinceMs == null || it.startMs >= sinceMs) }
             .sumOf { airtimeS[it.id] ?: it.durationS } / 3600.0
 
-    /** Wing hours: hours before Garud plus the logbook since the wing was entered. */
-    fun wingHours(wing: Wing, log: GearLog, flights: List<FlightSummary>, airtimeS: Map<String, Long> = emptyMap()): Double =
-        wing.hoursOffset + loggedHours(flights, log.wingSinceMs, airtimeS)
+    /**
+     * Wing hours: hours before Garud plus the logbook since the wing was entered. Imported flights the pilot said
+     * count for this wing ([counted], from their meta) count whatever their date; the caller leaves out the others.
+     */
+    fun wingHours(
+        wing: Wing, log: GearLog, flights: List<FlightSummary>, airtimeS: Map<String, Long> = emptyMap(), counted: Set<String> = emptySet()
+    ): Double =
+        wing.hoursOffset + loggedHours(flights, log.wingSinceMs, airtimeS, counted)
 
     /** How the wing in settings relates to the one the gear log counts for. */
     enum class WingChange {
@@ -130,11 +138,14 @@ object Gear {
      * Line check: every 100 hours or 2 years, whichever comes first, from the last check (or from new:
      * hours before Garud plus the logbook). Unknown for the generic wing until a check is dated.
      */
-    fun lineCheck(wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap()): GearDue {
+    fun lineCheck(
+        wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap(),
+        counted: Set<String> = emptySet()
+    ): GearDue {
         val since = log.wingCheckMs
         // No wing entered and no check dated: nothing to count from yet.
         if (wing.generic && since == null) return GearDue("Wing", "Line check", null, null)
-        val hoursSince = if (since != null) loggedHours(flights, since, airtimeS) else wingHours(wing, log, flights, airtimeS)
+        val hoursSince = if (since != null) loggedHours(flights, since, airtimeS) else wingHours(wing, log, flights, airtimeS, counted)
         val from = since ?: log.wingSinceMs
         val days = from?.let { daysLeft(it + LINE_CHECK_DAYS * DAY_MS, nowMs) }
         return GearDue("Wing", "Line check", days, LINE_CHECK_HOURS - hoursSince)
@@ -146,8 +157,11 @@ object Gear {
     fun reserveRepack(log: GearLog, nowMs: Long) =
         GearDue("Reserve", "Repack", log.reservePackedMs?.let { daysLeft(it + log.repackDays * DAY_MS, nowMs) }, null)
 
-    fun allDue(wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap()) =
-        listOf(lineCheck(wing, log, flights, nowMs, airtimeS), harnessCheck(log, nowMs), reserveRepack(log, nowMs))
+    fun allDue(
+        wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap(),
+        counted: Set<String> = emptySet()
+    ) =
+        listOf(lineCheck(wing, log, flights, nowMs, airtimeS, counted), harnessCheck(log, nowMs), reserveRepack(log, nowMs))
 
     /** The item to show on home: anything overdue first, then the soonest; null when no date is set at all. */
     fun next(due: List<GearDue>): GearDue? = due.filter { it.known }.minWithOrNull(

@@ -247,7 +247,15 @@ class FlightImportTest {
         assertFalse(FlightImport.wingMatches("Ozone Rush 6", iota))
         assertFalse(FlightImport.wingMatches("", iota))
         assertFalse("generic wing", FlightImport.wingMatches("Advance Iota 2", Wing()))
-        assertTrue("make when no model", FlightImport.wingMatches("Ozone Rush 6", Wing("Ozone", "", "", generic = false)))
+        // Wave 5 fix: the make alone never matches; the model matches as whole words and number groups.
+        assertFalse("make alone", FlightImport.wingMatches("Ozone Rush 6", Wing("Ozone", "", "", generic = false)))
+        assertTrue(FlightImport.wingMatches("Advance IOTA 2 26", iota))
+        val iota1 = Wing("Advance", "Iota", "26", Cert.EN_C, generic = false)
+        assertFalse("Iota is not Iota 2", FlightImport.wingMatches("Advance Iota 2", iota1))
+        assertFalse("Iota is not Iota2", FlightImport.wingMatches("IOTA2 26", iota1))
+        assertTrue("Iota with its size", FlightImport.wingMatches("Advance Iota 26", iota1))
+        assertFalse("part of a word", FlightImport.wingMatches("Advance Iotaz 2", iota))
+        assertFalse("Rush is not Rush 6", FlightImport.wingMatches("Ozone Rush 6", Wing("Ozone", "Rush", "", generic = false)))
     }
 
     @Test

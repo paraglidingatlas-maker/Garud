@@ -51,8 +51,29 @@ object Perms {
     }
 
     /** Its own file, which Android backup leaves out: a refusal on the old phone says nothing about the new one. */
-    private fun prefs(c: Context) = c.getSharedPreferences("garud.perms", Context.MODE_PRIVATE)
-    private fun key(p: String) = "perm.refused.$p"
+    private fun prefs(c: Context): android.content.SharedPreferences {
+        val target = c.getSharedPreferences("garud.perms", Context.MODE_PRIVATE)
+        if (!moved) synchronized(this) { if (!moved) { runCatching { moveOld(c, target) }; moved = true } }
+        return target
+    }
+    private const val PREFIX = "perm.refused."
+    private fun key(p: String) = PREFIX + p
+    @Volatile private var moved = false
+
+    /**
+     * Before Wave 5 the refusal markers were in "garud": read them once and move them, so an old install keeps
+     * "Open phone settings". A marker already in "garud.perms" wins; the new file is written before the old is cleared.
+     */
+    @android.annotation.SuppressLint("ApplySharedPref")
+    private fun moveOld(c: Context, target: android.content.SharedPreferences) {
+        val old = c.getSharedPreferences("garud", Context.MODE_PRIVATE)
+        val keys = old.all.filter { (k, v) -> k.startsWith(PREFIX) && v is Boolean }
+        if (keys.isEmpty()) return
+        val e = target.edit()
+        for ((k, v) in keys) if (!target.contains(k)) e.putBoolean(k, v as Boolean)
+        if (!e.commit()) return
+        old.edit().apply { keys.keys.forEach { remove(it) } }.commit()
+    }
 
     /** True once Android has stopped showing its dialog for [permission] (refused twice, or "don't ask again"). */
     fun refusedForGood(context: Context, permission: String): Boolean =

@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Settings.load(this)
+        // Wave 5: live-service state and the saved alarm volume leave the backed-up "garud" file before anything reads them.
+        com.paraglidingatlas.garud.data.LiveStatePrefs.of(this)
         // Wave 3, S3: a crash alarm volume left raised (the app was closed mid-alarm) is put back.
         com.paraglidingatlas.garud.record.CrashAlarm.restoreSavedVolume(this)
         Places.load(this)

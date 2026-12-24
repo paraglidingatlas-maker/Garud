@@ -57,6 +57,9 @@ object LiveIdentity {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    /** Whether this install already made its live identity. False on a fresh or restored install (the file is not backed up). */
+    fun has(context: Context): Boolean = prefs(context).let { isValidId(it.getString(K_ID, null)) && isValidToken(it.getString(K_TOKEN, null)) }
+
     /** This phone's track id and token; made the first time. Reads a small preferences file: call off the main thread when you can. */
     @android.annotation.SuppressLint("ApplySharedPref") // the identity must be on disk before it is used
     @Synchronized

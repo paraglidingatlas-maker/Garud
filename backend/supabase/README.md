@@ -60,7 +60,7 @@ caller's token. Tokens are never stored, only their SHA-256.
 | `remove_pilot(p_code, p_guide_token, p_pilot)` | guide | Takes a pilot (by handle) out of the group; error `not_in_group`. |
 | `get_group(p_code, p_guide_token)` | guide | Every pilot's handle (as `id`), name, state, battery, when they joined (`joined_at`), last position and active alert. |
 | `delete_group(p_code, p_guide_token)` | guide | Ends the group; the pilots stay, without a group. |
-| `report_problem(p_install, p_kind, p_app, p_os, p_device, p_text)` | anyone (Wave 5, R8) | Stores a crash report or feedback (`kind` crash or feedback, text up to 20 000 characters) in `reports`. At most 10 an hour per install and 1000 an hour in all (`busy`). The app removes positions, numbers and names first; `install` is a random id, not the live identity. |
+| `report_problem(p_install, p_kind, p_app, p_os, p_device, p_text)` | anyone (Wave 5, R8) | Stores a crash report or feedback (`kind` crash or feedback, text up to 20 000 characters) in `reports`. At most 10 an hour per install, 1000 an hour and 5000 a day in all, and none while `reports` holds 50 000 rows or more (`busy`). The app removes positions, numbers and names first; `install` is a random id, not the live identity. |
 | `cleanup()` | owner only (pg_cron, SQL editor) | Retention, see below. Not callable with the publishable key. |
 
 State rules: a push does not overwrite `crash` or `sos` while the alert is active, and a push saying `ground` does
@@ -74,7 +74,7 @@ Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001",
 - Positions and alerts older than **3 days** are deleted (each push deletes that track's old points; `cleanup()`
   deletes everything older).
 - A track left in `crash` or `sos` with no open alert (for example its alert aged out) is set back to `ground`.
-- Crash reports and feedback older than **180 days** are deleted (Wave 5, R8).
+- Crash reports and feedback older than **90 days** are deleted (Wave 5, R8).
 - Groups and tracks not used for **14 days** are deleted. A phone whose track was removed registers it again with
   the same id the next time it sends, so its link keeps working.
 

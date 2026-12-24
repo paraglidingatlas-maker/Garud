@@ -509,12 +509,36 @@ set role anon;
 select pg_temp.expect_fail($q$select public.report_problem('install0003cc', 'crash', '', '', '', 'x')$q$, 'busy');
 reset role;
 delete from public.reports where install like 'flood%';
--- Kept 180 days.
-update public.reports set created_at = now() - interval '181 days' where install = 'install0002bb';
+-- At most 5000 a day across the service.
+insert into public.reports (install, kind, body, created_at)
+    select 'flood' || g, 'crash', 'x', now() - interval '3 hours' from generate_series(1, 5000) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.report_problem('install0003cc', 'crash', '', '', '', 'x')$q$, 'busy');
+reset role;
+update public.reports set created_at = now() - interval '25 hours' where install like 'flood%';
+set role anon;
+select public.report_problem('install0003cc', 'crash', '', '', '', 'a day later');
+reset role;
+delete from public.reports where install like 'flood%';
+-- None while the table holds 50 000 rows or more, however old.
+insert into public.reports (install, kind, body, created_at)
+    select 'flood' || g, 'crash', 'x', now() - interval '30 days' from generate_series(1, 50000 - (select count(*) from public.reports)) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.report_problem('install0003cc', 'crash', '', '', '', 'full')$q$, 'busy');
+reset role;
+delete from public.reports where id = (select min(id) from public.reports where install like 'flood%');
+set role anon;
+select public.report_problem('install0003cc', 'crash', '', '', '', 'one place free');
+reset role;
+delete from public.reports where install like 'flood%';
+-- Kept 90 days.
+update public.reports set created_at = now() - interval '91 days' where install = 'install0002bb';
+update public.reports set created_at = now() - interval '89 days' where install = 'install0003cc';
 select public.cleanup();
 do $$ begin
     assert not exists (select 1 from public.reports where install = 'install0002bb'), 'old reports removed';
     assert exists (select 1 from public.reports where install = 'install0001aa'), 'recent reports kept';
+    assert (select count(*) from public.reports where install = 'install0003cc') = 2, 'reports of 89 days kept';
 end $$;
 delete from public.reports;
 \echo 'reports ok'

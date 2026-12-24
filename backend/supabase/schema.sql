@@ -71,7 +71,7 @@ alter table public.tracks add column if not exists joined_at timestamptz null;
 
 -- Wave 5, R8: crash reports and feedback from the app. Nothing in them says where or who the pilot is: the app
 -- removes positions, numbers and names before sending, and `install` is a random id of the app install, not the
--- live tracking identity. Kept 180 days.
+-- live tracking identity. Kept 90 days.
 create table if not exists public.reports (
     id          bigserial primary key,
     install     text not null,
@@ -586,8 +586,9 @@ end $$;
 -- Wave 5, R8: crash reports and feedback
 -- ---------------------------------------------------------------------------------------------------------------
 
--- Stores one crash report or feedback message. At most 10 an hour from one install and 1000 an hour across the
--- service (busy: the app keeps the report and tries again later). Text at most 20 000 characters.
+-- Stores one crash report or feedback message. At most 10 an hour from one install, 1000 an hour and 5000 a day
+-- across the service, and none while the table holds 50 000 rows or more (busy: the app keeps the report and tries
+-- again later). Text at most 20 000 characters.
 create or replace function public.report_problem(p_install text, p_kind text, p_app text, p_os text, p_device text, p_text text)
 returns void
 language plpgsql security definer
@@ -604,6 +605,9 @@ begin
     select count(*) into n from public.reports where install = p_install and created_at > now() - interval '1 hour';
     if n >= 10 then perform public._garud_fail('busy'); end if;
     perform public._garud_check_rate('reports', 1000);
+    select count(*) into n from public.reports where created_at > now() - interval '1 day';
+    if n >= 5000 then perform public._garud_fail('busy'); end if;
+    if exists (select 1 from public.reports offset 49999 limit 1) then perform public._garud_fail('busy'); end if;
     insert into public.reports (install, kind, app, os, device, body)
     values (p_install, p_kind, coalesce(p_app, ''), coalesce(p_os, ''), coalesce(p_device, ''), p_text);
     -- Without pg_cron, about one report in 50 does a small slice of the general cleanup.
@@ -623,7 +627,7 @@ begin
     delete from public.groups where code = p_code;
 end $$;
 
--- Retention: positions and alerts older than 3 days, groups and tracks idle for 14 days, reports older than 180 days
+-- Retention: positions and alerts older than 3 days, groups and tracks idle for 14 days, reports older than 90 days
 -- (Wave 5, R8), and a crash or sos state with no open alert left (e.g. its alert aged out) set back to ground. At most p_limit rows of each kind a call,
 -- and only one call at a time (others return at once), so a push that runs it stays quick.
 create or replace function public._garud_cleanup(p_limit int) returns void
@@ -643,7 +647,7 @@ begin
     delete from public.tracks where id = any(array(
         select id from public.tracks where last_at < idle limit p_limit));
     delete from public.reports where id = any(array( -- Wave 5, R8
-        select id from public.reports where created_at < now() - interval '180 days' limit p_limit));
+        select id from public.reports where created_at < now() - interval '90 days' limit p_limit));
     update public.tracks set state = 'ground' where id = any(array(
         select tr.id from public.tracks tr
         where tr.state in ('crash', 'sos')

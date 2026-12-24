@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Wave 5, R6: Android backup (Android 12 and later). Only the logbook, the gear log and the settings are kept.
-    Everything else is left out because it is not listed: files/in-flight/ (the recording journal), files/import-tmp/,
-    map tiles (osmdroid), terrain, airspace, weather and site downloads, the live-tracking queue and session files,
-    crash reports, caches, and the "garud.live" and "garud.livestate" preferences (live-tracking id, write token,
-    tour group and open alerts). Cloud backup is capped at 25 MB by Android: best effort; the export zip is the sure way.
+    Wave 5, R6: Android backup (Android 12 and later). Only small files: the settings (garud.xml: settings, saved
+    places and goal, saved tasks), the gear log and the readiness history. Flights are left out: Android caps cloud
+    backup at 25 MB per app and saves nothing at all (settings included) once an app is over it, and an <include path>
+    cannot pick some files inside every flight folder (no wildcards). The export zip is the way to keep flights.
+    Everything else is left out because it is not listed: flights/, files/in-flight/ (the recording journal),
+    files/import-tmp/, map tiles (osmdroid), terrain, airspace, weather and site downloads, the live-tracking queue and
+    session files, crash reports, caches, and the "garud.live" and "garud.livestate" preferences (live-tracking id,
+    write token, tour group, open alerts, saved alarm volume).
 -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <include domain="file" path="flights/" />
         <include domain="file" path="gear.json" />
+        <include domain="file" path="readiness.json" />
         <include domain="sharedpref" path="garud.xml" />
     </cloud-backup>
     <device-transfer>
-        <include domain="file" path="flights/" />
         <include domain="file" path="gear.json" />
+        <include domain="file" path="readiness.json" />
         <include domain="sharedpref" path="garud.xml" />
     </device-transfer>
 </data-extraction-rules>

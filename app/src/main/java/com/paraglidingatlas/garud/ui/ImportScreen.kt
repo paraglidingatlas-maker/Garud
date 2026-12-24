@@ -106,7 +106,8 @@ fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         BentoConfirm(
             title = "Count ${if (n == 1) "this flight" else "these flights"} for ${prefs.wing.name}?",
             text = (if (n == 1) "One imported flight names another glider, or none. " else "$n imported flights name another glider, or none. ") +
-                "Counted flights add to this wing's hours in the gear log.",
+                "Counted flights add to this wing's hours in the gear log, whatever their date. " +
+                "Leave out flights already in \"Hours before Garud\" in Settings, or they count twice.",
             confirm = "Count ${if (n == 1) "it" else "them"}",
             dismiss = "No",
             onConfirm = {
@@ -194,7 +195,8 @@ private fun ImportResult(
         }
     }
     val matched = imported.count { it.wingMatched }
-    if (matched > 0) Body("${if (matched == 1) "1 flight counts" else "$matched flights count"} for ${wing.name}: its glider type matches.", c.mu, 13.sp)
+    if (matched > 0) Body("${if (matched == 1) "1 flight counts" else "$matched flights count"} for ${wing.name}: its glider type matches. " +
+        "If they are already in \"Hours before Garud\", lower that in Settings so they do not count twice.", c.mu, 13.sp)
     if (imported.isNotEmpty()) Group("Imported", imported, c.ok, onOpen)
     if (dup.isNotEmpty()) Group("Already in the logbook", dup, c.mu, onOpen)
     if (bad.isNotEmpty()) Group("Not readable", bad, c.pulse, null)
