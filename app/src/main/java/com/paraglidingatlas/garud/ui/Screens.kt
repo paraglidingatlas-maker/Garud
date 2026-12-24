@@ -24,7 +24,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onRetrieve = { router.open(Screen.Retrieve(it)) },
             onWeather = { router.open(Screen.Weather) },
             onStats = { router.open(Screen.Stats) },
-            onTour = { router.open(Screen.Tour) } // Wave 3, T1
+            onTour = { router.open(Screen.Tour) }, // Wave 3, T1
+            onSites = { router.open(Screen.Sites) }, onSite = { router.open(Screen.Site(it)) } // Wave 4, P3
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
@@ -57,5 +58,9 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Stats -> StatsScreen(onBack = back)
         Screen.Tour -> TourScreen(onBack = back, onGuide = { router.open(Screen.TourGuide) }) // Wave 3, T1
         Screen.TourGuide -> TourGuideScreen(onBack = back) // Wave 3, T1
+        // Wave 4, P3: site guide.
+        Screen.Sites -> SitesScreen(onBack = back, onSite = { router.open(Screen.Site(it)) })
+        is Screen.Site -> key(screen.key) { SiteScreen(screen.id, onBack = back, onWeather = { router.open(Screen.WeatherAt(it)) }) }
+        is Screen.WeatherAt -> key(screen.key) { WeatherScreen(onBack = back, at = screen.place) }
     }
 }
