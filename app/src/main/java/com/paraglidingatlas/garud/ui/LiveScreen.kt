@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -128,6 +129,9 @@ fun LiveScreen(live: LiveState) {
     }
     val sound by VarioSound.on.collectAsStateWithLifecycle()
     val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
+    // Wave 4, I4-task: the task being flown, if any.
+    val taskLive by com.paraglidingatlas.garud.record.TaskWatch.state.collectAsStateWithLifecycle()
+    val taskFlown by com.paraglidingatlas.garud.record.TaskWatch.flying.collectAsStateWithLifecycle()
 
     // Airspace and terrain (I2, I3, beta): height above ground and the ground to the goal for the pages.
     androidx.compose.runtime.CompositionLocalProvider(LocalSafety provides rememberSafetyView()) {
@@ -147,7 +151,8 @@ fun LiveScreen(live: LiveState) {
         safetyBanner = rememberSafetyBanner(),
         stf = StfSetup(prefs.polar(), prefs.mcSetting, live.lastThermalClimb) { mc ->
             com.paraglidingatlas.garud.data.Settings.update(context) { it.copy(mcSetting = mc) }
-        }
+        },
+        task = taskLive, taskFlown = taskFlown // Wave 4, I4-task
     )
     }
 }
@@ -174,10 +179,23 @@ fun LiveContent(
     /** An airspace or terrain warning (beta); takes the status row's slot before a reminder. */
     safetyBanner: com.paraglidingatlas.garud.record.SafetyFeed.Banner? = null,
     /** Polar and MacCready setting for the speed to fly on the Glide page. */
-    stf: StfSetup = StfSetup()
+    stf: StfSetup = StfSetup(),
+    /** Wave 4, I4-task: the task being flown; adds the Task page between Glide and Map. */
+    task: com.paraglidingatlas.garud.record.TaskLive? = null,
+    /** The task of this recording, known from its start (before the first fix). */
+    taskFlown: com.paraglidingatlas.garud.data.FlightTask? = task?.status?.task
 ) {
     val c = LocalBento.current
-    val pager = rememberPagerState(initialPage = startPage) { 3 }
+    // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task).
+    val pages = livePages(taskFlown != null)
+    val pager = rememberPagerState(initialPage = pages.indexOf(startPage).coerceAtLeast(0)) { pages.size }
+    // The Task page can appear after the first frame: keep the pilot on the page they were on, by its id.
+    var shownId by remember { mutableIntStateOf(pages.getOrElse(pages.indexOf(startPage).coerceAtLeast(0)) { PAGE_MAP }) }
+    LaunchedEffect(pager.currentPage) { shownId = pages.getOrElse(pager.currentPage) { PAGE_MAP } }
+    LaunchedEffect(pages) {
+        val i = pages.indexOf(shownId)
+        if (i >= 0 && i != pager.currentPage) pager.scrollToPage(i)
+    }
     val scope = rememberCoroutineScope()
     var sos by remember { mutableStateOf(sosOpen) }
     Box(Modifier.fillMaxSize()) {
@@ -233,16 +251,17 @@ fun LiveContent(
         LiveChip()
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
-            when (page) {
-                0 -> ThermalPage(live, trends)
-                1 -> GlidePage(live, trends, nav.goal, trimSink, stf)
-                else -> MapPage(live, trends, nav, trimSink)
+            when (pages.getOrElse(page) { PAGE_MAP }) {
+                PAGE_THERMAL -> ThermalPage(live, trends)
+                PAGE_GLIDE -> GlidePage(live, trends, nav.goal, trimSink, stf)
+                PAGE_TASK -> TaskPage(live, task, taskFlown) // Wave 4, I4-task
+                else -> MapPage(live, trends, nav, trimSink, task)
             }
         }
 
         // Page tabs.
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.tile).padding(4.dp)) {
-            listOf("Thermal", "Glide", "Map").forEachIndexed { i, label ->
+            pages.map { PAGE_LABELS.getValue(it) }.forEachIndexed { i, label ->
                 val on = pager.currentPage == i
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
@@ -279,6 +298,17 @@ private fun SosChip(onClick: () -> Unit) {
         Text("SOS", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     }
 }
+
+// Wave 4, I4-task: the in-flight pages by a fixed id, so callers' start pages keep their meaning.
+private const val PAGE_THERMAL = 0
+private const val PAGE_GLIDE = 1
+private const val PAGE_MAP = 2
+private const val PAGE_TASK = 3
+private val PAGE_LABELS = mapOf(PAGE_THERMAL to "Thermal", PAGE_GLIDE to "Glide", PAGE_MAP to "Map", PAGE_TASK to "Task")
+
+/** Thermal, Glide, Map; with a task, Thermal, Glide, Task, Map. */
+private fun livePages(hasTask: Boolean) =
+    if (hasTask) listOf(PAGE_THERMAL, PAGE_GLIDE, PAGE_TASK, PAGE_MAP) else listOf(PAGE_THERMAL, PAGE_GLIDE, PAGE_MAP)
 
 /** The status row's fixed height: the reminder banner takes the same slot. */
 private val STATUS_H = 48.dp
@@ -608,7 +638,7 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?, home: Glide.
         val (verdict, col) = when (leg.reach) {
             Glide.Reach.EASY -> "In reach" to c.ok
             Glide.Reach.TIGHT -> "Tight" to c.warn
-            else -> "Out of reach" to c.pulse
+            else -> "Out of reach" to c.warn
         }
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -654,7 +684,7 @@ private fun homeVerdict(leg: Glide.Leg): Pair<String, Color> {
         leg.distM < 300 -> "Over take-off" to c.ok
         leg.reach == Glide.Reach.EASY -> "Within glide" to c.ok
         leg.reach == Glide.Reach.TIGHT -> "Tight" to c.warn
-        else -> "Out of glide" to c.pulse
+        else -> "Out of glide" to c.warn
     }
 }
 
@@ -707,7 +737,7 @@ private fun TakeoffTile(live: LiveState, leg: Glide.Leg?) {
 // ---------- Map ----------
 
 @Composable
-private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double) {
+private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task: com.paraglidingatlas.garud.record.TaskLive? = null) {
     val c = LocalBento.current
     val u = LocalUnits.current
     var follow by remember { mutableStateOf(true) }
@@ -715,6 +745,7 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double) {
     val me = if (live.hasFix) GeoPoint(live.lat, live.lon) else null
     val takeoff = live.takeoffLat?.let { la -> live.takeoffLon?.let { GeoPoint(la, it) } }
     val l = legs(live, t, nav.goal, trimSink)
+    val taskMarksLive = remember(task?.status) { task?.let { taskMarks(it.status.task, it.status.route, it.status) } } // Wave 4, I4-task
     // The airspace this recording warns about (its own copy), else what the maps last loaded.
     val flightAir by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
     val savedAir by com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle()
@@ -722,19 +753,28 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double) {
         androidx.compose.runtime.CompositionLocalProvider(LocalCompactAirspaceLegend provides true) {
         FlightMap(
             MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places,
-                airspaces = flightAir.ifEmpty { savedAir?.items.orEmpty() }),
+                airspaces = flightAir.ifEmpty { savedAir?.items.orEmpty() },
+                task = taskMarksLive), // Wave 4, I4-task
             Modifier.fillMaxSize(), follow = follow, zoom = 13.0, recentre = recentre,
             onDrag = { follow = false }
         )
         }
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val g = l.goal
-            if (nav.goal != null && g != null) MapChip(
+            // Wave 4: with a task active, the Task page and the next-turnpoint chip give the distances; no second goal figure.
+            if (nav.goal != null && g != null && task?.status == null) MapChip(
                 "${nav.goal.name}  ${u.dist(g.distM)} ${u.dist}  " +
                     (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: "no progress"),
-                if (g.reach == Glide.Reach.NO) c.pulse else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
+                if (g.reach == Glide.Reach.NO) c.warn else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
+            // Wave 4, I4-task: the next turnpoint and the distance to its edge.
+            task?.status?.let { s -> s.next?.let { i -> s.toEdgeM?.let { d ->
+                MapChip("${s.task.points[i].place.name}  ${u.dist(d)} ${u.dist}", c.orange)
+            } } }
             live.wind?.let { MapChip("Wind ${u.speed(it.speed)} ${u.speed} from ${compass(it.fromDeg)}", c.sky) }
+            // Wave 4, I4-score: the live cross-country score
+            val xc by com.paraglidingatlas.garud.record.XcWatch.live.collectAsStateWithLifecycle()
+            xcChipText(xc, u)?.let { MapChip(it, c.orange) }
             if (!live.hasFix) MapChip("Waiting for GPS", c.warn)
         }
         if (!follow) Box(

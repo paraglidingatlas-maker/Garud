@@ -80,10 +80,17 @@ object Maps {
         CacheManager(headless(context)).possibleTilesInArea(area(lat, lon), AREA_MIN_ZOOM, AREA_MAX_ZOOM)
 
     /** Downloads the tiles around a point. [onProgress] gets (done, total); [onDone] gets the number that failed. */
-    fun saveArea(context: Context, lat: Double, lon: Double, onProgress: (Int, Int) -> Unit, onDone: (Int) -> Unit) {
+    fun saveArea(context: Context, lat: Double, lon: Double, onProgress: (Int, Int) -> Unit, onDone: (Int) -> Unit) =
+        saveBox(context, area(lat, lon), AREA_MAX_ZOOM, onProgress, onDone)
+
+    // Wave 4, I4-task: the same download for any box (a task's route), up to [maxZoom].
+    fun tilesInBox(context: Context, box: BoundingBox, maxZoom: Int): Int =
+        CacheManager(headless(context)).possibleTilesInArea(box, AREA_MIN_ZOOM, maxZoom)
+
+    fun saveBox(context: Context, box: BoundingBox, maxZoom: Int, onProgress: (Int, Int) -> Unit, onDone: (Int) -> Unit) {
         val cm = CacheManager(headless(context))
         var total = 0
-        cm.downloadAreaAsyncNoUI(context, area(lat, lon), AREA_MIN_ZOOM, AREA_MAX_ZOOM, object : CacheManager.CacheManagerCallback {
+        cm.downloadAreaAsyncNoUI(context, box, AREA_MIN_ZOOM, maxZoom, object : CacheManager.CacheManagerCallback {
             override fun onTaskComplete() = onDone(0)
             override fun onTaskFailed(errors: Int) = onDone(errors)
             override fun updateProgress(progress: Int, currentZoomLevel: Int, zoomMin: Int, zoomMax: Int) = onProgress(progress, total)
@@ -110,8 +117,14 @@ class MapMarks(
      */
     val flownTo: Int? = null,
     /** Airspace to outline (I2, beta); tap one for its name and limits. */
-    val airspaces: List<com.paraglidingatlas.garud.data.Airspace> = emptyList()
+    val airspaces: List<com.paraglidingatlas.garud.data.Airspace> = emptyList(),
+    /** Wave 4, I4-task: the task's cylinders and optimised line. */
+    val task: TaskMarks? = null
 )
+
+/** Wave 4, I4-task: a task drawn on the map. [line] is the optimised route, [goalLine] a goal line's two ends. */
+class TaskMarks(val cylinders: List<TaskCircle>, val line: List<DoubleArray>, val goalLine: Pair<DoubleArray, DoubleArray>? = null)
+class TaskCircle(val lat: Double, val lon: Double, val radiusM: Double, val tagged: Boolean = false, val next: Boolean = false)
 
 private val Track = Color(0xFFFF6A1A)
 private val Goal = Color(0xFF0E9F7E)
@@ -182,6 +195,9 @@ private class MarksOverlay : Overlay() {
 
         // Airspace outlines (beta), under everything else.
         if (marks.airspaces.isNotEmpty()) drawAirspaces(c, mv, marks.airspaces, d)
+
+        // Wave 4, I4-task: task cylinders and the optimised line.
+        marks.task?.let { drawTask(c, mv, it, d) }
 
         // Places as small dots with their names.
         text.textSize = 13 * d
@@ -263,6 +279,51 @@ private class MarksOverlay : Overlay() {
     }
 }
 
+// Wave 4, I4-task: cylinders as circles (green once reached, orange for the next), the route as a dashed line.
+// Drawing happens on the main thread only, so one set of paints and scratch objects serves every map.
+private val taskStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+private val taskFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+private val taskPt = android.graphics.Point()
+private val taskGeo = GeoPoint(0.0, 0.0)
+private val taskPath = android.graphics.Path()
+private var taskDash: android.graphics.DashPathEffect? = null
+private var taskDashD = 0f
+
+private fun drawTask(c: android.graphics.Canvas, mv: MapView, t: TaskMarks, d: Float) {
+    val pj = mv.projection
+    val pt = taskPt
+    val geo = taskGeo
+    val stroke = taskStroke.apply { strokeWidth = 3 * d; pathEffect = null }
+    val fill = taskFill
+    for (cy in t.cylinders) {
+        geo.setCoords(cy.lat, cy.lon); pj.toPixels(geo, pt)
+        val x = pt.x.toFloat(); val y = pt.y.toFloat()
+        val e = com.paraglidingatlas.garud.data.TaskGeo.dest(cy.lat, cy.lon, 90.0, cy.radiusM)
+        geo.setCoords(e[0], e[1]); pj.toPixels(geo, pt)
+        val r = kotlin.math.hypot((pt.x - x).toDouble(), (pt.y - y).toDouble()).toFloat().coerceAtLeast(3 * d)
+        val col = when { cy.tagged -> Goal; cy.next -> Track; else -> Me }
+        fill.color = col.copy(alpha = 0.12f).toArgb(); c.drawCircle(x, y, r, fill)
+        stroke.color = col.toArgb(); c.drawCircle(x, y, r, stroke)
+    }
+    t.goalLine?.let { (a, b) ->
+        geo.setCoords(a[0], a[1]); pj.toPixels(geo, pt); val ax = pt.x.toFloat(); val ay = pt.y.toFloat()
+        geo.setCoords(b[0], b[1]); pj.toPixels(geo, pt)
+        stroke.color = Ink.toArgb(); stroke.strokeWidth = 5 * d; c.drawLine(ax, ay, pt.x.toFloat(), pt.y.toFloat(), stroke)
+    }
+    if (t.line.size >= 2) {
+        val path = taskPath.apply { reset() }
+        t.line.forEachIndexed { i, p ->
+            geo.setCoords(p[0], p[1]); pj.toPixels(geo, pt)
+            if (i == 0) path.moveTo(pt.x.toFloat(), pt.y.toFloat()) else path.lineTo(pt.x.toFloat(), pt.y.toFloat())
+        }
+        stroke.color = Ink.toArgb(); stroke.strokeWidth = 2.5f * d
+        if (taskDash == null || taskDashD != d) { taskDash = android.graphics.DashPathEffect(floatArrayOf(10 * d, 7 * d), 0f); taskDashD = d }
+        stroke.pathEffect = taskDash
+        c.drawPath(path, stroke)
+        stroke.pathEffect = null
+    }
+}
+
 /**
  * The map: OpenTopoMap tiles with the flight drawn on top. With [follow] the map keeps the glider in the
  * middle; a drag by the pilot calls [onDrag] so the caller can stop following. [onLongPress] adds a place.
@@ -296,7 +357,8 @@ fun FlightMap(
                     zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                     isTilesScaledToDpi = true
                     controller.setZoom(zoom)
-                    (centre ?: marks.me ?: marks.goal?.let { GeoPoint(it.lat, it.lon) })?.let { controller.setCenter(it) }
+                    (centre ?: marks.me ?: marks.goal?.let { GeoPoint(it.lat, it.lon) }
+                        ?: marks.task?.cylinders?.firstOrNull()?.let { GeoPoint(it.lat, it.lon) })?.let { controller.setCenter(it) }
                     overlays.add(MapEventsOverlay(object : MapEventsReceiver {
                         override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                             p ?: return false
@@ -342,6 +404,7 @@ private fun MapPreview(marks: MapMarks, modifier: Modifier) {
                 marks.me?.let { add(it.latitude to it.longitude) }
                 marks.takeoff?.let { add(it.latitude to it.longitude) }
                 marks.goal?.let { add(it.lat to it.lon) }
+                marks.task?.cylinders?.forEach { add(it.lat to it.lon) } // Wave 4, I4-task
             }
             if (pts.isEmpty()) return@Canvas
             val la0 = pts.minOf { it.first }; val la1 = pts.maxOf { it.first }
@@ -352,6 +415,17 @@ private fun MapPreview(marks: MapMarks, modifier: Modifier) {
             fun o(lat: Double, lon: Double) = Offset(size.width / 2 + ((lon - clo) * s).toFloat(), size.height / 2 - ((lat - cla) * s).toFloat())
             // Contour-like rings, so it reads as a map.
             for (k in 1..6) drawCircle(Color(0xFFD6CDB6), size.minDimension * k / 7f, Offset(size.width * 0.3f, size.height * 0.7f), style = Stroke(1.dp.toPx()))
+            // Wave 4, I4-task: cylinders and the optimised line (radius to scale in latitude).
+            marks.task?.let { t ->
+                for (cy in t.cylinders) {
+                    val col = when { cy.tagged -> Goal; cy.next -> Track; else -> Me }
+                    val rp = (cy.radiusM / 111_195.0 * s).toFloat().coerceAtLeast(3.dp.toPx())
+                    drawCircle(col.copy(alpha = 0.12f), rp, o(cy.lat, cy.lon))
+                    drawCircle(col, rp, o(cy.lat, cy.lon), style = Stroke(2.5.dp.toPx()))
+                }
+                for (i in 1 until t.line.size) drawLine(Ink, o(t.line[i - 1][0], t.line[i - 1][1]), o(t.line[i][0], t.line[i][1]), 2.dp.toPx(),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(18f, 12f)))
+            }
             for (a in marks.airspaces) {
                 if (a.type in com.paraglidingatlas.garud.data.AirspaceTypes.NOT_DRAWN) continue
                 val p = Path()

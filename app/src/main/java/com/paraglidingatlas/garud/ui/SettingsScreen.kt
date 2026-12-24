@@ -165,6 +165,8 @@ fun SettingsContent(
                     Chip("Goal", prefs.sayGoal, Modifier.weight(1f)) { onChange { it.copy(sayGoal = !it.sayGoal) } }
                     Chip("Wind", prefs.sayWind, Modifier.weight(1f)) { onChange { it.copy(sayWind = !it.sayWind) } }
                 }
+                // Wave 4, I4-score
+                Toggle("Cross-country score", if (prefs.sayScore) "Adds \"Score 23 kilometres\", an estimate" else "Off", prefs.sayScore) { v -> onChange { it.copy(sayScore = v) } }
                 Toggle("Quiet in strong climbs", "Waits while climbing over +1.5 m/s", prefs.quietInClimb) { v -> onChange { it.copy(quietInClimb = v) } }
                 Toggle("Voice over the vario", "Turns the beeps right down while speaking", prefs.voiceOverVario) { v -> onChange { it.copy(voiceOverVario = v) } }
             }

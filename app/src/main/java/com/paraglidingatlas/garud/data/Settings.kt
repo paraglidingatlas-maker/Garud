@@ -88,7 +88,11 @@ data class Prefs(
     // Wave 3, S3: crash detection (beta). Off by default; impact threshold in g (3 to 6), countdown in seconds (30 to 120)
     val crashOn: Boolean = false,
     val crashG: Double = 4.0,
-    val crashCountdownS: Int = 60
+    val crashCountdownS: Int = 60,
+    // Wave 4, I4-task: height kept in hand over the goal for the final glide, m
+    val finalGlideMarginM: Double = 200.0,
+    // Wave 4, I4-score: the cross-country score in the routine voice line
+    val sayScore: Boolean = false
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -123,7 +127,11 @@ data class Prefs(
         // Wave 3, S2
         "set.pilotName" to pilotName, "set.liveOn" to liveOn, "set.liveEvery" to liveEverySec,
         // Wave 3, S3
-        "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS
+        "set.crashOn" to crashOn, "set.crashG" to crashG.toString(), "set.crashCount" to crashCountdownS,
+        // Wave 4, I4-task
+        "set.fgMargin" to finalGlideMarginM.toString(),
+        // Wave 4, I4-score
+        "set.sayScore" to sayScore
     )
 
     companion object {
@@ -180,7 +188,11 @@ data class Prefs(
                 // Wave 3, S3
                 crashOn = b("set.crashOn", d.crashOn),
                 crashG = f("set.crashG")?.takeIf { it in CRASH_G_RANGE } ?: d.crashG,
-                crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS
+                crashCountdownS = i("set.crashCount")?.takeIf { it in CRASH_COUNTDOWN_RANGE } ?: d.crashCountdownS,
+                // Wave 4, I4-task
+                finalGlideMarginM = f("set.fgMargin")?.takeIf { it in FINAL_GLIDE_MARGINS } ?: d.finalGlideMarginM,
+                // Wave 4, I4-score
+                sayScore = b("set.sayScore", d.sayScore)
             )
         }
 
@@ -191,6 +203,9 @@ data class Prefs(
         // Wave 3, S3: the crash detection limits the settings allow.
         val CRASH_G_RANGE = 3.0..6.0
         val CRASH_COUNTDOWN_RANGE = 30..120
+
+        /** Wave 4, I4-task: the final glide margins the pilot can pick, m. */
+        val FINAL_GLIDE_MARGINS = listOf(100.0, 200.0, 300.0, 500.0)
     }
 }
 

@@ -18,15 +18,21 @@ object FlightStore {
 
     fun save(
         context: Context, samples: List<Sample>, rr: List<RrInterval>, demo: Boolean = false,
-        extras: FlightExtras = FlightExtras()
+        extras: FlightExtras = FlightExtras(),
+        /** Wave 4, I4-task: the task flown in this recording (from [TaskStore.takeForFlight]), written as task.json. */
+        task: FlightTask? = null
     ): String {
         val f = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
         f.timeZone = TimeZone.getTimeZone("UTC")
         val id = (if (demo) DemoFlights.PREFIX else "") + f.format(Date(samples.first().t))
         val meta = FlightMeta(app = appVersion(context), wing = Settings.state.value.wing, demo = demo)
         FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta)
+        task?.let { runCatching { FlightFiles.writeTask(File(root(context), id), it) } } // Wave 4, I4-task
         return id
     }
+
+    /** Wave 4, I4-task: the task flown with this flight, or null. */
+    fun loadTask(context: Context, id: String): FlightTask? = FlightFiles.readTask(File(root(context), id))
 
     fun list(context: Context): List<FlightSummary> =
         (root(context).listFiles() ?: emptyArray())

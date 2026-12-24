@@ -36,6 +36,14 @@ sealed interface Screen {
     // Wave 3, T1: tour mode (start or join a group) and the guide view.
     data object Tour : Screen { override val key = "tour" }
     data object TourGuide : Screen { override val key = "tourguide" }
+    // Wave 4, P3: the Atlas site guide, one site, and the weather for a given place (a site's take-off).
+    data object Sites : Screen { override val key = "sites" }
+    data class Site(val id: String) : Screen { override val key = "site/$id" }
+    data class WeatherAt(val place: com.paraglidingatlas.garud.data.WeatherPlace) : Screen {
+        override val key = "weatherat/${place.lat},${place.lon},${place.elevM}/${place.name}"
+    }
+    // Wave 4, I4-task: the task for the next flight.
+    data object Task : Screen { override val key = "task" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -74,6 +82,15 @@ sealed interface Screen {
                 "stats" -> Stats
                 "tour" -> Tour // Wave 3, T1
                 "tourguide" -> TourGuide // Wave 3, T1
+                "sites" -> Sites // Wave 4, P3
+                "site" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Site(key.substringAfter('/')) } // Wave 4, P3
+                "weatherat" -> { // Wave 4, P3
+                    val n = parts.getOrNull(1)?.split(',')?.map { it.toDoubleOrNull() }
+                    val name = parts.getOrNull(2)
+                    if (n != null && n.size == 3 && n[0] != null && n[1] != null && !name.isNullOrEmpty())
+                        WeatherAt(com.paraglidingatlas.garud.data.WeatherPlace(name, n[0]!!, n[1]!!, n[2] ?: Double.NaN)) else null
+                }
+                "task" -> Task // Wave 4, I4-task
                 else -> null
             }
         }

@@ -166,6 +166,7 @@ class RecordingService : Service() {
         if (saving) return
         release()
         val rec = FlightRecorder.stop()
+        val task = com.paraglidingatlas.garud.data.TaskStore.takeForFlight() // Wave 4, I4-task: this recording's task only
         val journal = this.journal
         this.journal = null
         saving = true
@@ -176,7 +177,7 @@ class RecordingService : Service() {
             var ok = true
             if (rec.samples.size >= MIN_SAMPLES) {
                 try {
-                    FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras)
+                    FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras, task = task)
                 } catch (e: Exception) {
                     ok = false
                 }

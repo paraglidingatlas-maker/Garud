@@ -50,7 +50,7 @@ object VoiceFeed {
     fun start() {
         job?.cancel()
         _banner.value = null
-        val c = Callouts()
+        val c = Callouts { XcWatch.live.value?.best } // Wave 4, I4-score
         job = scope.launch {
             merge(
                 FlightRecorder.events.map { In.E(it) },

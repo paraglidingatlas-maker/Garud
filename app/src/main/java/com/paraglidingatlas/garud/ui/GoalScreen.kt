@@ -101,7 +101,7 @@ private fun landingsFrom(context: Context): List<Landing> {
 
 /** Before take-off: pick the goal or landing field for the next flight, and keep the map for offline use. */
 @Composable
-fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
+fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) { // Wave 4, I4-task: onTask
     val context = LocalContext.current
     val goal by Places.goal.collectAsStateWithLifecycle()
     val places by Places.all.collectAsStateWithLifecycle()
@@ -145,12 +145,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
         val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
         if (centre == null) { mapState = "Set a goal or mark where you are first."; return }
         // The same button saves terrain for height above ground, and airspace when there is a key.
-        saveTerrainFor(context, centre.first, centre.second) { terrainState = it }
-        if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspace()
-        mapState = "Starting…"
-        Maps.saveArea(context, centre.first, centre.second,
-            onProgress = { done, total -> mapState = "Saving map tiles: $done of $total" },
-            onDone = { failed -> mapState = if (failed == 0) "Map saved for ${Maps.AREA_RADIUS_KM.roundToInt()} km around ${goal?.name ?: "here"}." else "Saved, but $failed tiles failed. Try again with better signal." })
+        saveAreaOffline(context, centre.first, centre.second, goal?.name ?: "here",
+            onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
     }
 
     // Weather (I5): a short line for the goal.
@@ -178,7 +174,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit) {
         airspaceState = airState,
         airspaceAge = airAge,
         onSaveAirspace = ::saveAirspace,
-        weatherLine = goalWeather?.let { weatherLine(it, units) }
+        weatherLine = goalWeather?.let { weatherLine(it, units) },
+        onTask = onTask // Wave 4, I4-task
     )
 
     dialog?.let { (start, typed) ->
@@ -212,7 +209,9 @@ fun GoalContent(
     airspaceAge: String? = null,
     onSaveAirspace: () -> Unit = {},
     /** A short forecast line for the goal, or null. */
-    weatherLine: String? = null
+    weatherLine: String? = null,
+    /** Wave 4, I4-task: opens the Task screen; null hides the button. */
+    onTask: (() -> Unit)? = null
 ) {
     val c = LocalBento.current
     Column(
@@ -251,6 +250,8 @@ fun GoalContent(
             Box(Modifier.weight(1f)) { WidePill("Type coordinates", onType) }
         }
         notice?.let { Body(it, c.orange, 14.sp) }
+        // Wave 4, I4-task: a task with turnpoints, start and goal, built here or imported from XCTrack.
+        onTask?.let { WidePill("Task: turnpoints, start and goal", it) }
 
         if (places.isNotEmpty()) {
             Kicker("Saved places")
@@ -367,4 +368,21 @@ private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave:
             state?.let { Body(it, c.sky, 13.sp) }
         }
     }
+}
+
+// Wave 4, P3: the Goal screen's "Save map for this area" as one call other screens can use (the Site screen).
+/**
+ * Saves map tiles ([Maps.AREA_RADIUS_KM] around the point), terrain, and airspace when there is an OpenAIP key,
+ * all in the background. Each callback gets progress and result lines for its part, on the main thread.
+ */
+fun saveAreaOffline(
+    context: Context, lat: Double, lon: Double, name: String,
+    onMap: (String) -> Unit, onTerrain: (String) -> Unit = {}, onAirspace: (String) -> Unit = {}
+) {
+    saveTerrainFor(context, lat, lon, onTerrain)
+    if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspaceFor(context, lat, lon, name, onAirspace)
+    onMap("Starting…")
+    Maps.saveArea(context, lat, lon,
+        onProgress = { done, total -> onMap("Saving map tiles: $done of $total") },
+        onDone = { failed -> onMap(if (failed == 0) "Map saved for ${Maps.AREA_RADIUS_KM.roundToInt()} km around $name." else "Saved, but $failed tiles failed. Try again with better signal.") })
 }

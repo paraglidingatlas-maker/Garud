@@ -53,6 +53,10 @@ object FlightFiles {
     const val ACCEL = "accel.csv"
     const val WIND = "wind.csv"
     const val NOTES = "notes.json"
+    /** Wave 4, I4-task: the task flown, when one was active (optional, see [TaskJson]). */
+    const val TASK = "task.json"
+    /** Wave 4, I4-score: the cross-country score, a cache worked out again when missing or from older rules. */
+    const val XC = "xc.json"
 
     const val EVENTS_HEADER = "t_ms,type,value\n"
     const val ACCEL_HEADER = "t_ms,peak_g\n"
@@ -174,6 +178,10 @@ object FlightFiles {
         val d = p[2].trim().toDoubleOrNull()
         if (t != null && s != null && d != null) WindPoint(t, s, d) else null
     }.toList()
+
+    // Wave 4, I4-task: the task flown, kept with the flight.
+    fun writeTask(dir: File, task: FlightTask) = File(dir, TASK).writeText(TaskJson.encode(task))
+    fun readTask(dir: File): FlightTask? = optional(dir, TASK) { TaskJson.decode(it) }
 
     // ---------- notes ----------
 
