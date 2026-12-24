@@ -110,7 +110,8 @@ fun SettingsScreen(
         onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
         onFeedback = onFeedback, // Wave 5, R8
         onFlightPages = onFlightPages, // Wave 6, 6.3
-        onLimits = onLimits // Wave 7, 7.1
+        onLimits = onLimits, // Wave 7, 7.1
+        onLicence = onLicence // Wave 7, 7.4
     )
 }
 
@@ -134,7 +135,8 @@ fun SettingsContent(
     onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onWelcome: () -> Unit = {}, // Wave 5, R1
-    onLimits: () -> Unit = {} // Wave 7, 7.1
+    onLimits: () -> Unit = {}, // Wave 7, 7.1
+    onLicence: () -> Unit = {} // Wave 7, 7.4
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -230,6 +232,7 @@ fun SettingsContent(
         }
 
         YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
+        LicenceSection(onLicence) // Wave 7, 7.4: licence logbook, in ui/LicenceScreen.kt
 
         Section("Demo") {
             Toggle("Demo mode", if (prefs.demo) "Readings, strap and flights are invented" else "Uses the real GPS, barometer and strap", prefs.demo) { v ->

@@ -118,7 +118,14 @@ data class Prefs(
     /** A [WeatherThermals] ordinal, 1 (weak) to 3 (strong). */
     val limThermals: Int? = null,
     val limBaseM: Double? = null,
-    val limRainPct: Double? = null
+    val limRainPct: Double? = null,
+    // Wave 7, 7.4 (Agent F): licence logbook. Federation is a [Federation] name ("" not chosen); skill dates are
+    // encoded by [Licence.encodeDates].
+    val licenceFederation: String = "",
+    val licenceLevel: String = "",
+    val licenceNumber: String = "",
+    val licenceSchool: String = "",
+    val licenceSkills: String = ""
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -167,7 +174,10 @@ data class Prefs(
         // Wave 7, 7.1 (Agent D)
         "set.lim.wind" to limWindKmh?.toString(), "set.lim.gust" to limGustKmh?.toString(),
         "set.lim.spread" to limSpreadKmh?.toString(), "set.lim.aloft" to limWindAloftKmh?.toString(),
-        "set.lim.therm" to limThermals, "set.lim.base" to limBaseM?.toString(), "set.lim.rain" to limRainPct?.toString()
+        "set.lim.therm" to limThermals, "set.lim.base" to limBaseM?.toString(), "set.lim.rain" to limRainPct?.toString(),
+        // Wave 7, 7.4 (Agent F)
+        "set.licFed" to licenceFederation, "set.licLevel" to licenceLevel, "set.licNumber" to licenceNumber,
+        "set.licSchool" to licenceSchool, "set.licSkills" to licenceSkills
     )
 
     companion object {
@@ -249,7 +259,11 @@ data class Prefs(
                 limWindKmh = lim("set.lim.wind", LimitKind.WIND), limGustKmh = lim("set.lim.gust", LimitKind.GUST),
                 limSpreadKmh = lim("set.lim.spread", LimitKind.SPREAD), limWindAloftKmh = lim("set.lim.aloft", LimitKind.WIND_ALOFT),
                 limThermals = i("set.lim.therm")?.takeIf { it.toDouble() in PersonalLimits.RANGES.getValue(LimitKind.THERMALS) },
-                limBaseM = lim("set.lim.base", LimitKind.BASE), limRainPct = lim("set.lim.rain", LimitKind.RAIN)
+                limBaseM = lim("set.lim.base", LimitKind.BASE), limRainPct = lim("set.lim.rain", LimitKind.RAIN),
+                // Wave 7, 7.4 (Agent F)
+                licenceFederation = s("set.licFed", d.licenceFederation).takeIf { f -> f.isEmpty() || Licence.federation(f) != null } ?: d.licenceFederation,
+                licenceLevel = s("set.licLevel", d.licenceLevel), licenceNumber = s("set.licNumber", d.licenceNumber),
+                licenceSchool = s("set.licSchool", d.licenceSchool), licenceSkills = s("set.licSkills", d.licenceSkills)
             )
         }
 

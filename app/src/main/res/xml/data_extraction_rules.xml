@@ -13,11 +13,15 @@
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="gear.json" />
         <include domain="file" path="readiness.json" />
+        <!-- Wave 7, 7.3: the return-after-a-scare plan -->
+        <include domain="file" path="scare-plan.json" />
         <include domain="sharedpref" path="garud.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="gear.json" />
         <include domain="file" path="readiness.json" />
+        <!-- Wave 7, 7.3: the return-after-a-scare plan -->
+        <include domain="file" path="scare-plan.json" />
         <include domain="sharedpref" path="garud.xml" />
     </device-transfer>
 </data-extraction-rules>
