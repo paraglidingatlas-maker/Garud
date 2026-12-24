@@ -30,3 +30,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 4 | Garud Flight Companion 4 | 23 Dec 2026 (takes over from chat 3 after build 0.1.16; runs the feature programme in `docs/ROADMAP.md`) |
 | 5 | Garud Flight Companion 5 | 24 Dec 2026 (takes over from chat 4 after Wave 0 and Wave 1, build 0.1.23; next: owner reports, then Wave 2) |
 | 6 | Garud Flight Companion 6 | 24 Dec 2026 (takes over from chat 5 after Wave 2, build 0.1.26; next: owner reports incl. airspace check, then Wave 3 with D1 Supabase) |
+| 7 | Garud Flight Companion 7 | 24 Dec 2026 (takes over from chat 6 after Wave 3, build 0.1.33 with the live service on; runs Wave 4) |

@@ -402,6 +402,16 @@ stress colours on real strap flights; OpenAIP `pos` query on the phone; centring
 detection on, "Test the alarm", "Simulate a crash" (alarm, countdown, "I'm OK"; let it run out once: SOS card with a
 TEST ONLY text); Tour tile, "See the sample group" (demo mode on).
 
+**Next (chat 7):** owner said "start wave 4" (24 Dec 2026). Wave 4 in `docs/ROADMAP.md`: I4 tasks and turnpoints,
+final glide, live cross-country score (free distance, flat and FAI triangles, tested against known flights); P3 site
+guide (D3 default: Kerio Valley and the tour destinations on paraglidingatlas.com, linked to podcast episodes,
+offline). Write `docs/specs/wave4.md`, run it like Waves 1 to 3 (builders in worktrees, lead merge, cold review, fix
+agents, Paparazzi check, build, file sent to the owner). Owner has not yet tested 0.1.33 or reported on any build;
+open checks: Wave 3 checklist (live link, simulated crash, tour group) and airspace near Gardermoen. Supabase connector
+is connected to his account (project `iwkmnclwmyhbbgifigvv`): schema changes go through the Supabase MCP tools and
+are mirrored in `backend/supabase/schema.sql`. Known follow-ups: HomeScreen logbook read during composition; battery
+cost of crash detection at 50 Hz; stress colours and centring scores on real flights; OpenAIP `pos` on the phone.
+
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
 needed for Wave 0), fix anything his report shows, then start Wave 0. Target: Wave 1 build on his phone by 10 Jan 2027,
