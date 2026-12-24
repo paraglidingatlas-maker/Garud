@@ -25,7 +25,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** What the in-flight Task page shows: where the task stands and the final glide estimate. */
-data class TaskLive(val status: TaskStatus, val glide: FinalGlideResult?)
+data class TaskLive(
+    val status: TaskStatus, val glide: FinalGlideResult?,
+    /** False until the recorder has a wind estimate: the glide then assumes still air. */
+    val hasWind: Boolean = true,
+    /** False when the goal came without a height: no final glide is worked out. */
+    val goalHeightKnown: Boolean = true
+)
 
 /**
  * Wave 4, I4-task: the task in the air. Started and stopped by [Speech] with a recording. Takes the active task
@@ -69,14 +75,16 @@ object TaskWatch {
                     val t = st.fixMs.takeIf { it > 0 } ?: System.currentTimeMillis()
                     val events = progress.add(t, st.lat, st.lon)
                     val status = progress.status(t, st.lat, st.lon)
-                    val glide = glideFor(task, status, st)
+                    val glide = glideFor(ctx, task, status, st)
                     for (e in events) tell(ctx, task, e)
                     val started = task.sssIndex == null || status.startMs != null
-                    if (!saidFinal && started && !status.madeGoal && (glide?.arrivalM ?: -1.0) >= 0) {
+                    // Spoken only with a wind estimate: a still-air glide can be far out into a headwind.
+                    if (!saidFinal && started && !status.madeGoal && st.wind != null && (glide?.arrivalM ?: -1.0) >= 0) {
                         saidFinal = true
                         Speech.say("Final glide", SpeechPriority.EVENT, "task.final")
                     }
-                    _state.value = TaskLive(status, glide)
+                    _state.value = TaskLive(status, glide, hasWind = st.wind != null,
+                        goalHeightKnown = task.points.last().place.alt.isFinite())
                 } catch (_: Exception) {
                     // Never let the task disturb a recording.
                 }
@@ -92,12 +100,33 @@ object TaskWatch {
         _flying.value = null
     }
 
-    private fun glideFor(task: FlightTask, s: TaskStatus, st: LiveState): FinalGlideResult? {
+    private fun glideFor(ctx: Context, task: FlightTask, s: TaskStatus, st: LiveState): FinalGlideResult? {
         if (s.next == null) return null
+        val goalAlt = task.points.last().place.alt
+        if (!goalAlt.isFinite()) return null // goal height unknown: say nothing rather than guess
         val p = Settings.state.value
         val mc = StfMaths.mcFor(p.mcSetting, st.lastThermalClimb)
-        return FinalGlide.compute(st.lat, st.lon, st.altM, s.route.drop(1), task.points.last().place.alt,
+        // GPS height is above the ellipsoid, the goal's above sea level: the same correction as height above ground.
+        val msl = st.altM - (geoidOffset(ctx, st.lat, st.lon, st.altM) ?: 0.0)
+        return FinalGlide.compute(st.lat, st.lon, msl, s.route.drop(1), goalAlt,
             p.finalGlideMarginM, p.polar(), mc, st.wind)
+    }
+
+    /** Quarter-degree cache of the geoid, as SafetyFeed keeps: the model barely changes over a quarter degree. */
+    private val geoid = HashMap<Long, Double?>()
+
+    /** Ellipsoid minus sea level height, m, from Android's model (Android 14 and later); null on older phones. */
+    private fun geoidOffset(ctx: Context, lat: Double, lon: Double, alt: Double): Double? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        val cell = kotlin.math.floor(lat * 4).toLong() * 10_000 + kotlin.math.floor(lon * 4).toLong()
+        synchronized(geoid) { if (geoid.containsKey(cell)) return geoid[cell] }
+        val off = try {
+            val loc = android.location.Location("garud").apply { latitude = lat; longitude = lon; altitude = alt }
+            android.location.altitude.AltitudeConverter().addMslAltitudeToLocation(ctx, loc)
+            if (loc.hasMslAltitude()) alt - loc.mslAltitudeMeters else null
+        } catch (_: Exception) { null }
+        synchronized(geoid) { geoid[cell] = off }
+        return off
     }
 
     private fun tell(ctx: Context, task: FlightTask, e: TaskEvent) {

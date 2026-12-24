@@ -280,12 +280,21 @@ private class MarksOverlay : Overlay() {
 }
 
 // Wave 4, I4-task: cylinders as circles (green once reached, orange for the next), the route as a dashed line.
+// Drawing happens on the main thread only, so one set of paints and scratch objects serves every map.
+private val taskStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+private val taskFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+private val taskPt = android.graphics.Point()
+private val taskGeo = GeoPoint(0.0, 0.0)
+private val taskPath = android.graphics.Path()
+private var taskDash: android.graphics.DashPathEffect? = null
+private var taskDashD = 0f
+
 private fun drawTask(c: android.graphics.Canvas, mv: MapView, t: TaskMarks, d: Float) {
     val pj = mv.projection
-    val pt = android.graphics.Point()
-    val geo = GeoPoint(0.0, 0.0)
-    val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3 * d }
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    val pt = taskPt
+    val geo = taskGeo
+    val stroke = taskStroke.apply { strokeWidth = 3 * d; pathEffect = null }
+    val fill = taskFill
     for (cy in t.cylinders) {
         geo.setCoords(cy.lat, cy.lon); pj.toPixels(geo, pt)
         val x = pt.x.toFloat(); val y = pt.y.toFloat()
@@ -302,14 +311,16 @@ private fun drawTask(c: android.graphics.Canvas, mv: MapView, t: TaskMarks, d: F
         stroke.color = Ink.toArgb(); stroke.strokeWidth = 5 * d; c.drawLine(ax, ay, pt.x.toFloat(), pt.y.toFloat(), stroke)
     }
     if (t.line.size >= 2) {
-        val path = android.graphics.Path()
+        val path = taskPath.apply { reset() }
         t.line.forEachIndexed { i, p ->
             geo.setCoords(p[0], p[1]); pj.toPixels(geo, pt)
             if (i == 0) path.moveTo(pt.x.toFloat(), pt.y.toFloat()) else path.lineTo(pt.x.toFloat(), pt.y.toFloat())
         }
         stroke.color = Ink.toArgb(); stroke.strokeWidth = 2.5f * d
-        stroke.pathEffect = android.graphics.DashPathEffect(floatArrayOf(10 * d, 7 * d), 0f)
+        if (taskDash == null || taskDashD != d) { taskDash = android.graphics.DashPathEffect(floatArrayOf(10 * d, 7 * d), 0f); taskDashD = d }
+        stroke.pathEffect = taskDash
         c.drawPath(path, stroke)
+        stroke.pathEffect = null
     }
 }
 

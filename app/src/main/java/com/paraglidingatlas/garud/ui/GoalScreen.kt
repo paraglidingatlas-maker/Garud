@@ -145,12 +145,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
         if (centre == null) { mapState = "Set a goal or mark where you are first."; return }
         // The same button saves terrain for height above ground, and airspace when there is a key.
-        saveTerrainFor(context, centre.first, centre.second) { terrainState = it }
-        if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspace()
-        mapState = "Starting…"
-        Maps.saveArea(context, centre.first, centre.second,
-            onProgress = { done, total -> mapState = "Saving map tiles: $done of $total" },
-            onDone = { failed -> mapState = if (failed == 0) "Map saved for ${Maps.AREA_RADIUS_KM.roundToInt()} km around ${goal?.name ?: "here"}." else "Saved, but $failed tiles failed. Try again with better signal." })
+        saveAreaOffline(context, centre.first, centre.second, goal?.name ?: "here",
+            onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
     }
 
     // Weather (I5): a short line for the goal.

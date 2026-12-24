@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -188,6 +189,13 @@ fun LiveContent(
     // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task).
     val pages = livePages(taskFlown != null)
     val pager = rememberPagerState(initialPage = pages.indexOf(startPage).coerceAtLeast(0)) { pages.size }
+    // The Task page can appear after the first frame: keep the pilot on the page they were on, by its id.
+    var shownId by remember { mutableIntStateOf(pages.getOrElse(pages.indexOf(startPage).coerceAtLeast(0)) { PAGE_MAP }) }
+    LaunchedEffect(pager.currentPage) { shownId = pages.getOrElse(pager.currentPage) { PAGE_MAP } }
+    LaunchedEffect(pages) {
+        val i = pages.indexOf(shownId)
+        if (i >= 0 && i != pager.currentPage) pager.scrollToPage(i)
+    }
     val scope = rememberCoroutineScope()
     var sos by remember { mutableStateOf(sosOpen) }
     Box(Modifier.fillMaxSize()) {
@@ -737,6 +745,7 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
     val me = if (live.hasFix) GeoPoint(live.lat, live.lon) else null
     val takeoff = live.takeoffLat?.let { la -> live.takeoffLon?.let { GeoPoint(la, it) } }
     val l = legs(live, t, nav.goal, trimSink)
+    val taskMarksLive = remember(task?.status) { task?.let { taskMarks(it.status.task, it.status.route, it.status) } } // Wave 4, I4-task
     // The airspace this recording warns about (its own copy), else what the maps last loaded.
     val flightAir by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
     val savedAir by com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle()
@@ -745,7 +754,7 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
         FlightMap(
             MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places,
                 airspaces = flightAir.ifEmpty { savedAir?.items.orEmpty() },
-                task = task?.let { taskMarks(it.status.task, it.status.route, it.status) }), // Wave 4, I4-task
+                task = taskMarksLive), // Wave 4, I4-task
             Modifier.fillMaxSize(), follow = follow, zoom = 13.0, recentre = recentre,
             onDrag = { follow = false }
         )
@@ -757,6 +766,10 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
                     (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: "no progress"),
                 if (g.reach == Glide.Reach.NO) c.pulse else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
+            // Wave 4, I4-task: the next turnpoint and the distance to its edge.
+            task?.status?.let { s -> s.next?.let { i -> s.toEdgeM?.let { d ->
+                MapChip("${s.task.points[i].place.name}  ${u.dist(d)} ${u.dist}", c.orange)
+            } } }
             live.wind?.let { MapChip("Wind ${u.speed(it.speed)} ${u.speed} from ${compass(it.fromDeg)}", c.sky) }
             // Wave 4, I4-score: the live cross-country score
             val xc by com.paraglidingatlas.garud.record.XcWatch.live.collectAsStateWithLifecycle()

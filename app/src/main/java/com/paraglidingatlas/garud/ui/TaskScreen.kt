@@ -26,8 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +53,9 @@ import com.paraglidingatlas.garud.data.Place
 import com.paraglidingatlas.garud.data.Places
 import com.paraglidingatlas.garud.data.Prefs
 import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.MIN_TP_RADIUS_M
 import com.paraglidingatlas.garud.data.StartDir
+import com.paraglidingatlas.garud.data.StartType
 import com.paraglidingatlas.garud.data.TaskGeo
 import com.paraglidingatlas.garud.data.TaskImport
 import com.paraglidingatlas.garud.data.TaskStore
@@ -59,6 +63,7 @@ import com.paraglidingatlas.garud.data.TaskTime
 import com.paraglidingatlas.garud.data.TpKind
 import com.paraglidingatlas.garud.data.Turnpoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.osmdroid.util.BoundingBox
 import java.text.SimpleDateFormat
@@ -106,27 +111,59 @@ fun TaskScreen(onBack: () -> Unit) {
         distances = r.distM to TaskGeo.centreDistance(t)
     }
 
-    fun importText(text: String, name: String?, isCup: Boolean) {
-        if (isCup || text.trimStart().lowercase().startsWith("name,")) {
-            val pts = TaskImport.parseCup(text)
-            if (pts.isEmpty()) { notice = "No waypoints could be read from that file."; return }
-            pts.forEach { Places.add(context, it, makeGoal = false) }
-            notice = "Added ${pts.size} waypoint${if (pts.size == 1) "" else "s"} to saved places. Pick them below to build the task."
-            picking = true
-            return
+    val scope = rememberCoroutineScope()
+    var cupPending by remember { mutableStateOf<List<Place>?>(null) }
+    var cupNoHeight by remember { mutableIntStateOf(0) }
+
+    fun addCup(pts: List<Place>, noHeight: Int) {
+        Places.addAll(context, pts)
+        notice = "Added ${pts.size} waypoint${if (pts.size == 1) "" else "s"} to saved places." +
+            (if (noHeight > 0) " $noHeight had no height and were left out." else "") + " Pick them below to build the task."
+        picking = true
+    }
+
+    /** Applies what was read; parsing itself ran off the main thread. */
+    fun applyImport(r: ImportRead) {
+        when (r) {
+            is ImportRead.Failed -> notice = r.message
+            is ImportRead.Cup -> {
+                if (r.places.isEmpty()) notice = "No waypoints with a height could be read from that file."
+                else if (r.places.size > CUP_CONFIRM) { cupPending = r.places; cupNoHeight = r.noHeight }
+                else addCup(r.places, r.noHeight)
+            }
+            is ImportRead.Task -> {
+                val t = r.result.task
+                set(t)
+                val skipped = r.result.skipped
+                val goalHeight = t.points.last().place.alt.isFinite()
+                notice = "Read ${t.name}: ${t.points.size} points." +
+                    (if (skipped > 0) " $skipped point${if (skipped == 1) " was" else "s were"} left out: position out of range." else "") +
+                    (if (goalHeight) " Check it, then make it active." else " Goal height unknown: type it so the final glide can work.")
+                // Ask for the goal's height straight away when the task came without one.
+                if (!goalHeight) editing = draft.points.lastIndex
+            }
         }
-        val t = TaskImport.parse(text, name)
-        if (t == null) { notice = "That is not an XCTrack task or a SeeYou waypoint file."; return }
-        set(t)
-        notice = "Read ${t.name}: ${t.points.size} points. Check it, then make it active."
+    }
+
+    fun importText(text: String, name: String?, isCup: Boolean) {
+        scope.launch { applyImport(withContext(Dispatchers.Default) { readImport(text, name, isCup) }) }
     }
 
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
-        val name = displayName(context, uri)
-        val text = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
-        if (text == null) { notice = "That file could not be opened."; return@rememberLauncherForActivityResult }
-        importText(text, name?.substringBeforeLast('.'), name?.lowercase()?.endsWith(".cup") == true)
+        scope.launch {
+            // Reading can be slow (a file in Drive): never on the main thread, and never more than 2 MB.
+            val r = withContext(Dispatchers.IO) {
+                val name = displayName(context, uri)
+                val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { readCapped(it, MAX_IMPORT_BYTES) } }.getOrNull()
+                when {
+                    bytes == null -> ImportRead.Failed("That file could not be opened.")
+                    bytes.size > MAX_IMPORT_BYTES -> ImportRead.Failed("That file is over 2 MB: too big for a task or waypoint file.")
+                    else -> readImport(bytes.toString(Charsets.UTF_8), name?.substringBeforeLast('.'), name?.lowercase()?.endsWith(".cup") == true)
+                }
+            }
+            applyImport(r)
+        }
     }
     val scan = rememberLauncherForActivityResult(ScanContract()) { r ->
         val text = r.contents ?: return@rememberLauncherForActivityResult
@@ -187,12 +224,61 @@ fun TaskScreen(onBack: () -> Unit) {
                 onDismiss = { editing = null })
         } ?: run { editing = null }
     }
+    cupPending?.let { pts ->
+        Dialog(onDismissRequest = { cupPending = null }) {
+            val c = LocalBento.current
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.bg).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Add ${formatThousands(pts.size)} waypoints?", color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Body("They all go into saved places and show on the Map page. Places with the same name are replaced.", c.mu, 14.sp)
+                WidePill("Add ${formatThousands(pts.size)}", { cupPending = null; addCup(pts, cupNoHeight) }, strong = true)
+                WidePill("Cancel", { cupPending = null })
+            }
+        }
+    }
     if (mapPick) TaskMapPick(draft, route, onPick = { la, lo -> mapPick = false; newPoint = Place("", la, lo, Double.NaN) }, onClose = { mapPick = false })
     newPoint?.let { p ->
         TurnpointDialog(Turnpoint(p, DEFAULT_RADIUS, kindFor(draft.points)), isLast = false, isFirst = draft.points.isEmpty(),
             onSave = { n -> set(draft.copy(points = draft.points + n)); Places.add(context, n.place, makeGoal = false); newPoint = null },
             onDismiss = { newPoint = null })
     }
+}
+
+/** "1,800 m", or "height unknown" for a point that came without one. */
+private fun heightText(alt: Double) = if (alt.isFinite()) "${formatThousands(alt.roundToInt())} m" else "height unknown"
+
+/** Largest task or waypoint file read, bytes. */
+private const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
+
+/** A .cup file with more waypoints than this asks before adding them. */
+private const val CUP_CONFIRM = 100
+
+/** What an import read: a task, waypoints, or why nothing. */
+private sealed interface ImportRead {
+    data class Task(val result: TaskImport.Result) : ImportRead
+    data class Cup(val places: List<Place>, val noHeight: Int) : ImportRead
+    data class Failed(val message: String) : ImportRead
+}
+
+/** Parses an import (pure work: call it off the main thread). */
+private fun readImport(text: String, name: String?, isCup: Boolean): ImportRead {
+    if (isCup || text.trimStart().lowercase().startsWith("name,")) {
+        val (pts, noHeight) = TaskImport.readCup(text)
+        return ImportRead.Cup(pts, noHeight)
+    }
+    val r = TaskImport.read(text, name) ?: return ImportRead.Failed("That is not an XCTrack task or a SeeYou waypoint file.")
+    return ImportRead.Task(r)
+}
+
+/** Up to [max] + 1 bytes of [input], so a longer file shows as too big without being read whole. */
+private fun readCapped(input: java.io.InputStream, max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(16 * 1024)
+    while (out.size() <= max) {
+        val k = input.read(buf)
+        if (k < 0) break
+        out.write(buf, 0, k)
+    }
+    return out.toByteArray()
 }
 
 /** Fewest tiles a task download asks for before the closest zoom is lowered. */
@@ -216,6 +302,8 @@ fun TaskContent(
     val c = LocalBento.current
     val u = LocalUnits.current
     val isActive = active != null && active == draft
+    // The active task opened and changed: offer to save the changes; unchanged, there is nothing to press.
+    val editingActive = !isActive && active != null && active.name.equals(draft.name, ignoreCase = true)
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -242,8 +330,8 @@ fun TaskContent(
                 } else Body("Add a take-off, turnpoints and a goal, or import an XCTrack task.", Color(0xFFCDD2DA), 14.sp)
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(if (isActive) "Save changes" else "Make active", onMakeActive, strong = true)
-                    if (!isActive) Pill("Save", onSave)
+                    if (!isActive) Pill(if (editingActive) "Save changes" else "Make active", onMakeActive, strong = true)
+                    if (!isActive && !editingActive) Pill("Save", onSave)
                     if (active != null) Pill("Clear active", onClearActive)
                     Pill("New", onNew)
                 }
@@ -275,9 +363,10 @@ fun TaskContent(
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.place.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Kicker(if (p.kind == TpKind.TAKEOFF) "${formatThousands(p.place.alt.roundToInt())} m" else
+                            Kicker(if (p.kind == TpKind.TAKEOFF) heightText(p.place.alt) else
                                 (if (i == draft.goalIndex && draft.goal == GoalKind.LINE) "line ${formatThousands((p.radiusM * 2).roundToInt())} m"
-                                else "radius ${formatThousands(p.radiusM.roundToInt())} m") + " · ${formatThousands(p.place.alt.roundToInt())} m")
+                                else "radius ${formatThousands(p.radiusM.roundToInt())} m") + " · " + heightText(p.place.alt),
+                                if (i == draft.goalIndex && !p.place.alt.isFinite()) c.orange else c.mu)
                         }
                         if (i > 0) RoundButton("↑", "Move up") { onChange(draft.copy(points = draft.points.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) })) }
                         Spacer(Modifier.width(4.dp))
@@ -301,7 +390,7 @@ fun TaskContent(
                     Row(Modifier.fillMaxWidth().clickable { onPickPlace(p) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Kicker(Coords.format(p.lat, p.lon) + " · ${formatThousands(p.alt.roundToInt())} m")
+                            Kicker(Coords.format(p.lat, p.lon) + " · " + heightText(p.alt))
                         }
                         Text("+", color = c.orange, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                     }
@@ -323,6 +412,13 @@ fun TaskContent(
                     StartDir.entries.forEach { d -> Choice(d.label + " cylinder", draft.startDir == d) { onChange(draft.copy(startDir = d)) } }
                 }
                 GatesField(draft.startGatesUtc) { onChange(draft.copy(startGatesUtc = it)) }
+                if (draft.startGatesUtc.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StartType.entries.forEach { t -> Choice(t.label, draft.startType == t) { onChange(draft.copy(startType = t)) } }
+                    }
+                    Body(if (draft.startType == StartType.RACE) "Race: the time runs from the last gate before you start."
+                        else "Elapsed time: the time runs from when you start.", c.mu, 13.sp)
+                }
                 if (draft.sssIndex == null && draft.points.size >= 2)
                     Body("No start point yet: tap a turnpoint and make it the start for gates to count.", c.mu, 13.sp)
                 Kicker("Goal")
@@ -456,6 +552,7 @@ private fun TurnpointDialog(tp: Turnpoint, isLast: Boolean, isFirst: Boolean, on
                     name.isBlank() -> "Give the turnpoint a name."
                     a == null || a < -500 || a > 9000 -> "Type its height in metres above sea level."
                     r == null || r > 100_000 -> "Type the radius in metres."
+                    kind != TpKind.TAKEOFF && r < MIN_TP_RADIUS_M -> "The radius needs to be at least ${MIN_TP_RADIUS_M.roundToInt()} m."
                     else -> null
                 }
                 if (error == null) onSave(Turnpoint(tp.place.copy(name = name.trim(), alt = a!!), r!!, if (kind in kinds) kind else kinds.first()))

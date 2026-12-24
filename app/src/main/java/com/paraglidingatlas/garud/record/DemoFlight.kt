@@ -48,11 +48,12 @@ object DemoFlight {
         VarioSound.stop()
         Speech.stop()
         val rec = FlightRecorder.stop()
+        val task = com.paraglidingatlas.garud.data.TaskStore.takeForFlight() // Wave 4, I4-task
         FlightRecorder.onStrapLost()
         if (rec.samples.size < 2) return
         val app = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, demo = true, extras = rec.extras)
+            FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, demo = true, extras = rec.extras, task = task)
         }
     }
 }

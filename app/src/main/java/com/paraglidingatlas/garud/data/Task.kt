@@ -13,6 +13,11 @@ import java.util.TimeZone
 enum class TpKind(val label: String) { TAKEOFF("Take-off"), SSS("Start"), TURN("Turnpoint"), ESS("End of speed"), GOAL("Goal") }
 enum class StartDir(val label: String) { EXIT("Exit"), ENTER("Enter") }
 enum class GoalKind(val label: String) { CYLINDER("Cylinder"), LINE("Line") }
+/** How the speed section is timed: a race runs from the last gate before the start crossing, elapsed time from the crossing. */
+enum class StartType(val label: String) { RACE("Race"), ELAPSED("Elapsed time") }
+
+/** Smallest cylinder radius kept for points other than take-off, m: a smaller one is never reliably reached. */
+const val MIN_TP_RADIUS_M = 50.0
 
 data class Turnpoint(val place: Place, val radiusM: Double, val kind: TpKind)
 
@@ -24,7 +29,8 @@ data class Turnpoint(val place: Place, val radiusM: Double, val kind: TpKind)
 data class FlightTask(
     val name: String, val points: List<Turnpoint>,
     val startDir: StartDir = StartDir.EXIT, val startGatesUtc: List<String> = emptyList(), // "12:00"
-    val goal: GoalKind = GoalKind.CYLINDER, val deadlineUtc: String? = null
+    val goal: GoalKind = GoalKind.CYLINDER, val deadlineUtc: String? = null,
+    val startType: StartType = StartType.RACE
 ) {
     /** Index of the start, or null when the task has none (then the clock runs from the first turnpoint). */
     val sssIndex: Int? get() = points.indexOfFirst { it.kind == TpKind.SSS }.takeIf { it >= 0 }
@@ -61,7 +67,8 @@ data class FlightTask(
             }
             if (k == TpKind.SSS) sssSeen = true
             if (k == TpKind.ESS) essSeen = true
-            if (k == p.kind) p else p.copy(kind = k)
+            val r = if (k == TpKind.TAKEOFF || p.radiusM >= MIN_TP_RADIUS_M) p.radiusM else MIN_TP_RADIUS_M
+            if (k == p.kind && r == p.radiusM) p else p.copy(kind = k, radiusM = r)
         }
         return copy(points = out, startGatesUtc = startGatesUtc.mapNotNull { TaskTime.clean(it) }.distinct().sorted(),
             deadlineUtc = deadlineUtc?.let { TaskTime.clean(it) })
@@ -92,6 +99,31 @@ object TaskTime {
         cal.set(Calendar.MILLISECOND, 0)
         return cal.timeInMillis
     }
+
+    private const val DAY_MS = 86_400_000L
+
+    /**
+     * The occurrence of UTC [hhmm] nearest [anchorMs] (within 12 hours either side), so a task flown across
+     * UTC midnight (the Americas in the evening, New Zealand in the morning) keeps its times on the right day.
+     */
+    fun nearest(hhmm: String, anchorMs: Long): Long? {
+        var t = onDay(hhmm, anchorMs) ?: return null
+        while (t - anchorMs > DAY_MS / 2) t -= DAY_MS
+        while (anchorMs - t > DAY_MS / 2) t += DAY_MS
+        return t
+    }
+
+    /**
+     * The task's start gates and deadline as epoch ms for a flight that began at [anchorMs]: each the nearest
+     * occurrence, and the deadline moved a day on when that puts it before the first gate.
+     */
+    fun resolve(task: FlightTask, anchorMs: Long): Pair<List<Long>, Long?> {
+        val gates = task.startGatesUtc.mapNotNull { nearest(it, anchorMs) }.sorted()
+        var dl = task.deadlineUtc?.let { nearest(it, anchorMs) }
+        val first = gates.firstOrNull()
+        if (dl != null && first != null && dl < first) dl += DAY_MS
+        return gates to dl
+    }
 }
 
 /** A task as JSON: kept in preferences and written as task.json with a flight. */
@@ -102,10 +134,12 @@ object TaskJson {
         put("gates", JSONArray().apply { t.startGatesUtc.forEach { put(it) } })
         put("goal", t.goal.name)
         t.deadlineUtc?.let { put("deadline", it) }
+        put("startType", t.startType.name)
         put("points", JSONArray().apply {
             t.points.forEach { p ->
                 put(JSONObject().put("name", p.place.name).put("lat", p.place.lat).put("lon", p.place.lon)
-                    .put("alt", if (p.place.alt.isNaN()) 0.0 else p.place.alt).put("radius", p.radiusM).put("kind", p.kind.name))
+                    .put("radius", p.radiusM).put("kind", p.kind.name)
+                    .apply { if (p.place.alt.isFinite()) put("alt", p.place.alt) }) // no "alt": height unknown
             }
         })
     }
@@ -115,8 +149,8 @@ object TaskJson {
         val pts = (0 until a.length()).map { i ->
             val p = a.getJSONObject(i)
             Turnpoint(
-                Place(p.getString("name"), p.getDouble("lat"), p.getDouble("lon"), p.optDouble("alt", 0.0)),
-                p.optDouble("radius", 400.0).coerceAtLeast(0.0),
+                Place(p.getString("name"), p.getDouble("lat"), p.getDouble("lon"), p.optDouble("alt", Double.NaN)),
+                p.optDouble("radius", 400.0).let { if (it.isFinite()) it.coerceAtLeast(0.0) else 400.0 },
                 TpKind.entries.firstOrNull { it.name == p.optString("kind") } ?: TpKind.TURN
             )
         }
@@ -127,7 +161,8 @@ object TaskJson {
             startDir = StartDir.entries.firstOrNull { it.name == o.optString("startDir") } ?: StartDir.EXIT,
             startGatesUtc = g?.let { (0 until it.length()).map { i -> it.getString(i) } } ?: emptyList(),
             goal = GoalKind.entries.firstOrNull { it.name == o.optString("goal") } ?: GoalKind.CYLINDER,
-            deadlineUtc = o.optString("deadline").takeIf { it.isNotEmpty() }
+            deadlineUtc = o.optString("deadline").takeIf { it.isNotEmpty() },
+            startType = StartType.entries.firstOrNull { it.name == o.optString("startType") } ?: StartType.RACE
         ).normalised()
     }
 

@@ -84,10 +84,20 @@ fun countdown(ms: Long): String {
 fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
     val c = LocalBento.current
     if (tl == null) {
-        BTile(Modifier.fillMaxSize(), bg = c.hero, fg = Color.White, pad = 16.dp) {
-            Column {
-                Kicker("Task" + (flown?.let { " · ${it.name}" } ?: ""), Color.White.copy(alpha = 0.7f))
-                Big("Waiting for GPS", 30.sp, Color.White)
+        // No fix yet: the task's name, its first point and the strip, so the page is not an empty tile.
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = Color.White, pad = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Kicker("Task" + (flown?.let { " · ${it.name}" } ?: ""), Color.White.copy(alpha = 0.7f))
+                    Big("Waiting for GPS", 30.sp, Color.White)
+                    flown?.points?.getOrNull(flown.firstNavIndex)?.let { p ->
+                        Text("First: ${p.place.name}", color = Color.White.copy(alpha = 0.8f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                            fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (flown != null) BTile(Modifier.fillMaxWidth().height(44.dp), pad = 10.dp) {
+                TaskStrip(flown, emptyList(), flown.firstNavIndex, Modifier.fillMaxSize())
             }
         }
         return
@@ -120,7 +130,7 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
                                 s.goalMs?.let { Text("at ${localClock(it)}", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
                             } else {
                                 Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(s.toEdgeM?.let { u.dist(it) } ?: "—", color = Color.White, fontSize = big.sp, lineHeight = big.sp,
+                                    Text(s.toEdgeM?.let { u.dist(it) } ?: "", color = Color.White, fontSize = big.sp, lineHeight = big.sp,
                                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-2).sp, maxLines = 1)
                                     Text(" ${u.dist}", color = Color.White.copy(alpha = 0.7f), fontSize = (big * 0.34f).coerceAtMost(28f).sp,
                                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.padding(bottom = (big * 0.12f).dp))
@@ -145,7 +155,7 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
             }
         }
         FinalGlideTile(tl, margin)
-        BTile(Modifier.fillMaxWidth().height(44.dp), pad = 10.dp) { TaskStrip(s, Modifier.fillMaxSize()) }
+        BTile(Modifier.fillMaxWidth().height(44.dp), pad = 10.dp) { TaskStrip(task, s.tagged, s.next, Modifier.fillMaxSize()) }
     }
 }
 
@@ -154,26 +164,43 @@ private fun FinalGlideTile(tl: TaskLive, margin: Double) {
     val c = LocalBento.current
     val u = LocalUnits.current
     val g = tl.glide
+    val started = tl.status.task.sssIndex == null || tl.status.startMs != null
     BTile(Modifier.fillMaxWidth().height(108.dp)) {
         Column {
             Kicker("Final glide to goal · estimate")
-            if (g == null) { Body(if (tl.status.madeGoal) "In goal." else "Waiting for GPS.", c.mu, 15.sp); return@Column }
+            // One short line instead of empty numbers when there is nothing to estimate.
+            val none = when {
+                tl.status.madeGoal -> "In goal."
+                !tl.goalHeightKnown -> "Goal height unknown."
+                g == null && !started -> "Final glide shows after the start."
+                g == null -> "No glide estimate yet."
+                else -> null
+            }
+            if (none != null || g == null) { Body(none ?: "No glide estimate yet.", c.mu, 15.sp); return@Column }
+            // Red is for SOS and crash only: out of reach is the warning colour.
             val (verdict, col) = when (g.reach) {
                 Glide.Reach.EASY -> "In reach" to c.ok
                 Glide.Reach.TIGHT -> "Tight" to c.warn
-                else -> "Out of reach" to c.pulse
+                else -> "Out of reach" to c.warn
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     val a = g.arrivalM
-                    Text(a?.let { (if (it >= 0) "+" else "−") + u.height(it) } ?: "—", color = if ((a ?: -1.0) >= 0) c.tx else c.pulse,
-                        fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                    Kicker(if (a == null) "no progress into this wind" else (if (a >= 0) "above" else "short of") + " goal + ${u.height(margin)}")
+                    if (a == null) {
+                        Text("No progress", color = c.warn, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
+                        Kicker("into this wind")
+                    } else {
+                        Text((if (a >= 0) "+" else "−") + u.height(a), color = if (a >= 0) c.tx else c.warn,
+                            fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
+                        Kicker((if (a >= 0) "above" else "short of") + " goal + ${u.height(margin)}" + if (!tl.hasWind) " · no wind yet" else "")
+                    }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(verdict, color = col, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                    Kicker("need " + (g.needed?.let { String.format(Locale.US, "%.1f", it) } ?: "—") +
-                        " · expect " + (g.expected?.let { String.format(Locale.US, "%.1f", it) } ?: "—"))
+                    val parts = listOfNotNull(
+                        g.needed?.let { "need " + String.format(Locale.US, "%.1f", it) },
+                        g.expected?.let { "expect " + String.format(Locale.US, "%.1f", it) })
+                    if (parts.isNotEmpty()) Kicker(parts.joinToString(" · "))
                 }
             }
         }
@@ -182,9 +209,8 @@ private fun FinalGlideTile(tl: TaskLive, margin: Double) {
 
 /** The task as a row of dots: filled when reached, an orange ring for the next. */
 @Composable
-fun TaskStrip(s: TaskStatus, modifier: Modifier) {
+fun TaskStrip(task: FlightTask, tagged: List<Long?>, next: Int?, modifier: Modifier) {
     val c = LocalBento.current
-    val task = s.task
     val idx = (task.firstNavIndex until task.points.size).toList()
     Canvas(modifier) {
         if (idx.isEmpty()) return@Canvas
@@ -193,12 +219,12 @@ fun TaskStrip(s: TaskStatus, modifier: Modifier) {
         fun x(k: Int) = if (idx.size == 1) size.width / 2 else r + k * step
         val y = size.height / 2
         for (k in 1 until idx.size) {
-            val done = s.tagged.getOrNull(idx[k]) != null
+            val done = tagged.getOrNull(idx[k]) != null
             drawLine(if (done) c.ok else c.ln, Offset(x(k - 1), y), Offset(x(k), y), 3.dp.toPx())
         }
         idx.forEachIndexed { k, i ->
-            val done = s.tagged.getOrNull(i) != null
-            val col = when { done -> c.ok; s.next == i -> c.orange; else -> c.mu }
+            val done = tagged.getOrNull(i) != null
+            val col = when { done -> c.ok; next == i -> c.orange; else -> c.mu }
             if (done) drawCircle(col, r, Offset(x(k), y))
             else { drawCircle(c.tile, r, Offset(x(k), y)); drawCircle(col, r - 1.5.dp.toPx(), Offset(x(k), y), style = Stroke(3.dp.toPx())) }
         }
