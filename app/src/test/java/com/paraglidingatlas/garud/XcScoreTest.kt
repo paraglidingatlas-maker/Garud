@@ -206,12 +206,9 @@ class XcScoreTest {
      *     rules = scoringRules.XContest.filter(r => ['Free Flight', 'Free Triangle', 'FAI Triangle'].includes(r.name))
      *     flight = IGCParser.parse(text, { lenient: true }); it = solver(flight, rules); run it.next() until done
      *
-     * igc-xc-score measures on the WGS84 ellipsoid (the FCC formula), Garud on the FAI sphere. At 46° N (the synthetic
-     * flights) an east-west kilometre on the ellipsoid is about 0.3% longer than on the sphere, so Garud reads 0.1 to
-     * 0.35% short there; near the equator (the Kerio Valley demo flights) north-south legs come out up to 0.57% longer
-     * on the sphere and east-west ones 0.1% shorter, and the demo flights land between -0.1% and +0.25%. Every flight
-     * is within 0.5% and of the same type. Secondary types can differ by more where a triangle sits right on the 28%
-     * line: in "flat-triangle" the best FAI triangle inside it is 15.96 km there and 15.82 km here (not tested).
+     * Both measure on the WGS84 ellipsoid with the FCC formula (rules version 2; version 1 used the FAI sphere and was
+     * up to 0.6% off). igc-xc-score rounds to 0.01 km; Garud agrees within 0.02% on every flight (about 10 m on 70 km),
+     * and the test holds it to 0.05%.
      */
     private data class Ref(val name: String, val type: XcType, val km: Double, val points: Double)
 
@@ -220,8 +217,8 @@ class XcScoreTest {
         Ref("flat-triangle", XcType.FLAT, 24.05, 28.26),
         Ref("out-and-return", XcType.FLAT, 30.09, 36.11),
         // igc-xc-score stopped after 150 s on this one (its known slow case, a straight line) without proving it optimal;
-        // the answer of a straight line is its two ends.
-        Ref("straight", XcType.FREE, 20.07, 20.07),
+        // the answer of a straight line is its two ends, 20.057 km on the ellipsoid (FCC), so that is the reference here.
+        Ref("straight", XcType.FREE, 20.057, 20.057),
         Ref("zigzag", XcType.FREE, 23.05, 23.05),
         Ref("demo-11", XcType.FREE, 70.02, 70.02),
         Ref("demo-23", XcType.FREE, 45.53, 45.53),
@@ -251,7 +248,7 @@ class XcScoreTest {
         }
     }
 
-    @Test fun referenceAgreesWithinHalfAPercent() {
+    @Test fun referenceAgreesWithinFiveHundredthsOfAPercent() {
         val flights = referenceFlights().toMap()
         for (r in refs) {
             val pts = IgcRead.points(Igc.write(flights.getValue(r.name)))
@@ -259,8 +256,8 @@ class XcScoreTest {
             val best = s.best!!
             assertEquals(r.name, r.type, best.type)
             val gap = abs(best.km - r.km) / r.km
-            assertTrue("${r.name}: Garud ${best.km} km, igc-xc-score ${r.km} km", gap <= 0.005)
-            assertTrue("${r.name}: Garud ${best.points}, igc-xc-score ${r.points}", abs(best.points - r.points) / r.points <= 0.005)
+            assertTrue("${r.name}: Garud ${best.km} km, igc-xc-score ${r.km} km", gap <= 0.0005)
+            assertTrue("${r.name}: Garud ${best.points}, igc-xc-score ${r.points}", abs(best.points - r.points) / r.points <= 0.0005)
         }
     }
 

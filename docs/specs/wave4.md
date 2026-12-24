@@ -242,3 +242,9 @@ lint clean.
 
 Owner to check: real XCTrack QR code; `docs/sites-review.md`; whether Kerio needs Kenyan association (PAK) membership
 and AMREF cover, and a reported 2021 fence on the Kerio View launch plot (another directory says so; not in the app).
+
+**After the merge (24 Dec 2026, owner asked to make the score exact):** XC distances now on the WGS84 ellipsoid (FCC
+formula, as XContest and igc-xc-score), rules version 2 (cached scores worked out again). The search still prunes on
+the sphere, but the coarse ranking, the refinement, the closing pair and the reported distances all use the
+ellipsoid; FAI and closing rules have 1% slack in the coarse pass and are checked exactly after. Every reference
+flight now agrees with igc-xc-score within 0.02% (its rounding); test tolerance 0.05%. Brute-force parity holds.

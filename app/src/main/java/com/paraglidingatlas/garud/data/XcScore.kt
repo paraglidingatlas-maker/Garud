@@ -17,13 +17,13 @@ import kotlin.math.sqrt
  * start and finish is at most 20% of its perimeter; it scores (perimeter minus gap) times the factor. An FAI triangle
  * also needs its shortest side to be at least 28% of the perimeter.
  *
- * Distances are on the FAI sphere (radius 6371 km), the sphere the FAI sporting code allows for badges. XContest's own
- * optimiser measures on the WGS84 ellipsoid, which differs by up to about 0.5% (most for legs running north to south
- * near the equator), which is one reason the app always says the score is an estimate.
+ * Distances are on the WGS84 ellipsoid, as XContest and the FAI recommend, using the FCC formula (47 CFR 73.208):
+ * typical error 5 m and at most about 10 m per 100 km leg against an exact ellipsoid distance, and the same formula
+ * the open-source igc-xc-score uses by default. (Version 1 used the FAI sphere, up to 0.6% off near the equator.)
  */
 object XcRules {
     /** Bump when anything here changes, so cached scores (xc.json) are worked out again. */
-    const val VERSION = 1
+    const val VERSION = 2
     const val LEAGUE = "XContest World"
     const val FREE_FACTOR = 1.0
     const val FLAT_FACTOR = 1.2
@@ -32,8 +32,6 @@ object XcRules {
     const val MAX_CLOSING = 0.2
     /** Shortest side of an FAI triangle, as a share of the perimeter. */
     const val FAI_MIN_SIDE = 0.28
-    /** The FAI sphere. */
-    const val EARTH_R_M = 6_371_000.0
     /** Points closer than this to the last one kept are dropped before the search (the turnpoints are refined after). */
     const val THIN_M = 50.0
     const val NOTE = "Estimated. XContest decides the official score."
@@ -48,12 +46,18 @@ object XcRules {
         XcType.FAI -> FAI_FACTOR
     }
 
-    /** Great-circle distance on the FAI sphere, metres. */
+    /** Distance on the WGS84 ellipsoid, metres, by the FCC formula (good to about 10 m per 100 km). */
     fun distM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val p1 = Math.toRadians(lat1); val p2 = Math.toRadians(lat2)
-        val dp = p2 - p1; val dl = Math.toRadians(lon2 - lon1)
-        val a = sin(dp / 2) * sin(dp / 2) + cos(p1) * cos(p2) * sin(dl / 2) * sin(dl / 2)
-        return 2 * EARTH_R_M * asin(min(1.0, sqrt(a)))
+        val df = lat2 - lat1
+        val dg = lon2 - lon1
+        val cosfm = cos(Math.toRadians((lat1 + lat2) / 2))
+        val cos2fm = 2 * cosfm * cosfm - 1
+        val cos3fm = cosfm * (2 * cos2fm - 1)
+        val cos4fm = 2 * cos2fm * cos2fm - 1
+        val cos5fm = 2 * cos2fm * cos3fm - cosfm
+        val k1 = 111.13209 - 0.566605 * cos2fm + 0.00120 * cos4fm
+        val k2 = 111.41513 * cosfm - 0.09455 * cos3fm + 0.00012 * cos5fm
+        return 1000.0 * sqrt((k1 * df) * (k1 * df) + (k2 * dg) * (k2 * dg))
     }
 }
 
@@ -136,7 +140,8 @@ object XcScorer {
 
     // ---------- the engine ----------
 
-    private const val R = XcRules.EARTH_R_M
+    /** The search runs on a sphere (fast chord maths); the reported distances are measured on the WGS84 ellipsoid. */
+    private const val R = 6_371_000.0
 
     private fun arcOfC2(c2: Double): Double = 2 * R * asin(min(1.0, sqrt(c2) / 2))
     private fun c2OfArc(m: Double): Double { val s = 2 * sin(min(PI / 2, m / (2 * R))); return s * s }
@@ -167,6 +172,8 @@ object XcScorer {
 
         fun c2(i: Int, j: Int): Double { val dx = x[i] - x[j]; val dy = y[i] - y[j]; val dz = z[i] - z[j]; return dx * dx + dy * dy + dz * dz }
         fun arc(i: Int, j: Int): Double = if (i == j) 0.0 else arcOfC2(c2(i, j))
+        /** Reported distance between two track points, on the WGS84 ellipsoid. */
+        fun ell(i: Int, j: Int): Double = if (i == j) 0.0 else XcRules.distM(pts[i].lat, pts[i].lon, pts[j].lat, pts[j].lon)
         /** Last raw index of thinned position p's block. */
         fun blockEnd(p: Int) = if (p + 1 < nt) th[p + 1] - 1 else n - 1
 
@@ -220,7 +227,7 @@ object XcScorer {
                 for (k in 0 until 5) {
                     val a = max(lo[k], if (k > 0) q[k - 1] else 0)
                     val b = min(hi[k], if (k < 4) q[k + 1] else n - 1)
-                    fun legs(r: Int) = (if (k > 0) arc(q[k - 1], r) else 0.0) + (if (k < 4) arc(r, q[k + 1]) else 0.0)
+                    fun legs(r: Int) = (if (k > 0) ell(q[k - 1], r) else 0.0) + (if (k < 4) ell(r, q[k + 1]) else 0.0)
                     var best = legs(q[k]); var at = q[k]
                     for (r in a..b) { val v = legs(r); if (v > best + 1e-6) { best = v; at = r } }
                     if (at != q[k]) { q[k] = at; changed = true }
@@ -228,7 +235,7 @@ object XcScorer {
                 if (!changed) break
             }
             var total = 0.0
-            for (k in 0 until 4) total += arc(q[k], q[k + 1])
+            for (k in 0 until 4) total += ell(q[k], q[k + 1])
             val tps = ArrayList<XcPoint>(5)
             for (k in 0 until 5) if (k == 0 || q[k] != q[k - 1]) tps += point(q[k])
             val km = total / 1000
@@ -268,7 +275,7 @@ object XcScorer {
             val cpos = IntArray(m) { if (nt <= budget.coarse) it else ((it.toLong() * (nt - 1)) / (m - 1)).toInt() }
             val craw = IntArray(m) { th[cpos[it]] }
             val arcs = DoubleArray(m * m)
-            for (i in 0 until m) for (j in i + 1 until m) { val d = arc(craw[i], craw[j]); arcs[i * m + j] = d; arcs[j * m + i] = d }
+            for (i in 0 until m) for (j in i + 1 until m) { val d = ell(craw[i], craw[j]); arcs[i * m + j] = d; arcs[j * m + i] = d }
 
             // gc[a*m+c]: smallest squared chord between a thinned start at or before coarse a and a finish at or after coarse c.
             val gc = DoubleArray(m * m) { Double.POSITIVE_INFINITY }
@@ -300,8 +307,9 @@ object XcScorer {
                         val ab = arcs[a * m + b]; val bc = arcs[b * m + c]
                         val p = ab + bc + ac
                         if (p <= 0) continue
-                        val faiShape = min(ab, min(bc, ac)) >= XcRules.FAI_MIN_SIDE * p
-                        if (gap <= XcRules.MAX_CLOSING * p) {
+                        // A little slack on both rules here: the gap is a sphere figure; the refiner checks them exactly.
+                        val faiShape = min(ab, min(bc, ac)) >= XcRules.FAI_MIN_SIDE * p * 0.99
+                        if (gap <= XcRules.MAX_CLOSING * p * 1.01) {
                             flatTop.offer((p - gap) * XcRules.FLAT_FACTOR, a, b, c)
                             if (faiShape) faiTop.offer((p - gap) * XcRules.FAI_FACTOR, a, b, c)
                         } else if (toStart != null && faiShape) {
@@ -338,7 +346,8 @@ object XcScorer {
                 val factor = XcRules.factor(type)
                 fun eval(i1: Int, i2: Int, i3: Int): Double {
                     if (!(i1 < i2 && i2 < i3)) return Double.NEGATIVE_INFINITY
-                    val ab = arc(i1, i2); val bc = arc(i2, i3); val ca2 = arc(i3, i1)
+                    // Refined in the reported (ellipsoid) distances, so the final turnpoints are the best by that measure.
+                    val ab = ell(i1, i2); val bc = ell(i2, i3); val ca2 = ell(i3, i1)
                     val p = ab + bc + ca2
                     val g = arcOfC2(gap.ub(i1, i3))
                     if (g > XcRules.MAX_CLOSING * p) return Double.NEGATIVE_INFINITY
@@ -362,9 +371,9 @@ object XcScorer {
                 }
                 val (i1, i2, i3) = Triple(q[0], q[1], q[2])
                 val (s, f) = exactClosing(i1, i3, gap.ub(i1, i3))
-                val ab = arc(i1, i2); val bc = arc(i2, i3); val ca2 = arc(i3, i1)
+                val ab = ell(i1, i2); val bc = ell(i2, i3); val ca2 = ell(i3, i1)
                 val p = ab + bc + ca2
-                val g = arc(s, f)
+                val g = ell(s, f)
                 return XcResult(type, p / 1000, (p - g) / 1000 * factor, listOf(point(i1), point(i2), point(i3)), point(s), point(f), g / 1000)
             }
 
@@ -374,7 +383,9 @@ object XcScorer {
              */
             fun exactClosing(i1: Int, i3: Int, boundC2: Double): Pair<Int, Int> {
                 val ka = blk[i1]; val kb = blk[i3]
-                val lim = if (nt == n) boundC2 else c2OfArc(arcOfC2(boundC2) + 2 * XcRules.THIN_M + 1)
+                // Chords only prune; the pair is chosen by the reported (ellipsoid) distance, which can differ from the
+                // sphere by up to about 0.6%, hence the 2% slack on the chord bound.
+                val lim = 1.04 * (if (nt == n) boundC2 else c2OfArc(arcOfC2(boundC2) + 2 * XcRules.THIN_M + 1))
                 var best = Double.POSITIVE_INFINITY; var bs = 0; var bf = n - 1
                 for (a in 0..ka) {
                     val ra = th[a]
@@ -382,7 +393,8 @@ object XcScorer {
                         if (c2(ra, th[b]) > lim) continue
                         val s1 = min(blockEnd(a), i1); val f0 = max(th[b], i3); val f1 = blockEnd(b)
                         for (s in ra..s1) for (f in f0..f1) {
-                            val v = c2(s, f)
+                            if (c2(s, f) > lim) continue
+                            val v = ell(s, f)
                             if (v < best || (v == best && (s < bs || f > bf))) { best = v; bs = s; bf = f }
                         }
                     }

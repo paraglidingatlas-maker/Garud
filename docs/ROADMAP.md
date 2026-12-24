@@ -96,7 +96,24 @@ EN-B polar, marked generic.
 | I4 | **Tasks and turnpoints, final glide, live cross-country score** (free distance, flat and FAI triangles) | Scoring tested against known flights | Built, reviewed (Wave 4 build) |
 | P3 | **Site guide**: Atlas destinations with take-offs, landings and hazards, linked to podcast episodes | Needs D3; offline | Built, reviewed (Wave 4 build; owner to check `docs/sites-review.md`) |
 
-## Proposed next (committee, 24 Dec 2026, waiting for the owner)
+## Wave 5: ready for real pilots (owner said "start wave 5", 24 Dec 2026)
+
+From the committee review (`docs/MARKET_REVIEW.md`, Wave 5). Spec to write: `docs/specs/wave5.md`.
+
+| Id | Feature | Done means | Status |
+|---|---|---|---|
+| R1 | **First run**: demo mode off for new installs, three welcome cards, permissions explained before asking, "open settings" after a refusal, "Try a simulated flight" as a choice | A new install never starts a simulated flight by accident | To do |
+| R2 | **Start in every home layout** | Start reachable at any time of day | To do |
+| R3 | **Recording that survives**: battery-optimisation guide, restart and resume after a kill, visible errors, pre-flight check (GPS accuracy, barometer, strap, battery) | Tested by killing the service mid-flight | To do |
+| R4 | **Auto start and stop** ("armed" mode) from take-off and landing detection | Tested on the simulated flight | To do |
+| R5 | **Import flights**: one IGC file or a folder; full debrief, stats, gear hours | Tested with XCTrack, SeeYou and Flymaster IGC samples | To do |
+| R6 | **Backup and export**: Android backup for flights, "Export all" zip, restore | Round trip tested | To do |
+| R7 | **Better logbook**: site name, wing, notes, search and filter, edit; units in the list; pilot and wing in the IGC header | | To do |
+| R8 | **Crash reports and feedback** without Play Services (opt-in, to the Supabase project) | | To do |
+| R9 | **Calmer home**: hide no-data tiles when demo is off, logbook higher | | To do |
+| R10 | **Glove and sunlight mode**: lock the flight screen, bigger SOS and mute, volume keys change page, high contrast, Stop in the notification | | To do |
+
+## Proposed later (committee, 24 Dec 2026, waiting for the owner)
 
 The owner asked a committee of agents what else would make Garud more usable in the market. The merged, ranked
 answer is `docs/MARKET_REVIEW.md`: Wave 5 ready for real pilots (first run, reliable recording, IGC import, backup,
