@@ -72,14 +72,14 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| A1 | **Thermal centring replay**: each circle drawn and coloured by climb, with the likely core marked | Tested on invented circles with a known core | Building |
-| A2 | **Time split**: climbing, gliding, searching, per flight and per month | Trend chart over months | Building |
-| A3 | **Animated replay** of the flight on the map with altitude, climb and pulse playing alongside | Play, pause, speed, scrub | Building |
-| A4 | **Speed-to-fly**: MacCready speed from the polar (F1) and the sink around; in flight and in the debrief (how often he flew it) | Polar maths unit-tested | Building |
-| I2 | **Airspace warnings** from OpenAIP: map layer, distance and height to the next airspace, spoken warning | Needs D2; offline copy for the area; beta label | Building |
-| I3 | **Terrain clearance**: height above ground from elevation data (offline tiles for the area), warning when low and close | Beta label; tested on known terrain | Building |
-| I5 | **Weather**: forecast for the site (wind by height, thermal strength, cloud base, rain) from Open-Meteo, on home and the goal screen | Works offline with the last download | Building |
-| P1 | **Share card**: a good-looking flight summary image for Instagram, and IGC export ready for XContest | Share sheet; IGC validated | Building |
+| A1 | **Thermal centring replay**: each circle drawn and coloured by climb, with the likely core marked | Tested on invented circles with a known core | Built, reviewed (Wave 2 build) |
+| A2 | **Time split**: climbing, gliding, searching, per flight and per month | Trend chart over months | Built, reviewed (Wave 2 build) |
+| A3 | **Animated replay** of the flight on the map with altitude, climb and pulse playing alongside | Play, pause, speed, scrub | Built, reviewed (Wave 2 build) |
+| A4 | **Speed-to-fly**: MacCready speed from the polar (F1) and the sink around; in flight and in the debrief (how often he flew it) | Polar maths unit-tested | Built, reviewed (Wave 2 build) |
+| I2 | **Airspace warnings** from OpenAIP: map layer, distance and height to the next airspace, spoken warning | Needs D2; offline copy for the area; beta label | Built, reviewed (Wave 2 build) |
+| I3 | **Terrain clearance**: height above ground from elevation data (offline tiles for the area), warning when low and close | Beta label; tested on known terrain | Built, reviewed (Wave 2 build) |
+| I5 | **Weather**: forecast for the site (wind by height, thermal strength, cloud base, rain) from Open-Meteo, on home and the goal screen | Works offline with the last download | Built, reviewed (Wave 2 build) |
+| P1 | **Share card**: a good-looking flight summary image for Instagram, and IGC export ready for XContest | Share sheet; IGC validated | Built, reviewed (Wave 2 build) |
 
 ## Wave 3: online (needs D1)
 

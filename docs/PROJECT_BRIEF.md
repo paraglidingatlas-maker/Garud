@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.23** (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: Wave 2** (first push of 24 Dec 2026 after merge commit; see section 11): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -351,6 +351,31 @@ write `docs/specs/wave2.md`, ask him for D2 (OpenAIP API key: give him the direc
 before I2, then run it like Wave 1. Known follow-ups: HomeScreen reads the logbook during composition (move to IO);
 stress colours look mostly blue with age-based max pulse (check on his first strap flight); plain routine voice lines
 are held during long strong climbs by design.
+
+**Chat 5, 24 Dec 2026:**
+- D2 done: owner made an OpenAIP API client "Garud". Key is in the GitHub Actions secret `OPENAIP_API_KEY` (owner added it) and
+  in `local.properties` as `openaip.key=` for local builds; `app/build.gradle.kts` turns it into `BuildConfig.OPENAIP_API_KEY`.
+  The repository is PUBLIC: never commit the key. It is extractable from the public test APK; accepted (free key; can be
+  deleted and replaced on openaip.net). `gh api` cannot write Actions secrets through the session proxy.
+- Build environment: the Gradle init script must name its mirror repo (`name = 'gcsMirror'`) or Gradle refuses a second
+  repo called "maven".
+- Wave 2 built and merged (spec, choices and both review-fix lists in `docs/specs/wave2.md`): 4 builder agents (A: A1+A2,
+  B: A3+P1, C: I2+I3, D: A4+I5), lead merge, cold review (3 must-fix: Glide page overflow, centring score estimator,
+  airspace warnings stopping silently), two fix agents. 238 tests, lint clean.
+- OpenAIP `pos=`/`bbox=` queries were refused by Cloudflare from the cloud box (403); the app falls back to `country=`.
+  Check on the phone whether `pos` works.
+- Owner has still sent no test report on 0.1.16 to 0.1.23.
+
+**Wave 2 checklist for the owner:** Settings: "Remove sample flights", then add them again (old samples have no thermal
+core; new ones do). Debrief of a sample flight: Thermals tile (open one, step through circles), time split bar, Speed to
+fly tile, Replay (30x, scrub, next stop), Share card (post and story), Share IGC. Home: Monthly stats; with demo mode off,
+the wind and thermal-window tiles and the weather screen. Goal screen: "Save map for this area" (also terrain and
+airspace); airspace on the map (goal near Gardermoen). Simulated flight: Glide page shows "Fly N km/h", AGL on the
+sink tile.
+
+**Next (chat 5 or 6):** his reports first. Then Wave 3 (needs D1: Supabase on his account, EU region; ask him to create
+the project with a direct link and numbered steps). Known follow-ups: HomeScreen logbook read during composition;
+stress colours on real strap flights; OpenAIP `pos` query on the phone; centring scores on real flights.
 
 **From 23 Dec 2026 the work is the feature programme in `docs/ROADMAP.md`** (Wave 0 foundations, then Waves 1 to 4).
 Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 to D4 in one message (D4 is
