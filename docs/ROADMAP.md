@@ -113,6 +113,28 @@ From the committee review (`docs/MARKET_REVIEW.md`, Wave 5). Spec: `docs/specs/w
 | R9 | **Calmer home**: hide no-data tiles when demo is off, logbook higher | | Built, reviewed (Wave 5 build) |
 | R10 | **Glove and sunlight mode**: lock the flight screen, bigger SOS and mute, volume keys change page, high contrast, Stop in the notification | | Built, reviewed (Wave 5 build) |
 
+## Waves 6 and 7: in the air, judgement and progress (owner picked "Waves 6 and 7 together", 24 Dec 2026)
+
+From the committee review (`docs/MARKET_REVIEW.md`). Spec: `docs/specs/wave6-7.md` (chat 10; six builders A: 6.1 6.4,
+B: 6.2 6.3, C: 6.5 6.6 6.7, D: 7.1 7.2 7.7, E: 7.5 7.6, F: 7.3 7.4).
+
+| Id | Feature | Status |
+|---|---|---|
+| 6.1 | **Bluetooth vario input** (XC Tracer, BlueFly, Skytraxx and others; LK8EX1, LXWP0 and more) | Building |
+| 6.2 | **Thermal assistant**: lift drawn around the circle, core marked, opens when circling | Building |
+| 6.3 | **Choose your flight pages**: pick and order pages, custom box pages, a minimal Vario page | Building |
+| 6.4 | **Altimeter setting**: Auto, QNH or take-off height; IGC stays on the standard setting | Building |
+| 6.5 | **Battery planner** and low-power mode | Building |
+| 6.6 | **Send to PureTrack** | Building |
+| 6.7 | **Readiness from the watch or ring** through Health Connect | Building |
+| 7.1 | **Go or no-go** from personal limits, forecast, readiness and currency | Building |
+| 7.2 | **Currency check** (season, days since last flight, new wing, new site) | Building |
+| 7.3 | **Fear and confidence trend**, return-after-a-scare plan | Building |
+| 7.4 | **Licence logbook** per federation, PDF for the instructor | Building |
+| 7.5 | **SIV and manoeuvre log** | Building |
+| 7.6 | **Active piloting debrief**: collapse-like moments and recovery | Building |
+| 7.7 | **Flyable for you** per site | Building |
+
 ## Proposed later (committee, 24 Dec 2026, waiting for the owner)
 
 The owner asked a committee of agents what else would make Garud more usable in the market. The merged, ranked

@@ -29,13 +29,18 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onTask = { router.open(Screen.Task) }, // Wave 4, I4-task
             // Wave 5
             onWelcome = { router.open(Screen.Welcome) }, onPreflight = { router.open(Screen.Preflight) },
-            onLogbook = { router.open(Screen.Logbook) }, onImport = { router.open(Screen.Import) }
+            onLogbook = { router.open(Screen.Logbook) }, onImport = { router.open(Screen.Import) },
+            // Wave 7
+            onGoNoGo = { router.open(Screen.GoNoGo) }, onFlyable = { router.open(Screen.Flyable) },
+            onConfidence = { router.open(Screen.Confidence) }, onSivLog = { router.open(Screen.SivLog) },
+            onLicence = { router.open(Screen.Licence) }
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
             onReplay = { router.open(Screen.Replay(screen.id)) }, onShareCard = { router.open(Screen.ShareCard(screen.id)) },
             onThermal = { router.open(Screen.Thermal(screen.id, it)) },
-            onEdit = { router.open(Screen.EditFlight(screen.id)) }) // Wave 5, R7
+            onEdit = { router.open(Screen.EditFlight(screen.id)) }, // Wave 5, R7
+            onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }) // Wave 7, 7.5 and 7.6
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -48,7 +53,11 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             // Wave 5
             onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) },
             onBackup = { router.open(Screen.Backup) }, onFeedback = { router.open(Screen.Feedback) },
-            onWelcome = { router.open(Screen.Welcome) })
+            onWelcome = { router.open(Screen.Welcome) },
+            // Wave 6 and 7
+            onExtVario = { router.open(Screen.ExtVario) }, onAltimeter = { router.open(Screen.Altimeter) },
+            onFlightPages = { router.open(Screen.FlightPages) }, onHealthLink = { router.open(Screen.HealthLink) },
+            onLimits = { router.open(Screen.Limits) }, onLicence = { router.open(Screen.Licence) })
         is Screen.Moment -> key(screen.key) {
             MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
         }
@@ -83,5 +92,20 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onEdit = { router.open(Screen.EditFlight(it)) }, onImport = { router.open(Screen.Import) })
         is Screen.EditFlight -> key(screen.key) { EditFlightScreen(screen.id, onBack = back) }
         Screen.Feedback -> FeedbackScreen(onBack = back)
+        // Wave 6
+        Screen.ExtVario -> ExtVarioScreen(onBack = back)
+        Screen.Altimeter -> AltimeterScreen(onBack = back)
+        Screen.FlightPages -> FlightPagesScreen(onBack = back)
+        Screen.HealthLink -> HealthLinkScreen(onBack = back)
+        // Wave 7
+        Screen.GoNoGo -> GoNoGoScreen(onBack = back, onLimits = { router.open(Screen.Limits) },
+            onReadiness = { router.open(Screen.Readiness) }, onWeather = { router.open(Screen.Weather) })
+        Screen.Limits -> LimitsScreen(onBack = back)
+        Screen.Flyable -> FlyableScreen(onBack = back, onSite = { router.open(Screen.Site(it)) },
+            onLimits = { router.open(Screen.Limits) })
+        Screen.Confidence -> ConfidenceScreen(onBack = back, onOpen = { router.open(Screen.Debrief(it)) })
+        Screen.Licence -> LicenceScreen(onBack = back)
+        is Screen.Manoeuvres -> key(screen.key) { ManoeuvresScreen(screen.id, onBack = back) }
+        Screen.SivLog -> SivLogScreen(onBack = back, onOpen = { router.open(Screen.Manoeuvres(it)) })
     }
 }

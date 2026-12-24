@@ -70,7 +70,10 @@ fun SettingsScreen(
     onBack: () -> Unit, onGear: () -> Unit = {},
     // Wave 5: battery guide (R3), import (R5), backup (R6), feedback (R8), welcome cards again (R1)
     onBattery: () -> Unit = {}, onImport: () -> Unit = {}, onBackup: () -> Unit = {}, onFeedback: () -> Unit = {},
-    onWelcome: () -> Unit = {}
+    onWelcome: () -> Unit = {},
+    // Wave 6: Bluetooth vario (6.1), altimeter (6.4), flight pages (6.3), watch or ring (6.7); Wave 7: limits (7.1), licence (7.4)
+    onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, onFlightPages: () -> Unit = {}, onHealthLink: () -> Unit = {},
+    onLimits: () -> Unit = {}, onLicence: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()

@@ -54,6 +54,20 @@ sealed interface Screen {
     data object Logbook : Screen { override val key = "logbook" }
     data class EditFlight(val id: String) : Screen { override val key = "editflight/$id" }
     data object Feedback : Screen { override val key = "feedback" }
+    // Wave 6: Bluetooth vario (6.1), altimeter setting (6.4), flight pages (6.3), watch or ring readiness (6.7).
+    data object ExtVario : Screen { override val key = "extvario" }
+    data object Altimeter : Screen { override val key = "altimeter" }
+    data object FlightPages : Screen { override val key = "flightpages" }
+    data object HealthLink : Screen { override val key = "healthlink" }
+    // Wave 7: go or no-go and limits (7.1), flyable for you (7.7), confidence (7.3), licence logbook (7.4),
+    // manoeuvres of one flight and the SIV log (7.5, 7.6).
+    data object GoNoGo : Screen { override val key = "gonogo" }
+    data object Limits : Screen { override val key = "limits" }
+    data object Flyable : Screen { override val key = "flyable" }
+    data object Confidence : Screen { override val key = "confidence" }
+    data object Licence : Screen { override val key = "licence" }
+    data class Manoeuvres(val id: String) : Screen { override val key = "manoeuvres/$id" }
+    data object SivLog : Screen { override val key = "sivlog" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -110,6 +124,19 @@ sealed interface Screen {
                 "logbook" -> Logbook
                 "editflight" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { EditFlight(key.substringAfter('/')) }
                 "feedback" -> Feedback
+                // Wave 6
+                "extvario" -> ExtVario
+                "altimeter" -> Altimeter
+                "flightpages" -> FlightPages
+                "healthlink" -> HealthLink
+                // Wave 7
+                "gonogo" -> GoNoGo
+                "limits" -> Limits
+                "flyable" -> Flyable
+                "confidence" -> Confidence
+                "licence" -> Licence
+                "manoeuvres" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Manoeuvres(key.substringAfter('/')) }
+                "sivlog" -> SivLog
                 else -> null
             }
         }

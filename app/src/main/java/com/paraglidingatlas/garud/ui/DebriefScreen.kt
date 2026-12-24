@@ -49,7 +49,8 @@ import kotlin.math.roundToInt
 fun DebriefScreen(
     id: String, onBack: () -> Unit, onFinding: (Int) -> Unit = {}, onMoment: (Long) -> Unit = {}, onRetrieve: () -> Unit = {},
     onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}, onThermal: (Int) -> Unit = {},
-    onEdit: () -> Unit = {} // Wave 5, R7: site, wing and notes
+    onEdit: () -> Unit = {}, // Wave 5, R7: site, wing and notes
+    onManoeuvres: () -> Unit = {} // Wave 7, 7.5 and 7.6: manoeuvres and collapse-like moments of this flight
 ) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope() // Wave 5, R7

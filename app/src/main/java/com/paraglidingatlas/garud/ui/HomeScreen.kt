@@ -85,7 +85,10 @@ fun HomeScreen(
     onSites: () -> Unit = {}, onSite: (String) -> Unit = {}, // Wave 4, P3
     onTask: () -> Unit = {}, // Wave 4, I4-task
     // Wave 5: welcome cards (R1), pre-flight check before a real flight (R3), full logbook (R7), import (R5)
-    onWelcome: () -> Unit = {}, onPreflight: () -> Unit = {}, onLogbook: () -> Unit = {}, onImport: () -> Unit = {}
+    onWelcome: () -> Unit = {}, onPreflight: () -> Unit = {}, onLogbook: () -> Unit = {}, onImport: () -> Unit = {},
+    // Wave 7: go or no-go (7.1), flyable for you (7.7), confidence (7.3), SIV log (7.5), licence logbook (7.4)
+    onGoNoGo: () -> Unit = {}, onFlyable: () -> Unit = {}, onConfidence: () -> Unit = {}, onSivLog: () -> Unit = {},
+    onLicence: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
