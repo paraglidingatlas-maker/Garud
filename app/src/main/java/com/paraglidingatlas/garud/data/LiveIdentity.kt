@@ -37,7 +37,7 @@ object LiveIdentity {
      * group again. Must not throw or block for long; exceptions are swallowed.
      */
     @Volatile
-    var onNewIdentity: (Context) -> Unit = {}
+    var onNewIdentity: (Context) -> Unit = { Tour.onIdentityChanged(it) } // Wave 3: a pilot in a tour group re-joins with the new track
 
     private fun notifyNewIdentity(context: Context) {
         try { onNewIdentity(context.applicationContext) } catch (_: Exception) {}

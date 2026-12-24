@@ -9,7 +9,7 @@ Not in scope unless the owner asks again: the Record page (removed from the 0.1.
 
 ## How the work runs
 
-1. **Spec first.** Specs: `docs/specs/wave0.md`, `docs/specs/wave1.md`, `docs/specs/wave2.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
+1. **Spec first.** Specs: `docs/specs/wave0.md`, `docs/specs/wave1.md`, `docs/specs/wave2.md`, `docs/specs/wave3.md`. Each feature has an id, what it does, what "done" means, what it depends on. Before a wave starts,
    the lead (the chat) expands that wave's items into a short design note in `docs/specs/<id>.md`: screens, data,
    maths, edge cases, tests. Owner decisions that block a feature are asked once, together, before the wave.
 2. **Foundations before features.** Wave 0 builds the shared pieces every later feature needs, by one agent, in order,
@@ -85,9 +85,9 @@ EN-B polar, marked generic.
 
 | Id | Feature | Done means | Status |
 |---|---|---|---|
-| S2 | **Live tracking**: share a link; position every 30 s when there is signal, stored and sent later when there is not | Battery use measured; privacy switch | To do |
-| S3 | **Crash detection**: hard impact then no movement starts a countdown; if not cancelled, alerts the contact through the live service and opens SOS | Beta label; tested with drops and the simulated flight | To do |
-| T1 | **Tour mode**: the guide sees the group live on the map, their height and state (flying, landed, SOS), and coordinates retrieve | Guide and pilot roles; join by code | To do |
+| S2 | **Live tracking**: share a link; position every 30 s when there is signal, stored and sent later when there is not | Battery use measured; privacy switch | Built, reviewed (Wave 3 build; live service needs the owner setup) |
+| S3 | **Crash detection**: hard impact then no movement starts a countdown; if not cancelled, alerts the contact through the live service and opens SOS | Beta label; tested with drops and the simulated flight | Built, reviewed (Wave 3 build; live service needs the owner setup) |
+| T1 | **Tour mode**: the guide sees the group live on the map, their height and state (flying, landed, SOS), and coordinates retrieve | Guide and pilot roles; join by code | Built, reviewed (Wave 3 build; live service needs the owner setup) |
 
 ## Wave 4: cross-country and the Atlas
 
