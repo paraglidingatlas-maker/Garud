@@ -41,6 +41,9 @@ fun TakeoffVerdictRow(j: Judgement?) {
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
         Spacer(Modifier.width(10.dp))
-        Body(Judge.line(j, u.speedUnit, u.altUnit), if (judged) c.tx else c.mu, 14.sp)
+        Body(keepUnits(Judge.line(j, u.speedUnit, u.altUnit)), if (judged) c.tx else c.mu, 14.sp)
     }
 }
+
+/** Keeps "34 km/h" on one line: no break inside the unit or between the number and its unit. */
+fun keepUnits(text: String): String = text.replace("/", "/\u2060").replace(Regex("(\\d) (?=\\p{L})"), "$1\u00A0")

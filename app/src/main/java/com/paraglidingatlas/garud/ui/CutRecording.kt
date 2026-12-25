@@ -1,9 +1,11 @@
 package com.paraglidingatlas.garud.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
@@ -62,7 +64,7 @@ fun CutRecordingTile(d: CutData, onCut: (Long) -> Unit, onUndo: () -> Unit) {
             Kicker("Cut the recording here")
             if (d.cutMs != null) {
                 Body("Recording cut at ${clock(d.cutMs)}. The logbook, gear hours and the cross-country score use the part before it.", c.tx, 14.sp)
-                Pill("Undo the cut", onUndo, Modifier.fillMaxWidth())
+                Pill("Undo the cut", onUndo, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             } else if (d.times.size < 2) {
                 Body("Too short to cut.", c.mu, 14.sp)
             } else {
@@ -78,10 +80,11 @@ fun CutRecordingTile(d: CutData, onCut: (Long) -> Unit, onUndo: () -> Unit) {
                 )
                 Row { Kicker("Cut at ${clock(t)}", modifier = Modifier.weight(1f)); Kicker(CutRules.leftOut(d.times, t)) }
                 d.lastLandingMs?.takeIf { CutRules.allowed(d.times, it) }?.let { land ->
-                    Pill("At the last landing (${clock(land)})", { at = ((land - d.times.first()).toFloat() / (d.times.last() - d.times.first())) }, Modifier.fillMaxWidth())
+                    Pill("At the last landing (${clock(land)})", { at = ((land - d.times.first()).toFloat() / (d.times.last() - d.times.first())) },
+                        Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
                 if (CutRules.allowed(d.times, t)) WidePill("Cut the recording here", { confirm = t }, strong = true)
-                else Kicker("Move the mark: keep at least a minute and leave something out.")
+                else Body("Move the mark: keep at least a minute and leave something out.", c.mu, 13.sp)
             }
             Kicker("The IGC file keeps the full recording")
         }

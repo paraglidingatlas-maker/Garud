@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -109,7 +110,7 @@ fun GameCheckContent(r: GameReport?, running: Boolean, siteName: (String) -> Str
                     Column {
                         Text(Rules.words(r.rules?.rule(e.ruleId)?.title?.get("en") ?: e.ruleId, e.tier, e.each?.let(siteName)),
                             fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                        Kicker("Held or pending flight ${e.evidenceIds.joinToString()}")
+                        Note("Held or pending flight ${e.evidenceIds.joinToString()}")
                     }
                 }
             }
@@ -146,19 +147,26 @@ private fun Heading(text: String) {
 @Composable
 private fun Line(label: String, value: String) {
     val c = LocalBento.current
+    // Label and value in two columns; either wraps rather than pushing the other off the tile.
     androidx.compose.foundation.layout.Row {
-        Body(label, c.mu, 14.sp)
-        Spacer(Modifier.weight(1f))
-        Body(value, c.tx, 14.sp)
+        Text(label, color = c.mu, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterTight,
+            modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Text(value, color = c.tx, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterTight,
+            modifier = Modifier.weight(1f))
     }
 }
+
+/** Small grey words that wrap (a kicker would cut them off at one line). */
+@Composable
+private fun Note(text: String) = Body(text, LocalBento.current.mu, 12.sp)
 
 @Composable
 private fun AwardRow(a: Award, r: GameReport, siteName: (String) -> String) {
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(awardTitle(a, r.rules, siteName), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-            Kicker(listOfNotNull(
+            Note(listOfNotNull(
                 day(a.evidenceMs),
                 a.evidenceIds.firstOrNull()?.let { "flight $it" } ?: "ground fact",
                 if (a.history) "from your history" else null,
@@ -180,17 +188,17 @@ private fun FlightRow(row: GameFlightRow, siteName: (String) -> String) {
             Kicker(f.id)
             Body(f.trust.text, c.tx, 14.sp)
             val dropped = f.dropped.groupingBy { it }.eachCount().entries.joinToString("; ") { (k, n) -> if (n > 1) "$n: ${k.text}" else k.text }
-            Body("Segments: ${f.segmentsKept} kept" + (if (f.dropped.isNotEmpty()) ", ${f.dropped.size} dropped ($dropped)" else "") +
-                " · airtime ${airtimeHm(f.airtimeS)}", c.tx, 14.sp)
+            Body(keepUnits("Segments: ${f.segmentsKept} kept" + (if (f.dropped.isNotEmpty()) ", ${f.dropped.size} dropped ($dropped)" else "") +
+                " · airtime ${airtimeHm(f.airtimeS)}"), c.tx, 14.sp)
             val j = row.judgement
             val state = when (j?.state) {
                 JudgeState.JUDGED -> "Judged (" + j.source.name.lowercase(Locale.UK) + ")"
                 JudgeState.UNKNOWN -> "Unknown"
                 JudgeState.PENDING, null -> "Pending"
             }
-            Body("$state: " + Judge.line(j, u.speedUnit, u.altUnit), c.tx, 14.sp)
-            if (j?.gameVerdict != null) Body("Game limits: " + j.gameVerdict.label.lowercase(Locale.UK) +
-                (j.gameReasons.firstOrNull()?.let { ", " + com.paraglidingatlas.garud.data.GoNoGo.text(it, u.speedUnit, u.altUnit).replaceFirstChar { ch -> ch.lowercase(Locale.UK) } } ?: ""), c.mu, 13.sp)
+            Body(keepUnits("$state: " + Judge.line(j, u.speedUnit, u.altUnit)), c.tx, 14.sp)
+            if (j?.gameVerdict != null) Body(keepUnits("Game limits: " + j.gameVerdict.label.lowercase(Locale.UK) +
+                (j.gameReasons.firstOrNull()?.let { ", " + com.paraglidingatlas.garud.data.GoNoGo.text(it, u.speedUnit, u.altUnit).replaceFirstChar { ch -> ch.lowercase(Locale.UK) } } ?: "")), c.mu, 13.sp)
             Body("Game verdict: " + row.gate.text, c.tx, 14.sp)
             val notes = listOfNotNull(
                 if (f.newSite) "first flight at a new site" else null,
@@ -200,7 +208,7 @@ private fun FlightRow(row: GameFlightRow, siteName: (String) -> String) {
                 f.held.takeIf { it.isNotEmpty() }?.let { h -> h.joinToString { it.text } + if (f.heldReleased) " (released)" else "" },
                 f.tour?.let { "tour: " + it.groupName + if (it.sample) " (sample)" else "" }
             )
-            if (notes.isNotEmpty()) Kicker(notes.joinToString(" · "))
+            if (notes.isNotEmpty()) Note(notes.joinToString(" · "))
         }
     }
 }

@@ -269,11 +269,12 @@ private fun GameSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Un
         k to (com.paraglidingatlas.garud.game.PilotStage.of(k)?.let { stageShort(it) } ?: k)
     }
     Section("Trophies (in testing)") {
-        Choice("Your stage", options.map { it.second }, options.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0)) { i ->
+        Choice("Your stage", options.map { it.second }, options.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0),
+            perRow = 3) { i ->
             onChange { it.copy(pilotLevel = options[i].first) }
         }
         Note("Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot. Used to cap the limits the trophy engine judges with.")
-        Pill("Game check", onGameCheck, Modifier.fillMaxWidth())
+        Pill("Game check", onGameCheck, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))
     }
 }
 
@@ -469,18 +470,25 @@ fun Toggle(title: String, sub: String, on: Boolean, onSet: (Boolean) -> Unit) {
 
 /** A labelled segmented choice. */
 @Composable
-private fun Choice(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+private fun Choice(label: String, options: List<String>, selected: Int, perRow: Int = options.size, onPick: (Int) -> Unit) {
     val c = LocalBento.current
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Kicker(label)
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
-            options.forEachIndexed { i, o ->
-                val on = i == selected
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) c.tx else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { onPick(i) }.padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text(o, color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
+        // G0: more options than fit on one line at 360 dp go on several rows of [perRow].
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
+            options.chunked(perRow.coerceAtLeast(1)).forEachIndexed { r, line ->
+                Row(Modifier.fillMaxWidth()) {
+                    line.forEachIndexed { k, o ->
+                        val i = r * perRow + k
+                        val on = i == selected
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) c.tx else Color.Transparent)
+                                .clickable(role = Role.RadioButton) { onPick(i) }.padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text(o, color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
+                    }
+                    repeat(perRow - line.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
