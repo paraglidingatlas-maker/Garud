@@ -32,7 +32,9 @@ data class GameReport(
     val state: GameState,
     val diff: Diff,
     val ground: GroundFacts,
-    val rules: RuleSet?
+    val rules: RuleSet?,
+    /** G1, builder A: where each rule stands (the cabinet's "next one" on Craft and Judgement). */
+    val progress: Map<String, RuleProgress> = emptyMap()
 )
 
 /**
@@ -141,7 +143,7 @@ object GameRunner {
             val (next, diff) = if (rules != null) Engine.diff(base, ev, rules, nowMs) else base to Diff(emptyList(), base.awards, emptyList(), emptyList())
             report = GameReport(nowMs, stage, rules?.version ?: 0,
                 facts.sortedByDescending { it.takeoffMs }.map { f -> GameFlightRow(f, ev.gates[f.id] ?: Engine.gate(f), ins.firstOrNull { it.core.id == f.id }?.judgement) },
-                next, diff, ground, rules)
+                next, diff, ground, rules, ev.progress) // G1, builder A: ev.progress
             next
         }
         return report
