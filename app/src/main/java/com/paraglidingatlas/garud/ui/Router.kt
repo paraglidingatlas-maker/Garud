@@ -70,6 +70,15 @@ sealed interface Screen {
     data object SivLog : Screen { override val key = "sivlog" }
     // G0: the owner's check of the trophy engine.
     data object GameCheck : Screen { override val key = "gamecheck" }
+    // G1: the Progress hub and cabinet (A), one trophy by award key (A), the passport and season story (C),
+    // everything Garud can do (B), Good Calls (D; [GoodCall.new] opens the card for a new one) and the ground log (D).
+    data object Progress : Screen { override val key = "progress" }
+    data class Trophy(val awardKey: String) : Screen { override val key = "trophy/$awardKey" }
+    data object Passport : Screen { override val key = "passport" }
+    data object Season : Screen { override val key = "season" }
+    data object Features : Screen { override val key = "features" }
+    data class GoodCall(val new: Boolean = false) : Screen { override val key = if (new) "goodcall/new" else "goodcall" }
+    data object GroundLog : Screen { override val key = "groundlog" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -140,6 +149,14 @@ sealed interface Screen {
                 "manoeuvres" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Manoeuvres(key.substringAfter('/')) }
                 "sivlog" -> SivLog
                 "gamecheck" -> GameCheck // G0
+                // G1
+                "progress" -> Progress
+                "trophy" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Trophy(key.substringAfter('/')) }
+                "passport" -> Passport
+                "season" -> Season
+                "features" -> Features
+                "goodcall" -> GoodCall(parts.getOrNull(1) == "new")
+                "groundlog" -> GroundLog
                 else -> null
             }
         }

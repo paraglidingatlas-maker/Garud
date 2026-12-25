@@ -20,6 +20,10 @@
         <include domain="file" path="game/state.json" />
         <include domain="file" path="game/activity.json" />
         <include domain="file" path="game/limits-history.json" />
+        <include domain="file" path="game/calls.json" />
+        <include domain="file" path="game/ground.json" />
+        <include domain="file" path="game/discovery.json" />
+        <include domain="file" path="game/season.json" />
         <include domain="sharedpref" path="garud.xml" />
     </cloud-backup>
     <device-transfer>
@@ -32,6 +36,10 @@
         <include domain="file" path="game/state.json" />
         <include domain="file" path="game/activity.json" />
         <include domain="file" path="game/limits-history.json" />
+        <include domain="file" path="game/calls.json" />
+        <include domain="file" path="game/ground.json" />
+        <include domain="file" path="game/discovery.json" />
+        <include domain="file" path="game/season.json" />
         <include domain="sharedpref" path="garud.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -77,7 +77,11 @@ data class FlightInputs(
     val scareMarked: Boolean = false,
     val liveTracking: Boolean = false,
     /** Review fix: a crash alarm marker is in the flight's events. */
-    val crashAlarm: Boolean = false
+    val crashAlarm: Boolean = false,
+    /** G1 (builder D): "Landed early by choice" set on the debrief (choice.json). */
+    val landedByChoice: Boolean = false,
+    /** G1 (builder C): the country flown in (ISO 3166 alpha-2), when known. */
+    val country: String? = null
 )
 
 /** One flight as the engine sees it. */
@@ -115,7 +119,18 @@ data class FlightFacts(
     val newSite: Boolean,
     val landedBeforeSunset: Boolean?,
     val held: Set<HeldReason>,
-    val heldReleased: Boolean
+    val heldReleased: Boolean,
+    // ---- G1 (lead pre-work) ----
+    /** "Landed early by choice" on the debrief. */
+    val landedByChoice: Boolean = false,
+    /** The first flight at its Atlas site (history included) with the site guide opened before take-off. */
+    val briefedFirst: Boolean = false,
+    /** The first flight after 60 days or more without one, with a ground handling session in between. */
+    val seasonOpener: Boolean = false,
+    /** The local calendar day of take-off ("2026-12-25"), in the take-off place's zone when known. */
+    val day: String = "",
+    /** ISO 3166 alpha-2, when known. */
+    val country: String? = null
 ) {
     /** Opened a decision screen or did a readiness check before take-off (amber gate, item 4). */
     val decisionBefore: Boolean get() = readinessBefore || habitsBefore.any { it in DECISION }
@@ -138,7 +153,18 @@ data class GroundFacts(
     val installMs: Long? = null,
     val nowMs: Long = 0L,
     /** First seen true, by ground metric wire name. */
-    val since: Map<String, Long> = emptyMap()
+    val since: Map<String, Long> = emptyMap(),
+    // ---- G1 (lead pre-work) ----
+    /** The ground log (builder D). */
+    val groundLog: List<GroundEntry> = emptyList(),
+    /** Good Calls (builder D). */
+    val calls: List<GoodCallFact> = emptyList(),
+    /** The first readiness check of each calendar day with one (not sample body data). */
+    val readinessDays: List<Long> = emptyList(),
+    val crashDetectionOn: Boolean = false,
+    val offlineMapSaved: Boolean = false,
+    /** The phone's zone (IANA id), for calendar days and weeks of ground facts. */
+    val zone: String = "UTC"
 )
 
 object GameFacts {
@@ -150,6 +176,10 @@ object GameFacts {
     const val SITE_CLUSTER_M = 1_000.0
     /** Ground habits this long before take-off count for it. */
     const val HABIT_WINDOW_MS = 12 * 3_600_000L
+    /** G1: a site guide opened this long before the first flight at the site counts as briefed. */
+    const val BRIEFED_WINDOW_MS = 30 * 24 * 3_600_000L
+    /** G1: a gap this long or more without a flight makes the next flight a season opener candidate. */
+    const val SEASON_GAP_MS = 60 * 24 * 3_600_000L
     private const val DAY_MS = 24 * 3_600_000L
 
     /** The trust level of one flight. [gameStartMs]: the engine's first run (null: not started, so everything is history). */
@@ -209,7 +239,8 @@ object GameFacts {
      */
     fun build(
         inputs: List<FlightInputs>, readiness: List<ReadinessCheck>, activity: List<ActivityEntry>, gameStartMs: Long?,
-        reservePackedMs: Long?, sites: List<Site>, zone: TimeZone = TimeZone.getDefault()
+        reservePackedMs: Long?, sites: List<Site>, zone: TimeZone = TimeZone.getDefault(),
+        groundLog: List<GroundEntry> = emptyList()
     ): List<FlightFacts> {
         val trusted = inputs.associate { i ->
             i.core.id to trust(i.core.id, i.metaDemo, i.mockFixes, i.imported, i.importedMs, i.core.takeoffMs, gameStartMs)
@@ -233,6 +264,16 @@ object GameFacts {
                 if (i.scareMarked) add(HeldReason.SCARE_MARKED)
                 if (i.crashAlarm) add(HeldReason.CRASH_ALARM)
             }
+            // G1: briefed (first flight at this Atlas site, guide opened in the 30 days before take-off).
+            val briefed = site != null && earlier.none { e -> SiteGeo.atSite(sites, e.core.lat, e.core.lon)?.id == site.id } &&
+                activity.any { (it.kind == ActivityKind.SITE_OPENED || it.kind == ActivityKind.SITE_READ) && it.id == site.id &&
+                    it.t in (c.takeoffMs - BRIEFED_WINDOW_MS)..c.takeoffMs }
+            // G1: season opener (60 days without a flight, a ground handling session between the last landing and this take-off).
+            val prev = earlier.maxByOrNull { it.core.landingMs }
+            val opener = prev != null && c.takeoffMs - prev.core.landingMs >= SEASON_GAP_MS &&
+                groundLog.any { it.kind == GroundKind.GROUND_HANDLING && it.t > prev.core.landingMs && it.t < c.takeoffMs }
+            val zoneHere = j?.let { Judge.zoneOf(it.timezone, it.utcOffsetS) } ?: zone.toZoneId()
+            val day = java.time.Instant.ofEpochMilli(c.takeoffMs).atZone(zoneHere).toLocalDate().toString()
             val released = held.isNotEmpty() && (
                 activity.any { it.kind == ActivityKind.DEBRIEF_OPENED && it.id == c.id && it.t >= c.landingMs + DAY_MS } ||
                     (reservePackedMs != null && reservePackedMs > c.landingMs))
@@ -247,7 +288,8 @@ object GameFacts {
                 sivCourse = i.sivCourse, taskGoalKm = c.taskGoalKm, segmentsKept = c.segmentsKept, dropped = c.dropped,
                 currency = j?.currencyKinds.orEmpty(), newSite = newSite,
                 // Review fix: the landing from the data as it is now (a cut moves it), never the one in judgement.json.
-                landedBeforeSunset = j?.let { Judge.landedBeforeSunset(it, c.landingMs) }, held = held, heldReleased = released
+                landedBeforeSunset = j?.let { Judge.landedBeforeSunset(it, c.landingMs) }, held = held, heldReleased = released,
+                landedByChoice = i.landedByChoice, briefedFirst = briefed, seasonOpener = opener, day = day, country = i.country
             )
         }
     }

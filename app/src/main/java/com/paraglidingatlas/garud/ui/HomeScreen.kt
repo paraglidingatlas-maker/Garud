@@ -88,7 +88,8 @@ fun HomeScreen(
     onWelcome: () -> Unit = {}, onPreflight: () -> Unit = {}, onLogbook: () -> Unit = {}, onImport: () -> Unit = {},
     // Wave 7: go or no-go (7.1), flyable for you (7.7), confidence (7.3), SIV log (7.5), licence logbook (7.4)
     onGoNoGo: () -> Unit = {}, onFlyable: () -> Unit = {}, onConfidence: () -> Unit = {}, onSivLog: () -> Unit = {},
-    onLicence: () -> Unit = {}
+    onLicence: () -> Unit = {},
+    onScreen: (Screen) -> Unit = {} // G1: the game's screens
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("garud", Context.MODE_PRIVATE) }
@@ -257,8 +258,10 @@ fun HomeScreen(
                     demo = demo, edit = edit, hasReadiness = hasReadiness || readinessToday != null,
                     hasFlightHrv = realFlight?.rmssdMs != null, hasRealFlights = realFlight != null,
                     hasForecast = weather != null, strapConnected = strap is StrapState.Connected,
-                    hasSleep = healthNight?.asleepMin != null // Wave 6, 6.7
+                    hasSleep = healthNight?.asleepMin != null, // Wave 6, 6.7
+                    hasTrophies = rememberHasTrophies(), atLaunch = moment == Moment.LAUNCH // G1, builder A
                 ))
+                val badges = rememberDiscoveryBadges(moment, demo) // G1, builder B
                 BentoGrid(
                     items = shown,
                     edit = edit,
@@ -276,6 +279,7 @@ fun HomeScreen(
                             TileId.TOUR -> onTour() // Wave 3, T1
                             TileId.TASK -> onTask() // Wave 4, I4-task
                             TileId.GONOGO -> onGoNoGo() // Wave 7, 7.1
+                            TileId.TROPHIES -> onScreen(Screen.Progress) // G1
                             else -> detail = id
                         }
                     },
@@ -289,11 +293,17 @@ fun HomeScreen(
                     onMove = { i, dir ->
                         val l = layout.toMutableList()
                         val t = l.removeAt(i); l.add(i + dir, t); save(l)
-                    }
+                    },
+                    badge = badges // G1
                 ) { id, s -> TileContent(id, s, data) }
+                if (!edit) { // G1: each card checks its own conditions (never in "At launch")
+                    DiscoveryCard(moment, demo, onScreen) // builder B
+                    OnThisDayCard(moment, onScreen) // builder C
+                    HistorySummaryCard(moment, onScreen) // builder A
+                }
 
                 if (edit) {
-                    val missing = TileId.entries.filter { t -> layout.none { it.first == t } }
+                    val missing = TileId.entries.filter { t -> layout.none { it.first == t } && !(t == TileId.TROPHIES && moment == Moment.LAUNCH) } // G1
                     if (missing.isNotEmpty()) {
                         Kicker("Add a tile")
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -307,7 +317,7 @@ fun HomeScreen(
 
                 CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
                 GoNoGoHomeCards(weather, onGoNoGo, onFlyable) // Wave 7, 7.2 and 7.7: currency card when flagged, Flyable pill
-                ProgressPills(onConfidence, onSivLog, onLicence) // Lead merge, Wave 7: 7.3, 7.5 and 7.4 (ui/ProgressPills.kt)
+                ProgressEntry { onScreen(Screen.Progress) } // G1, builder A: the Progress hub holds confidence, SIV log and licence
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
                     if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1

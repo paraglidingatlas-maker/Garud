@@ -88,6 +88,8 @@ object FlightFiles {
     const val TOUR = "tour.json"
     const val CUT = "cut.json"
     const val SEGMENTS = "segments.json"
+    /** G1: "Landed early by choice" and its reason (builder D, `game/Ground.kt`). */
+    const val CHOICE = "choice.json"
 
     const val EVENTS_HEADER = "t_ms,type,value\n"
     const val ACCEL_HEADER = "t_ms,peak_g,min_g\n" // Wave 7, 7.6: min_g added; old two-column files still read

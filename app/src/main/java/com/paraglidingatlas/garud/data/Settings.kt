@@ -145,7 +145,10 @@ data class Prefs(
     val puretrackOn: Boolean = false,
     val puretrackId: String = "",
     // G0: the pilot's stage for the game ("" worked out from the logbook; else one of [PILOT_LEVELS]).
-    val pilotLevel: String = ""
+    val pilotLevel: String = "",
+    // G1: "Show trophies" (off hides every game surface; the engine still runs) and "Introduce features as I go".
+    val showTrophies: Boolean = true,
+    val introduceFeatures: Boolean = true
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -206,7 +209,9 @@ data class Prefs(
         // Wave 6, Agent C (6.5, 6.6)
         "set.lowPower" to lowPower, "set.ptOn" to puretrackOn, "set.ptId" to puretrackId,
         // G0
-        KEY_PILOT_LEVEL to pilotLevel
+        KEY_PILOT_LEVEL to pilotLevel,
+        // G1
+        "set.showTrophies" to showTrophies, "set.introduce" to introduceFeatures
     )
 
     companion object {
@@ -311,7 +316,9 @@ data class Prefs(
                 lowPower = b("set.lowPower", d.lowPower), puretrackOn = b("set.ptOn", d.puretrackOn),
                 puretrackId = s("set.ptId", d.puretrackId),
                 // G0: an unknown stage is dropped (worked out from the logbook again).
-                pilotLevel = s(KEY_PILOT_LEVEL, d.pilotLevel).takeIf { it in PILOT_LEVELS } ?: ""
+                pilotLevel = s(KEY_PILOT_LEVEL, d.pilotLevel).takeIf { it in PILOT_LEVELS } ?: "",
+                // G1
+                showTrophies = b("set.showTrophies", d.showTrophies), introduceFeatures = b("set.introduce", d.introduceFeatures)
             )
         }
 

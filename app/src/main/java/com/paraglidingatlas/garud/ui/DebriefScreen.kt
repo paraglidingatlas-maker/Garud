@@ -52,7 +52,8 @@ fun DebriefScreen(
     onReplay: () -> Unit = {}, onShareCard: () -> Unit = {}, onThermal: (Int) -> Unit = {},
     onEdit: () -> Unit = {}, // Wave 5, R7: site, wing and notes
     onManoeuvres: () -> Unit = {}, // Wave 7, 7.5 and 7.6: manoeuvres and collapse-like moments of this flight
-    onScarePlan: () -> Unit = {} // Wave 7, 7.3: the return-after-a-scare plan (confidence screen)
+    onScarePlan: () -> Unit = {}, // Wave 7, 7.3: the return-after-a-scare plan (confidence screen)
+    onScreen: (Screen) -> Unit = {} // G1
 ) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope() // Wave 5, R7
@@ -89,6 +90,7 @@ fun DebriefScreen(
         onEdit = onEdit, // Wave 5, R7
         onManoeuvres = onManoeuvres, // Wave 7, 7.5 and 7.6
         onScarePlan = onScarePlan, // Wave 7, 7.3
+        onScreen = onScreen, // G1
         judgement = judgement // G0, E1
     )
 
@@ -127,7 +129,8 @@ fun DebriefContent(
     onManoeuvres: () -> Unit = {}, // Wave 7, 7.5 and 7.6
     onScarePlan: () -> Unit = {}, // Wave 7, 7.3
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
-    judgement: com.paraglidingatlas.garud.game.Judgement? = null // G0, E1
+    judgement: com.paraglidingatlas.garud.game.Judgement? = null, // G0, E1
+    onScreen: (Screen) -> Unit = {} // G1
 ) {
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -154,7 +157,8 @@ fun DebriefContent(
         val latest = rememberIsLatest(f)
         // Unrated: "How did it feel?" first, before the numbers. Rated: the airtime stays on top.
         val ratedAtOpen = remember(f) { f.notes.rating != null }
-        if (!ratedAtOpen) FeelCard(f, body)
+        var feelSettled by remember(f) { mutableStateOf(false) } // G1: the game tile waits for this
+        if (!ratedAtOpen) FeelCard(f, body, onSettled = { feelSettled = true })
 
         // The flight at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
@@ -181,7 +185,9 @@ fun DebriefContent(
         LogbookLine(f, onEdit) // Wave 5, R7: site, wing and notes, with Edit
         RetrieveButton(latest && !imported, onRetrieve)
         ReplayShareRow(onReplay, onShareCard)
-        if (ratedAtOpen) FeelCard(f, body)
+        GameDebriefTile(f, latest, feelSettled, onScreen) // G1, builder A (ui/TrophyUi.kt)
+        LandedByChoiceRow(f) // G1, builder D (ui/GroundLogScreen.kt)
+        if (ratedAtOpen) FeelCard(f, body, onSettled = { feelSettled = true })
         ScareLine(f, onScarePlan) // Wave 7, 7.3: "I had a scare", in ui/ConfidenceScreen.kt
 
         // Findings, numbered to match the marks on the charts.

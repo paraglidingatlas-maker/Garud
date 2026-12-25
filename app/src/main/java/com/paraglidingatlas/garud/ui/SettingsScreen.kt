@@ -255,7 +255,7 @@ fun SettingsContent(
             )
             Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
-        GameSettingsSection(prefs, onChange, onGameCheck) // G0
+        TrophiesSettingsSection(prefs, onChange, onGameCheck) // G1, builder B (ui/GameSettings.kt)
         Spacer(Modifier.height(20.dp))
     }
 }
@@ -263,29 +263,6 @@ fun SettingsContent(
 // ---------- G0: trophies (in testing) ----------
 
 /** G0: the stage picker and the owner's game check. Nothing about trophies is shown to pilots yet. */
-@Composable
-private fun GameSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onGameCheck: () -> Unit) {
-    val options = listOf("" to "Auto") + Prefs.PILOT_LEVELS.map { k ->
-        k to (com.paraglidingatlas.garud.game.PilotStage.of(k)?.let { stageShort(it) } ?: k)
-    }
-    Section("Trophies (in testing)") {
-        Choice("Your stage", options.map { it.second }, options.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0),
-            perRow = 3) { i ->
-            onChange { it.copy(pilotLevel = options[i].first) }
-        }
-        Note("Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot. Used to cap the limits the trophy engine judges with.")
-        Pill("Game check", onGameCheck, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))
-    }
-}
-
-private fun stageShort(s: com.paraglidingatlas.garud.game.PilotStage) = when (s) {
-    com.paraglidingatlas.garud.game.PilotStage.STUDENT -> "Student"
-    com.paraglidingatlas.garud.game.PilotStage.NEW -> "New"
-    com.paraglidingatlas.garud.game.PilotStage.CLUB -> "Club"
-    com.paraglidingatlas.garud.game.PilotStage.XC -> "XC"
-    com.paraglidingatlas.garud.game.PilotStage.COMP -> "Comp"
-}
-
 // ---------- airspace and terrain (I2, I3, beta) ----------
 
 @Composable
@@ -427,6 +404,15 @@ private fun PolarCurve(prefs: Prefs, modifier: Modifier) {
 }
 
 // ---------- parts ----------
+
+/** G1: the settings helpers for the game section in ui/GameSettings.kt. */
+@Composable
+internal fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) = Section(title, content)
+@Composable
+internal fun SettingsNote(text: String) = Note(text)
+@Composable
+internal fun SettingsChoice(label: String, options: List<String>, selected: Int, perRow: Int = options.size, onPick: (Int) -> Unit) =
+    Choice(label, options, selected, perRow, onPick)
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {

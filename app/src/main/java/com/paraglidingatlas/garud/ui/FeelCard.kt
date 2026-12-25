@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,7 +45,7 @@ import kotlinx.coroutines.withContext
  * the pilot's rating set against the pulse. One call from the debrief.
  */
 @Composable
-fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTimeMillis()) {
+fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTimeMillis(), onSettled: () -> Unit = {}) {
     val c = LocalBento.current
     val context = LocalContext.current
     val preview = LocalInspectionMode.current
@@ -55,6 +56,9 @@ fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTime
     var editing by remember(flight) { mutableStateOf(false) }
     if (body == null && rating == null) return   // still loading: do not flash the question
     val ask = FeelCheck.shouldAsk(nowMs, flight.samples.last().t, rating != null, skipped || body?.skipped == true)
+    // G1: settled once the question is not (or no longer) asked: rated, skipped, or too long after landing to ask.
+    val settled = !ask && !editing
+    LaunchedEffect(settled) { if (settled) onSettled() }
 
     if (ask || editing) {
         FeelQuestion(rating,

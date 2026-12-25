@@ -18,7 +18,11 @@ data class HomeFacts(
     /** A chest strap is connected now. */
     val strapConnected: Boolean,
     /** Wave 6, 6.7: last night's sleep came from a watch or ring through Health Connect. */
-    val hasSleep: Boolean = false
+    val hasSleep: Boolean = false,
+    /** G1: the pilot has a trophy and "Show trophies" is on (the Progress tile). */
+    val hasTrophies: Boolean = false,
+    /** G1: the "At launch" layout is shown: no trophies or progress there, even in demo or edit mode. */
+    val atLaunch: Boolean = false
 )
 
 /** Wave 5, R9 and R2: the calmer home. Which tiles show, and which extra buttons the home needs. */
@@ -30,7 +34,9 @@ object HomeTiles {
      * focus before a real flight, wind and thermal window before a forecast, pulse without a strap (the strap
      * tile stays: it is the way in). Order and sizes are kept.
      */
-    fun visible(layout: Layout, f: HomeFacts): Layout {
+    fun visible(layout0: Layout, f: HomeFacts): Layout {
+        // G1, safety rule 2: the decision layout never shows the Progress tile.
+        val layout = if (f.atLaunch) layout0.filter { it.first != TileId.TROPHIES } else layout0
         if (f.demo || f.edit) return layout
         return layout.filter { (id, _) ->
             when (id) {
@@ -41,6 +47,7 @@ object HomeTiles {
                 TileId.WIND, TileId.WINDOW -> f.hasForecast
                 TileId.PULSE -> f.strapConnected
                 TileId.GONOGO -> f.hasForecast // Wave 7, 7.1
+                TileId.TROPHIES -> f.hasTrophies // G1
                 else -> true
             }
         }

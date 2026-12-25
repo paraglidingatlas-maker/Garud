@@ -16,7 +16,59 @@ enum class Metric(val wire: String, val ground: Boolean = false) {
     SOS_CONTACT_SET("sos_contact_set", ground = true),
     RETRIEVE_CONTACT_SET("retrieve_contact_set", ground = true),
     OWN_LIMITS_SET("own_limits_set", ground = true),
-    RESERVE_IN_DATE("reserve_packed_within_interval", ground = true);
+    RESERVE_IN_DATE("reserve_packed_within_interval", ground = true),
+
+    // ---- G1: rules v1 (lead pre-work). Flight metrics read [FlightFacts]; ground metrics read [GroundFacts]. ----
+    /** Craft: flights with at least one thermal (amber). */
+    THERMAL_FLIGHTS("flights_with_thermal"),
+    /** Craft: flights tagged as part of an SIV course (manoeuvres file). */
+    SIV_COURSE("siv_course_flights"),
+    /** Craft: hours of ground handling in the ground log (never wind strength). */
+    GROUND_HANDLING_H("ground_handling_h", ground = true),
+    /** Craft: reserve practice sessions in the ground log (clinic, simulator, SIV, a drill at home). */
+    RESERVE_PRACTICE("reserve_practice", ground = true),
+    /** Craft: licence skills signed in the licence logbook, each skill ([Each.SKILL]). */
+    LICENCE_SKILL("licence_skill_signed", ground = true),
+    /** Judgement: Good Calls (not flying today), at most one a day and three a week counted. */
+    GOOD_CALLS("good_calls", ground = true),
+    /** Judgement: a Good Call on a day the forecast said inside the pilot's limits. Same caps. */
+    OWN_CALLS("own_calls", ground = true),
+    /** Judgement: walked down without launching (ground log). */
+    WALKED_DOWN("walked_down", ground = true),
+    /** Judgement: gear checks done (ground log). */
+    GEAR_CHECKS("gear_checks", ground = true),
+    /** Judgement: calendar days with a readiness check (the baseline). */
+    READINESS_MORNINGS("readiness_mornings", ground = true),
+    /** Judgement: crash detection switched on. */
+    CRASH_DETECTION_ON("crash_detection_on", ground = true),
+    /** Judgement: an offline map, terrain or airspace area saved on the phone. */
+    OFFLINE_MAP_SAVED("offline_map_saved", ground = true),
+    /** Judgement: SOS contact, retrieve contact, crash detection and an offline map, all four. */
+    SAFETY_SETUP("safety_setup_complete", ground = true),
+    /** Judgement: landed early by choice (the debrief toggle). */
+    LANDED_BY_CHOICE("landed_by_choice"),
+    /** Judgement: the breathing routine finished before a flight. */
+    BREATHING_BEFORE_FLIGHT("breathing_before_flight"),
+    /** Judgement: the Atlas site guide opened before the first flight at that site, each site. */
+    BRIEFED("briefed_before_atlas_flight"),
+    /** Judgement: flights rated after landing (the act only, never the rating). */
+    RATED_FLIGHTS("rated_flights"),
+    /** Judgement: after a gap of 60 days or more, a ground handling session before the first flight back. */
+    SEASON_OPENER("season_opener"),
+    /** Journeys: calendar days with a flight (several flights on one day count once). */
+    FLYING_DAYS("flying_days"),
+    /** Journeys: countries flown in (amber). */
+    COUNTRIES("countries_flown"),
+    /** Journeys: one thermal with at least this gain in metres (amber, a first). */
+    THERMAL_GAIN_M("thermal_gain_m"),
+    /** Journeys: one flight of at least this many hours (amber, a first). */
+    SINGLE_FLIGHT_H("single_flight_h"),
+    /** Journeys: one flight with at least this free distance in km (amber, a first, XC stage only). */
+    FREE_DISTANCE_KM("free_distance_km"),
+    /** Journeys: flights with a tour group (not the sample group). */
+    TOUR_FLIGHTS("tour_flights"),
+    /** Journeys: a year since Garud was installed. */
+    YEAR_WITH_GARUD("year_with_garud", ground = true);
 
     companion object {
         fun of(wire: String?): Metric? = entries.firstOrNull { it.wire == wire }
@@ -29,8 +81,20 @@ enum class Scope(val wire: String) { RECORDED("recorded"), ANY("any") }
 /** 03, section 4: green is safe to reward; amber only through the amber gate. */
 enum class Grade(val wire: String) { GREEN("green"), AMBER("amber") }
 
-/** A rule earned once per Atlas site or per region. */
-enum class Each(val wire: String) { SITE("site"), REGION("region") }
+/** A rule earned once per Atlas site, per region, or (G1) per licence skill. */
+enum class Each(val wire: String) { SITE("site"), REGION("region"), SKILL("skill") }
+
+/**
+ * G1: the three shelves of the cabinet (`docs/GAME_CONCEPT.md` 3.1). Craft and Judgement may show progress towards
+ * the next item; Journeys shows earned items only (nothing before it is earned).
+ */
+enum class Shelf(val wire: String, val label: String, val showsProgress: Boolean) {
+    CRAFT("craft", "Craft", true), JUDGEMENT("judgement", "Judgement", true), JOURNEYS("journeys", "Journeys", false);
+
+    companion object {
+        fun of(wire: String?): Shelf? = entries.firstOrNull { it.wire == wire }
+    }
+}
 
 data class RuleGroup(val id: String, val title: Map<String, String>)
 
@@ -48,7 +112,11 @@ data class Rule(
     val text: Map<String, String> = emptyMap(),
     val retired: Boolean = false,
     /** Only for a rule that awarded wrongly: its awards are taken back. */
-    val revoke: Boolean = false
+    val revoke: Boolean = false,
+    /** G1: the cabinet shelf. Rules v0 had none (read as [Shelf.JOURNEYS], shown only once earned). */
+    val shelf: Shelf = Shelf.JOURNEYS,
+    /** G1: only offered to pilots at these stages (empty: every stage). Hidden, never teased, for other stages. */
+    val stages: Set<PilotStage> = emptySet()
 ) {
     /** The thresholds to cross: the tiers, or the one [atLeast] (1 when neither is given). */
     val thresholds: List<Double> get() = tiers.ifEmpty { listOf(atLeast ?: 1.0) }
@@ -107,6 +175,11 @@ object Rules {
             if (tiers.any { it.isNaN() || it <= 0 } || tiers.zipWithNext().any { (a, b) -> b <= a }) problems += "$id: tiers must be positive and rising"
             if (r.has("atLeast") && !(r.optDouble("atLeast") > 0)) problems += "$id: atLeast must be positive"
             if (r.optInt("rev", 1) < 1) problems += "$id: rev must be 1 or more"
+            // G1: a shelf, when given, must be known; from version 2 every rule needs one. Stages must be known.
+            if (r.has("shelf") && Shelf.of(r.optString("shelf")) == null) problems += "$id: unknown shelf"
+            if (!r.has("shelf") && o.optInt("version", 0) >= 2) problems += "$id: no shelf"
+            r.optJSONArray("stages")?.let { a -> for (k in 0 until a.length()) if (PilotStage.of(a.optString(k)) == null) problems += "$id: unknown stage" }
+            if (r.optString("each") == Each.SKILL.wire && Metric.of(m) != Metric.LICENCE_SKILL) problems += "$id: each skill needs licence_skill_signed"
         }
         return problems
     }
@@ -132,7 +205,9 @@ object Rules {
                     tiers = r.optJSONArray("tiers")?.let { t -> (0 until t.length()).map { t.getDouble(it) } }.orEmpty(),
                     each = if (r.has("each")) Each.entries.first { it.wire == r.getString("each") } else null,
                     title = words(r.optJSONObject("title")), text = words(r.optJSONObject("text")),
-                    retired = r.optBoolean("retired", false), revoke = r.optBoolean("revoke", false)
+                    retired = r.optBoolean("retired", false), revoke = r.optBoolean("revoke", false),
+                    shelf = Shelf.of(r.optString("shelf")) ?: Shelf.JOURNEYS,
+                    stages = r.optJSONArray("stages")?.let { t -> (0 until t.length()).mapNotNull { PilotStage.of(t.optString(it)) }.toSet() }.orEmpty()
                 )
             }
         }
@@ -146,8 +221,8 @@ object Rules {
         return runCatching { parse(text) }.getOrNull()
     }
 
-    /** "{n} hours in the air" with n filled in; "{site}" with the site's name. */
+    /** "{n} hours in the air" with n filled in; "{site}" (and, G1, "{each}") with the site, region or skill name. */
     fun words(template: String, n: Double?, site: String?): String =
         template.replace("{n}", n?.let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() } ?: "")
-            .replace("{site}", site ?: "")
+            .replace("{site}", site ?: "").replace("{each}", site ?: "")
 }

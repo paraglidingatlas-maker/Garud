@@ -9,6 +9,7 @@ import com.paraglidingatlas.garud.record.StrapState
 @Composable
 fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapState, demo: Boolean) {
     val back: () -> Unit = { router.back() }
+    val open: (Screen) -> Unit = { router.open(it) } // G1: game screens open any screen through this
     when (screen) {
         Screen.Home -> HomeScreen(
             live, strap,
@@ -33,7 +34,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             // Wave 7
             onGoNoGo = { router.open(Screen.GoNoGo) }, onFlyable = { router.open(Screen.Flyable) },
             onConfidence = { router.open(Screen.Confidence) }, onSivLog = { router.open(Screen.SivLog) },
-            onLicence = { router.open(Screen.Licence) }
+            onLicence = { router.open(Screen.Licence) },
+            onScreen = open // G1
         )
         is Screen.Debrief -> DebriefScreen(screen.id, onBack = back, onFinding = { router.open(Screen.Finding(screen.id, it)) },
             onMoment = { router.open(Screen.Moment(screen.id, it)) }, onRetrieve = { router.open(Screen.Retrieve(screen.id)) },
@@ -41,7 +43,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onThermal = { router.open(Screen.Thermal(screen.id, it)) },
             onEdit = { router.open(Screen.EditFlight(screen.id)) }, // Wave 5, R7
             onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }, // Wave 7, 7.5 and 7.6
-            onScarePlan = { router.open(Screen.Confidence) }) // Wave 7, 7.3
+            onScarePlan = { router.open(Screen.Confidence) }, // Wave 7, 7.3
+            onScreen = open) // G1
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
             FindingScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Finding(screen.id, it)) })
@@ -102,7 +105,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         // Wave 7
         Screen.GoNoGo -> GoNoGoScreen(onBack = back, onLimits = { router.open(Screen.Limits) },
             onReadiness = { router.open(Screen.Readiness) }, onWeather = { router.open(Screen.Weather) },
-            onSite = { router.open(Screen.Site(it)) }, onFlyable = { router.open(Screen.Flyable) }) // Wave 7, 7.1 and 7.7
+            onSite = { router.open(Screen.Site(it)) }, onFlyable = { router.open(Screen.Flyable) }, // Wave 7, 7.1 and 7.7
+            onNotFlying = { router.open(Screen.GoodCall(new = true)) }) // G1, builder D
         Screen.Limits -> LimitsScreen(onBack = back)
         Screen.Flyable -> FlyableScreen(onBack = back, onSite = { router.open(Screen.Site(it)) },
             onLimits = { router.open(Screen.Limits) })
@@ -111,5 +115,13 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         is Screen.Manoeuvres -> key(screen.key) { ManoeuvresScreen(screen.id, onBack = back) }
         Screen.SivLog -> SivLogScreen(onBack = back, onOpen = { router.open(Screen.Manoeuvres(it)) })
         Screen.GameCheck -> GameCheckScreen(onBack = back) // G0
+        // G1
+        Screen.Progress -> ProgressScreen(onBack = back, onScreen = open)
+        is Screen.Trophy -> key(screen.key) { TrophyScreen(screen.awardKey, onBack = back, onScreen = open) }
+        Screen.Passport -> PassportScreen(onBack = back, onScreen = open)
+        Screen.Season -> SeasonStoryScreen(onBack = back, onScreen = open)
+        Screen.Features -> FeaturesScreen(onBack = back, onScreen = open)
+        is Screen.GoodCall -> key(screen.key) { GoodCallScreen(screen.new, onBack = back, onScreen = open) }
+        Screen.GroundLog -> GroundLogScreen(onBack = back, onScreen = open)
     }
 }

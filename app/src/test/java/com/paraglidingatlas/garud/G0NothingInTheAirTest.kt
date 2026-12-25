@@ -13,7 +13,17 @@ import java.io.File
 class G0NothingInTheAirTest {
     private val dir = File("src/main/java/com/paraglidingatlas/garud/game")
     /** Review fix: the game's own screens are checked too. */
-    private val gameUi = listOf("TakeoffVerdict.kt", "GameCheckScreen.kt", "CutRecording.kt").map { File("src/main/java/com/paraglidingatlas/garud/ui", it) }
+    private val gameUi = (listOf("TakeoffVerdict.kt", "GameCheckScreen.kt", "CutRecording.kt") + G1_UI).map { File("src/main/java/com/paraglidingatlas/garud/ui", it) }
+
+    companion object {
+        /** G1: the game's new screens and pieces (safety rule 1). Builders add every new ui file of theirs here. */
+        val G1_UI = listOf(
+            "ProgressScreen.kt", "TrophyScreen.kt", "TrophyUi.kt", // A
+            "FeaturesScreen.kt", "DiscoveryCard.kt", "GameSettings.kt", // B
+            "PassportScreen.kt", // C
+            "GoodCallScreen.kt", "GroundLogScreen.kt" // D
+        )
+    }
     private val banned = listOf("Speech", "VarioSound", "Vibrator", "vibrat", "NotificationManager", "NotificationCompat", "Toast",
         "TextToSpeech", "HapticFeedback", "performHapticFeedback", "Notification.Builder", "ToneGenerator", "Snackbar")
 

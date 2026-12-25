@@ -157,7 +157,8 @@ enum class TileId(val label: String, val sizes: List<Sz>) {
     STRAP("Strap", listOf(Sz.S)),
     TOUR("Tour", listOf(Sz.S, Sz.M)), // Wave 3, T1
     TASK("Task", listOf(Sz.S, Sz.M)), // Wave 4, I4-task
-    GONOGO("Go or no-go", listOf(Sz.W, Sz.M)) // Wave 7, 7.1
+    GONOGO("Go or no-go", listOf(Sz.W, Sz.M)), // Wave 7, 7.1
+    TROPHIES("Progress", listOf(Sz.S, Sz.M)) // G1: hidden until the first trophy, never in "At launch"
 }
 
 enum class Moment(val label: String) { MORNING("Morning"), LAUNCH("At launch"), LANDED("Just landed") }
@@ -179,7 +180,7 @@ object BentoLayouts {
         ),
         Moment.LANDED to listOf( // Wave 5, R2: START near the top
             TileId.FLIGHT to Sz.L, TileId.START to Sz.M, TileId.PULSE to Sz.M, TileId.MONTH to Sz.M, TileId.READY to Sz.S,
-            TileId.SLEEP to Sz.S, TileId.LAST to Sz.W
+            TileId.SLEEP to Sz.S, TileId.LAST to Sz.W, TileId.TROPHIES to Sz.S // G1
         )
     )
 
@@ -232,6 +233,8 @@ fun BentoGrid(
     onRemove: (Int) -> Unit,
     onResize: (Int) -> Unit,
     onMove: (Int, Int) -> Unit,
+    /** G1: a short mark drawn top right outside edit mode (the green "New" of discovery), or null. */
+    badge: (TileId) -> String? = { null },
     content: @Composable (TileId, Sz) -> Unit
 ) {
     val c = LocalBento.current
@@ -267,6 +270,11 @@ fun BentoGrid(
                                 .padding(14.dp)
                         ) {
                             CompositionLocalProvider(LocalContentColor provides fg) { content(id, s) }
+                        }
+                        if (!edit) badge(id)?.let { b -> // G1: green, never red
+                            Text(b, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(c.ok)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp))
                         }
                         if (edit) {
                             Row(
@@ -556,6 +564,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         TileId.TOUR -> TourTileContent(s == Sz.M) // Wave 3, T1
         TileId.TASK -> TaskTileContent(s == Sz.M) // Wave 4, I4-task
         TileId.GONOGO -> GoNoGoTileContent(wide = s == Sz.W, d = d) // Wave 7, 7.1
+        TileId.TROPHIES -> TrophiesTileContent(s == Sz.M) // G1, builder A (ui/TrophyUi.kt)
     }
 }
 

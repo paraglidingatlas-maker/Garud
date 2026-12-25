@@ -23,7 +23,9 @@ data class Award(
     val evidenceMs: Long = 0L,
     val awardedMs: Long = 0L,
     val history: Boolean = false,
-    val retired: Boolean = false
+    val retired: Boolean = false,
+    /** G1: the ground fact it came from when not a flight (`ground:<id>`, `call:<id>`, `skill:<name>`). */
+    val ref: String? = null
 )
 
 /**
@@ -60,6 +62,7 @@ object GameStateJson {
         put("evidence", JSONArray().apply { a.evidenceIds.forEach { put(it) } })
         put("evidenceMs", a.evidenceMs); put("awardedMs", a.awardedMs)
         put("history", a.history); put("retired", a.retired)
+        a.ref?.let { put("ref", it) }
     }
 
     /** A missing or broken file reads as an empty state; a broken award is left out. */
@@ -90,7 +93,8 @@ object GameStateJson {
             each = if (o.has("each")) o.optString("each") else null,
             evidenceIds = ev?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
             evidenceMs = o.optLong("evidenceMs"), awardedMs = o.optLong("awardedMs"),
-            history = o.optBoolean("history", false), retired = o.optBoolean("retired", false)
+            history = o.optBoolean("history", false), retired = o.optBoolean("retired", false),
+            ref = if (o.has("ref")) o.optString("ref").takeIf { it.isNotEmpty() } else null
         )
     }
 

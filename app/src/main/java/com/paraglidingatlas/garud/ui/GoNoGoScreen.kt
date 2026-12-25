@@ -77,7 +77,8 @@ data class GoPlace(val label: String, val place: WeatherPlace, val siteId: Strin
 @Composable
 fun GoNoGoScreen(
     onBack: () -> Unit, onLimits: () -> Unit, onReadiness: () -> Unit, onWeather: () -> Unit,
-    onSite: (String) -> Unit = {}, onFlyable: () -> Unit = {}
+    onSite: (String) -> Unit = {}, onFlyable: () -> Unit = {},
+    onNotFlying: () -> Unit = {} // G1, builder D: "I'm not flying today" opens the Good Call card
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -116,7 +117,7 @@ fun GoNoGoScreen(
         saved = shown, loading = weatherState.loading && !demo, problem = if (demo) null else weatherState.problem,
         plans = plans, readiness = readiness, currency = currency, limits = limits, prefs = prefs, demo = demo, nowMs = now,
         pending = pending,
-        onBack = onBack, onLimits = onLimits, onReadiness = onReadiness, onWeather = onWeather, onSite = onSite, onFlyable = onFlyable,
+        onBack = onBack, onLimits = onLimits, onReadiness = onReadiness, onWeather = onWeather, onSite = onSite, onFlyable = onFlyable, onNotFlying = onNotFlying, // G1
         onRefresh = { chosen?.let { c -> if (!demo) scope.launch { WeatherStore.refresh(context, c.place, force = true) } } }
     )
 }
@@ -163,6 +164,7 @@ fun GoNoGoContent(
     onWeather: () -> Unit = {},
     onSite: (String) -> Unit = {},
     onFlyable: () -> Unit = {},
+    onNotFlying: () -> Unit = {}, // G1, builder D
     onRefresh: () -> Unit = {}
 ) {
     val c = LocalBento.current
@@ -267,6 +269,7 @@ fun GoNoGoContent(
         }
         Pill("Flyable for you: all your places", onFlyable, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         Body("Beta. A forecast is a model, not the air on the hill: a guide, you decide. ${PersonalLimits.summary(limits)}.", c.mu, 12.sp)
+        NotFlyingButton(demo, onNotFlying) // G1, builder D (ui/GoodCallScreen.kt): a plain button, no trophy words
         Spacer(Modifier.height(16.dp))
     }
 }

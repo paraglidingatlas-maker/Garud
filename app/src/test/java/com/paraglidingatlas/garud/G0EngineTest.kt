@@ -58,7 +58,9 @@ class G0EngineTest {
     @get:JRule
     val tmp = TemporaryFolder()
 
-    private val bundledText = File("src/main/assets/game/rules.json").readText()
+    // G1: the engine tests below were written against rules v0, kept as a test file; the bundled file is rules v1.
+    private val bundledText = File("src/test/resources/game/rules-v0.json").readText()
+    private val shippedText = File("src/main/assets/game/rules.json").readText()
     private val rules = Rules.parse(bundledText)
     private val day = 86_400_000L
     private val start = 1_798_000_000_000L // the engine's first run (Dec 2026)
@@ -89,11 +91,13 @@ class G0EngineTest {
         assertEquals(emptyList<String>(), Rules.lint(bundledText))
         assertNotNull(Rules.load(bundledText))
         assertEquals(11, rules.rules.size)
+        assertEquals(emptyList<String>(), Rules.lint(shippedText))
+        assertNotNull(Rules.load(shippedText))
     }
 
     @Test
     fun thePublishedCopyMatchesTheBundledOne() {
-        assertEquals(bundledText, File("../web/game/rules.json").readText())
+        assertEquals(shippedText, File("../web/game/rules.json").readText())
     }
 
     @Test

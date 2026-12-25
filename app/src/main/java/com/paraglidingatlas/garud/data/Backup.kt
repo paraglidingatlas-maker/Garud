@@ -51,10 +51,15 @@ object Backup {
     const val GAME_STATE = "game/state.json"
     const val GAME_ACTIVITY = "game/activity.json"
     const val GAME_LIMITS = "game/limits-history.json"
+    // G1: Good Calls and the ground log (builder D), discovery (builder B), the season (weeks, pause, goals; builder D).
+    const val GAME_CALLS = "game/calls.json"
+    const val GAME_GROUND = "game/ground.json"
+    const val GAME_DISCOVERY = "game/discovery.json"
+    const val GAME_SEASON = "game/season.json"
     /** Optional top-level entries, restored only with "Restore settings too" ([BackupExtras]). */
     val EXTRAS = setOf(GEAR, PLACES, READINESS, TASKS)
     /** G0: the game's files, carried like [EXTRAS] but merged whether or not settings are restored. */
-    val GAME_EXTRAS = setOf(GAME_STATE, GAME_ACTIVITY, GAME_LIMITS)
+    val GAME_EXTRAS = setOf(GAME_STATE, GAME_ACTIVITY, GAME_LIMITS, GAME_CALLS, GAME_GROUND, GAME_DISCOVERY, GAME_SEASON)
     /** Every top-level extra the zip may hold. */
     val ALL_EXTRAS = EXTRAS + GAME_EXTRAS
     private const val EXTRA_MAX = 4L * 1024 * 1024
@@ -78,7 +83,8 @@ object Backup {
         FlightFiles.EVENTS to 16 * MB, FlightFiles.ACCEL to 32 * MB, FlightFiles.WIND to 16 * MB,
         ManoeuvreStore.FILE to 1 * MB, // Wave 7, 7.5: the flight's manoeuvre tags
         // G0
-        FlightFiles.JUDGEMENT to 1 * MB, FlightFiles.TOUR to 1 * MB, FlightFiles.CUT to 1 * MB, FlightFiles.SEGMENTS to 1 * MB
+        FlightFiles.JUDGEMENT to 1 * MB, FlightFiles.TOUR to 1 * MB, FlightFiles.CUT to 1 * MB, FlightFiles.SEGMENTS to 1 * MB,
+        FlightFiles.CHOICE to 1 * MB // G1
     )
     private const val MB = 1024L * 1024
     private const val VOICE_MAX = 8 * MB

@@ -18,7 +18,7 @@ class HomeTilesTest {
     private val none = HomeFacts(demo = false, edit = false, hasReadiness = false, hasFlightHrv = false,
         hasRealFlights = false, hasForecast = false, strapConnected = false)
     private val all = HomeFacts(demo = false, edit = false, hasReadiness = true, hasFlightHrv = true,
-        hasRealFlights = true, hasForecast = true, strapConnected = true)
+        hasRealFlights = true, hasForecast = true, strapConnected = true, hasTrophies = true) // G1: hasTrophies
 
     private fun ids(f: HomeFacts) = HomeTiles.visible(every, f).map { it.first }.toSet()
 
