@@ -254,7 +254,7 @@ object GameFacts {
             val j = i.judgement
             val earlier = order.filter { it.core.takeoffMs < c.takeoffMs }
             val newSite = earlier.isNotEmpty() && earlier.none { Stats.haversine(it.core.lat, it.core.lon, c.lat, c.lon) <= Currency.NEW_SITE_M }
-            val site = SiteGeo.atSite(sites, c.lat, c.lon)
+            val site = SiteGeo.stampAt(sites, c.lat, c.lon) // G1, builder C: the passport stamp rule (5 km of a take-off, or the area radius)
             val habits = activity.filter { it.t in (c.takeoffMs - HABIT_WINDOW_MS)..c.takeoffMs }.map { it.kind }.toSet()
             val ready = readiness.any { r ->
                 !r.sampleBody && r.timeMs <= c.takeoffMs && Currency.calendarDays(r.timeMs, c.takeoffMs, zone) == 0
@@ -265,7 +265,7 @@ object GameFacts {
                 if (i.crashAlarm) add(HeldReason.CRASH_ALARM)
             }
             // G1: briefed (first flight at this Atlas site, guide opened in the 30 days before take-off).
-            val briefed = site != null && earlier.none { e -> SiteGeo.atSite(sites, e.core.lat, e.core.lon)?.id == site.id } &&
+            val briefed = site != null && earlier.none { e -> SiteGeo.stampAt(sites, e.core.lat, e.core.lon)?.id == site.id /* G1, builder C */ } &&
                 activity.any { (it.kind == ActivityKind.SITE_OPENED || it.kind == ActivityKind.SITE_READ) && it.id == site.id &&
                     it.t in (c.takeoffMs - BRIEFED_WINDOW_MS)..c.takeoffMs }
             // G1: season opener (60 days without a flight, a ground handling session between the last landing and this take-off).
