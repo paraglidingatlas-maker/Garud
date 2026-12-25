@@ -162,7 +162,7 @@ fun HomeScreen(
     var edit by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<TileId?>(null) }
     var layoutVersion by remember { mutableIntStateOf(0) }
-    val layout = remember(moment, layoutVersion) {
+    val layout = remember(moment, layoutVersion, TrophyHome.stamp.intValue) { // G1, builder A: stamp: the Progress tile was added
         BentoLayouts.decode(prefs.getString("bento_${moment.name}", null)) ?: BentoLayouts.defaults.getValue(moment)
     }
     fun save(l: Layout) {
