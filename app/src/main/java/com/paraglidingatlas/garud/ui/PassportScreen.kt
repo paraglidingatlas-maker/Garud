@@ -52,6 +52,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.R
+import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.Atlas
 import com.paraglidingatlas.garud.data.LogbookIndex
 import com.paraglidingatlas.garud.data.Settings
