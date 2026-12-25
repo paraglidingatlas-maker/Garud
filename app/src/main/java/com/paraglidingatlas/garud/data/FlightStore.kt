@@ -1,6 +1,9 @@
 package com.paraglidingatlas.garud.data
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,6 +19,14 @@ object FlightStore {
 
     private fun root(context: Context) = File(context.filesDir, "flights").apply { mkdirs() }
 
+    // G0: bumped whenever the logbook changes (save, delete, notes, edits, cut, import, restore), so the game engine
+    // runs again. [MainActivity] and the game listen; nothing in the air does.
+    private val _changes = MutableStateFlow(0)
+    val changes: StateFlow<Int> = _changes
+
+    /** G0: the logbook changed outside this object (an import, a restore). */
+    fun changed() = _changes.update { it + 1 }
+
     fun save(
         context: Context, samples: List<Sample>, rr: List<RrInterval>, demo: Boolean = false,
         extras: FlightExtras = FlightExtras(),
@@ -29,6 +40,7 @@ object FlightStore {
         FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta,
             pilot = Igc.pilotOf(Settings.state.value.pilotName)) // Wave 5, R7: pilot in the IGC header
         task?.let { runCatching { FlightFiles.writeTask(File(root(context), id), it) } } // Wave 4, I4-task
+        changed() // G0
         return id
     }
 
@@ -51,7 +63,7 @@ object FlightStore {
     fun updateNotes(context: Context, id: String, change: (FlightNotes) -> FlightNotes): FlightNotes {
         val dir = File(root(context), id)
         if (!dir.isDirectory) return FlightNotes()
-        return FlightFiles.updateNotes(dir, change)
+        return FlightFiles.updateNotes(dir, change).also { changed() } // G0
     }
 
     fun loadNotes(context: Context, id: String): FlightNotes = FlightFiles.readNotes(File(root(context), id))
@@ -71,12 +83,16 @@ object FlightStore {
     fun exists(context: Context, id: String): Boolean = File(File(root(context), id), FlightFiles.SUMMARY).exists()
 
     fun delete(context: Context, id: String) {
+        // G0: the game keeps a tombstone, so an award this flight was the evidence for is taken back.
+        runCatching { com.paraglidingatlas.garud.game.GameStore.tombstone(context, id) }
         File(root(context), id).deleteRecursively()
+        changed()
     }
 
     /** Removes every sample (fictional) flight, leaving real ones alone. */
     fun deleteDemos(context: Context) {
         root(context).listFiles()?.filter { DemoFlights.isDemo(it.name) }?.forEach { it.deleteRecursively() }
+        changed() // G0
     }
 
     fun file(context: Context, id: String, name: String) = File(File(root(context), id), name)

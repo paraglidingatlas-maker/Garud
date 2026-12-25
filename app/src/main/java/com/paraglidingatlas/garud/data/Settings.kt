@@ -143,7 +143,9 @@ data class Prefs(
     val lowPower: Boolean = false,
     // 6.6: send positions to PureTrack while recording, under this device id (the pilot links it in PureTrack)
     val puretrackOn: Boolean = false,
-    val puretrackId: String = ""
+    val puretrackId: String = "",
+    // G0: the pilot's stage for the game ("" worked out from the logbook; else one of [PILOT_LEVELS]).
+    val pilotLevel: String = ""
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -202,7 +204,9 @@ data class Prefs(
         "set.qnhWeb" to qnhFromWeb, "set.toHeight" to takeoffHeightM?.toString(), "set.toName" to takeoffName,
         "set.toLat" to takeoffLat?.toString(), "set.toLon" to takeoffLon?.toString(),
         // Wave 6, Agent C (6.5, 6.6)
-        "set.lowPower" to lowPower, "set.ptOn" to puretrackOn, "set.ptId" to puretrackId
+        "set.lowPower" to lowPower, "set.ptOn" to puretrackOn, "set.ptId" to puretrackId,
+        // G0
+        KEY_PILOT_LEVEL to pilotLevel
     )
 
     companion object {
@@ -213,6 +217,10 @@ data class Prefs(
         const val KEY_SOUND = "varioSound"
         /** Written by the home screen once it has offered the sample flights (every install before Wave 5 has it). */
         const val KEY_SAMPLES_OFFERED = "samplesOffered"
+        /** G0: the game's stage. */
+        const val KEY_PILOT_LEVEL = "set.pilotLevel"
+        /** G0: the stages the pilot can pick; "" means worked out from the logbook. */
+        val PILOT_LEVELS = listOf("student", "new", "club", "xc", "comp")
 
         /** Reads stored values; anything missing or of the wrong type falls back to the default. */
         fun fromMap(m: Map<String, *>): Prefs {
@@ -301,7 +309,9 @@ data class Prefs(
                 takeoffLat = f("set.toLat")?.takeIf { it in -90.0..90.0 }, takeoffLon = f("set.toLon")?.takeIf { it in -180.0..180.0 },
                 // Wave 6, Agent C (6.5, 6.6)
                 lowPower = b("set.lowPower", d.lowPower), puretrackOn = b("set.ptOn", d.puretrackOn),
-                puretrackId = s("set.ptId", d.puretrackId)
+                puretrackId = s("set.ptId", d.puretrackId),
+                // G0: an unknown stage is dropped (worked out from the logbook again).
+                pilotLevel = s(KEY_PILOT_LEVEL, d.pilotLevel).takeIf { it in PILOT_LEVELS } ?: ""
             )
         }
 

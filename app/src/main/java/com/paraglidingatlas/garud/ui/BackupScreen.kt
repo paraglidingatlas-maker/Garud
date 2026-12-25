@@ -99,7 +99,8 @@ fun exportName(nowMs: Long): String = "garud-flights-" + SimpleDateFormat("yyyy-
 private fun exportTo(context: Context, uri: Uri, samples: Boolean, progress: (Int, Int) -> Unit): BackupPhase = try {
     val settings = Backup.settingsJson(Settings.state.value, Sos.contact.value)
     TaskStore.ensureLoaded(context)
-    val extras = BackupExtras.export(storedGear(context), Places.all.value, Places.goal.value, ReadinessStore.load(context), TaskStore.saved.value)
+    val extras = BackupExtras.export(storedGear(context), Places.all.value, Places.goal.value, ReadinessStore.load(context), TaskStore.saved.value) +
+        runCatching { com.paraglidingatlas.garud.game.GameBackup.export(context) }.getOrDefault(emptyMap()) // G0
     val out = context.contentResolver.openOutputStream(uri) ?: error("no stream")
     val r = out.use { Backup.export(ImportStore.flights(context), it, settings, samples, extras = extras, onProgress = progress) }
     BackupPhase.Exported(r.flights, r.bytes)
@@ -112,6 +113,9 @@ private fun restoreFrom(context: Context, uri: Uri, withSettings: Boolean, progr
     val r = input.use { Backup.restore(it, ImportStore.flights(context), ImportStore.tmp(context, "restore"), progress) }
     var settingsDone = false
     var extrasText = ""
+    // G0: the game's files merge whatever the choice (they never replace anything); the logbook changed.
+    if (r.error == null) runCatching { com.paraglidingatlas.garud.game.GameBackup.restore(context, r.extras) }
+    if (r.error == null && r.added > 0) com.paraglidingatlas.garud.data.FlightStore.changed()
     if (r.error == null && withSettings) {
         r.settings?.let { o ->
             Backup.prefsFrom(o, Settings.state.value)?.let { p -> Settings.update(context) { p }; settingsDone = true }

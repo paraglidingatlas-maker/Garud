@@ -47,8 +47,16 @@ object Backup {
     const val PLACES = "places.json"
     const val READINESS = "readiness.json"
     const val TASKS = "tasks.json"
+    // G0: the game's own files, merged on restore (union, earliest dates kept). files/game/facts.json is a cache: never.
+    const val GAME_STATE = "game/state.json"
+    const val GAME_ACTIVITY = "game/activity.json"
+    const val GAME_LIMITS = "game/limits-history.json"
     /** Optional top-level entries, restored only with "Restore settings too" ([BackupExtras]). */
     val EXTRAS = setOf(GEAR, PLACES, READINESS, TASKS)
+    /** G0: the game's files, carried like [EXTRAS] but merged whether or not settings are restored. */
+    val GAME_EXTRAS = setOf(GAME_STATE, GAME_ACTIVITY, GAME_LIMITS)
+    /** Every top-level extra the zip may hold. */
+    val ALL_EXTRAS = EXTRAS + GAME_EXTRAS
     private const val EXTRA_MAX = 4L * 1024 * 1024
     /** Prefix of the folder a restored flight is copied into, inside the flights root, before its rename. */
     const val STAGING = ".restore-"
@@ -68,7 +76,9 @@ object Backup {
         "rating-skipped" to 1024L,
         FlightFiles.IGC to 64 * MB, FlightFiles.SAMPLES to 128 * MB, FlightFiles.RR to 64 * MB,
         FlightFiles.EVENTS to 16 * MB, FlightFiles.ACCEL to 32 * MB, FlightFiles.WIND to 16 * MB,
-        ManoeuvreStore.FILE to 1 * MB // Wave 7, 7.5: the flight's manoeuvre tags
+        ManoeuvreStore.FILE to 1 * MB, // Wave 7, 7.5: the flight's manoeuvre tags
+        // G0
+        FlightFiles.JUDGEMENT to 1 * MB, FlightFiles.TOUR to 1 * MB, FlightFiles.CUT to 1 * MB, FlightFiles.SEGMENTS to 1 * MB
     )
     private const val MB = 1024L * 1024
     private const val VOICE_MAX = 8 * MB
@@ -103,7 +113,7 @@ object Backup {
         ZipOutputStream(out.buffered(64 * 1024)).use { zip ->
             zip.putNextEntry(ZipEntry(README)); zip.write(readme.toByteArray(Charsets.UTF_8)); zip.closeEntry()
             settings?.let { zip.putNextEntry(ZipEntry(SETTINGS)); zip.write(it.toString(2).toByteArray(Charsets.UTF_8)); zip.closeEntry() }
-            for ((name, text) in extras) if (name in EXTRAS) {
+            for ((name, text) in extras) if (name in ALL_EXTRAS) {
                 zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray(Charsets.UTF_8)); zip.closeEntry()
             }
             dirs.forEachIndexed { i, dir ->
@@ -139,6 +149,7 @@ object Backup {
         places.json          your saved places and the goal
         readiness.json       your readiness checks
         tasks.json           your saved tasks
+        game/                what the trophy engine found, your ground habits and the history of your limits
 
         To restore: Garud, Settings, Your flights, Backup and export, Restore from a zip.
         Flights already on the phone are left as they are. Gear, places, readiness and
@@ -232,7 +243,7 @@ object Backup {
                         settings = try { JSONObject(String(bytes, Charsets.UTF_8)) } catch (x: Exception) { null }
                         continue
                     }
-                    if (name in EXTRAS) {
+                    if (name in ALL_EXTRAS) {
                         val bytes = try { Limited(zip, EXTRA_MAX).readBytes() } catch (x: TooLarge) {
                             return refuse(tmpRoot, "Not restored: $name is larger than Garud ever writes.")
                         }

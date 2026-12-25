@@ -82,6 +82,7 @@ fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 ) { d, t -> ensureActive(); phase = ImportPhase.Running(d, t) }
             }
             phase = ImportPhase.Done(items)
+            com.paraglidingatlas.garud.data.FlightStore.changed() // G0: the game looks at the new flights
             ask = if (wing.generic) emptyList()
             else items.filter { it.outcome == ImportOutcome.IMPORTED && !it.wingMatched }.mapNotNull { it.id }
         }

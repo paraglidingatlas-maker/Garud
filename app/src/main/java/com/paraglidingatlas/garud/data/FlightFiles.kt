@@ -79,6 +79,12 @@ object FlightFiles {
     const val TASK = "task.json"
     /** Wave 4, I4-score: the cross-country score, a cache worked out again when missing or from older rules. */
     const val XC = "xc.json"
+    // G0: the verdict at take-off (E1), the tour group (E5), the pilot's cut (E4) and the plausible segments (E4,
+    // a cache worked out again when missing or stale).
+    const val JUDGEMENT = "judgement.json"
+    const val TOUR = "tour.json"
+    const val CUT = "cut.json"
+    const val SEGMENTS = "segments.json"
 
     const val EVENTS_HEADER = "t_ms,type,value\n"
     const val ACCEL_HEADER = "t_ms,peak_g,min_g\n" // Wave 7, 7.6: min_g added; old two-column files still read

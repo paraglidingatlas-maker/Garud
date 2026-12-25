@@ -1,0 +1,31 @@
+package com.paraglidingatlas.garud.game
+
+import android.content.Context
+import com.paraglidingatlas.garud.data.Backup
+import java.io.File
+
+/**
+ * G0: the game's files in the export zip ([Backup.GAME_EXTRAS]) and how they come back: merged with what is on the
+ * phone (the union, earliest dates kept), never replacing it.
+ */
+object GameBackup {
+    /** The game's files for [Backup.export], by zip entry name. */
+    fun export(context: Context): Map<String, String> = buildMap {
+        val dir = GameFiles.dir(context)
+        for (name in Backup.GAME_EXTRAS) {
+            GameFiles.readOrNull(File(context.filesDir, name))?.takeIf { it.isNotBlank() }?.let { put(name, it) }
+        }
+        dir.mkdirs()
+    }
+
+    /** Merges the zip's game files into the phone's. Returns true when anything was read. */
+    fun restore(context: Context, extras: Map<String, String>): Boolean {
+        var any = false
+        extras[Backup.GAME_STATE]?.let { text ->
+            val zip = GameStateJson.decode(text)
+            GameStore.update(context) { GameStateJson.merge(it, zip) }
+            any = true
+        }
+        return any
+    }
+}
