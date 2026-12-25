@@ -127,7 +127,8 @@ internal fun GChip(text: String, on: Boolean, modifier: Modifier = Modifier, ena
             .then(if (enabled) Modifier.clickable(role = Role.Checkbox, onClick = onClick) else Modifier.alpha(0.4f))
             .padding(horizontal = 6.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (on) Color.White else c.tx, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
+    ) { Text(text, color = if (on) Color.White else c.tx, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
 }
 
 /** Chips in rows of [perRow], each as wide as the others. */
@@ -153,7 +154,7 @@ internal fun GMark(text: String, color: Color) {
 
 private val KINDS = listOf(GroundKind.GROUND_HANDLING, GroundKind.RESERVE_PRACTICE, GroundKind.WALKED_DOWN, GroundKind.GEAR_CHECK)
 private val MINUTES = listOf(15, 20, 30, 45, 60, 90)
-private val GEAR = listOf("Lines and risers", "Harness", "Reserve handle and pin", "Full check")
+private val GEAR = listOf("Lines and risers", "Harness", "Reserve handle", "Full check")
 
 @Composable
 fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {

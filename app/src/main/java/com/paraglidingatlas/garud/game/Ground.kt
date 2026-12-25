@@ -199,7 +199,7 @@ object Calls {
     )
 
     /** What the pilot can tap under "What I decided". */
-    val DECIDED = listOf("Not flying today", "Waited, then packed up", "Ground handled instead", "Walked down", "Came back later")
+    val DECIDED = listOf("Not flying today", "Waited, packed up", "Ground handled", "Walked down", "Came back later")
 
     /**
      * The hour a call made at [tMs] is judged for: its local hour at the place (the forecast's zone, else [phoneZone]),
