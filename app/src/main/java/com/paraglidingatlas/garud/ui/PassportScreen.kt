@@ -53,8 +53,6 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.R
 import com.paraglidingatlas.garud.data.Atlas
-import com.paraglidingatlas.garud.data.Findings
-import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.LogbookIndex
 import com.paraglidingatlas.garud.data.Settings
 import com.paraglidingatlas.garud.data.ShareCardFormat
@@ -62,6 +60,8 @@ import com.paraglidingatlas.garud.data.SiteStore
 import com.paraglidingatlas.garud.game.GameReport
 import com.paraglidingatlas.garud.game.GameSync
 import com.paraglidingatlas.garud.game.Passport
+import com.paraglidingatlas.garud.game.Season
+import com.paraglidingatlas.garud.game.SeasonStore
 import com.paraglidingatlas.garud.game.Trust
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -126,7 +126,16 @@ fun PassportContent(
             "site's area when it has none yet. Flights from your history count too.", c.mu, 13.sp)
         if (demo) Body("Sample flights never stamp the passport.", c.mu, 13.sp)
         if (report == null) Body("Working out your stamps…", c.mu, 13.sp)
-        Passport.regions(atlas, stamps).forEach { v -> RegionPassportTile(v, onScreen, onLink) }
+        val views = Passport.regions(atlas, stamps)
+        Passport.withStamps(views).forEach { v -> RegionPassportTile(v, onScreen, onLink) }
+        val others = Passport.others(views)
+        if (others.isNotEmpty()) { // G1 review: no "0 of 6" count; name and tour link only
+            Text("Other Atlas regions", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                modifier = Modifier.padding(top = 6.dp))
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { others.forEach { OtherRegionRow(it, onLink) } }
+            }
+        }
         Pill("Map of where you have flown", { onScreen(Screen.Map) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         if (atlas.newsletter.startsWith("https://")) {
             Pill("The Atlas newsletter", { onLink(atlas.newsletter) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
@@ -170,6 +179,21 @@ private fun RegionPassportTile(v: Passport.RegionView, onScreen: (Screen) -> Uni
     }
 }
 
+/** A region with no stamp yet: its name, and the tour link when there is one. */
+@Composable
+private fun OtherRegionRow(v: Passport.RegionView, onLink: (String) -> Unit) {
+    val c = LocalBento.current
+    val r = v.region
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(r.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (v.comingSoon) Kicker("Coming soon", c.mu)
+        if (r.tour.isNotBlank()) {
+            Pill(if (v.comingSoon) "Ask about the tour" else "Fly it with the Atlas", { onLink(r.tour) },
+                Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        }
+    }
+}
+
 @Composable
 private fun StampRow(name: String, stamp: Passport.Stamp, onOpen: () -> Unit) {
     val c = LocalBento.current
@@ -178,7 +202,7 @@ private fun StampRow(name: String, stamp: Passport.Stamp, onOpen: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Emblem(name.take(1), c.sky, 34.dp)
+        Emblem(name.take(1), journeysColor(c), 34.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -195,7 +219,7 @@ private fun StampRow(name: String, stamp: Passport.Stamp, onOpen: () -> Unit) {
 @Composable
 private fun RegionArt(@Suppress("UNUSED_PARAMETER") regionId: String, name: String, stamped: Boolean) {
     val c = LocalBento.current
-    Emblem(name.take(1), if (stamped) c.sky else c.mu, 52.dp)
+    Emblem(name.take(1), if (stamped) journeysColor(c) else c.mu, 52.dp)
 }
 
 /** A plain emblem drawn in Compose: a solid ring and a letter. Never red, no gradient. */
@@ -315,17 +339,18 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
     val inAir = rememberInAir(report)
     val scope = rememberCoroutineScope()
     val zone = remember { ZoneId.systemDefault() }
-    val story = remember(report) {
+    // G1 review: the hemisphere the pilot picked on the active weeks card (season.json), read off the main thread.
+    var southern by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) {
+        southern = withContext(Dispatchers.IO) { runCatching { SeasonStore.load(context).southern == true }.getOrDefault(false) }
+    }
+    val story = remember(report, southern) {
+        val south = southern ?: return@remember null
         report?.let { r ->
-            Passport.season(r.flights, Passport.stamps(r.state), r.ground.calls, r.ground.zone,
-                Passport.Season.of(LocalDate.now(zone), southern = false), zone)
+            Passport.season(r.flights, Passport.stamps(r.state), r.ground.calls, r.ground.zone, Season.of(LocalDate.now(zone), south), zone)
         }
     }
-    var moments by remember { mutableStateOf<List<MomentLine>>(emptyList()) }
-    LaunchedEffect(story, u) {
-        val s = story ?: return@LaunchedEffect
-        moments = withContext(Dispatchers.IO) { s.highlights.map { h -> momentLine(context, h, u) } }
-    }
+    val moments = remember(story, u) { story?.highlights.orEmpty().map { h -> momentLine(h, u) } }
     BackHandler(onBack = onBack)
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -342,7 +367,11 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Row {
                 Column(Modifier.weight(1f)) { Kicker("Flights", Color(0xFF9BA3AF)); ValueUnit("${story.flights}", "", 36.sp, Color.White) }
-                Column(Modifier.weight(1f)) { Kicker("Airtime", Color(0xFF9BA3AF)); ValueUnit(String.format(Locale.UK, "%.1f", story.airtimeS / 3600.0), "h", 36.sp, Color.White) }
+                Column(Modifier.weight(1f)) {
+                    // G1 review: no decimal from 100 h, and a smaller size from 1000 h, so it fits a third of 360 dp wide.
+                    val air = Passport.airtimeHours(story.airtimeS)
+                    Kicker("Airtime", Color(0xFF9BA3AF)); ValueUnit(air, "h", if (air.length >= 4 && '.' !in air) 30.sp else 36.sp, Color.White)
+                }
                 Column(Modifier.weight(1f)) { Kicker("Sites", Color(0xFF9BA3AF)); ValueUnit("${story.sites}", "", 36.sp, c.lime) }
             }
         }
@@ -394,15 +423,11 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
     }
 }
 
-/** The words for a best moment: the facts, plus the matching finding of that flight when there is one. */
-private fun momentLine(context: Context, h: Passport.Highlight, u: Units): MomentLine {
+/** The words for a best moment, from the facts, in the pilot's units (G1 review: no finding words in fixed units). */
+private fun momentLine(h: Passport.Highlight, u: Units): MomentLine {
     val date = dayText(h.takeoffMs)
-    val findings = runCatching { FlightStore.load(context, h.flightId)?.let { Findings.of(it) } }.getOrNull().orEmpty()
     val text = when (h.kind) {
-        Passport.HighlightKind.LONGEST -> "${Passport.hoursText(h.value.toLong())} in the air on $date." +
-            (findings.firstOrNull { it.title == "Longest glide" }?.let { " Longest glide: ${it.detail}" } ?: "")
-        Passport.HighlightKind.CLIMB -> findings.firstOrNull { it.title == "Best climb" }?.let { "${it.detail} On $date." }
-            ?: "${u.alt(h.value)} ${u.alt} in one thermal on $date."
+        Passport.HighlightKind.LONGEST -> "${Passport.hoursText(h.value.toLong())} in the air on $date."
         Passport.HighlightKind.DISTANCE -> "${u.dist(h.value * 1000)} ${u.dist} free distance on $date."
     }
     return MomentLine(h.kind.title, text, h.flightId)
@@ -440,7 +465,7 @@ private fun renderSeasonCard(context: Context, s: Passport.SeasonStory, stampNam
         p.typeface = semi; p.textSize = 36f; p.color = c.mu.toArgb(); cv.drawText("Atlas stamps", m, y, p); y += 70f
         p.typeface = heavy; p.textSize = 52f; p.color = c.tx.toArgb()
         stampNames.take(5).forEach { n ->
-            p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = c.sky.toArgb(); cv.drawCircle(m + 24f, y - 18f, 22f, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = journeysColor(c).toArgb(); cv.drawCircle(m + 24f, y - 18f, 22f, p)
             p.style = Paint.Style.FILL; p.color = c.tx.toArgb(); cv.drawText(n, m + 70f, y, p); y += 76f
         }
         if (stampNames.size > 5) { p.typeface = semi; p.textSize = 36f; cv.drawText("and ${stampNames.size - 5} more", m + 70f, y, p); y += 60f }

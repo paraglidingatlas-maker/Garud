@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -65,12 +66,21 @@ import java.util.Locale
 // share: the emblem, the shelf colours and the cabinet's data. Ground only: every piece checks Show trophies and the
 // in-air guard, and draws nothing when either says no.
 
-/** One colour per shelf from the Bento palette: never red, no gradients. Green ([BentoColors.ok]) stays for "New". */
+/**
+ * One colour per shelf from the Bento palette: never red, no gradients. Green ([BentoColors.ok]) stays for "New" and
+ * amber ([BentoColors.warn]) for the go or no-go. G1 review: Craft sky, Judgement the plain text colour, Journeys lime
+ * (on the light theme a deeper lime, [JOURNEYS_ON_LIGHT], so it reads on white).
+ */
 fun shelfColor(shelf: Shelf, c: BentoColors): Color = when (shelf) {
     Shelf.CRAFT -> c.sky
-    Shelf.JUDGEMENT -> c.softTx
-    Shelf.JOURNEYS -> c.warn
+    Shelf.JUDGEMENT -> c.tx
+    Shelf.JOURNEYS -> journeysColor(c)
 }
+
+/** Lime from the palette in the dark theme; on a light background the deeper lime. Also the map's stamp rings. */
+val JOURNEYS_ON_LIGHT = Color(0xFF5E7A00)
+
+fun journeysColor(c: BentoColors): Color = if (c.bg.luminance() < 0.5f) c.lime else JOURNEYS_ON_LIGHT
 
 /** The emblem's glyph per shelf: polylines in a box from -1 to 1 (y down). Craft a glider, Judgement a tick, Journeys a peak. */
 object EmblemShape {

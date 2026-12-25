@@ -287,12 +287,13 @@ private class MarksOverlay : Overlay() {
     }
 }
 
-// G1, builder C: take-offs as small sky-blue dots, stamped Atlas sites as a green ring with the name. Never red.
+// G1, builder C: take-offs as small sky-blue dots, stamped Atlas sites as a ring with the name. Never red.
+// G1 review: the ring is the Journeys colour for a light map, not the "New" green.
 private val flownFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 private val flownRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 private val flownText = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
 private val FlownDot = Color(0xFF2B8FD6)
-private val Stamped = Color(0xFF0E9F7E)
+private val Stamped = JOURNEYS_ON_LIGHT
 
 private fun drawFlown(c: android.graphics.Canvas, f: FlownMarks, d: Float, xy: (Double, Double) -> android.graphics.Point) {
     for (p in f.takeoffs) {

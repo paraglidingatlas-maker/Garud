@@ -17,6 +17,7 @@ import com.paraglidingatlas.garud.game.GoodCallFact
 import com.paraglidingatlas.garud.game.JudgeSource
 import com.paraglidingatlas.garud.game.JudgeState
 import com.paraglidingatlas.garud.game.Passport
+import com.paraglidingatlas.garud.game.Season
 import com.paraglidingatlas.garud.game.Trust
 import com.paraglidingatlas.garud.game.ZoneCountry
 import org.junit.Assert.assertEquals
@@ -180,6 +181,10 @@ class G1CTest {
         assertEquals(listOf("kazakhstan", "peru"), views.takeLast(2).map { it.region.id })
         assertTrue(views.takeLast(2).all { it.comingSoon })
         assertEquals("Bir Billing: 0 of 1 site", views.first { it.region.id == "bir-billing" }.countText)
+        // G1 review: only regions with a stamp get a count; the rest are listed by name under "Other Atlas regions".
+        assertEquals(listOf("kenya"), Passport.withStamps(views).map { it.region.id })
+        assertEquals(views.size - 1, Passport.others(views).size)
+        assertTrue("bir-billing" in Passport.others(views).map { it.region.id })
         assertTrue(Passport.stamps(null).isEmpty())
         assertEquals(listOf("Chyulu Hills", "Kerio Valley"), Passport.stampPoints(atlas, stamps).map { it.second }.sorted())
     }
@@ -242,7 +247,7 @@ class G1CTest {
 
     @Test
     fun theSeasonCountsOnlyFlightsThatEarnAndPicksMomentsFromFullOnes() {
-        val season = Passport.Season.of(LocalDate.of(2026, 12, 25), southern = false)
+        val season = Season.of(LocalDate.of(2026, 12, 25), southern = false)
         assertEquals(LocalDate.of(2026, 1, 1), season.start)
         val rows = listOf(
             row("a", LocalDate.of(2026, 3, 1), airtimeS = 7200, site = "k1", gain = 400.0),
@@ -265,15 +270,15 @@ class G1CTest {
         assertEquals(1, s.goodCalls) // one a day
         val h = s.highlights.associateBy { it.kind }
         assertEquals("a", h[Passport.HighlightKind.LONGEST]!!.flightId) // b is longer but green only
-        assertEquals("a", h[Passport.HighlightKind.CLIMB]!!.flightId)
         assertEquals("c", h[Passport.HighlightKind.DISTANCE]!!.flightId)
+        assertEquals(setOf(Passport.HighlightKind.LONGEST, Passport.HighlightKind.DISTANCE), h.keys) // G1 review: no climb
         assertFalse(s.empty)
         assertTrue(Passport.season(emptyList(), emptyMap(), emptyList(), "UTC", season, utc).empty)
     }
 
     @Test
     fun whatImprovedComparesSharesAndSaysOnlyWhenUp() {
-        val season = Passport.Season.of(LocalDate.of(2026, 8, 1), southern = false)
+        val season = Season.of(LocalDate.of(2026, 8, 1), southern = false)
         val now = (1..4).map { row("n$it", LocalDate.of(2026, 3, it), preflight = it <= 3, ready = false, rated = it <= 2) }
         val before = (1..5).map { row("b$it", LocalDate.of(2025, 3, it), preflight = it <= 1, ready = it <= 2, rated = it <= 3) }
         val s = Passport.season(now + before, emptyMap(), emptyList(), "UTC", season, utc)
@@ -290,13 +295,13 @@ class G1CTest {
 
     @Test
     fun southernSeasonsRunJulyToJune() {
-        val s = Passport.Season.of(LocalDate.of(2026, 3, 10), southern = true)
+        val s = Season.of(LocalDate.of(2026, 3, 10), southern = true)
         assertEquals(LocalDate.of(2025, 7, 1), s.start)
-        assertEquals(LocalDate.of(2026, 6, 30), s.end)
-        assertEquals("2025 to 2026", s.label)
-        assertEquals(LocalDate.of(2024, 7, 1), s.previous().start)
-        assertEquals(LocalDate.of(2026, 7, 1), Passport.Season.of(LocalDate.of(2026, 7, 1), southern = true).start)
-        assertEquals(LocalDate.of(2025, 1, 1), Passport.Season.of(LocalDate.of(2026, 3, 10), southern = false).previous().start)
+        assertEquals(LocalDate.of(2026, 7, 1), s.end) // the first day after the season (game/Weeks.kt)
+        assertEquals("2025/26", s.label)
+        assertEquals(LocalDate.of(2024, 7, 1), Passport.previousSeason(s).start)
+        assertEquals(LocalDate.of(2026, 7, 1), Season.of(LocalDate.of(2026, 7, 1), southern = true).start)
+        assertEquals(LocalDate.of(2025, 1, 1), Passport.previousSeason(Season.of(LocalDate.of(2026, 3, 10), southern = false)).start)
         assertEquals("1 h 5 min", Passport.hoursText(3900))
         assertEquals("45 min", Passport.hoursText(2700))
         assertEquals(0L, 0 * day)

@@ -8,6 +8,7 @@ import com.paraglidingatlas.garud.data.SiteRegion
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 // G1, builder C: the Atlas passport (stamps, regions, places flown), "On this day" and the season story. Pure: the
 // screens in ui/PassportScreen.kt read the engine's report and the guide and hand them to these functions.
@@ -59,6 +60,13 @@ object Passport {
             views.filter { it.comingSoon }
     }
 
+    /**
+     * G1 review: the passport shows a region with its count only once it has a stamp; the rest ([RegionView.comingSoon]
+     * or none stamped) go under "Other Atlas regions" with the name and the tour link, never "0 of 6".
+     */
+    fun withStamps(views: List<RegionView>): List<RegionView> = views.filter { !it.comingSoon && it.stamped.isNotEmpty() }
+    fun others(views: List<RegionView>): List<RegionView> = views.filter { it.comingSoon || it.stamped.isEmpty() }
+
     /** Stamps of sites that are in the guide now. */
     fun stampCount(atlas: Atlas?, stamps: Map<String, Stamp>): Int =
         if (atlas == null) 0 else atlas.sites.count { it.id in stamps }
@@ -106,23 +114,18 @@ object Passport {
 
     // ---------- the season story ----------
 
-    /** A season: the calendar year, or 1 July to 30 June for a pilot in the southern hemisphere. */
-    data class Season(val start: LocalDate, val end: LocalDate, val label: String) {
-        operator fun contains(d: LocalDate) = !d.isBefore(start) && !d.isAfter(end)
-        fun previous(): Season = of(start.minusDays(1), start.monthValue == 7)
-        companion object {
-            fun of(today: LocalDate, southern: Boolean): Season =
-                if (!southern) Season(LocalDate.of(today.year, 1, 1), LocalDate.of(today.year, 12, 31), "${today.year}")
-                else {
-                    val y = if (today.monthValue >= 7) today.year else today.year - 1
-                    Season(LocalDate.of(y, 7, 1), LocalDate.of(y + 1, 6, 30), "$y to ${y + 1}")
-                }
-        }
-    }
+    // G1 review: the season is the one [Season] of game/Weeks.kt (calendar year, or 1 July to 30 June in the south),
+    // so the season story and the active weeks read the same ("2026/27").
 
-    /** A best moment of the season: which flight and what, from the facts; the screen adds the finding's words. */
+    /** The season before [s]. */
+    fun previousSeason(s: Season): Season = Season(s.startYear - 1, s.southern)
+
+    /**
+     * A best moment of the season: which flight and what, from the facts. G1 review: no climb (a climb rate or a
+     * height gained is a number to chase); the longest flight and the furthest, from flights the engine passed in full.
+     */
     data class Highlight(val kind: HighlightKind, val flightId: String, val takeoffMs: Long, val value: Double)
-    enum class HighlightKind(val title: String) { LONGEST("Longest flight"), CLIMB("Best climb"), DISTANCE("Furthest") }
+    enum class HighlightKind(val title: String) { LONGEST("Longest flight"), DISTANCE("Furthest") }
 
     /** One line of "what improved": a habit before more of the season's flights than last season. */
     data class Improved(val text: String)
@@ -159,21 +162,19 @@ object Passport {
         season: Season, zone: ZoneId
     ): SeasonStory {
         val ok = rows.filter { Engine.allows(it.gate, Grade.GREEN) }
-        val now = ok.filter { dayOf(it.facts, zone) in season }.map { it.facts }
-        val prevSeason = season.previous()
-        val before = ok.filter { dayOf(it.facts, zone) in prevSeason }.map { it.facts }
-        val full = rows.filter { it.gate == GameVerdict.FULL && dayOf(it.facts, zone) in season }.map { it.facts }
+        val now = ok.filter { season.contains(dayOf(it.facts, zone)) }.map { it.facts }
+        val prevSeason = previousSeason(season)
+        val before = ok.filter { prevSeason.contains(dayOf(it.facts, zone)) }.map { it.facts }
+        val full = rows.filter { it.gate == GameVerdict.FULL && season.contains(dayOf(it.facts, zone)) }.map { it.facts }
         val highlights = buildList {
             full.filter { it.airtimeS > 0 }.maxWithOrNull(compareBy({ it.airtimeS }, { -it.takeoffMs }))
                 ?.let { add(Highlight(HighlightKind.LONGEST, it.id, it.takeoffMs, it.airtimeS.toDouble())) }
-            full.filter { it.bestGainM >= 1 }.maxWithOrNull(compareBy({ it.bestGainM }, { -it.takeoffMs }))
-                ?.let { add(Highlight(HighlightKind.CLIMB, it.id, it.takeoffMs, it.bestGainM)) }
             full.filter { it.xcFreeKm >= 1 }.maxWithOrNull(compareBy({ it.xcFreeKm }, { -it.takeoffMs }))
                 ?.let { add(Highlight(HighlightKind.DISTANCE, it.id, it.takeoffMs, it.xcFreeKm)) }
         }
         val cz = runCatching { ZoneId.of(callZone) }.getOrDefault(zone)
-        val counted = Engine.countedCalls(calls, callZone).count { Instant.ofEpochMilli(it.t).atZone(cz).toLocalDate() in season }
-        val stampsNow = stamps.values.filter { Instant.ofEpochMilli(it.flownMs).atZone(zone).toLocalDate() in season }.sortedBy { it.flownMs }
+        val counted = Engine.countedCalls(calls, callZone).count { season.contains(Instant.ofEpochMilli(it.t).atZone(cz).toLocalDate()) }
+        val stampsNow = stamps.values.filter { season.contains(Instant.ofEpochMilli(it.flownMs).atZone(zone).toLocalDate()) }.sortedBy { it.flownMs }
         return SeasonStory(
             season, now.size, now.sumOf { it.airtimeS }, now.map { it.siteKey }.filter { it.isNotEmpty() }.toSet().size,
             stampsNow, counted, highlights, improved(now.filter { it.trust == Trust.RECORDED }, before.filter { it.trust == Trust.RECORDED })
@@ -197,6 +198,12 @@ object Passport {
                 Improved("$name $word $a of ${now.size} flights, up from $b of ${before.size} last season.")
             else null
         }
+    }
+
+    /** The season's airtime in hours for the big number: "12.5", and no decimal from 100 h ("142"). G1 review. */
+    fun airtimeHours(s: Long): String {
+        val h = s / 3600.0
+        return if (h >= 99.95) String.format(Locale.UK, "%d", Math.round(h)) else String.format(Locale.UK, "%.1f", h)
     }
 
     /** "12 h 40 min", "45 min". */
