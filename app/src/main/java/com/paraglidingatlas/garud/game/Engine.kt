@@ -284,6 +284,30 @@ object Engine {
      * Review fix: a tombstoned flight that is there again (imported again, restored) is a normal flight: its tombstone
      * is cleared first, so an award never flips between runs.
      */
+    /**
+     * G1 fix X: [ev] without the earned and held items whose ground ref (`ground:<id>`, `call:<id>`) is in
+     * [tombstones]: an entry deleted while a run had already read it is not given back by that run.
+     */
+    fun withoutTombstoned(ev: Evaluation, tombstones: Set<String>): Evaluation {
+        fun keep(e: Earned) = e.ref == null || e.ref !in tombstones
+        return ev.copy(earned = ev.earned.filter(::keep), held = ev.held.filter(::keep))
+    }
+
+    /**
+     * G1 fix X: [diff] for a run that may have read a ground entry or call deleted meanwhile. Items from such an
+     * entry are dropped ([withoutTombstoned]) and an award of the same key is left exactly as it was (neither taken
+     * back nor given), so the next run, which reads the files without the entry, keeps it from another entry or
+     * takes it back once, with no flip in between.
+     */
+    fun diffFresh(state0: GameState, ev: Evaluation, rules: RuleSet, nowMs: Long): Pair<GameState, Diff> {
+        val stale = ev.earned.filter { it.ref != null && it.ref in state0.tombstones }.map { it.key }.toSet()
+        val (next, d) = diff(state0, withoutTombstoned(ev, state0.tombstones), rules, nowMs)
+        if (stale.isEmpty()) return next to d
+        val back = d.revoked.filter { it.key in stale && rules.rule(it.ruleId)?.revoke != true }
+        if (back.isEmpty()) return next to d
+        return next.copy(awards = (next.awards + back).sortedBy { it.key }) to d.copy(kept = d.kept + back, revoked = d.revoked - back.toSet())
+    }
+
     fun diff(state0: GameState, ev: Evaluation, rules: RuleSet, nowMs: Long): Pair<GameState, Diff> {
         val state = state0.copy(tombstones = state0.tombstones - ev.gates.keys)
         val earned = ev.earned.associateBy { it.key }

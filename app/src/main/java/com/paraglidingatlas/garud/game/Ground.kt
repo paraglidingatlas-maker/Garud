@@ -90,6 +90,9 @@ object GroundLog {
         }
     }).toString()
 
+    /** G1 fix X: the text is a ground log this version can read (else it is set aside before a write). */
+    fun reads(text: String): Boolean = runCatching { JSONObject(text).getJSONArray("entries") }.isSuccess
+
     /** A missing or broken file reads as empty; a broken or unknown entry is left out. */
     fun decode(text: String?): List<GroundItem> {
         if (text.isNullOrBlank()) return emptyList()
@@ -132,7 +135,10 @@ object GroundStore {
     /** Adds [item]; nothing while recording or armed. */
     fun add(context: Context, item: GroundItem) {
         if (GameSync.inAir()) return
-        synchronized(lock) { GameFiles.writeAtomic(file(context), GroundLog.encode(all(context).filter { it.entry.id != item.entry.id } + item)) }
+        synchronized(lock) {
+            GameFiles.setAsideIfBroken(file(context)) { GroundLog.reads(it) } // G1 fix X
+            GameFiles.writeAtomic(file(context), GroundLog.encode(all(context).filter { it.entry.id != item.entry.id } + item))
+        }
         GameSync.poke(context)
     }
 
@@ -140,6 +146,7 @@ object GroundStore {
     fun delete(context: Context, id: String) {
         if (GameSync.inAir()) return
         val gone = synchronized(lock) {
+            GameFiles.setAsideIfBroken(file(context)) { GroundLog.reads(it) } // G1 fix X
             val all = all(context)
             val hit = all.firstOrNull { it.entry.id == id }
             GameFiles.writeAtomic(file(context), GroundLog.encode(all.filter { e -> e.entry.id != id }))
@@ -152,7 +159,10 @@ object GroundStore {
     /** A restored log merged into this phone's. */
     fun mergeIn(context: Context, other: List<GroundItem>) {
         val tomb = GameStore.load(context).tombstones
-        synchronized(lock) { GameFiles.writeAtomic(file(context), GroundLog.encode(GroundLog.merge(all(context), other, tomb))) }
+        synchronized(lock) {
+            GameFiles.setAsideIfBroken(file(context)) { GroundLog.reads(it) } // G1 fix X
+            GameFiles.writeAtomic(file(context), GroundLog.encode(GroundLog.merge(all(context), other, tomb)))
+        }
     }
 }
 
@@ -292,6 +302,9 @@ object Calls {
     fun encode(calls: List<GoodCall>): String = JSONObject().put("version", VERSION)
         .put("calls", JSONArray().apply { calls.sortedWith(compareBy({ it.t }, { it.id })).forEach { put(json(it)) } }).toString()
 
+    /** G1 fix X: the text is a calls file this version can read (else it is set aside before a write). */
+    fun reads(text: String): Boolean = runCatching { JSONObject(text).getJSONArray("calls") }.isSuccess
+
     /** A missing or broken file reads as empty; a broken call is left out. */
     fun decode(text: String?): List<GoodCall> {
         if (text.isNullOrBlank()) return emptyList()
@@ -330,6 +343,7 @@ object CallStore {
     fun facts(context: Context): List<GoodCallFact> = Calls.facts(all(context))
 
     private fun write(context: Context, change: (List<GoodCall>) -> List<GoodCall>) = synchronized(lock) {
+        GameFiles.setAsideIfBroken(file(context)) { Calls.reads(it) } // G1 fix X
         GameFiles.writeAtomic(file(context), Calls.encode(change(Calls.decode(GameFiles.readOrNull(file(context))))))
     }
 

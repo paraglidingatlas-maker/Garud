@@ -86,7 +86,7 @@ fun GoodCallScreen(new: Boolean, onBack: () -> Unit, onScreen: (Screen) -> Unit)
         if (adding) {
             NewCallCard(near, prefs, onCancel = { adding = false }, onSave = { draft, place ->
                 scope.launch {
-                    saveCall(context, draft, place, prefs)
+                    runCatching { saveCall(context, draft, place, prefs) } // G1 fix X: a disk error never crashes the app
                     adding = false
                     reload++
                 }
@@ -110,7 +110,7 @@ fun GoodCallScreen(new: Boolean, onBack: () -> Unit, onScreen: (Screen) -> Unit)
         BentoConfirm("Delete this call?", "The call at ${d.site.ifBlank { "this place" }} on ${groundDay(d.t)} goes from your list.",
             "Delete", "Keep", onConfirm = {
                 deleting = null
-                scope.launch { withContext(Dispatchers.IO) { CallStore.delete(context, d.id) }; reload++ }
+                scope.launch { withContext(Dispatchers.IO) { runCatching { CallStore.delete(context, d.id) } }; reload++ } // G1 fix X
             }, onDismiss = { deleting = null })
     }
 }
