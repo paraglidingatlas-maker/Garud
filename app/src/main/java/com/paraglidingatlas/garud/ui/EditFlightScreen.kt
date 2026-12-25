@@ -71,7 +71,7 @@ fun EditFlightScreen(id: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<EditData?>(null) }
     var missing by remember { mutableStateOf(false) }
-    var reload by remember { mutableStateOf(0) }
+    var reload by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(id, reload) {
         val d = withContext(Dispatchers.IO) {
             val all = LogbookIndex.load(context)
