@@ -68,6 +68,8 @@ sealed interface Screen {
     data object Licence : Screen { override val key = "licence" }
     data class Manoeuvres(val id: String) : Screen { override val key = "manoeuvres/$id" }
     data object SivLog : Screen { override val key = "sivlog" }
+    // G0: the owner's check of the trophy engine.
+    data object GameCheck : Screen { override val key = "gamecheck" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -137,6 +139,7 @@ sealed interface Screen {
                 "licence" -> Licence
                 "manoeuvres" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Manoeuvres(key.substringAfter('/')) }
                 "sivlog" -> SivLog
+                "gamecheck" -> GameCheck // G0
                 else -> null
             }
         }

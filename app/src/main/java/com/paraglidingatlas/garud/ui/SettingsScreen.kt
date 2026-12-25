@@ -73,7 +73,8 @@ fun SettingsScreen(
     onWelcome: () -> Unit = {},
     // Wave 6: Bluetooth vario (6.1), altimeter (6.4), flight pages (6.3), watch or ring (6.7); Wave 7: limits (7.1), licence (7.4)
     onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, onFlightPages: () -> Unit = {}, onHealthLink: () -> Unit = {},
-    onLimits: () -> Unit = {}, onLicence: () -> Unit = {}
+    onLimits: () -> Unit = {}, onLicence: () -> Unit = {},
+    onGameCheck: () -> Unit = {} // G0
 ) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
@@ -113,7 +114,8 @@ fun SettingsScreen(
         onLimits = onLimits, // Wave 7, 7.1
         onLicence = onLicence, // Wave 7, 7.4
         onExtVario = onExtVario, onAltimeter = onAltimeter, // Wave 6, 6.1 and 6.4
-        onHealthLink = onHealthLink // Wave 6, 6.7
+        onHealthLink = onHealthLink, // Wave 6, 6.7
+        onGameCheck = onGameCheck // G0
     )
 }
 
@@ -140,7 +142,8 @@ fun SettingsContent(
     onLimits: () -> Unit = {}, // Wave 7, 7.1
     onLicence: () -> Unit = {}, // Wave 7, 7.4
     onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, // Wave 6, 6.1 and 6.4
-    onHealthLink: () -> Unit = {} // Wave 6, 6.7
+    onHealthLink: () -> Unit = {}, // Wave 6, 6.7
+    onGameCheck: () -> Unit = {} // G0
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -252,8 +255,34 @@ fun SettingsContent(
             )
             Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
+        GameSettingsSection(prefs, onChange, onGameCheck) // G0
         Spacer(Modifier.height(20.dp))
     }
+}
+
+// ---------- G0: trophies (in testing) ----------
+
+/** G0: the stage picker and the owner's game check. Nothing about trophies is shown to pilots yet. */
+@Composable
+private fun GameSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onGameCheck: () -> Unit) {
+    val options = listOf("" to "Auto") + Prefs.PILOT_LEVELS.map { k ->
+        k to (com.paraglidingatlas.garud.game.PilotStage.of(k)?.let { stageShort(it) } ?: k)
+    }
+    Section("Trophies (in testing)") {
+        Choice("Your stage", options.map { it.second }, options.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0)) { i ->
+            onChange { it.copy(pilotLevel = options[i].first) }
+        }
+        Note("Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot. Used to cap the limits the trophy engine judges with.")
+        Pill("Game check", onGameCheck, Modifier.fillMaxWidth())
+    }
+}
+
+private fun stageShort(s: com.paraglidingatlas.garud.game.PilotStage) = when (s) {
+    com.paraglidingatlas.garud.game.PilotStage.STUDENT -> "Student"
+    com.paraglidingatlas.garud.game.PilotStage.NEW -> "New"
+    com.paraglidingatlas.garud.game.PilotStage.CLUB -> "Club"
+    com.paraglidingatlas.garud.game.PilotStage.XC -> "XC"
+    com.paraglidingatlas.garud.game.PilotStage.COMP -> "Comp"
 }
 
 // ---------- airspace and terrain (I2, I3, beta) ----------

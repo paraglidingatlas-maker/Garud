@@ -58,7 +58,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             // Wave 6 and 7
             onExtVario = { router.open(Screen.ExtVario) }, onAltimeter = { router.open(Screen.Altimeter) },
             onFlightPages = { router.open(Screen.FlightPages) }, onHealthLink = { router.open(Screen.HealthLink) },
-            onLimits = { router.open(Screen.Limits) }, onLicence = { router.open(Screen.Licence) })
+            onLimits = { router.open(Screen.Limits) }, onLicence = { router.open(Screen.Licence) },
+            onGameCheck = { router.open(Screen.GameCheck) }) // G0
         is Screen.Moment -> key(screen.key) {
             MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
         }
@@ -109,5 +110,6 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Licence -> LicenceScreen(onBack = back)
         is Screen.Manoeuvres -> key(screen.key) { ManoeuvresScreen(screen.id, onBack = back) }
         Screen.SivLog -> SivLogScreen(onBack = back, onOpen = { router.open(Screen.Manoeuvres(it)) })
+        Screen.GameCheck -> GameCheckScreen(onBack = back) // G0
     }
 }
