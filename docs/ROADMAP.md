@@ -148,3 +148,10 @@ the owner picks.
 After each wave: version bump, release notes in plain words, owner test checklist, then the brief updated. After
 Wave 2, prepare the Play Store closed test (release key, listing, privacy policy, data safety form) if the owner has
 chosen the developer account type.
+
+
+## Game layer (approved 25 Dec 2026)
+
+The owner approved `docs/GAME_CONCEPT.md` and the order G0 (foundations and number fixes), then G1 (trophies,
+passport, discovery). G2 (learning cards) and G3 (tours) follow when he picks them. Safety rules in section 4 of the
+concept are binding for every game wave.

@@ -518,8 +518,19 @@ His reports on 0.1.50 (and earlier) still come first if they arrive; Wave 8 wait
   with FSRS-6; waves G0 to G3 and a Kenya subset; 19 owner decisions, two needed before G0).
 - Fit report found number traps worth fixing anyway: airtime adds every take-off/landing pair (car drives inflate
   logbook and gear hours), XC score covers the whole recording.
-- Waiting on the owner: approve the principle and pick waves in `docs/GAME_CONCEPT.md` section 7. His test reports
-  still come first.
+- **Owner approved (25 Dec 2026, "Yes, do it")**: the principle in `docs/GAME_CONCEPT.md` and the order **G0 then G1**
+  (not the Kenya subset first). Use the suggested defaults in brackets for decisions 3 to 19 unless he says otherwise;
+  ask him only for the newsletter URL (decision 12) and to confirm reviewer names (14) when G1/G2 need them.
+- Handed over to chat 12 because this chat had been summarised once and G0/G1 is a new piece of work.
+
+**Next (chat 12): run G0, then G1,** like Waves 1 to 7: write `docs/specs/g0.md` from `docs/GAME_CONCEPT.md` and
+`docs/research/game/05-fit-and-build.md` (sections 1.6, 1.7, 3, 5) and `03-pilots-safety.md` (rules section 3, graded
+trophies section 4). G0 is one builder in order (shared recording and file code): E1 verdict saved with each flight and
+judged afterwards (Open-Meteo past_days for imports), E2 mock-location flag, E3 ground-habit log, E4 plausible segments
+(fixes airtime and XC over car drives, also logbook and gear hours), E5 tour tag, G0.1 to G0.3 engine (rules as data,
+safety lint, no game code reachable while armed or recording, silent list in Settings). Then G1 with three builders
+(G1.1 Progress hub and cabinet, G1.2 discovery, G1.3 Atlas passport), lead writes rules v1. Cold review, fix agents,
+Paparazzi check, build, file sent to the owner after each wave. His test reports still come first if they arrive.
 
 **Wave 5 checklist for the owner:** end of `docs/specs/wave5.md` (11 steps; most important: the restart test,
 swipe Garud away during a real recording and reopen it; import an IGC; export the zip).

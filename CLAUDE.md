@@ -40,3 +40,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 9 | Garud Flight Companion 9 | 24 Dec 2026 (takes over from chat 8 after Wave 5, build 0.1.45; next: owner reports, then he picks the next wave) |
 | 10 | Garud Flight Companion 10 | 24 Dec 2026 (started by the owner, since chat 9 was at the chain limit; new chain at depth 1; next: owner reports on 0.1.45, then he picks the next wave) |
 | 11 | Garud Flight Companion 11 | 24 Dec 2026 (takes over from chat 10 after Waves 6 and 7, build 0.1.50; starts with the owner's game-features research request in the brief) |
+| 12 | Garud Flight Companion 12 | 25 Dec 2026 (takes over from chat 11 after the game research and `docs/GAME_CONCEPT.md`, build 0.1.53; owner approved G0 then G1) |
