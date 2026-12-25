@@ -317,7 +317,7 @@ fun HomeScreen(
 
                 CrashReportCard() // Lead merge, Wave 5 R8: shows only when a crash report is waiting
                 GoNoGoHomeCards(weather, onGoNoGo, onFlyable) // Wave 7, 7.2 and 7.7: currency card when flagged, Flyable pill
-                ProgressEntry { onScreen(Screen.Progress) } // G1, builder A: the Progress hub holds confidence, SIV log and licence
+                if (moment != Moment.LAUNCH) ProgressEntry { onScreen(Screen.Progress) } // G1, builder A; lead: not in "At launch" (safety rule 2): the Progress hub holds confidence, SIV log and licence
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
                     if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
