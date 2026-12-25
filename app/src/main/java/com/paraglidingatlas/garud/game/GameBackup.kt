@@ -34,6 +34,11 @@ object GameBackup {
             LimitsHistoryStore.mergeIn(context, LimitsHistory.decode(text))
             any = true
         }
+        // G1, builder D: the ground log, Good Calls and the season file (union by id, earliest dates; tombstoned ids stay out).
+        extras[Backup.GAME_GROUND]?.let { text -> GroundStore.mergeIn(context, GroundLog.decode(text)); any = true }
+        extras[Backup.GAME_CALLS]?.let { text -> CallStore.mergeIn(context, Calls.decode(text)); any = true }
+        extras[Backup.GAME_SEASON]?.let { text -> SeasonStore.mergeIn(context, SeasonJson.decode(text)); any = true }
+        if (any) GameSync.poke(context) // G1, builder D
         return any
     }
 }
