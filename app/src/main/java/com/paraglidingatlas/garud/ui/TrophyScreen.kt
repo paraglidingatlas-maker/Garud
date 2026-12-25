@@ -13,6 +13,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,7 +107,8 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 Kicker("What earned it")
                 Body(Cabinet.evidenceLine(award, v.names, ::trophyDate), c.tx, 15.sp, FontWeight.SemiBold)
                 val flightId = award.evidenceIds.firstOrNull()
-                if (flightId != null && !DemoFlights.isDemo(flightId)) WidePill("Open the flight", { onScreen(Screen.Debrief(flightId)) })
+                if (flightId != null && !DemoFlights.isDemo(flightId)) Pill("Open the flight", { onScreen(Screen.Debrief(flightId)) },
+                    Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
         }
 
