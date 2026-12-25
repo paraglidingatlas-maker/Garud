@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +65,12 @@ fun DebriefScreen(
         val f = withContext(Dispatchers.IO) { FlightStore.load(context, id) }
         if (f == null || f.samples.isEmpty()) missing = true else flight = f
     }
+    // G0, E1: the verdict at take-off, read again whenever the logbook changes (it may be judged meanwhile).
+    val changes by FlightStore.changes.collectAsStateWithLifecycle()
+    var judgement by remember { mutableStateOf<com.paraglidingatlas.garud.game.Judgement?>(null) }
+    LaunchedEffect(id, changes) {
+        judgement = withContext(Dispatchers.IO) { com.paraglidingatlas.garud.game.Judge.read(FlightStore.dir(context, id)) }
+    }
 
     DebriefContent(
         flight = flight,
@@ -81,7 +88,8 @@ fun DebriefScreen(
         onThermal = onThermal,
         onEdit = onEdit, // Wave 5, R7
         onManoeuvres = onManoeuvres, // Wave 7, 7.5 and 7.6
-        onScarePlan = onScarePlan // Wave 7, 7.3
+        onScarePlan = onScarePlan, // Wave 7, 7.3
+        judgement = judgement // G0, E1
     )
 
     if (confirmDelete) {
@@ -118,7 +126,8 @@ fun DebriefContent(
     onEdit: () -> Unit = {}, // Wave 5, R7
     onManoeuvres: () -> Unit = {}, // Wave 7, 7.5 and 7.6
     onScarePlan: () -> Unit = {}, // Wave 7, 7.3
-    scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    judgement: com.paraglidingatlas.garud.game.Judgement? = null // G0, E1
 ) {
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -164,6 +173,7 @@ fun DebriefContent(
                 }
             }
         }
+        if (!sample) TakeoffVerdictRow(judgement) // G0, E1: a quiet row under the summary
         if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
         // Wave 5, R5: an imported flight says where it came from; it has no pulse, voice notes or retrieve.
         val imported = f.meta?.imported == true

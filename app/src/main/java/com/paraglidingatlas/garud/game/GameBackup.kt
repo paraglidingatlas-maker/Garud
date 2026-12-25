@@ -30,6 +30,10 @@ object GameBackup {
             ActivityStore.mergeIn(context, ActivityLog.decode(text))
             any = true
         }
+        extras[Backup.GAME_LIMITS]?.let { text ->
+            LimitsHistoryStore.mergeIn(context, LimitsHistory.decode(text))
+            any = true
+        }
         return any
     }
 }

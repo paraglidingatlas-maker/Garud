@@ -376,5 +376,6 @@ object ReadinessStore {
         val tmp = File(f.parentFile, f.name + ".tmp")
         tmp.writeText(Readiness.toJson(l))
         if (!tmp.renameTo(f)) { f.writeText(tmp.readText()); tmp.delete() }
+        runCatching { com.paraglidingatlas.garud.game.GameSync.poke(context) } // G0
     }
 }
