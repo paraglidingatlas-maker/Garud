@@ -89,7 +89,8 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
     val atlas by SiteStore.atlas.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { SiteStore.load(context) } }
     // G0, E3; review fix: demo mode logs nothing (sample = demo).
-    val demo = com.paraglidingatlas.garud.data.Settings.state.value.demo
+    val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
+    val demo = prefs.demo
     LaunchedEffect(id) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.SITE_OPENED, id, sample = demo) }
     // G1 fix X: the briefing counts as read once the pilot has scrolled past the hazards (or to the end of the page).
     var read by remember(id) { mutableStateOf(false) }
