@@ -342,7 +342,7 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Row {
                 Column(Modifier.weight(1f)) { Kicker("Flights", Color(0xFF9BA3AF)); ValueUnit("${story.flights}", "", 36.sp, Color.White) }
-                Column(Modifier.weight(1.3f)) { Kicker("Airtime", Color(0xFF9BA3AF)); ValueUnit("${story.airtimeS / 3600}", "h ${(story.airtimeS % 3600) / 60} min", 36.sp, Color.White) }
+                Column(Modifier.weight(1f)) { Kicker("Airtime", Color(0xFF9BA3AF)); ValueUnit(String.format(Locale.UK, "%.1f", story.airtimeS / 3600.0), "h", 36.sp, Color.White) }
                 Column(Modifier.weight(1f)) { Kicker("Sites", Color(0xFF9BA3AF)); ValueUnit("${story.sites}", "", 36.sp, c.lime) }
             }
         }
