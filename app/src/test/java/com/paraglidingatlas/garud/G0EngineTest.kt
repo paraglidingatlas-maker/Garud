@@ -69,10 +69,11 @@ class G0EngineTest {
         id: String, t: Long, trust: Trust = Trust.RECORDED, gameVerdict: Verdict? = Verdict.GO, state: JudgeState = JudgeState.JUDGED,
         airtimeS: Long = 3600, site: String = "s-$id", atlas: String? = null, habits: Set<ActivityKind> = setOf(ActivityKind.GONOGO_OPENED),
         currency: Set<CurrencyKind> = emptySet(), newSite: Boolean = false, sunset: Boolean? = true, held: Set<HeldReason> = emptySet(),
-        released: Boolean = false, tour: TourTag? = null, readiness: Boolean = false
+        released: Boolean = false, tour: TourTag? = null, readiness: Boolean = false, kept: Int = 1
     ) = FlightFacts(
         id, t, t + airtimeS * 1000, airtimeS, trust, true, false, 0.0, 0.0, site, atlas, atlas?.let { "kenya" }, 0.0, 0, 0.0, false,
-        state, JudgeSource.SEEN, gameVerdict, gameVerdict, readiness, habits, false, tour, false, null, 1, emptyList(), currency, newSite,
+        state, JudgeSource.SEEN, gameVerdict, gameVerdict, readiness, habits, false, tour, false, null, kept,
+        if (kept == 0) listOf(com.paraglidingatlas.garud.game.SegmentCheck.RIDE) else emptyList(), currency, newSite,
         sunset, held, released
     )
 
@@ -362,7 +363,83 @@ class G0EngineTest {
         assertTrue(k["a"] != k["c"])
     }
 
-    private fun core(id: String, t: Long, lat: Double = 0.6) = FlightCore(id, t, t + 3_600_000, lat, 35.5, 3600, emptyList(), true, false, 0.0, 0, 0.0)
+    private fun core(id: String, t: Long, lat: Double = 0.6) = FlightCore(id, t, t + 3_600_000, lat, 35.5, 3600,
+        listOf(com.paraglidingatlas.garud.game.FlightSegment(t, t + 3_600_000, com.paraglidingatlas.garud.game.SegmentCheck.FLOWN)), true, false, 0.0, 0, 0.0)
+
+    // ---------- review fixes ----------
+
+    @Test
+    fun aFlightWithNoSegmentForTheGameEarnsNothing() {
+        // Review fix: a ride up only (no segment counts for the game): no flights, sites, stamps or firsts.
+        val ride = ff("ride", start + day, kept = 0, airtimeS = 0, atlas = "kerio-valley")
+        assertEquals(GameVerdict.NOTHING, Engine.gate(ride))
+        val ev = Engine.evaluate(rules, listOf(ride), ground)
+        assertTrue(ev.earned.none { it.evidenceIds.isNotEmpty() })
+        assertTrue(ev.held.none { it.evidenceIds.isNotEmpty() })
+        // The same flight with a flown segment earns.
+        assertTrue(keys(listOf(ride.copy(segmentsKept = 1, dropped = emptyList()))).contains("first-garud-flight"))
+    }
+
+    @Test
+    fun aTombstonedFlightImportedAgainIsANormalFlightAndNeverFlips() {
+        // Review fix: deleted, then imported again (or restored): the tombstone goes, the award is stable.
+        val fs = listOf(ff("X", start + day))
+        var s = GameState(tombstones = setOf("X"))
+        val seen = ArrayList<Set<String>>()
+        for (i in 1..4) {
+            val (n, d) = Engine.diff(s, Engine.evaluate(rules, fs, ground), rules, now + i)
+            assertTrue("run $i revokes nothing", d.revoked.isEmpty())
+            seen += n.awards.map { it.key }.toSet()
+            s = n
+        }
+        assertTrue(s.tombstones.isEmpty())
+        assertTrue(seen.all { it == seen[0] && "first-garud-flight" in it })
+        // Deleted again: taken back.
+        val (gone, d) = Engine.diff(s.copy(tombstones = setOf("X")), Engine.evaluate(rules, emptyList(), ground), rules, now + 9)
+        assertTrue(d.revoked.any { it.key == "first-garud-flight" })
+        assertNull(gone.award("first-garud-flight"))
+    }
+
+    @Test
+    fun aCrashAlarmMarkerHoldsTheFlight() {
+        // Review fix: the alarm leaves a marker in the recording; a flight with one is held like a reserve throw.
+        val t = start + day
+        val a = FlightInputs(core("a", t), crashAlarm = true, judgement = Judgement(t, t + 3_600_000, 0.6, 35.5, 2000.0, JudgeState.JUDGED,
+            JudgeSource.SEEN, gameVerdict = Verdict.GO, verdict = Verdict.GO))
+        val f = GameFacts.build(listOf(a), emptyList(), emptyList(), start, null, emptyList()).single()
+        assertEquals(setOf(HeldReason.CRASH_ALARM), f.held)
+        assertEquals(GameVerdict.HELD, Engine.gate(f))
+        val dir = tmp.newFolder("alarm")
+        File(dir, FlightFiles.EVENTS).writeText(FlightFiles.eventLine(com.paraglidingatlas.garud.data.FlightEvent.Marker(t, com.paraglidingatlas.garud.data.FlightEvent.CRASH_ALARM)))
+        assertTrue(com.paraglidingatlas.garud.game.GameRunner.crashAlarmIn(dir))
+        File(dir, FlightFiles.EVENTS).writeText(FlightFiles.eventLine(com.paraglidingatlas.garud.data.FlightEvent.Marker(t, "Recording resumed")))
+        assertFalse(com.paraglidingatlas.garud.game.GameRunner.crashAlarmIn(dir))
+        // The record code keeps the marker when the alarm goes off (and only then, not for a test).
+        val watch = File("src/main/java/com/paraglidingatlas/garud/record/CrashWatch.kt").readText()
+        assertTrue(watch.contains("if (!test) FlightRecorder.mark(com.paraglidingatlas.garud.data.FlightEvent.Marker("))
+    }
+
+    @Test
+    fun landedBeforeSunsetComesFromTheLandingNow() {
+        // Review fix: judgement.json keeps the landing as it was; the facts use the core's (after a cut).
+        val t = 1_798_107_000_000L // 13:10 in Kenya
+        val j = Judgement(t, t + 6 * 3_600_000L, 0.6, 35.5, 2000.0, JudgeState.JUDGED, JudgeSource.SEEN, gameVerdict = Verdict.GO,
+            verdict = Verdict.GO, utcOffsetS = 10800, sunset = "18:39", timezone = "Africa/Nairobi")
+        val c = core("a", t) // lands an hour after take-off
+        val f = GameFacts.build(listOf(FlightInputs(c, judgement = j)), emptyList(), emptyList(), start, null, emptyList()).single()
+        assertEquals(true, f.landedBeforeSunset)
+        assertEquals(false, Judge.landedBeforeSunset(j))
+    }
+
+    @Test
+    fun aRuleWithoutAGradeIsRejected() {
+        val noGrade = """{"version":1,"rules":[{"id":"x","metric":"flights","tiers":[1],"scope":"recorded"}]}"""
+        assertTrue(Rules.lint(noGrade).any { it.contains("grade") })
+        assertTrue(runCatching { Rules.parse(noGrade) }.isFailure)
+        val odd = noGrade.replace("\"scope\"", "\"grade\":\"gold\",\"scope\"")
+        assertTrue(Rules.lint(odd).any { it.contains("grade") })
+        assertTrue(runCatching { Rules.parse(odd) }.isFailure)
+    }
 
     @Test
     fun readinessTheSameMorningUsesCalendarDaysInTheZone() {
@@ -441,7 +518,7 @@ class G0EngineTest {
         val id = FlightImport.run(listOf(ImportSource(src.name) { src.inputStream() }), root, tmp.newFolder("t"), iota, "0.1.54").single().id!!
         val dir = File(root, id)
         val sites = AtlasJson.parse(File("src/main/assets/sites/atlas.json").readText()).sites
-        JudgeSync.localPass(root, JudgeSync.Inputs(Prefs(), emptyList(), sites, emptyList(), PilotStage.NEW, emptyList()), now)
+        JudgeSync.localPass(root, JudgeSync.Inputs(Prefs(), emptyList(), sites, emptyList(), emptyList()), now)
         assertEquals(JudgeState.UNKNOWN, Judge.read(dir)!!.state)
         val f = FlightFiles.read(dir)!!
         val core = GameFacts.core(id, f.samples, f.events, SegmentCache.load(dir, null)!!.segments)!!

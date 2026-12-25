@@ -90,7 +90,7 @@ fun GameCheckContent(r: GameReport?, running: Boolean, siteName: (String) -> Str
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Line("Stage", r.stage.label)
+                Line("Stage the game judges with now", r.stage.label)
                 Line("Rules", "Version ${r.rulesVersion}")
                 Line("Engine started", r.state.gameStartMs?.let { day(it) } ?: "Not yet")
                 Line("Last run", day(r.atMs))

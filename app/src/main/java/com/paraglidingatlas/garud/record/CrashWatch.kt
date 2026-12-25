@@ -200,6 +200,8 @@ object CrashWatch {
         val ctx = app ?: return
         val p = Settings.state.value
         if (!countdown.start(sig, System.currentTimeMillis(), p.crashCountdownS, test)) return
+        // Review fix: kept with the flight as a one-line marker, so the game holds the flight. Nothing else changes.
+        if (!test) FlightRecorder.mark(com.paraglidingatlas.garud.data.FlightEvent.Marker(System.currentTimeMillis(), com.paraglidingatlas.garud.data.FlightEvent.CRASH_ALARM))
         OpenAlerts.stopCancelling() // a quiet clean-up of an older alert must not close this new one
         try {
             val n = p.crashCountdownS.coerceIn(CrashCountdown.MIN_COUNTDOWN_S, CrashCountdown.MAX_COUNTDOWN_S)

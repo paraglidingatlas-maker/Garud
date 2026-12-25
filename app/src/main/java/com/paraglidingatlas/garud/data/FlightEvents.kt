@@ -12,6 +12,11 @@ sealed class FlightEvent(open val t: Long) {
     /** A moment the pilot (or a later feature) marked, with a short text. */
     data class Marker(override val t: Long, val text: String) : FlightEvent(t)
 
+    companion object {
+        /** Review fix: the marker text kept when the crash alarm goes off in a recording (the game holds the flight). */
+        const val CRASH_ALARM = "Crash alarm"
+    }
+
     /** The type word used in events.csv. */
     val type: String
         get() = when (this) {

@@ -100,7 +100,8 @@ object Rules {
             if (Metric.of(m) == null) problems += "$id: metric \"$m\" is not in the vocabulary"
             if (denied(m)) problems += "$id: metric \"$m\" is on the deny list"
             if (r.has("scope") && Scope.entries.none { it.wire == r.optString("scope") }) problems += "$id: unknown scope"
-            if (Grade.entries.none { it.wire == r.optString("grade", "green") }) problems += "$id: unknown grade"
+            // Review fix: a missing grade is no grade (never taken as green).
+            if (!r.has("grade") || Grade.entries.none { it.wire == r.optString("grade") }) problems += "$id: missing or unknown grade"
             if (r.has("each") && Each.entries.none { it.wire == r.optString("each") }) problems += "$id: unknown each"
             val tiers = r.optJSONArray("tiers")?.let { a -> (0 until a.length()).map { a.optDouble(it) } }.orEmpty()
             if (tiers.any { it.isNaN() || it <= 0 } || tiers.zipWithNext().any { (a, b) -> b <= a }) problems += "$id: tiers must be positive and rising"
@@ -126,7 +127,7 @@ object Rules {
                     id = r.getString("id"), rev = r.optInt("rev", 1), group = r.optString("group"),
                     metric = Metric.of(r.getString("metric")) ?: error("metric"),
                     scope = Scope.entries.firstOrNull { it.wire == r.optString("scope") } ?: Scope.RECORDED,
-                    grade = Grade.entries.firstOrNull { it.wire == r.optString("grade", "green") } ?: error("grade"),
+                    grade = Grade.entries.firstOrNull { r.has("grade") && it.wire == r.getString("grade") } ?: error("grade"),
                     atLeast = if (r.has("atLeast")) r.getDouble("atLeast") else null,
                     tiers = r.optJSONArray("tiers")?.let { t -> (0 until t.length()).map { t.getDouble(it) } }.orEmpty(),
                     each = if (r.has("each")) Each.entries.first { it.wire == r.getString("each") } else null,

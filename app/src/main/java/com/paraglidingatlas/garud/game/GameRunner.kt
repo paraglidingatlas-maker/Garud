@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.game
 
 import android.content.Context
+import com.paraglidingatlas.garud.data.FlightEvent
 import com.paraglidingatlas.garud.data.FlightFiles
 import com.paraglidingatlas.garud.data.Gear
 import com.paraglidingatlas.garud.data.Licence
@@ -47,14 +48,14 @@ object GameRunner {
         GameFacts.FACTS_VERSION
 
     /** Each flight's core, from the cache when its files have not changed. Writes the cache back. */
-    fun cores(context: Context, root: File, terrain: TerrainSource?): Map<String, FlightCore> = synchronized(cacheLock) {
+    fun cores(context: Context, root: File, terrain: TerrainSource?, geoid: GeoidSource?): Map<String, FlightCore> = synchronized(cacheLock) {
         val file = File(GameFiles.dir(context), GameStore.FACTS)
         val cache = GameFacts.decodeCache(GameFiles.readOrNull(file))
         val out = HashMap<String, Pair<Long, FlightCore>>()
         for (dir in (root.listFiles() ?: emptyArray()).filter { it.isDirectory && !it.name.startsWith(".") }) {
             if (GameSync.inAir()) break
             // The segments first: they write their own cache, which is part of the stamp.
-            val seg = runCatching { SegmentCache.load(dir, terrain) }.getOrNull() ?: continue
+            val seg = runCatching { SegmentCache.load(dir, terrain, geoid) }.getOrNull() ?: continue
             val st = stamp(dir)
             val hit = cache[dir.name]?.takeIf { it.first == st }
             if (hit != null) { out[dir.name] = hit; continue }
@@ -78,9 +79,16 @@ object GameRunner {
             importedMs = meta?.importedMs ?: if (meta?.imported == true) File(dir, FlightFiles.META).lastModified().takeIf { it > 0 } else null,
             judgement = Judge.read(dir), rated = FlightFiles.readNotes(dir).rating != null, tour = FlightFiles.readTour(dir),
             sivCourse = man?.sivCourse == true, reserveThrow = man?.tags?.any { it.type == ManoeuvreType.RESERVE } == true,
-            scareMarked = core.id in scared, liveTracking = File(dir, LiveSession.FILE).exists()
+            scareMarked = core.id in scared, liveTracking = File(dir, LiveSession.FILE).exists(),
+            crashAlarm = crashAlarmIn(dir)
         )
     }
+
+    /** Review fix: a crash alarm marker anywhere in the recorded events (a cut never hides one). */
+    fun crashAlarmIn(dir: File): Boolean = runCatching {
+        val f = File(dir, FlightFiles.EVENTS)
+        f.exists() && FlightFiles.parseEvents(f.readText()).any { it is FlightEvent.Marker && it.text == FlightEvent.CRASH_ALARM }
+    }.getOrDefault(false)
 
     /** The ground facts now; [since] keeps when each first became true. */
     fun ground(context: Context, prefs: Prefs, stage: PilotStage, history: List<LimitsEntry>, since: Map<String, Long>, nowMs: Long): GroundFacts {
@@ -101,7 +109,7 @@ object GameRunner {
         context: Context, root: File, entries: List<LogbookEntry>, sites: List<Site>, prefs: Prefs, stage: PilotStage,
         state: GameState, nowMs: Long
     ): GameReport? {
-        val cores = cores(context, root, LogbookIndex.terrain(context))
+        val cores = cores(context, root, LogbookIndex.terrain(context), LogbookIndex.geoid(context))
         if (GameSync.inAir()) return null
         val scared = runCatching { ScareStore.load(context).map { it.flightId }.toSet() }.getOrDefault(emptySet())
         val ins = cores.values.map { inputs(context, root, it, scared) }

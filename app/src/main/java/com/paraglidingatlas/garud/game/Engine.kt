@@ -8,7 +8,7 @@ import com.paraglidingatlas.garud.data.Verdict
 
 /** What one flight can add to the game. */
 enum class GameVerdict(val text: String) {
-    /** Sample, mock, red with the frozen limits, or a sample tour group: adds nothing to any game total. */
+    /** Sample, mock, red with the frozen limits, a sample tour group, or no segment that counts for the game. */
     NOTHING("Earns nothing"),
     /** Close to a limit, conditions unknown, a currency flag, a new site, no decision screen opened, or late landing. */
     GREEN_ONLY("Green items only"),
@@ -46,6 +46,8 @@ object Engine {
     fun base(f: FlightFacts): GameVerdict {
         if (f.trust == Trust.SAMPLE || f.trust == Trust.MOCK) return GameVerdict.NOTHING
         if (f.tour?.sample == true) return GameVerdict.NOTHING
+        // Review fix: a ride up, a hop or a drive only (no segment counts for the game) earns nothing at all.
+        if (f.segmentsKept == 0) return GameVerdict.NOTHING
         if (f.judgeState == JudgeState.PENDING) return GameVerdict.PENDING
         if (f.judgeState == JudgeState.JUDGED && f.gameVerdict == Verdict.NOGO) return GameVerdict.NOTHING
         val full = f.judgeState == JudgeState.JUDGED && f.gameVerdict == Verdict.GO && f.currency.isEmpty() &&
@@ -156,8 +158,11 @@ object Engine {
      * evidence (a raised threshold or a retired rule never takes an award back; flights that are merely absent never
      * do). Revoked: only an award whose evidence flight the pilot deleted (a tombstone) and that nothing else earns
      * now, or one whose rule says "revoke". New: earned and not yet in the state, dated [nowMs].
+     * Review fix: a tombstoned flight that is there again (imported again, restored) is a normal flight: its tombstone
+     * is cleared first, so an award never flips between runs.
      */
-    fun diff(state: GameState, ev: Evaluation, rules: RuleSet, nowMs: Long): Pair<GameState, Diff> {
+    fun diff(state0: GameState, ev: Evaluation, rules: RuleSet, nowMs: Long): Pair<GameState, Diff> {
+        val state = state0.copy(tombstones = state0.tombstones - ev.gates.keys)
         val earned = ev.earned.associateBy { it.key }
         val kept = ArrayList<Award>()
         val revoked = ArrayList<Award>()

@@ -31,8 +31,10 @@ enum class Trust(val text: String) {
     RECORDED("Recorded with Garud")
 }
 
-/** Why a flight's awards wait (03, rule 21). A crash alarm is not kept with the flight, so it cannot hold one yet. */
-enum class HeldReason(val text: String) { RESERVE_THROW("Reserve throw logged"), SCARE_MARKED("Scare marked") }
+/** Why a flight's awards wait (03, rule 21). Review fix: a crash alarm marker saved with the flight holds it too. */
+enum class HeldReason(val text: String) {
+    RESERVE_THROW("Reserve throw logged"), SCARE_MARKED("Scare marked"), CRASH_ALARM("Crash alarm went off")
+}
 
 /**
  * The heavy part of a flight's facts, worked out once from its samples and cached in files/game/facts.json:
@@ -54,8 +56,9 @@ data class FlightCore(
     val bestGainM: Double,
     val taskGoalKm: Double? = null
 ) {
-    val segmentsKept: Int get() = segments.count { it.plausible }
-    val dropped: List<SegmentCheck> get() = segments.filter { !it.plausible }.map { it.check }
+    /** Segments that count for the game (review fix: the game's answer, not the logbook's). */
+    val segmentsKept: Int get() = segments.count { it.countsForGame }
+    val dropped: List<SegmentCheck> get() = segments.filter { !it.countsForGame }.map { it.check }
 }
 
 /** Everything read from one flight's folder besides the core. */
@@ -72,7 +75,9 @@ data class FlightInputs(
     val sivCourse: Boolean = false,
     val reserveThrow: Boolean = false,
     val scareMarked: Boolean = false,
-    val liveTracking: Boolean = false
+    val liveTracking: Boolean = false,
+    /** Review fix: a crash alarm marker is in the flight's events. */
+    val crashAlarm: Boolean = false
 )
 
 /** One flight as the engine sees it. */
@@ -137,7 +142,8 @@ data class GroundFacts(
 )
 
 object GameFacts {
-    const val FACTS_VERSION = 1
+    /** Review fix: 2, game airtime and segments from the game's answer. */
+    const val FACTS_VERSION = 2
     /** Imported this long after it was flown or more: history (Open-Meteo's `past_days` reach). */
     const val FRESH_MS = 92 * 24 * 3_600_000L
     /** Take-offs within this of a cluster's first one share its site key. */
@@ -169,11 +175,14 @@ object GameFacts {
         return out
     }
 
-    /** The core of a flight from its fixes and events (cut already applied) and the plausible [segments]. */
+    /**
+     * The core of a flight from its fixes and events (cut already applied) and its [segments]: airtime, distance and
+     * thermals over the segments that count for the game.
+     */
     fun core(id: String, samples: List<Sample>, events: List<FlightEvent>, segments: List<FlightSegment>, task: FlightTask? = null): FlightCore? {
         if (samples.isEmpty()) return null
         val (fix, landing) = JudgeSync.takeoffOf(samples, events) ?: return null
-        val flown = segments.filter { it.plausible }
+        val flown = segments.filter { it.countsForGame }
         val xc = flown.maxOfOrNull { seg ->
             val pts = samples.filter { it.t in seg.fromMs..seg.toMs }.map { XcPoint(it.t, it.lat, it.lon) }
             runCatching { XcScorer.score(pts, Budget.LIVE).free?.km }.getOrNull() ?: 0.0
@@ -188,7 +197,7 @@ object GameFacts {
             }.getOrNull()
         }
         return FlightCore(
-            id, fix.t, landing, fix.lat, fix.lon, Plausible.airtimeS(segments), segments,
+            id, fix.t, landing, fix.lat, fix.lon, Plausible.gameAirtimeS(segments), segments,
             baro = samples.any { it.baroAlt != null }, pulse = samples.count { it.hr != null } >= 10,
             xcFreeKm = xc, thermals = left.size, bestGainM = left.maxOfOrNull { it.gainM } ?: 0.0, taskGoalKm = goalKm
         )
@@ -222,6 +231,7 @@ object GameFacts {
             val held = buildSet {
                 if (i.reserveThrow) add(HeldReason.RESERVE_THROW)
                 if (i.scareMarked) add(HeldReason.SCARE_MARKED)
+                if (i.crashAlarm) add(HeldReason.CRASH_ALARM)
             }
             val released = held.isNotEmpty() && (
                 activity.any { it.kind == ActivityKind.DEBRIEF_OPENED && it.id == c.id && it.t >= c.landingMs + DAY_MS } ||
@@ -236,7 +246,8 @@ object GameFacts {
                 readinessBefore = ready, habitsBefore = habits, liveTracking = i.liveTracking, tour = i.tour,
                 sivCourse = i.sivCourse, taskGoalKm = c.taskGoalKm, segmentsKept = c.segmentsKept, dropped = c.dropped,
                 currency = j?.currencyKinds.orEmpty(), newSite = newSite,
-                landedBeforeSunset = j?.let { Judge.landedBeforeSunset(it) }, held = held, heldReleased = released
+                // Review fix: the landing from the data as it is now (a cut moves it), never the one in judgement.json.
+                landedBeforeSunset = j?.let { Judge.landedBeforeSunset(it, c.landingMs) }, held = held, heldReleased = released
             )
         }
     }
