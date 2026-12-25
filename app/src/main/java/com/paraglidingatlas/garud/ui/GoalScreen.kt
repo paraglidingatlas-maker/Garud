@@ -315,6 +315,8 @@ fun MapScreen(onBack: () -> Unit) {
     val here = remember { Here.lastKnown(context) }
     var dialog by remember { mutableStateOf<Place?>(null) }
     var recentre by remember { mutableStateOf(0) }
+    var showFlown by remember { mutableStateOf(false) } // G1, builder C: "Where you have flown", off each time
+    val flown = rememberWhereFlown(showFlown) // G1, builder C
     val c = LocalBento.current
     val me = here?.let { org.osmdroid.util.GeoPoint(it.latitude, it.longitude) }
     // Saved airspace around the goal or here (I2, beta), read off the main thread.
@@ -326,7 +328,7 @@ fun MapScreen(onBack: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(c.bg)) {
         FlightMap(
-            MapMarks(me = me, goal = goal, places = places, airspaces = air?.items.orEmpty()),
+            MapMarks(me = me, goal = goal, places = places, airspaces = air?.items.orEmpty(), flown = flown), // G1, builder C: flown
             Modifier.fillMaxSize(),
             follow = false,
             zoom = 12.0,
@@ -342,6 +344,7 @@ fun MapScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             if (me != null) RoundButton("◎", "Centre on me") { recentre++ }
         }
+        WhereFlownSwitch(showFlown, { showFlown = it }, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 28.dp)) // G1, builder C
     }
     dialog?.let { start ->
         PlaceDialog(start, false, "Name this place",

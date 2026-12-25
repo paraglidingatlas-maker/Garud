@@ -1,25 +1,499 @@
 package com.paraglidingatlas.garud.ui
 
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.paraglidingatlas.garud.R
+import com.paraglidingatlas.garud.data.Atlas
+import com.paraglidingatlas.garud.data.Findings
+import com.paraglidingatlas.garud.data.FlightStore
+import com.paraglidingatlas.garud.data.LogbookIndex
+import com.paraglidingatlas.garud.data.Settings
+import com.paraglidingatlas.garud.data.ShareCardFormat
+import com.paraglidingatlas.garud.data.SiteStore
+import com.paraglidingatlas.garud.game.GameReport
+import com.paraglidingatlas.garud.game.GameSync
+import com.paraglidingatlas.garud.game.Passport
+import com.paraglidingatlas.garud.game.Trust
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-// G1, builder C: the Atlas passport, the season story and "On this day". Lead pre-work stubs.
+// G1, builder C: the Atlas passport, the season story, "On this day", the hub row and the "Where you have flown"
+// switch of the ground map. Ground only: every piece checks Show trophies and the in-air guard; nothing here is
+// placed on a decision screen. The logic is in game/Passport.kt.
+
+private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
+
+private fun dayText(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+    java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().format(DAY)
+
+/** The guide (loaded off the main thread) and the engine's last report. */
+@Composable
+private fun rememberAtlasAndReport(): Pair<Atlas?, GameReport?> {
+    val context = LocalContext.current
+    val atlas by SiteStore.atlas.collectAsStateWithLifecycle()
+    val report by GameSync.report.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { if (SiteStore.atlas.value == null) withContext(Dispatchers.IO) { runCatching { SiteStore.load(context) } } }
+    return atlas to report
+}
+
+/** True while recording or armed. Read again whenever the report changes (the engine never runs in the air). */
+@Composable
+private fun rememberInAir(report: GameReport?): Boolean = remember(report) { GameSync.inAir() }
+
+// ---------------------------------------------------------------- the passport
 
 @Composable
 fun PassportScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
-    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val (atlas, report) = rememberAtlasAndReport()
+    val inAir = rememberInAir(report)
+    PassportContent(atlas, report, prefs.showTrophies && !inAir, prefs.demo, onBack, onScreen, onLink = { openLink(context, it) })
 }
 
-/** The season story (sites, hours, stamps, good calls, best moments, what improved) with a share image. */
+/** The layout, apart from loading, so it can be checked without a phone. */
+@Composable
+fun PassportContent(
+    atlas: Atlas?, report: GameReport?, show: Boolean, demo: Boolean,
+    onBack: () -> Unit, onScreen: (Screen) -> Unit, onLink: (String) -> Unit
+) {
+    val c = LocalBento.current
+    BackHandler(onBack = onBack)
+    Column(
+        Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ScreenHeader("Journeys", "Atlas passport", onBack)
+        if (!show) { Body("Trophies are off. Turn on Show trophies in Settings to see your passport.", c.mu, 14.sp); return@Column }
+        if (atlas == null) { BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Loading the site guide…", c.mu) }; return@Column }
+        val stamps = remember(report) { Passport.stamps(report?.state) }
+        Body("A stamp for each Atlas site you fly from: a take-off within 5 km of one of its take-offs, or near the " +
+            "site's area when it has none yet. Flights from your history count too.", c.mu, 13.sp)
+        if (demo) Body("Sample flights never stamp the passport.", c.mu, 13.sp)
+        if (report == null) Body("Working out your stamps…", c.mu, 13.sp)
+        Passport.regions(atlas, stamps).forEach { v -> RegionPassportTile(v, onScreen, onLink) }
+        Pill("Map of where you have flown", { onScreen(Screen.Map) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        if (atlas.newsletter.startsWith("https://")) {
+            Pill("The Atlas newsletter", { onLink(atlas.newsletter) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun RegionPassportTile(v: Passport.RegionView, onScreen: (Screen) -> Unit, onLink: (String) -> Unit) {
+    val c = LocalBento.current
+    val r = v.region
+    BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RegionArt(r.id, r.name, v.stamped.isNotEmpty())
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    if (!r.country.equals(r.name, ignoreCase = true)) Kicker(r.country)
+                    Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                    Kicker(if (v.comingSoon) "Coming soon" else v.countText, if (v.comingSoon) c.mu else c.tx)
+                }
+            }
+            if (v.comingSoon) {
+                // Only the enquiry link: the passport points at the next trip without selling it.
+                if (r.tour.isNotBlank()) Pill("Ask about the tour", { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                return@Column
+            }
+            v.stamped.forEach { (site, stamp) ->
+                StampRow(site.name, stamp, onOpen = { onScreen(Screen.Trophy(stamp.awardKey)) })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill("Site briefing", { onScreen(Screen.Site(site.id)) }, Modifier.weight(1f))
+                }
+                site.episodes.forEach { e ->
+                    Pill("Listen to the episode about this site", { onLink(e.url) }, Modifier.fillMaxWidth())
+                }
+            }
+            if (r.tour.isNotBlank()) Pill("Fly it with the Atlas", { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        }
+    }
+}
+
+@Composable
+private fun StampRow(name: String, stamp: Passport.Stamp, onOpen: () -> Unit) {
+    val c = LocalBento.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).clickable(role = Role.Button, onClick = onOpen)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Emblem(name.take(1), c.sky, 34.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Kicker("Flown " + dayText(stamp.flownMs) + if (stamp.history) ", from your history" else "")
+        }
+        Text("›", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = c.mu)
+    }
+}
+
+/**
+ * The picture slot for a destination (decision 11: one Canva illustration per destination later, bundled as an
+ * image keyed by the region id). Until then a plain emblem: a ring with the region's initial.
+ */
+@Composable
+private fun RegionArt(@Suppress("UNUSED_PARAMETER") regionId: String, name: String, stamped: Boolean) {
+    val c = LocalBento.current
+    Emblem(name.take(1), if (stamped) c.sky else c.mu, 52.dp)
+}
+
+/** A plain emblem drawn in Compose: a solid ring and a letter. Never red, no gradient. */
+@Composable
+private fun Emblem(letter: String, color: Color, dim: Dp) {
+    val c = LocalBento.current
+    Box(Modifier.size(dim), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val sw = size.minDimension * 0.1f
+            drawCircle(color, radius = size.minDimension / 2 - sw / 2, style = Stroke(sw))
+        }
+        Text(letter.uppercase(Locale.UK), color = c.tx, fontSize = (dim.value * 0.4f).sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    }
+}
+
+// ---------------------------------------------------------------- the hub row
+
+/** Progress hub: "Atlas passport: 3 stamps" (with the first region's count) and the season story. */
+@Composable
+fun PassportHubRow(onScreen: (Screen) -> Unit) {
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val (atlas, report) = rememberAtlasAndReport()
+    val inAir = rememberInAir(report)
+    if (!prefs.showTrophies || inAir) return
+    val c = LocalBento.current
+    val stamps = remember(report) { Passport.stamps(report?.state) }
+    val count = Passport.stampCount(atlas, stamps)
+    val first = remember(atlas, stamps) { atlas?.let { Passport.regions(it, stamps).firstOrNull { r -> r.stamped.isNotEmpty() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BTile(Modifier.fillMaxWidth(), onClick = { onScreen(Screen.Passport) }, pad = 16.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Kicker("Journeys")
+                    Text(if (count > 0) Passport.hubText(count) else "Atlas passport", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
+                        fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Kicker(first?.countText ?: "Atlas sites, episodes and tours", c.mu)
+                }
+                Text("→", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.mu)
+            }
+        }
+        Pill("Season story", { onScreen(Screen.Season) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+    }
+}
+
+// ---------------------------------------------------------------- on this day
+
+/** Which day the card was shown in this run of the app (it stays for that day until closed). */
+private object OnThisDaySession {
+    @Volatile var day: String? = null
+    @Volatile var closed = false
+}
+
+/** SharedPreferences "garud" key: the last day "On this day" was shown ("2026-12-25"). */
+const val PREF_ON_THIS_DAY = "g1.onThisDayShown"
+
+/**
+ * Home: a real flight exactly 1, 2, 3... years ago today, once that day (shown on the first home visit of the day and
+ * until closed in this run of the app). Never in "At launch", never with Show trophies off, never in the air. Opens
+ * the debrief.
+ */
+@Composable
+fun OnThisDayCard(moment: Moment, onScreen: (Screen) -> Unit) {
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val report by GameSync.report.collectAsStateWithLifecycle()
+    val inAir = rememberInAir(report)
+    val off = moment == Moment.LAUNCH || !prefs.showTrophies || inAir
+    var memory by remember { mutableStateOf<Pair<Passport.Memory, String>?>(null) }
+    var hidden by remember { mutableStateOf(false) }
+    val today = remember { LocalDate.now().toString() }
+    LaunchedEffect(off, report) {
+        if (off) return@LaunchedEffect
+        val store = context.getSharedPreferences("garud", Context.MODE_PRIVATE)
+        val session = OnThisDaySession
+        if (session.closed && session.day == today) return@LaunchedEffect
+        if (session.day != today && store.getString(PREF_ON_THIS_DAY, null) == today) return@LaunchedEffect
+        val mock = report?.flights.orEmpty().filter { it.facts.trust == Trust.MOCK }.map { it.facts.id }.toSet()
+        val found = withContext(Dispatchers.IO) {
+            val entries = runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList()).filter { !it.sample && it.id !in mock }
+            Passport.onThisDay(entries.map { it.id to it.startMs }, LocalDate.now(), ZoneId.systemDefault())?.let { m ->
+                val e = entries.first { it.id == m.id }
+                m to listOf(e.site.ifBlank { "A flight" }, Passport.hoursText(e.airtimeS)).joinToString(", ")
+            }
+        } ?: return@LaunchedEffect
+        if (session.day != today) { session.day = today; session.closed = false; store.edit().putString(PREF_ON_THIS_DAY, today).apply() }
+        memory = found
+    }
+    val m = memory
+    if (off || hidden || m == null) return
+    val c = LocalBento.current
+    val close = { OnThisDaySession.closed = true; hidden = true }
+    BTile(Modifier.fillMaxWidth(), onClick = { close(); onScreen(Screen.Debrief(m.first.id)) }, pad = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Kicker("On this day")
+                Text(m.second, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
+                Kicker(Passport.memoryText(m.first) + ", " + dayText(m.first.startMs), c.mu)
+            }
+            RoundButton("✕", "Close") { close() }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the season story
+
+/** A best moment with its words, ready to show. */
+private data class MomentLine(val title: String, val text: String, val flightId: String)
+
 @Composable
 fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
+    val context = LocalContext.current
+    val c = LocalBento.current
+    val u = LocalUnits.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val (atlas, report) = rememberAtlasAndReport()
+    val inAir = rememberInAir(report)
+    val scope = rememberCoroutineScope()
+    val zone = remember { ZoneId.systemDefault() }
+    val story = remember(report) {
+        report?.let { r ->
+            Passport.season(r.flights, Passport.stamps(r.state), r.ground.calls, r.ground.zone,
+                Passport.Season.of(LocalDate.now(zone), southern = false), zone)
+        }
+    }
+    var moments by remember { mutableStateOf<List<MomentLine>>(emptyList()) }
+    LaunchedEffect(story, u) {
+        val s = story ?: return@LaunchedEffect
+        moments = withContext(Dispatchers.IO) { s.highlights.map { h -> momentLine(context, h, u) } }
+    }
     BackHandler(onBack = onBack)
+    Column(
+        Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ScreenHeader("Journeys", "Season " + (story?.season?.label ?: LocalDate.now(zone).year.toString()), onBack)
+        if (!prefs.showTrophies || inAir) { Body("Trophies are off. Turn on Show trophies in Settings to see your season.", c.mu, 14.sp); return@Column }
+        if (story == null) { Body("Working out your season…", c.mu); return@Column }
+        if (prefs.demo) Body("Sample flights are left out.", c.mu, 13.sp)
+        if (story.empty) {
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Nothing this season yet. Your flights, stamps and Good Calls show here.", c.tx, 15.sp) }
+            return@Column
+        }
+        BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
+            Row {
+                Column(Modifier.weight(1f)) { Kicker("Flights", Color(0xFF9BA3AF)); ValueUnit("${story.flights}", "", 36.sp, Color.White) }
+                Column(Modifier.weight(1.3f)) { Kicker("Airtime", Color(0xFF9BA3AF)); ValueUnit("${story.airtimeS / 3600}", "h ${(story.airtimeS % 3600) / 60} min", 36.sp, Color.White) }
+                Column(Modifier.weight(1f)) { Kicker("Sites", Color(0xFF9BA3AF)); ValueUnit("${story.sites}", "", 36.sp, c.lime) }
+            }
+        }
+        val names = atlas?.sites.orEmpty().associate { it.id to it.name }
+        if (story.stamps.isNotEmpty()) {
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Kicker("Atlas stamps")
+                    story.stamps.forEach { s ->
+                        StampRow(names[s.siteId] ?: s.siteId, s, onOpen = { onScreen(Screen.Trophy(s.awardKey)) })
+                    }
+                }
+            }
+        }
+        if (story.goodCalls > 0) {
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Column { Kicker("Good calls"); Body("Decided not to fly and logged why: ${story.goodCalls}.", c.tx, 15.sp) }
+            }
+        }
+        if (moments.isNotEmpty()) {
+            Kicker("Best moments")
+            moments.forEach { mo ->
+                BTile(Modifier.fillMaxWidth(), onClick = { onScreen(Screen.Debrief(mo.flightId)) }, pad = 16.dp) {
+                    Column { Kicker(mo.title); Body(mo.text, c.tx, 15.sp) }
+                }
+            }
+        }
+        if (story.improved.isNotEmpty()) {
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Kicker("What changed")
+                    story.improved.forEach { Body(it.text, c.tx, 14.sp) }
+                }
+            }
+        }
+        WidePill("Share the season", {
+            scope.launch {
+                val stampNames = story.stamps.map { names[it.siteId] ?: it.siteId }
+                val file = withContext(Dispatchers.IO) {
+                    val bmp = renderSeasonCard(context, story, stampNames, c)
+                    File(File(context.cacheDir, "share").apply { mkdirs() }, "garud-season.png").also { f ->
+                        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    }
+                }
+                shareSeasonImage(context, file)
+            }
+        }, strong = true)
+        Spacer(Modifier.height(12.dp))
+    }
 }
 
-/** Home: a flight exactly 1, 2, 3... years ago, once that day. Never in "At launch". */
-@Composable
-fun OnThisDayCard(moment: Moment, onScreen: (Screen) -> Unit) {}
+/** The words for a best moment: the facts, plus the matching finding of that flight when there is one. */
+private fun momentLine(context: Context, h: Passport.Highlight, u: Units): MomentLine {
+    val date = dayText(h.takeoffMs)
+    val findings = runCatching { FlightStore.load(context, h.flightId)?.let { Findings.of(it) } }.getOrNull().orEmpty()
+    val text = when (h.kind) {
+        Passport.HighlightKind.LONGEST -> "${Passport.hoursText(h.value.toLong())} in the air on $date." +
+            (findings.firstOrNull { it.title == "Longest glide" }?.let { " Longest glide: ${it.detail}" } ?: "")
+        Passport.HighlightKind.CLIMB -> findings.firstOrNull { it.title == "Best climb" }?.let { "${it.detail} On $date." }
+            ?: "${u.alt(h.value)} ${u.alt} in one thermal on $date."
+        Passport.HighlightKind.DISTANCE -> "${u.dist(h.value * 1000)} ${u.dist} free distance on $date."
+    }
+    return MomentLine(h.kind.title, text, h.flightId)
+}
 
-/** Progress hub: the passport row ("Kenya: 2 of 6 sites") and the season story. */
+/** The season as an image to share, in the share card's post size and colours. */
+private fun renderSeasonCard(context: Context, s: Passport.SeasonStory, stampNames: List<String>, c: BentoColors): Bitmap {
+    val f = ShareCardFormat.POST
+    val bmp = Bitmap.createBitmap(f.width, f.height, Bitmap.Config.ARGB_8888)
+    val cv = android.graphics.Canvas(bmp)
+    fun face(id: Int, fallback: Int) = runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.create(Typeface.SANS_SERIF, fallback)
+    val heavy = face(R.font.inter_tight_extrabold, Typeface.BOLD)
+    val semi = face(R.font.inter_tight_semibold, Typeface.NORMAL)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    val m = 64f
+    cv.drawColor(c.bg.toArgb())
+    p.color = c.orange.toArgb(); cv.drawRoundRect(RectF(m, m, m + 72f, m + 72f), 18f, 18f, p)
+    p.typeface = heavy; p.textSize = 44f; p.color = c.tx.toArgb(); cv.drawText("Garud", m + 96f, m + 52f, p)
+    p.typeface = heavy; p.textSize = 96f; cv.drawText("Season ${s.season.label}", m, m + 220f, p)
+    // Three numbers on the dark tile.
+    val top = m + 280f
+    p.color = c.hero.toArgb(); cv.drawRoundRect(RectF(m, top, f.width - m, top + 300f), 40f, 40f, p)
+    val cols = listOf("Flights" to "${s.flights}", "Airtime" to Passport.hoursText(s.airtimeS), "Sites" to "${s.sites}")
+    val w = (f.width - 2 * m) / 3
+    cols.forEachIndexed { i, (k, v) ->
+        val x = m + 40f + i * w
+        p.typeface = semi; p.textSize = 34f; p.color = Color(0xFF9BA3AF).toArgb(); cv.drawText(k, x, top + 90f, p)
+        p.typeface = heavy; p.textSize = if (v.length > 6) 56f else 96f; p.color = (if (i == 2) c.lime else Color.White).toArgb()
+        cv.drawText(v, x, top + 220f, p)
+    }
+    // Stamps and Good Calls.
+    var y = top + 400f
+    p.color = c.tx.toArgb()
+    if (stampNames.isNotEmpty()) {
+        p.typeface = semi; p.textSize = 36f; p.color = c.mu.toArgb(); cv.drawText("Atlas stamps", m, y, p); y += 70f
+        p.typeface = heavy; p.textSize = 52f; p.color = c.tx.toArgb()
+        stampNames.take(5).forEach { n ->
+            p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = c.sky.toArgb(); cv.drawCircle(m + 24f, y - 18f, 22f, p)
+            p.style = Paint.Style.FILL; p.color = c.tx.toArgb(); cv.drawText(n, m + 70f, y, p); y += 76f
+        }
+        if (stampNames.size > 5) { p.typeface = semi; p.textSize = 36f; cv.drawText("and ${stampNames.size - 5} more", m + 70f, y, p); y += 60f }
+    }
+    if (s.goodCalls > 0 && y < f.height - 160f) {
+        y += 20f; p.typeface = semi; p.textSize = 40f; p.color = c.tx.toArgb()
+        cv.drawText("Good calls: ${s.goodCalls}", m, y, p)
+    }
+    p.typeface = semi; p.textSize = 30f; p.color = c.mu.toArgb()
+    cv.drawText("Recorded with Garud", m, f.height - m, p)
+    return bmp
+}
+
+private fun shareSeasonImage(context: Context, file: File) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_SUBJECT, "My season").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri("My season", uri)
+    runCatching { context.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+// ---------------------------------------------------------------- where you have flown (ground map)
+
+/**
+ * The "Where you have flown" layer for the ground map ([Screen.Map] only; the in-flight map never asks for it):
+ * the first fix of every real flight and, with Show trophies on, the stamped Atlas sites. Null when [on] is false
+ * or in the air.
+ */
 @Composable
-fun PassportHubRow(onScreen: (Screen) -> Unit) {}
+fun rememberWhereFlown(on: Boolean): FlownMarks? {
+    val context = LocalContext.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    val (atlas, report) = rememberAtlasAndReport()
+    val inAir = rememberInAir(report)
+    var takeoffs by remember { mutableStateOf<List<DoubleArray>?>(null) }
+    LaunchedEffect(on, report) {
+        if (!on || inAir) return@LaunchedEffect
+        val mock = report?.flights.orEmpty().filter { it.facts.trust == Trust.MOCK }.map { it.facts.id }.toSet()
+        takeoffs = withContext(Dispatchers.IO) { Passport.takeoffs(runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList()), mock) }
+    }
+    if (!on || inAir) return null
+    val t = takeoffs ?: return null
+    val stamps = if (prefs.showTrophies) Passport.stampPoints(atlas, Passport.stamps(report?.state)) else emptyList()
+    return remember(t, stamps) { FlownMarks(t, stamps) }
+}
+
+/** The ground map's switch for the layer, off by default. Hidden in the air. */
+@Composable
+fun WhereFlownSwitch(on: Boolean, onSet: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val report by GameSync.report.collectAsStateWithLifecycle()
+    val inAir = rememberInAir(report)
+    if (inAir) return
+    BTile(modifier.widthIn(max = 260.dp), pad = 12.dp) {
+        Toggle("Where you have flown", if (on) "Your take-offs and stamps" else "Off", on, onSet)
+    }
+}

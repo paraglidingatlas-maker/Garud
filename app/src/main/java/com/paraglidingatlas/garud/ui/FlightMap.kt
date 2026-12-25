@@ -119,8 +119,13 @@ class MapMarks(
     /** Airspace to outline (I2, beta); tap one for its name and limits. */
     val airspaces: List<com.paraglidingatlas.garud.data.Airspace> = emptyList(),
     /** Wave 4, I4-task: the task's cylinders and optimised line. */
-    val task: TaskMarks? = null
+    val task: TaskMarks? = null,
+    /** G1, builder C: "Where you have flown" on the ground map only (never set by the in-flight map). */
+    val flown: FlownMarks? = null
 )
+
+/** G1, builder C: the pilot's take-offs (lat, lon) and the stamped Atlas sites with their names. */
+class FlownMarks(val takeoffs: List<DoubleArray>, val stamps: List<Pair<DoubleArray, String>>)
 
 /** Wave 4, I4-task: a task drawn on the map. [line] is the optimised route, [goalLine] a goal line's two ends. */
 class TaskMarks(val cylinders: List<TaskCircle>, val line: List<DoubleArray>, val goalLine: Pair<DoubleArray, DoubleArray>? = null)
@@ -199,6 +204,9 @@ private class MarksOverlay : Overlay() {
         // Wave 4, I4-task: task cylinders and the optimised line.
         marks.task?.let { drawTask(c, mv, it, d) }
 
+        // G1, builder C: where you have flown, under the places.
+        marks.flown?.let { drawFlown(c, it, d, ::xy) }
+
         // Places as small dots with their names.
         text.textSize = 13 * d
         for (p in marks.places) {
@@ -276,6 +284,31 @@ private class MarksOverlay : Overlay() {
             fill.color = android.graphics.Color.WHITE; c.drawCircle(x, y, 11 * d, fill)
             fill.color = Me.toArgb(); c.drawCircle(x, y, 8 * d, fill)
         }
+    }
+}
+
+// G1, builder C: take-offs as small sky-blue dots, stamped Atlas sites as a green ring with the name. Never red.
+private val flownFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+private val flownRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+private val flownText = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
+private val FlownDot = Color(0xFF2B8FD6)
+private val Stamped = Color(0xFF0E9F7E)
+
+private fun drawFlown(c: android.graphics.Canvas, f: FlownMarks, d: Float, xy: (Double, Double) -> android.graphics.Point) {
+    for (p in f.takeoffs) {
+        val q = xy(p[0], p[1])
+        flownFill.color = android.graphics.Color.WHITE; c.drawCircle(q.x.toFloat(), q.y.toFloat(), 5.5f * d, flownFill)
+        flownFill.color = FlownDot.toArgb(); c.drawCircle(q.x.toFloat(), q.y.toFloat(), 3.5f * d, flownFill)
+    }
+    flownText.textSize = 13 * d
+    for ((p, name) in f.stamps) {
+        val q = xy(p[0], p[1]); val x = q.x.toFloat(); val y = q.y.toFloat()
+        flownRing.color = android.graphics.Color.WHITE; flownRing.strokeWidth = 7 * d; c.drawCircle(x, y, 11 * d, flownRing)
+        flownRing.color = Stamped.toArgb(); flownRing.strokeWidth = 3.5f * d; c.drawCircle(x, y, 11 * d, flownRing)
+        flownText.color = android.graphics.Color.WHITE; flownText.style = Paint.Style.STROKE; flownText.strokeWidth = 3 * d
+        c.drawText(name, x + 16 * d, y + 5 * d, flownText)
+        flownText.color = Ink.toArgb(); flownText.style = Paint.Style.FILL
+        c.drawText(name, x + 16 * d, y + 5 * d, flownText)
     }
 }
 
