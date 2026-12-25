@@ -140,15 +140,17 @@ object FlightFiles {
 
     /** Reads a whole flight folder, or null if the version 1 files are missing or damaged. */
     fun read(dir: File): Flight? = try {
-        val summary = summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
+        val cut = readCut(dir) // G0, E4: the pilot's cut, applied to everything read
+        val summary = cut?.summary ?: summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
         val samples = samplesOf(dir)
         val rrFile = File(dir, RR)
         val rr = if (!rrFile.exists()) emptyList() else parseRr(rrFile.readText())
+        val end = cut?.cutMs ?: Long.MAX_VALUE
         Flight(
-            summary, samples, rr,
-            events = optional(dir, EVENTS) { parseEvents(it) } ?: emptyList(),
-            accel = optional(dir, ACCEL) { parseAccel(it) } ?: emptyList(),
-            wind = optional(dir, WIND) { parseWind(it) } ?: emptyList(),
+            summary, samples, rr.filter { it.t <= end },
+            events = readEvents(dir),
+            accel = (optional(dir, ACCEL) { parseAccel(it) } ?: emptyList()).filter { it.t <= end },
+            wind = (optional(dir, WIND) { parseWind(it) } ?: emptyList()).filter { it.t <= end },
             notes = readNotes(dir),
             meta = optional(dir, META) { metaFrom(JSONObject(it)) }
         )
@@ -156,11 +158,72 @@ object FlightFiles {
         null
     }
 
+    /** G0, E4: the flight's events, with the pilot's cut applied. Empty when there are none. */
+    fun readEvents(dir: File): List<FlightEvent> {
+        val all = optional(dir, EVENTS) { parseEvents(it) } ?: emptyList()
+        return readCut(dir)?.let { applyCut(all, it.cutMs) } ?: all
+    }
+
+    // ---------- G0, E4: cut the recording ----------
+
+    /** The pilot's cut: the recording ends at [cutMs]; [summary] is the summary of the part kept. */
+    data class FlightCut(val cutMs: Long, val summary: FlightSummary?)
+
+    fun readCut(dir: File): FlightCut? = optional(dir, CUT) { text ->
+        val o = JSONObject(text)
+        if (!o.has("cutMs")) null else FlightCut(o.getLong("cutMs"), o.optJSONObject("summary")?.let { runCatching { summaryFrom(it) }.getOrNull() })
+    }
+
+    /** Events at or before [cutMs]; a take-off still open there gets its landing at [cutMs]. */
+    fun applyCut(events: List<FlightEvent>, cutMs: Long): List<FlightEvent> {
+        val kept = events.filter { it.t <= cutMs }.sortedBy { it.t }
+        var flying = false
+        for (e in kept) when (e) {
+            is FlightEvent.TakeOff -> flying = true
+            is FlightEvent.Landing -> flying = false
+            else -> {}
+        }
+        return if (flying) kept + FlightEvent.Landing(cutMs) else kept
+    }
+
+    /** Caches worked out from the samples, dropped when the cut changes. */
+    private val CUT_CACHES = listOf(XC, SEGMENTS, TimeSplit.FILE)
+
+    /**
+     * Ends the recording at [cutMs] without changing any recorded file: writes cut.json with the summary of the part
+     * kept and drops the caches. False when there is too little before the cut (under 2 fixes) or nothing after it.
+     */
+    fun writeCut(dir: File, cutMs: Long): Boolean {
+        val id = runCatching { summaryFrom(JSONObject(File(dir, SUMMARY).readText())).id }.getOrNull() ?: return false
+        val all = allSamplesOf(dir)
+        val kept = all.filter { it.t <= cutMs }
+        if (kept.size < 2 || kept.size == all.size) return false
+        val rr = File(dir, RR).takeIf { it.exists() }?.let { parseRr(it.readText()) }.orEmpty().filter { it.t <= cutMs }
+        val summary = Stats.summarise(id, kept, rr)
+        atomic(File(dir, CUT), JSONObject().put("version", 1).put("cutMs", cutMs).put("summary", summaryJson(summary)).toString())
+        CUT_CACHES.forEach { File(dir, it).delete() }
+        return true
+    }
+
+    /** "Undo the cut": the whole recording again. */
+    fun removeCut(dir: File) {
+        val had = File(dir, CUT).exists()
+        File(dir, CUT).delete()
+        if (had) CUT_CACHES.forEach { File(dir, it).delete() }
+    }
+
     /**
      * Wave 5, R6: the points from samples.csv, or, when it is missing (a zip or backup that kept only the IGC),
      * rebuilt from flight.igc with [IgcRead] (speed and climb worked out as for an imported flight).
      */
     internal fun samplesOf(dir: File): List<Sample> {
+        val all = allSamplesOf(dir)
+        val cut = readCut(dir) ?: return all // G0, E4
+        return all.filter { it.t <= cut.cutMs }
+    }
+
+    /** Every fix as recorded, the pilot's cut left out of it (for cutting and undoing). */
+    internal fun allSamplesOf(dir: File): List<Sample> {
         val csv = File(dir, SAMPLES)
         if (csv.exists()) return FlightJournal.parse(csv.readText())
         val igc = File(dir, IGC)
@@ -169,7 +232,7 @@ object FlightFiles {
     }
 
     fun readSummary(dir: File): FlightSummary? = try {
-        summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
+        readCut(dir)?.summary ?: summaryFrom(JSONObject(File(dir, SUMMARY).readText())) // G0, E4: the part kept
     } catch (e: Exception) {
         null
     }

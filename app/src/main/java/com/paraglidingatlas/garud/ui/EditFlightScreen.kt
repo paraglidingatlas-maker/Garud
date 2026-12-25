@@ -48,7 +48,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What the edit screen needs, read on IO. */
-private class EditData(val entry: LogbookEntry, val sites: List<String>, val wings: List<String>)
+private class EditData(val entry: LogbookEntry, val sites: List<String>, val wings: List<String>, val cut: CutData? = null)
+
+/** G0, E4: the whole recording (the cut left out of it), for the cut tile. Reads files. */
+private fun cutData(context: android.content.Context, id: String): CutData? = runCatching {
+    val dir = FlightStore.dir(context, id)
+    val all = com.paraglidingatlas.garud.data.FlightFiles.allSamplesOf(dir)
+    val events = com.paraglidingatlas.garud.data.FlightFiles.parseEvents(java.io.File(dir, com.paraglidingatlas.garud.data.FlightFiles.EVENTS).takeIf { it.exists() }?.readText() ?: "")
+    val landing = events.filterIsInstance<com.paraglidingatlas.garud.data.FlightEvent.Landing>().maxOfOrNull { it.t }
+    CutData(all.map { it.t }, all.map { (it.baroAlt ?: it.gpsAlt).toFloat() }, landing,
+        com.paraglidingatlas.garud.data.FlightFiles.readCut(dir)?.cutMs)
+}.getOrNull()
 
 /**
  * Wave 5, R7: the site, wing and notes of one flight. Suggestions: sites and places near the take-off, the current
@@ -61,14 +71,15 @@ fun EditFlightScreen(id: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<EditData?>(null) }
     var missing by remember { mutableStateOf(false) }
-    LaunchedEffect(id) {
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(id, reload) {
         val d = withContext(Dispatchers.IO) {
             val all = LogbookIndex.load(context)
             val e = all.firstOrNull { it.id == id } ?: return@withContext null
             val sites = SiteStore.load(context)?.sites.orEmpty()
             val near = if (e.lat != null && e.lon != null) Logbook.nearbyNames(e.lat, e.lon, sites, Places.all.value) else emptyList()
             val current = prefs.wing.takeIf { !it.generic }?.name
-            EditData(e, near, (listOfNotNull(current) + Logbook.wings(all)).distinctBy { it.lowercase() }.take(6))
+            EditData(e, near, (listOfNotNull(current) + Logbook.wings(all)).distinctBy { it.lowercase() }.take(6), cutData(context, id))
         }
         if (d == null) missing = true else data = d
     }
@@ -82,7 +93,11 @@ fun EditFlightScreen(id: String, onBack: () -> Unit) {
                 }
                 onBack()
             }
-        }
+        },
+        cut = data?.cut,
+        // G0, E4
+        onCut = { t -> scope.launch { withContext(Dispatchers.IO) { FlightStore.cut(context, id, t) }; reload++ } },
+        onUndoCut = { scope.launch { withContext(Dispatchers.IO) { FlightStore.uncut(context, id) }; reload++ } }
     )
 }
 
@@ -90,7 +105,8 @@ fun EditFlightScreen(id: String, onBack: () -> Unit) {
 @Composable
 fun EditFlightContent(
     entry: LogbookEntry?, missing: Boolean, siteSuggestions: List<String>, wingSuggestions: List<String>,
-    onBack: () -> Unit, onSave: (site: String, wing: String, text: String) -> Unit
+    onBack: () -> Unit, onSave: (site: String, wing: String, text: String) -> Unit,
+    cut: CutData? = null, onCut: (Long) -> Unit = {}, onUndoCut: () -> Unit = {} // G0, E4
 ) {
     val c = LocalBento.current
     Column(
@@ -145,6 +161,7 @@ fun EditFlightContent(
             }
         }
         WidePill("Save", { onSave(site, wing, text) }, strong = true)
+        if (cut != null && !entry.sample) CutRecordingTile(cut, onCut, onUndoCut) // G0, E4
         Spacer(Modifier.height(16.dp))
     }
 }

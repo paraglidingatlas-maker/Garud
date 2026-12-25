@@ -77,12 +77,25 @@ object FlightStore {
      * Airtime in seconds (take-off to landing) of each flight in [flights] that has events; flights
      * without events are left out, so callers fall back to the whole recording. Reads files: not on the main thread.
      */
-    fun airtimes(context: Context, flights: List<FlightSummary>): Map<String, Long> = flights.mapNotNull { f ->
-        val events = File(File(root(context), f.id), FlightFiles.EVENTS)
-        if (!events.exists()) return@mapNotNull null
-        val list = try { FlightFiles.parseEvents(events.readText()) } catch (e: Exception) { return@mapNotNull null }
-        Gear.airtimeS(list, f.startMs + f.durationS * 1000)?.let { f.id to it }
-    }.toMap()
+    fun airtimes(context: Context, flights: List<FlightSummary>): Map<String, Long> {
+        val terrain = LogbookIndex.terrain(context)
+        // G0, E4: the plausible segments only, so a drive after landing no longer adds wing hours.
+        return flights.mapNotNull { f ->
+            val r = runCatching { com.paraglidingatlas.garud.game.SegmentCache.load(File(root(context), f.id), terrain) }.getOrNull()
+            r?.takeIf { it.hasEvents }?.let { f.id to com.paraglidingatlas.garud.game.Plausible.airtimeS(it.segments) }
+        }.toMap()
+    }
+
+    /** G0, E4: ends the recording at [cutMs] for every screen; the recorded files stay as they are. */
+    fun cut(context: Context, id: String, cutMs: Long): Boolean =
+        FlightFiles.writeCut(File(root(context), id), cutMs).also { if (it) { LogbookIndex.forget(id); changed() } }
+
+    /** G0, E4: "Undo the cut". */
+    fun uncut(context: Context, id: String) {
+        FlightFiles.removeCut(File(root(context), id))
+        LogbookIndex.forget(id)
+        changed()
+    }
 
     /** Wave 5 fix: a flight folder [id] with its summary is in the logbook. */
     fun exists(context: Context, id: String): Boolean = File(File(root(context), id), FlightFiles.SUMMARY).exists()
@@ -101,6 +114,9 @@ object FlightStore {
     }
 
     fun file(context: Context, id: String, name: String) = File(File(root(context), id), name)
+
+    /** G0: one flight's folder. */
+    fun dir(context: Context, id: String) = File(root(context), id)
 
     private fun appVersion(context: Context): String = try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
