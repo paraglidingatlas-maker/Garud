@@ -122,7 +122,8 @@ data class Rule(
     val thresholds: List<Double> get() = tiers.ifEmpty { listOf(atLeast ?: 1.0) }
 }
 
-data class RuleSet(val version: Int, val updated: String, val groups: List<RuleGroup>, val rules: List<Rule>) {
+data class RuleSet(val version: Int, val updated: String, val groups: List<RuleGroup>, val rules: List<Rule>,
+    val introductions: List<Introduction> = emptyList() /* G1, builder B: the file's "introductions" (Discovery.parse) */) {
     fun rule(id: String): Rule? = rules.firstOrNull { it.id == id }
 }
 

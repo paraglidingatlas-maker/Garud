@@ -75,7 +75,7 @@ object RulesStore {
     const val MAX_BYTES = 256L * 1024
 
     private val asset = VersionedAsset("game/rules.json", REMOTE_URL, "rules.json", "gameRulesFetchedMs", MAX_BYTES,
-        { Rules.load(it) }, { it.version })
+        { t -> Rules.load(t)?.takeIf { Discovery.lint(t).isEmpty() }?.copy(introductions = Discovery.parse(t)) }, { it.version }) // G1, builder B: introductions linted and read
 
     fun load(context: Context): RuleSet? = asset.load(context)
 
