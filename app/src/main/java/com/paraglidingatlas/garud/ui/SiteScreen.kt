@@ -26,9 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
@@ -56,6 +62,7 @@ import com.paraglidingatlas.garud.data.SiteStore
 import com.paraglidingatlas.garud.data.SiteWind
 import com.paraglidingatlas.garud.data.WeatherPlace
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
@@ -81,7 +88,18 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
     val context = LocalContext.current
     val atlas by SiteStore.atlas.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { SiteStore.load(context) } }
-    LaunchedEffect(id) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.SITE_OPENED, id) } // G0, E3
+    // G0, E3; review fix: demo mode logs nothing (sample = demo).
+    val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
+    val demo = prefs.demo
+    LaunchedEffect(id) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.SITE_OPENED, id, sample = demo) }
+    // G1 fix X: the briefing counts as read once the pilot has scrolled past the hazards (or to the end of the page).
+    var read by remember(id) { mutableStateOf(false) }
+    val onRead = {
+        if (!read) {
+            read = true
+            com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.SITE_READ, id, sample = demo)
+        }
+    }
     val site = atlas?.site(id)
     val region = site?.let { atlas?.region(it.regionId) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -127,7 +145,8 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
         onSaveMap = {
             saveAreaOffline(context, site.lat, site.lon, site.name, onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
         },
-        onWeather = { onWeather(siteWeatherPlace(site)) }
+        onWeather = { onWeather(siteWeatherPlace(site)) },
+        onRead = onRead
     )
 }
 
@@ -136,11 +155,22 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
 fun SiteContent(
     site: Site, region: SiteRegion, online: Boolean, notice: String?, saveLines: List<String>,
     onBack: () -> Unit, onLink: (String) -> Unit, onSetGoal: (SitePoint) -> Unit, onSetLandingGoal: () -> Unit,
-    onAddPlaces: () -> Unit, onSaveMap: () -> Unit, onWeather: () -> Unit
+    onAddPlaces: () -> Unit, onSaveMap: () -> Unit, onWeather: () -> Unit, onRead: () -> Unit = {}
 ) {
     val c = LocalBento.current
+    // G1 fix X: [onRead] once the end of the hazards (or of the page, when there are none) has been on screen.
+    val scroll = rememberScrollState()
+    var viewH by remember { mutableIntStateOf(0) }
+    var markY by remember { mutableIntStateOf(-1) }
+    val readMark = Modifier.fillMaxWidth().height(1.dp).onGloballyPositioned { markY = it.positionInParent().y.roundToInt() }
+    val readNow by rememberUpdatedState(onRead)
+    LaunchedEffect(scroll) {
+        snapshotFlow { viewH > 0 && markY >= 0 && markY <= scroll.value + viewH }.first { it }
+        readNow()
+    }
     Column(
-        Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(c.bg).onSizeChanged { viewH = it.height }.verticalScroll(scroll)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ScreenHeader("${region.name}, ${region.country}".let { if (region.name == region.country) region.name else it }, site.name, onBack)
@@ -207,6 +237,7 @@ fun SiteContent(
                 hazards.forEach { HazardRow(it) }
             }
         }
+        if (hazards.isNotEmpty()) Spacer(readMark)
 
         val rules = listOf(site.rules, region.rules).filter { it.isNotBlank() }
         if (rules.isNotEmpty() || site.contacts.isNotBlank()) BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
@@ -248,6 +279,7 @@ fun SiteContent(
         // A required credit: shown in full, wrapping.
         if (site.credit.isNotBlank()) Body(site.credit, c.mu, 12.sp, FontWeight.SemiBold)
         if (site.source.isNotBlank()) Body("Sources: ${site.source}", c.mu, 12.sp)
+        if (hazards.isEmpty()) Spacer(readMark)
         Spacer(Modifier.height(12.dp))
     }
 }

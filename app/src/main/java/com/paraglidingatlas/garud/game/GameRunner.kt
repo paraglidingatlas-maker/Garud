@@ -140,7 +140,8 @@ object GameRunner {
         var report: GameReport? = null
         GameStore.update(context) { s ->
             val base = s.copy(groundSeen = ground.since)
-            val (next, diff) = if (rules != null) Engine.diff(base, ev, rules, nowMs) else base to Diff(emptyList(), base.awards, emptyList(), emptyList())
+            // G1 fix X: a ground entry or call deleted while this run read the files earns nothing here.
+            val (next, diff) = if (rules != null) Engine.diffFresh(base, ev, rules, nowMs) else base to Diff(emptyList(), base.awards, emptyList(), emptyList())
             report = GameReport(nowMs, stage, rules?.version ?: 0,
                 facts.sortedByDescending { it.takeoffMs }.map { f -> GameFlightRow(f, ev.gates[f.id] ?: Engine.gate(f), ins.firstOrNull { it.core.id == f.id }?.judgement) },
                 next, diff, ground, rules, ev.progress) // G1, builder A: ev.progress

@@ -1,7 +1,6 @@
 package com.paraglidingatlas.garud.game
 
 import android.content.Context
-import com.paraglidingatlas.garud.data.Verdict
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -53,13 +52,22 @@ object Weeks {
     const val GROUND_MIN = 20
     private const val DAY = 86_400_000L
 
-    /** A flight counts when it is real and the game's look at its take-off was not outside the limits. */
-    fun flightCounts(f: FlightFacts): Boolean =
-        (f.trust == Trust.RECORDED || f.trust == Trust.FRESH_IMPORT || f.trust == Trust.HISTORY) && f.gameVerdict != Verdict.NOGO
+    /**
+     * Review fix: a flight counts when its game gate allows green items (green only or full): real, not outside the
+     * limits, judged, not held, not a sample tour, with a segment that counts. [gate]: the engine's, else worked out.
+     */
+    fun flightCounts(f: FlightFacts, gate: GameVerdict = Engine.gate(f)): Boolean =
+        Engine.inScope(f, Scope.ANY) && Engine.allows(gate, Grade.GREEN)
 
-    /** Everything that can make a week active, from the engine's facts, the ground log, the activity log and the calls. */
-    fun items(flights: List<FlightFacts>, ground: List<GroundEntry>, activity: List<ActivityEntry>, calls: List<GoodCallFact>): List<WeekItem> =
-        flights.filter { flightCounts(it) }.map { WeekItem(it.takeoffMs, WeekKind.FLIGHT) } +
+    /**
+     * Everything that can make a week active, from the engine's facts (with its [gates] by flight id), the ground log,
+     * the activity log (site briefings read, not only opened) and the calls.
+     */
+    fun items(
+        flights: List<FlightFacts>, ground: List<GroundEntry>, activity: List<ActivityEntry>, calls: List<GoodCallFact>,
+        gates: Map<String, GameVerdict> = emptyMap()
+    ): List<WeekItem> =
+        flights.filter { flightCounts(it, gates[it.id] ?: Engine.gate(it)) }.map { WeekItem(it.takeoffMs, WeekKind.FLIGHT) } +
             ground.map {
                 when (it.kind) {
                     GroundKind.GROUND_HANDLING -> WeekItem(it.t, WeekKind.GROUND_HANDLING, it.minutes)
@@ -68,7 +76,7 @@ object Weeks {
                     GroundKind.WALKED_DOWN -> WeekItem(it.t, WeekKind.WALKED_DOWN)
                 }
             } +
-            activity.filter { it.kind == ActivityKind.SITE_OPENED || it.kind == ActivityKind.SITE_READ }.map { WeekItem(it.t, WeekKind.BRIEFING) } +
+            activity.filter { it.kind == ActivityKind.SITE_READ }.map { WeekItem(it.t, WeekKind.BRIEFING) } +
             calls.map { WeekItem(it.t, WeekKind.GOOD_CALL) }
 
     fun monday(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -144,11 +152,11 @@ data class SeasonGoal(val id: String, val kind: GoalKind, val chosenMs: Long)
 data class GoalFacts(
     val ground: List<GroundEntry> = emptyList(),
     val calls: List<GoodCallFact> = emptyList(),
-    /** Atlas site ids opened or read in the site guide, with when. */
+    /** Atlas site ids whose briefing was read in the site guide (scrolled to the hazards), with when. */
     val briefings: List<Pair<Long, String>> = emptyList(),
-    /** Take-off times of real flights rated in the debrief. */
+    /** Take-off times of real flights rated in the debrief, whose gate allows green items and recorded with Garud. */
     val rated: List<Long> = emptyList(),
-    /** Take-off times of real flights on a logged SIV course. */
+    /** Take-off times of real flights on a logged SIV course, whose gate allows green items. */
     val sivFlights: List<Long> = emptyList(),
     /** When the pilot set or changed their own limits. */
     val limitsChanges: List<Long> = emptyList(),
@@ -164,14 +172,17 @@ data class GoalProgress(val goal: SeasonGoal, val count: Double, val target: Int
 object Goals {
     const val PER_SEASON = 3
 
-    /** The menu for a stage (03 section 5, idea 2), ground and habit goals only. */
+    /**
+     * The menu for a stage (03 section 5, idea 2), ground and habit goals only. Review fix: [GoalKind.RATED] is no
+     * longer offered (it needs flying); one chosen before still shows and counts.
+     */
     fun menu(stage: PilotStage): List<GoalKind> = when (stage) {
         PilotStage.STUDENT -> listOf(GoalKind.KITE_HOURS, GoalKind.KITE_SESSIONS, GoalKind.HANDLE_DRILL, GoalKind.BRIEFINGS,
             GoalKind.GEAR_CHECK, GoalKind.READINESS)
         PilotStage.NEW, PilotStage.CLUB -> listOf(GoalKind.KITE_SESSIONS, GoalKind.RESERVE_PRACTICE, GoalKind.LIMITS_REVIEWED,
-            GoalKind.HANDLE_DRILL, GoalKind.BRIEFINGS, GoalKind.GEAR_CHECK, GoalKind.RATED, GoalKind.GOOD_CALLS, GoalKind.READINESS)
+            GoalKind.HANDLE_DRILL, GoalKind.BRIEFINGS, GoalKind.GEAR_CHECK, GoalKind.GOOD_CALLS, GoalKind.READINESS)
         PilotStage.XC, PilotStage.COMP -> listOf(GoalKind.SIV_COURSE, GoalKind.RESERVE_PRACTICE, GoalKind.KITE_SESSIONS,
-            GoalKind.HANDLE_DRILL, GoalKind.GEAR_CHECK, GoalKind.LIMITS_REVIEWED, GoalKind.BRIEFINGS, GoalKind.RATED, GoalKind.GOOD_CALLS)
+            GoalKind.HANDLE_DRILL, GoalKind.GEAR_CHECK, GoalKind.LIMITS_REVIEWED, GoalKind.BRIEFINGS, GoalKind.GOOD_CALLS)
     }
 
     /** The dated amounts a goal counts. */
@@ -268,6 +279,9 @@ object SeasonJson {
         put("removed", JSONArray().apply { s.removed.sorted().forEach { put(it) } })
     }.toString()
 
+    /** G1 fix X: the text is a season file this version can read (else it is set aside before a write). */
+    fun reads(text: String): Boolean = runCatching { JSONObject(text) }.isSuccess
+
     /** A missing or broken file reads as the defaults; a broken goal is left out. */
     fun decode(text: String?): SeasonFile {
         if (text.isNullOrBlank()) return SeasonFile()
@@ -316,6 +330,7 @@ object SeasonStore {
         if (GameSync.inAir()) return load(context)
         val next = synchronized(lock) {
             val n = change(load(context))
+            GameFiles.setAsideIfBroken(file(context)) { SeasonJson.reads(it) } // G1 fix X
             GameFiles.writeAtomic(file(context), SeasonJson.encode(n))
             n
         }
@@ -324,6 +339,8 @@ object SeasonStore {
     }
 
     fun mergeIn(context: Context, other: SeasonFile) = synchronized(lock) {
-        GameFiles.writeAtomic(file(context), SeasonJson.encode(SeasonJson.merge(load(context), other)))
+        val here = load(context)
+        GameFiles.setAsideIfBroken(file(context)) { SeasonJson.reads(it) } // G1 fix X
+        GameFiles.writeAtomic(file(context), SeasonJson.encode(SeasonJson.merge(here, other)))
     }
 }

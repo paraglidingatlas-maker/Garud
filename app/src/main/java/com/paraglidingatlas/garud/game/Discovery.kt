@@ -190,9 +190,10 @@ data class DiscoveryFacts(
     fun evidence(i: Introduction): DFlight? {
         val p: ((DFlight) -> Boolean)? = perFlight(i.trigger) ?: when (i.trigger) {
             Trigger.FREE_DISTANCE_KM -> { f -> f.xcFreeKm >= i.atLeast }
-            Trigger.LONGEST_FLIGHT_H -> { f -> f.airtimeS / 3600.0 >= i.atLeast }
             else -> null
         }
+        // Review fix: "Your longest flight was {h} h" names the longest flight, not the newest long one.
+        if (i.trigger == Trigger.LONGEST_FLIGHT_H) return flights.maxWithOrNull(compareBy({ it.airtimeS }, { it.takeoffMs }))
         return (p?.let { newestFirst.firstOrNull(it) }) ?: newestFirst.firstOrNull()
     }
 
@@ -200,14 +201,17 @@ data class DiscoveryFacts(
         /** Findings need 180 samples (`Findings.of`); 3 minutes in the air stands in for them here. */
         const val FINDINGS_S = 180L
 
-        /** From the game's facts (samples and mock locations left out), the readiness checks and the activity log. */
+        /**
+         * From the game's facts (samples and mock locations left out), the readiness checks and the activity log.
+         * [stamped]: the Atlas site ids with a passport stamp ([Passport.stamps]); a flight counts as stamped only then.
+         */
         fun of(
             flights: List<FlightFacts>, importedFlights: Int, readiness: List<ReadinessCheck>, activity: List<ActivityEntry>,
-            zone: java.util.TimeZone = java.util.TimeZone.getDefault()
+            zone: java.util.TimeZone = java.util.TimeZone.getDefault(), stamped: Set<String> = emptySet()
         ): DiscoveryFacts {
             val real = flights.filter { it.trust != Trust.SAMPLE && it.trust != Trust.MOCK }.map { f ->
                 DFlight(
-                    f.id, f.takeoffMs, f.airtimeS, f.thermals, f.xcFreeKm, f.pulse, f.rated, f.sivCourse, f.atlasSiteId != null,
+                    f.id, f.takeoffMs, f.airtimeS, f.thermals, f.xcFreeKm, f.pulse, f.rated, f.sivCourse, f.atlasSiteId != null && f.atlasSiteId in stamped,
                     f.tour?.sample == false,
                     f.day.takeIf { it.length >= 7 }?.substring(0, 7)
                         ?: java.time.Instant.ofEpochMilli(f.takeoffMs).atZone(zone.toZoneId()).toLocalDate().toString().substring(0, 7)
@@ -404,6 +408,9 @@ object Discovery {
         .apply { s.shownDay?.let { put("shownDay", it) }; s.shownFeature?.let { put("shownFeature", it.wire) } }
         .toString()
 
+    /** G1 fix X: the text is a discovery file this version can read (else it is set aside before a write). */
+    fun reads(text: String): Boolean = runCatching { JSONObject(text) }.isSuccess
+
     /** A broken file reads as empty; unknown features are left out. */
     fun decode(text: String?): DiscoveryState = runCatching {
         if (text.isNullOrBlank()) return DiscoveryState()
@@ -445,7 +452,10 @@ object DiscoveryStore {
         if (GameSync.inAir()) return now
         val next = change(now)
         if (next != now) {
-            runCatching { GameFiles.writeAtomic(file(context), Discovery.encode(next)) }
+            runCatching {
+                GameFiles.setAsideIfBroken(file(context)) { Discovery.reads(it) } // G1 fix X
+                GameFiles.writeAtomic(file(context), Discovery.encode(next))
+            }
             _state.value = next
         }
         next
@@ -454,6 +464,7 @@ object DiscoveryStore {
     /** A restored file merged into this phone's. */
     fun mergeIn(context: Context, zip: DiscoveryState) = synchronized(lock) {
         val next = Discovery.merge(Discovery.decode(GameFiles.readOrNull(file(context))), zip)
+        GameFiles.setAsideIfBroken(file(context)) { Discovery.reads(it) } // G1 fix X
         GameFiles.writeAtomic(file(context), Discovery.encode(next))
         _state.value = next
     }
@@ -473,7 +484,8 @@ object DiscoveryStore {
             report.flights.map { it.facts },
             runCatching { com.paraglidingatlas.garud.data.LogbookIndex.load(context).count { it.imported && !it.sample } }.getOrDefault(0),
             runCatching { com.paraglidingatlas.garud.data.ReadinessStore.load(context) }.getOrDefault(emptyList()),
-            runCatching { ActivityStore.load(context) }.getOrDefault(emptyList())
+            runCatching { ActivityStore.load(context) }.getOrDefault(emptyList()),
+            stamped = Passport.stamps(report.state).keys
         )
         var out: DiscoveryPick? = null
         update(context) { s ->

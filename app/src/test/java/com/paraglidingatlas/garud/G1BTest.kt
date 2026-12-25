@@ -270,7 +270,8 @@ class G1BTest {
         val f = DiscoveryFacts.of(
             listOf(ff("a", Trust.RECORDED, sampleTour), ff("b", Trust.HISTORY), ff("c", Trust.SAMPLE), ff("d", Trust.MOCK)), 2,
             listOf(ReadinessCheck(t0), ReadinessCheck(t0, pulse = 60), ReadinessCheck(t0, sampleBody = true)),
-            listOf(ActivityEntry(t0, ActivityKind.SITE_OPENED, "kerio"), ActivityEntry(t0, ActivityKind.SITE_READ, "kerio"), ActivityEntry(t0, ActivityKind.GONOGO_OPENED))
+            listOf(ActivityEntry(t0, ActivityKind.SITE_OPENED, "kerio"), ActivityEntry(t0, ActivityKind.SITE_READ, "kerio"), ActivityEntry(t0, ActivityKind.GONOGO_OPENED)),
+            stamped = setOf("kerio") // G1 fix X: a flight is stamped only when the passport holds its site
         )
         assertEquals(2.0, f.value(Trigger.REAL_FLIGHTS), 0.0)
         assertEquals(2.0, f.value(Trigger.FLIGHTS_WITH_THERMAL), 0.0)

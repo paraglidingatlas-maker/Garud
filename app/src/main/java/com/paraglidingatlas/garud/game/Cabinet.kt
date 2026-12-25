@@ -264,9 +264,12 @@ object Cabinet {
         return if (parts.isEmpty()) null else "Found in your history: " + parts.joinToString(", ")
     }
 
-    /** Flights that are history (imported or recorded before the game started), sample and mock left out. */
+    /**
+     * Flights that are history (imported or recorded before the game started), sample and mock left out. Review fix:
+     * only those whose gate allows green items (not red, a drive or hop, a sample tour, held or pending).
+     */
     fun historyFlights(rows: List<GameFlightRow>): List<FlightFacts> =
-        rows.map { it.facts }.filter { it.trust == Trust.HISTORY || it.trust == Trust.FRESH_IMPORT }
+        rows.filter { Engine.allows(it.gate, Grade.GREEN) }.map { it.facts }.filter { it.trust == Trust.HISTORY || it.trust == Trust.FRESH_IMPORT }
 
     /** The summary line from a report's flights and the state, with names. */
     fun historySummary(rows: List<GameFlightRow>, state: GameState, rules: RuleSet?, names: CabinetNames): String? {

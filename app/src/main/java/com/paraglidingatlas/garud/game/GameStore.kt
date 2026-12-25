@@ -138,6 +138,21 @@ object GameFiles {
     }
 
     fun readOrNull(file: File): String? = runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
+
+    // G1 fix X: a file that is there but does not read is set aside before a write, never overwritten.
+    /**
+     * When [file] exists and cannot be read, or holds text that [reads] refuses, it is renamed to
+     * `<name>.bad-<nowMs>` so the next write starts afresh without dropping what was there. Returns the moved file,
+     * or null when nothing was moved. Throws when it cannot be moved, so the caller writes nothing.
+     */
+    fun setAsideIfBroken(file: File, nowMs: Long = System.currentTimeMillis(), reads: (String) -> Boolean): File? {
+        if (!file.exists()) return null
+        val text = runCatching { file.readText() }.getOrNull()
+        if (text != null && (text.isBlank() || reads(text))) return null
+        val bad = File(file.parentFile, file.name + ".bad-" + nowMs)
+        if (!file.renameTo(bad)) throw java.io.IOException("Could not set aside ${file.name}")
+        return bad
+    }
 }
 
 /** The state file. Every read-modify-write goes through one lock. */
