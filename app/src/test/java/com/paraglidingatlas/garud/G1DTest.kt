@@ -245,7 +245,7 @@ class G1DTest {
             GroundEntry("g3", ms(2026, 5, 11), GroundKind.GROUND_HANDLING, minutes = 15), // 15 only: not
             GroundEntry("g4", ms(2026, 5, 18), GroundKind.GEAR_CHECK)
         )
-        val activity = listOf(ActivityEntry(ms(2026, 6, 1), ActivityKind.SITE_OPENED, "kerio"), ActivityEntry(ms(2026, 6, 8), ActivityKind.GONOGO_OPENED))
+        val activity = listOf(ActivityEntry(ms(2026, 6, 1), ActivityKind.SITE_READ, "kerio"), ActivityEntry(ms(2026, 6, 8), ActivityKind.GONOGO_OPENED))
         val calls = listOf(GoodCallFact("c", ms(2026, 6, 15)))
         val items = Weeks.items(flights, ground, activity, calls)
         val weeks = Weeks.active(items, Season(2026, false), utc, ms(2026, 12, 25))

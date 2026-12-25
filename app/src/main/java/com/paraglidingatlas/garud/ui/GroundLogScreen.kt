@@ -54,10 +54,12 @@ import com.paraglidingatlas.garud.game.ActivityKind
 import com.paraglidingatlas.garud.game.ActivityStore
 import com.paraglidingatlas.garud.game.CallStore
 import com.paraglidingatlas.garud.game.Choice
+import com.paraglidingatlas.garud.game.Engine
 import com.paraglidingatlas.garud.game.GameSync
 import com.paraglidingatlas.garud.game.GoalFacts
 import com.paraglidingatlas.garud.game.Goals
 import com.paraglidingatlas.garud.game.GoodCallFact
+import com.paraglidingatlas.garud.game.Grade
 import com.paraglidingatlas.garud.game.GroundEntry
 import com.paraglidingatlas.garud.game.GroundItem
 import com.paraglidingatlas.garud.game.GroundKind
@@ -166,6 +168,7 @@ fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(reload) { items = withContext(Dispatchers.IO) { GroundStore.all(context) } }
     var deleting by remember { mutableStateOf<GroundItem?>(null) }
+    var failed by remember { mutableStateOf(false) } // G1 fix X: a disk error shows a line, never a crash
     val near = rememberNearPlaces()
     val c = LocalBento.current
     Column(
@@ -175,8 +178,9 @@ fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         ScreenHeader("On the ground", "Ground log", onBack)
         Spacer(Modifier.height(2.dp))
         AddEntryCard(near, prefs.demo) { item ->
-            scope.launch { withContext(Dispatchers.IO) { GroundStore.add(context, item) }; reload++ }
+            scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.add(context, item) }.isFailure }; reload++ }
         }
+        if (failed) Body("Could not save to the phone. Try again.", c.mu, 13.sp)
         val list = items
         when {
             list == null -> Body("Loading…", c.mu)
@@ -192,7 +196,7 @@ fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         BentoConfirm("Delete this entry?", "${GroundLog.label(d.entry.kind)} on ${groundDay(d.entry.t)} goes from your ground log.",
             "Delete", "Keep", onConfirm = {
                 deleting = null
-                scope.launch { withContext(Dispatchers.IO) { GroundStore.delete(context, d.entry.id) }; reload++ }
+                scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.delete(context, d.entry.id) }.isFailure }; reload++ }
             }, onDismiss = { deleting = null })
     }
 }
@@ -360,11 +364,12 @@ fun ActiveWeeksCard(onScreen: (Screen) -> Unit) {
     val now = System.currentTimeMillis()
     val south = data.file.southern == true
     val season = Season.of(now, south, zone)
-    val flights = report?.flights?.map { it.facts }.orEmpty()
+    val rows = report?.flights.orEmpty()
     val weeks = remember(data, report, south) {
-        Weeks.active(Weeks.items(flights, data.ground, data.activity, data.calls), season, zone, now)
+        Weeks.active(Weeks.items(rows.map { it.facts }, data.ground, data.activity, data.calls, rows.associate { it.facts.id to it.gate }),
+            season, zone, now)
     }
-    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { SeasonStore.update(context, f) }; reload++ } }
+    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { runCatching { SeasonStore.update(context, f) } }; reload++ } } // G1 fix X
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -404,17 +409,17 @@ fun SeasonGoalsCard(onScreen: (Screen) -> Unit) {
     val season = Season.of(now, south, zone)
     val stage = report?.stage ?: Stage.of(prefs.pilotLevel, 0, 0.0)
     val facts = remember(data, report) {
-        val fl = report?.flights?.map { it.facts }.orEmpty().filter { real(it.trust) }
+        // Review fix: only flights whose gate allows green items (not red, pending, held, a sample tour or a drive).
+        val fl = report?.flights.orEmpty().filter { real(it.facts.trust) && Engine.allows(it.gate, Grade.GREEN) }.map { it.facts }
         GoalFacts(
             ground = data.ground, calls = data.calls,
-            briefings = data.activity.filter { (it.kind == ActivityKind.SITE_OPENED || it.kind == ActivityKind.SITE_READ) && it.id != null }
-                .map { it.t to it.id!! },
-            rated = fl.filter { it.rated }.map { it.takeoffMs }, sivFlights = fl.filter { it.sivCourse }.map { it.takeoffMs },
+            briefings = data.activity.filter { it.kind == ActivityKind.SITE_READ && it.id != null }.map { it.t to it.id!! },
+            rated = fl.filter { it.rated && it.trust == Trust.RECORDED }.map { it.takeoffMs }, sivFlights = fl.filter { it.sivCourse }.map { it.takeoffMs },
             limitsChanges = data.limitsChanges, readinessDays = data.readinessDays, zone = zone.id
         )
     }
     val shown = Goals.shown(data.file, facts, now)
-    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { SeasonStore.update(context, f) }; reload++ } }
+    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { runCatching { SeasonStore.update(context, f) } }; reload++ } } // G1 fix X
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

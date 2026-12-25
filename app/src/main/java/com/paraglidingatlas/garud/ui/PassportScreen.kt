@@ -478,14 +478,27 @@ fun rememberWhereFlown(on: Boolean): FlownMarks? {
     var takeoffs by remember { mutableStateOf<List<DoubleArray>?>(null) }
     LaunchedEffect(on, report) {
         if (!on || inAir) return@LaunchedEffect
-        val mock = report?.flights.orEmpty().filter { it.facts.trust == Trust.MOCK }.map { it.facts.id }.toSet()
-        takeoffs = withContext(Dispatchers.IO) { Passport.takeoffs(runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList()), mock) }
+        val rows = report?.flights.orEmpty()
+        val mock = rows.filter { it.facts.trust == Trust.MOCK }.map { it.facts.id }.toSet()
+        val judged = rows.map { it.facts.id }.toSet()
+        takeoffs = withContext(Dispatchers.IO) {
+            val entries = runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList())
+            // G1 fix X: before the engine has seen a flight, its own meta says whether it had mock locations.
+            val mockMeta = entries.filter { !it.sample && it.id !in judged && mockFixesIn(FlightStore.dir(context, it.id)) }.map { it.id }
+            Passport.takeoffs(entries, mock + mockMeta)
+        }
     }
     if (!on || inAir) return null
     val t = takeoffs ?: return null
     val stamps = if (prefs.showTrophies) Passport.stampPoints(atlas, Passport.stamps(report?.state)) else emptyList()
     return remember(t, stamps) { FlownMarks(t, stamps) }
 }
+
+/** G1 fix X: the flight's meta says it had mock locations (an unreadable meta reads as none). Reads a file. */
+private fun mockFixesIn(dir: File): Boolean = runCatching {
+    val f = File(dir, com.paraglidingatlas.garud.data.FlightFiles.META)
+    f.exists() && com.paraglidingatlas.garud.data.FlightFiles.metaFrom(org.json.JSONObject(f.readText())).mockFixes > 0
+}.getOrDefault(false)
 
 /** The ground map's switch for the layer, off by default. Hidden in the air. */
 @Composable
