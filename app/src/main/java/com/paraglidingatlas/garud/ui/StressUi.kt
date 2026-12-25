@@ -96,7 +96,10 @@ fun rememberFlightBody(flight: Flight): FlightBody? {
     if (LocalInspectionMode.current) return remember(flight) { FlightBody(analyse(flight, emptyList()), emptyList(), false) }
     val context = LocalContext.current
     var body by remember(flight) { mutableStateOf<FlightBody?>(null) }
-    LaunchedEffect(flight) { body = withContext(Dispatchers.IO) { loadFlightBody(context, flight) } }
+    // G1 review: a flight whose earlier flights cannot be read still finishes loading, with no pulse to compare.
+    LaunchedEffect(flight) {
+        body = withContext(Dispatchers.IO) { runCatching { loadFlightBody(context, flight) }.getOrElse { FlightBody(null, emptyList(), false) } }
+    }
     return body
 }
 

@@ -326,6 +326,18 @@ private class SeasonData(
     val limitsChanges: List<Long>, val readinessDays: List<Long>
 )
 
+/**
+ * G1 review: one reload count for both season cards, so a change on one (the hemisphere, a goal, the pause) loads
+ * season.json again on the other and the weeks and goals cards stay in step.
+ */
+private object SeasonReload {
+    val tick = kotlinx.coroutines.flow.MutableStateFlow(0)
+    fun bump() { tick.value++ }
+}
+
+@Composable
+private fun rememberSeasonReload(): Int = SeasonReload.tick.collectAsStateWithLifecycle().value
+
 @Composable
 private fun rememberSeasonData(reload: Int): SeasonData? {
     val context = LocalContext.current
@@ -354,7 +366,7 @@ fun ActiveWeeksCard(onScreen: (Screen) -> Unit) {
     val prefs by Settings.state.collectAsStateWithLifecycle()
     if (!prefs.showTrophies) return
     val report by GameSync.report.collectAsStateWithLifecycle()
-    var reload by remember { mutableIntStateOf(0) }
+    val reload = rememberSeasonReload() // G1 review: shared with the other season card
     val data = rememberSeasonData(reload) ?: return
     val zone = remember { ZoneId.systemDefault() }
     val now = System.currentTimeMillis()
@@ -364,7 +376,7 @@ fun ActiveWeeksCard(onScreen: (Screen) -> Unit) {
     val weeks = remember(data, report, south) {
         Weeks.active(Weeks.items(flights, data.ground, data.activity, data.calls), season, zone, now)
     }
-    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { SeasonStore.update(context, f) }; reload++ } }
+    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { SeasonStore.update(context, f) }; SeasonReload.bump() } }
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -381,7 +393,7 @@ fun ActiveWeeksCard(onScreen: (Screen) -> Unit) {
             } else {
                 Pill("Back from ${pause.reason.label}", { change { it.copy(pause = null, pauseMs = System.currentTimeMillis()) } })
             }
-            Toggle("Southern hemisphere season", "1 July to 30 June, not the calendar year", south) { v -> change { it.copy(southern = v) } }
+            Toggle("Southern hemisphere season", "1 July to 30 June", south) { v -> change { it.copy(southern = v) } }
             Pill("Ground log", { onScreen(Screen.GroundLog) })
         }
     }
@@ -395,7 +407,7 @@ fun SeasonGoalsCard(onScreen: (Screen) -> Unit) {
     val prefs by Settings.state.collectAsStateWithLifecycle()
     if (!prefs.showTrophies) return
     val report by GameSync.report.collectAsStateWithLifecycle()
-    var reload by remember { mutableIntStateOf(0) }
+    val reload = rememberSeasonReload() // G1 review: shared with the other season card
     var choosing by remember { mutableStateOf(false) }
     val data = rememberSeasonData(reload) ?: return
     val zone = remember { ZoneId.systemDefault() }
@@ -414,7 +426,7 @@ fun SeasonGoalsCard(onScreen: (Screen) -> Unit) {
         )
     }
     val shown = Goals.shown(data.file, facts, now)
-    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { SeasonStore.update(context, f) }; reload++ } }
+    fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { SeasonStore.update(context, f) }; SeasonReload.bump() } }
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

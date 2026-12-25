@@ -54,11 +54,13 @@ fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTime
     var rating by remember(flight) { mutableStateOf(flight.notes.rating) }
     var skipped by remember(flight) { mutableStateOf(false) }
     var editing by remember(flight) { mutableStateOf(false) }
-    if (body == null && rating == null) return   // still loading: do not flash the question
-    val ask = FeelCheck.shouldAsk(nowMs, flight.samples.last().t, rating != null, skipped || body?.skipped == true)
+    val loading = body == null && rating == null // still loading: do not flash the question
+    val ask = !loading && FeelCheck.shouldAsk(nowMs, flight.samples.last().t, rating != null, skipped || body?.skipped == true)
     // G1: settled once the question is not (or no longer) asked: rated, skipped, or too long after landing to ask.
-    val settled = !ask && !editing
+    // G1 review: the effect sits before any return, so it runs once loading has finished, with or without a body.
+    val settled = !loading && !ask && !editing
     LaunchedEffect(settled) { if (settled) onSettled() }
+    if (loading) return
 
     if (ask || editing) {
         FeelQuestion(rating,

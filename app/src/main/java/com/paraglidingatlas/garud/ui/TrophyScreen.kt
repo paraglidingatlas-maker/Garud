@@ -126,7 +126,7 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
             }
         }
 
-        WidePill("Share image", {
+        if (trophyShareable(rule.metric)) WidePill("Share image", {
             val info = TrophyCardInfo(title, words, date, award.history, rule.shelf)
             scope.launch {
                 val bmp = withContext(Dispatchers.Default) { renderTrophyCard(context, info, c) }
@@ -138,7 +138,7 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 shareTrophy(context, file)
             }
         }, strong = true)
-        Body("The image shows the trophy and its date, never the flight's numbers.", c.mu, 13.sp)
+        if (trophyShareable(rule.metric)) Body("The image shows the trophy and its date, never the flight's numbers.", c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -225,3 +225,9 @@ private fun shareTrophy(context: Context, file: File) {
     send.clipData = ClipData.newRawUri("My trophy", uri)
     context.startActivity(Intent.createChooser(send, "Share"))
 }
+
+/**
+ * G1 review: no share image for a trophy whose title is a height gained ("First 100 m thermal"): the image would carry a
+ * climb number to compare. Every other trophy can be shared.
+ */
+fun trophyShareable(metric: com.paraglidingatlas.garud.game.Metric): Boolean = metric != com.paraglidingatlas.garud.game.Metric.THERMAL_GAIN_M
