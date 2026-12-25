@@ -81,7 +81,8 @@ object DemoFlight {
         if (rec.armed || rec.samples.size < 2) return // Wave 5, R4: disarmed before take-off: nothing to save
         val app = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, demo = true, extras = rec.extras, task = task)
+            FlightRecorder.lastSavedId.value = FlightStore.save(app, rec.samples, rec.rr, demo = true, extras = rec.extras, task = task,
+                tour = com.paraglidingatlas.garud.data.TourTags.current(app)) // G0, E5
         }
     }
 }

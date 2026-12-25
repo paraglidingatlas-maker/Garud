@@ -46,6 +46,31 @@ data class TourSession(
     val inGroup: Boolean get() = role != TourRole.NONE && code.isNotEmpty()
 }
 
+/**
+ * G0, E5: the tour group a flight was flown with, kept in its tour.json. [sample]: the invented sample group, which
+ * never counts for anything.
+ */
+data class TourTag(val code: String, val groupName: String, val role: TourRole, val sample: Boolean)
+
+object TourTags {
+    /** The tag for a session in a group, or null. */
+    fun of(s: TourSession): TourTag? = if (!s.inGroup) null else
+        TourTag(s.code, s.groupName, s.role, sample = s.groupName == TourSample.NAME || TourSample.isSample(s.code))
+
+    /** The tag for this phone's session now, or null. Reads the saved session once. */
+    fun current(context: Context): TourTag? = runCatching { Tour.ensureLoaded(context); of(Tour.state.value) }.getOrNull()
+
+    fun encode(t: TourTag): String = JSONObject().put("version", 1).put("code", t.code).put("groupName", t.groupName)
+        .put("role", t.role.name).put("sample", t.sample).toString()
+
+    fun decode(text: String): TourTag? = runCatching {
+        val o = JSONObject(text)
+        val role = TourRole.entries.firstOrNull { it.name == o.optString("role") } ?: TourRole.NONE
+        TourTag(o.optString("code"), o.optString("groupName"), role, o.optBoolean("sample", false))
+            .takeIf { it.code.isNotEmpty() && role != TourRole.NONE }
+    }.getOrNull()
+}
+
 /** Join codes: 6 characters with no 0, O, 1 or I, so they read clearly over a radio. */
 object TourCodes {
     const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

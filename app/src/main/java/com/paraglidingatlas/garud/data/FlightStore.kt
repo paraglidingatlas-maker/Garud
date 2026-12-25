@@ -31,15 +31,20 @@ object FlightStore {
         context: Context, samples: List<Sample>, rr: List<RrInterval>, demo: Boolean = false,
         extras: FlightExtras = FlightExtras(),
         /** Wave 4, I4-task: the task flown in this recording (from [TaskStore.takeForFlight]), written as task.json. */
-        task: FlightTask? = null
+        task: FlightTask? = null,
+        /** G0, E2: fixes the phone marked as coming from a mock location app. */
+        mockFixes: Int = 0,
+        /** G0, E5: the tour group this flight was flown with, written as tour.json. */
+        tour: TourTag? = null
     ): String {
         val f = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
         f.timeZone = TimeZone.getTimeZone("UTC")
         val id = (if (demo) DemoFlights.PREFIX else "") + f.format(Date(samples.first().t))
-        val meta = FlightMeta(app = appVersion(context), wing = Settings.state.value.wing, demo = demo)
+        val meta = FlightMeta(app = appVersion(context), wing = Settings.state.value.wing, demo = demo, mockFixes = mockFixes)
         FlightFiles.write(File(root(context), id), id, samples, rr, extras, meta,
             pilot = Igc.pilotOf(Settings.state.value.pilotName)) // Wave 5, R7: pilot in the IGC header
         task?.let { runCatching { FlightFiles.writeTask(File(root(context), id), it) } } // Wave 4, I4-task
+        tour?.let { runCatching { FlightFiles.writeTour(File(root(context), id), it) } } // G0, E5
         changed() // G0
         return id
     }

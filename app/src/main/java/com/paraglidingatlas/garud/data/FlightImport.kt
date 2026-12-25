@@ -283,7 +283,7 @@ object FlightImport {
      * Saves [p] as a flight in [root], through [tmpRoot] (on the same disk) so a half-written flight never shows in
      * the logbook. [wing] is set in meta when the flight counts for it. Returns the id, or null when the folder exists.
      */
-    fun write(root: File, tmpRoot: File, p: PreparedFlight, wing: Wing?, app: String): String? {
+    fun write(root: File, tmpRoot: File, p: PreparedFlight, wing: Wing?, app: String, nowMs: Long = System.currentTimeMillis()): String? {
         val id = p.key.id
         val dir = File(root, id)
         if (dir.exists()) return null
@@ -294,7 +294,8 @@ object FlightImport {
         try {
             val meta = FlightMeta(
                 app = app, wing = wing, demo = false, source = FlightMeta.SOURCE_IMPORT,
-                sourceName = p.name, sourceGlider = p.header.glider.ifBlank { null }
+                sourceName = p.name, sourceGlider = p.header.glider.ifBlank { null },
+                importedMs = nowMs // G0: fresh import or history
             )
             FlightFiles.write(tmp, id, p.samples, emptyList(), FlightExtras(events = p.events, wind = p.wind), meta)
             // The original file, byte for byte: its security record stays valid for contest servers.

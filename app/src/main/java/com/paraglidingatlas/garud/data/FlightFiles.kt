@@ -39,7 +39,10 @@ data class FlightMeta(
     val version: Int = FlightFiles.VERSION, val app: String = "", val wing: Wing? = null, val demo: Boolean = false,
     // Wave 5, R5: where the flight came from: [SOURCE_GARUD] (recorded here) or [SOURCE_IMPORT] (an IGC file from
     // another device). [sourceName] is the imported file's name, [sourceGlider] the glider type in its header.
-    val source: String = SOURCE_GARUD, val sourceName: String? = null, val sourceGlider: String? = null
+    val source: String = SOURCE_GARUD, val sourceName: String? = null, val sourceGlider: String? = null,
+    // G0, E2: fixes that came from a mock location app (0 when absent). [importedMs]: when an imported flight was
+    // imported (null for recordings and for imports made before G0).
+    val mockFixes: Int = 0, val importedMs: Long? = null
 ) {
     // Wave 5, R5
     val imported: Boolean get() = source == SOURCE_IMPORT
@@ -229,6 +232,17 @@ object FlightFiles {
     fun writeTask(dir: File, task: FlightTask) = File(dir, TASK).writeText(TaskJson.encode(task))
     fun readTask(dir: File): FlightTask? = optional(dir, TASK) { TaskJson.decode(it) }
 
+    // G0, E5: the tour group the flight was flown with.
+    fun writeTour(dir: File, t: TourTag) = atomic(File(dir, TOUR), TourTags.encode(t))
+    fun readTour(dir: File): TourTag? = optional(dir, TOUR) { TourTags.decode(it) }
+
+    /** G0: a temporary file renamed over the old one. */
+    internal fun atomic(f: File, text: String) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(f)) { f.writeText(tmp.readText()); tmp.delete() }
+    }
+
     // ---------- notes ----------
 
     /** Lock for every notes.json read-modify-write, so the rating and voice notes never overwrite each other. */
@@ -307,6 +321,8 @@ object FlightFiles {
         put("source", m.source)
         m.sourceName?.let { put("sourceName", it) }
         m.sourceGlider?.let { put("sourceGlider", it) }
+        put("mockFixes", m.mockFixes) // G0, E2
+        m.importedMs?.let { put("importedMs", it) }
         m.wing?.let { w ->
             put("wing", JSONObject().apply {
                 put("make", w.make); put("model", w.model); put("size", w.size); put("cert", w.cert.name)
@@ -340,7 +356,10 @@ object FlightFiles {
             // Wave 5, R5: older flights have no source: recorded by Garud.
             source = o.optString("source").ifBlank { FlightMeta.SOURCE_GARUD },
             sourceName = o.optString("sourceName").takeIf { o.has("sourceName") },
-            sourceGlider = o.optString("sourceGlider").takeIf { o.has("sourceGlider") }
+            sourceGlider = o.optString("sourceGlider").takeIf { o.has("sourceGlider") },
+            // G0, E2: older flights have neither.
+            mockFixes = o.optInt("mockFixes", 0).coerceAtLeast(0),
+            importedMs = if (o.has("importedMs")) o.optLong("importedMs") else null
         )
     }
 

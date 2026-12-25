@@ -48,6 +48,7 @@ class RecordingService : Service() {
     // Wave 5, R3: every method written out, as Android before 10 calls the status ones and has no defaults for them.
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(loc: Location) {
+            if (isMock(loc)) mockFixes++ // G0, E2: counted only; the fix is used as before
             FlightRecorder.onLocation(
                 tMs = loc.time,
                 lat = loc.latitude,
@@ -62,6 +63,14 @@ class RecordingService : Service() {
         @Deprecated("Deprecated in Java")
         override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
     }
+
+    /** G0, E2: fixes of this recording that came from a mock location app, saved in meta.json. */
+    @Volatile private var mockFixes = 0
+
+    @Suppress("DEPRECATION")
+    private fun isMock(loc: Location): Boolean = try {
+        if (android.os.Build.VERSION.SDK_INT >= 31) loc.isMock else loc.isFromMockProvider
+    } catch (_: Exception) { false }
 
     // Wave 5, R3 and R4
     private val main = android.os.Handler(Looper.getMainLooper())
@@ -342,6 +351,7 @@ class RecordingService : Service() {
             return
         }
         stillArmed = false
+        mockFixes = 0 // G0, E2
 
         channel()
         // Wave 5, R3: a refused start is said on the home screen.
@@ -547,6 +557,7 @@ class RecordingService : Service() {
         release()
         val rec = FlightRecorder.stop()
         val task = com.paraglidingatlas.garud.data.TaskStore.takeForFlight() // Wave 4, I4-task: this recording's task only
+        val mocks = mockFixes // G0, E2
         val journal = this.journal
         this.journal = null
         saving = true
@@ -559,7 +570,8 @@ class RecordingService : Service() {
             try { journal?.endActive() } catch (_: Exception) {}
             if (rec.samples.size >= MIN_SAMPLES) {
                 try {
-                    val id = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras, task = task)
+                    val id = FlightStore.save(app, rec.samples, rec.rr, extras = rec.extras, task = task, mockFixes = mocks,
+                        tour = com.paraglidingatlas.garud.data.TourTags.current(app)) // G0, E2 and E5
                     // Wave 5 fix: marked saved before the journal goes, so a kill in between never saves it twice.
                     try { journal?.markSaved(id) } catch (_: Exception) {}
                     FlightRecorder.lastSavedId.value = id
