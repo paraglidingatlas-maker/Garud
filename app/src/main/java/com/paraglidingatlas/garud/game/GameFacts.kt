@@ -1,0 +1,280 @@
+package com.paraglidingatlas.garud.game
+
+import com.paraglidingatlas.garud.data.Budget
+import com.paraglidingatlas.garud.data.Currency
+import com.paraglidingatlas.garud.data.CurrencyKind
+import com.paraglidingatlas.garud.data.DemoFlights
+import com.paraglidingatlas.garud.data.FlightEvent
+import com.paraglidingatlas.garud.data.FlightTask
+import com.paraglidingatlas.garud.data.ReadinessCheck
+import com.paraglidingatlas.garud.data.Sample
+import com.paraglidingatlas.garud.data.Site
+import com.paraglidingatlas.garud.data.SiteGeo
+import com.paraglidingatlas.garud.data.Stats
+import com.paraglidingatlas.garud.data.TaskGeo
+import com.paraglidingatlas.garud.data.TaskProgress
+import com.paraglidingatlas.garud.data.Verdict
+import com.paraglidingatlas.garud.data.XcPoint
+import com.paraglidingatlas.garud.data.XcScorer
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.TimeZone
+
+// G0.1: what the game knows about each flight and about the pilot on the ground (05, sections 1.7 and 3.3). Pure.
+
+/** How far a flight can be trusted (05, section 1.7). */
+enum class Trust(val text: String) {
+    SAMPLE("Sample: never counts"),
+    MOCK("Mock location: never counts"),
+    HISTORY("From your history"),
+    FRESH_IMPORT("Imported within 92 days"),
+    RECORDED("Recorded with Garud")
+}
+
+/** Why a flight's awards wait (03, rule 21). A crash alarm is not kept with the flight, so it cannot hold one yet. */
+enum class HeldReason(val text: String) { RESERVE_THROW("Reserve throw logged"), SCARE_MARKED("Scare marked") }
+
+/**
+ * The heavy part of a flight's facts, worked out once from its samples and cached in files/game/facts.json:
+ * take-off and landing (GPS time), airtime over the plausible segments, XC free distance over the flown segments
+ * (estimated with [Budget.LIVE]), thermals and the best gain in one, and a task goal made with its optimised distance.
+ */
+data class FlightCore(
+    val id: String,
+    val takeoffMs: Long,
+    val landingMs: Long,
+    val lat: Double,
+    val lon: Double,
+    val airtimeS: Long,
+    val segments: List<FlightSegment>,
+    val baro: Boolean,
+    val pulse: Boolean,
+    val xcFreeKm: Double,
+    val thermals: Int,
+    val bestGainM: Double,
+    val taskGoalKm: Double? = null
+) {
+    val segmentsKept: Int get() = segments.count { it.plausible }
+    val dropped: List<SegmentCheck> get() = segments.filter { !it.plausible }.map { it.check }
+}
+
+/** Everything read from one flight's folder besides the core. */
+data class FlightInputs(
+    val core: FlightCore,
+    val metaDemo: Boolean = false,
+    val mockFixes: Int = 0,
+    val imported: Boolean = false,
+    /** When it was imported (for imports before G0, the meta file's date). */
+    val importedMs: Long? = null,
+    val judgement: Judgement? = null,
+    val rated: Boolean = false,
+    val tour: com.paraglidingatlas.garud.data.TourTag? = null,
+    val sivCourse: Boolean = false,
+    val reserveThrow: Boolean = false,
+    val scareMarked: Boolean = false,
+    val liveTracking: Boolean = false
+)
+
+/** One flight as the engine sees it. */
+data class FlightFacts(
+    val id: String,
+    val takeoffMs: Long,
+    val landingMs: Long,
+    val airtimeS: Long,
+    val trust: Trust,
+    val baro: Boolean,
+    val pulse: Boolean,
+    val lat: Double,
+    val lon: Double,
+    /** 1 km cluster of take-offs, from the coordinates only (never the editable site name). */
+    val siteKey: String,
+    val atlasSiteId: String?,
+    val atlasRegionId: String?,
+    val xcFreeKm: Double,
+    val thermals: Int,
+    val bestGainM: Double,
+    val rated: Boolean,
+    val judgeState: JudgeState,
+    val judgeSource: JudgeSource,
+    val verdict: Verdict?,
+    val gameVerdict: Verdict?,
+    val readinessBefore: Boolean,
+    val habitsBefore: Set<ActivityKind>,
+    val liveTracking: Boolean,
+    val tour: com.paraglidingatlas.garud.data.TourTag?,
+    val sivCourse: Boolean,
+    val taskGoalKm: Double?,
+    val segmentsKept: Int,
+    val dropped: List<SegmentCheck>,
+    val currency: Set<CurrencyKind>,
+    val newSite: Boolean,
+    val landedBeforeSunset: Boolean?,
+    val held: Set<HeldReason>,
+    val heldReleased: Boolean
+) {
+    /** Opened a decision screen or did a readiness check before take-off (amber gate, item 4). */
+    val decisionBefore: Boolean get() = readinessBefore || habitsBefore.any { it in DECISION }
+
+    companion object {
+        val DECISION = setOf(ActivityKind.GONOGO_OPENED, ActivityKind.FLYABLE_OPENED, ActivityKind.PREFLIGHT_DONE)
+    }
+}
+
+/** The pilot on the ground. [since]: when each ground fact was first seen true, by metric wire name. */
+data class GroundFacts(
+    val sosSet: Boolean = false,
+    val retrieveSet: Boolean = false,
+    val limitsSet: Boolean = false,
+    val reservePackedMs: Long? = null,
+    val repackDays: Int = 180,
+    val lineCheckMs: Long? = null,
+    val licenceSkills: Map<String, Long> = emptyMap(),
+    val stage: PilotStage = PilotStage.NEW,
+    val installMs: Long? = null,
+    val nowMs: Long = 0L,
+    /** First seen true, by ground metric wire name. */
+    val since: Map<String, Long> = emptyMap()
+)
+
+object GameFacts {
+    const val FACTS_VERSION = 1
+    /** Imported this long after it was flown or more: history (Open-Meteo's `past_days` reach). */
+    const val FRESH_MS = 92 * 24 * 3_600_000L
+    /** Take-offs within this of a cluster's first one share its site key. */
+    const val SITE_CLUSTER_M = 1_000.0
+    /** Ground habits this long before take-off count for it. */
+    const val HABIT_WINDOW_MS = 12 * 3_600_000L
+    private const val DAY_MS = 24 * 3_600_000L
+
+    /** The trust level of one flight. [gameStartMs]: the engine's first run (null: not started, so everything is history). */
+    fun trust(id: String, metaDemo: Boolean, mockFixes: Int, imported: Boolean, importedMs: Long?, takeoffMs: Long, gameStartMs: Long?): Trust = when {
+        DemoFlights.isDemo(id) || metaDemo -> Trust.SAMPLE
+        mockFixes > 0 -> Trust.MOCK
+        imported -> if (importedMs != null && importedMs - takeoffMs < FRESH_MS) Trust.FRESH_IMPORT else Trust.HISTORY
+        gameStartMs == null || takeoffMs < gameStartMs -> Trust.HISTORY
+        else -> Trust.RECORDED
+    }
+
+    /**
+     * Site keys from the coordinates: flights in take-off order, each joining the first cluster whose first take-off is
+     * within [SITE_CLUSTER_M], else starting one keyed by its own position. The same flights give the same keys in any order.
+     */
+    fun siteKeys(points: List<Triple<String, Long, Pair<Double, Double>>>): Map<String, String> {
+        val centres = ArrayList<Pair<String, Pair<Double, Double>>>()
+        val out = HashMap<String, String>()
+        for ((id, _, p) in points.sortedWith(compareBy({ it.second }, { it.first }))) {
+            val c = centres.firstOrNull { Stats.haversine(it.second.first, it.second.second, p.first, p.second) <= SITE_CLUSTER_M }
+            out[id] = c?.first ?: String.format(java.util.Locale.US, "%.3f,%.3f", p.first, p.second).also { centres += it to p }
+        }
+        return out
+    }
+
+    /** The core of a flight from its fixes and events (cut already applied) and the plausible [segments]. */
+    fun core(id: String, samples: List<Sample>, events: List<FlightEvent>, segments: List<FlightSegment>, task: FlightTask? = null): FlightCore? {
+        if (samples.isEmpty()) return null
+        val (fix, landing) = JudgeSync.takeoffOf(samples, events) ?: return null
+        val flown = segments.filter { it.plausible }
+        val xc = flown.maxOfOrNull { seg ->
+            val pts = samples.filter { it.t in seg.fromMs..seg.toMs }.map { XcPoint(it.t, it.lat, it.lon) }
+            runCatching { XcScorer.score(pts, Budget.LIVE).free?.km }.getOrNull() ?: 0.0
+        } ?: 0.0
+        val inFlown = { t: Long -> flown.any { t in it.fromMs..it.toMs } }
+        val left = events.filterIsInstance<FlightEvent.ThermalLeft>().filter { inFlown(it.t) }
+        val goalKm = task?.let { t ->
+            runCatching {
+                val p = TaskProgress(t)
+                for (s in samples) if (inFlown(s.t)) p.add(s.t, s.lat, s.lon)
+                if (p.goalMs != null) TaskGeo.optimised(t).distM / 1000.0 else null
+            }.getOrNull()
+        }
+        return FlightCore(
+            id, fix.t, landing, fix.lat, fix.lon, Plausible.airtimeS(segments), segments,
+            baro = samples.any { it.baroAlt != null }, pulse = samples.count { it.hr != null } >= 10,
+            xcFreeKm = xc, thermals = left.size, bestGainM = left.maxOfOrNull { it.gainM } ?: 0.0, taskGoalKm = goalKm
+        )
+    }
+
+    /**
+     * Every flight's facts. [readiness]: checks with their times; [activity]: the ground-habit log; [reservePackedMs]:
+     * the gear log's last repack (releases a held flight); [zone]: the phone's, for "the same morning".
+     */
+    fun build(
+        inputs: List<FlightInputs>, readiness: List<ReadinessCheck>, activity: List<ActivityEntry>, gameStartMs: Long?,
+        reservePackedMs: Long?, sites: List<Site>, zone: TimeZone = TimeZone.getDefault()
+    ): List<FlightFacts> {
+        val trusted = inputs.associate { i ->
+            i.core.id to trust(i.core.id, i.metaDemo, i.mockFixes, i.imported, i.importedMs, i.core.takeoffMs, gameStartMs)
+        }
+        val counted = inputs.filter { trusted[it.core.id] !in setOf(Trust.SAMPLE, Trust.MOCK) }
+        val keys = siteKeys(counted.map { Triple(it.core.id, it.core.takeoffMs, it.core.lat to it.core.lon) })
+        val order = counted.sortedWith(compareBy({ it.core.takeoffMs }, { it.core.id }))
+        return inputs.sortedWith(compareBy({ it.core.takeoffMs }, { it.core.id })).map { i ->
+            val c = i.core
+            val trust = trusted.getValue(c.id)
+            val j = i.judgement
+            val earlier = order.filter { it.core.takeoffMs < c.takeoffMs }
+            val newSite = earlier.isNotEmpty() && earlier.none { Stats.haversine(it.core.lat, it.core.lon, c.lat, c.lon) <= Currency.NEW_SITE_M }
+            val site = SiteGeo.atSite(sites, c.lat, c.lon)
+            val habits = activity.filter { it.t in (c.takeoffMs - HABIT_WINDOW_MS)..c.takeoffMs }.map { it.kind }.toSet()
+            val ready = readiness.any { r ->
+                !r.sampleBody && r.timeMs <= c.takeoffMs && Currency.calendarDays(r.timeMs, c.takeoffMs, zone) == 0
+            }
+            val held = buildSet {
+                if (i.reserveThrow) add(HeldReason.RESERVE_THROW)
+                if (i.scareMarked) add(HeldReason.SCARE_MARKED)
+            }
+            val released = held.isNotEmpty() && (
+                activity.any { it.kind == ActivityKind.DEBRIEF_OPENED && it.id == c.id && it.t >= c.landingMs + DAY_MS } ||
+                    (reservePackedMs != null && reservePackedMs > c.landingMs))
+            FlightFacts(
+                id = c.id, takeoffMs = c.takeoffMs, landingMs = c.landingMs, airtimeS = c.airtimeS, trust = trust,
+                baro = c.baro, pulse = c.pulse, lat = c.lat, lon = c.lon,
+                siteKey = keys[c.id] ?: "", atlasSiteId = site?.id, atlasRegionId = site?.regionId,
+                xcFreeKm = c.xcFreeKm, thermals = c.thermals, bestGainM = c.bestGainM, rated = i.rated,
+                judgeState = j?.state ?: JudgeState.PENDING, judgeSource = j?.source ?: JudgeSource.NONE,
+                verdict = j?.verdict, gameVerdict = j?.gameVerdict,
+                readinessBefore = ready, habitsBefore = habits, liveTracking = i.liveTracking, tour = i.tour,
+                sivCourse = i.sivCourse, taskGoalKm = c.taskGoalKm, segmentsKept = c.segmentsKept, dropped = c.dropped,
+                currency = j?.currencyKinds.orEmpty(), newSite = newSite,
+                landedBeforeSunset = j?.let { Judge.landedBeforeSunset(it) }, held = held, heldReleased = released
+            )
+        }
+    }
+
+    // ---------- the cache ----------
+
+    fun coreJson(c: FlightCore) = JSONObject().apply {
+        put("id", c.id); put("takeoffMs", c.takeoffMs); put("landingMs", c.landingMs); put("lat", c.lat); put("lon", c.lon)
+        put("airtimeS", c.airtimeS); put("baro", c.baro); put("pulse", c.pulse); put("xcFreeKm", c.xcFreeKm)
+        put("thermals", c.thermals); put("bestGainM", c.bestGainM)
+        c.taskGoalKm?.let { put("taskGoalKm", it) }
+        put("segments", JSONArray().apply { c.segments.forEach { put(JSONArray().put(it.fromMs).put(it.toMs).put(it.check.name)) } })
+    }
+
+    fun coreFrom(o: JSONObject): FlightCore? = runCatching {
+        val a = o.getJSONArray("segments")
+        FlightCore(
+            o.getString("id"), o.getLong("takeoffMs"), o.getLong("landingMs"), o.getDouble("lat"), o.getDouble("lon"),
+            o.getLong("airtimeS"),
+            (0 until a.length()).map { i -> a.getJSONArray(i).let { FlightSegment(it.getLong(0), it.getLong(1), SegmentCheck.valueOf(it.getString(2))) } },
+            o.optBoolean("baro"), o.optBoolean("pulse"), o.optDouble("xcFreeKm", 0.0), o.optInt("thermals"), o.optDouble("bestGainM", 0.0),
+            if (o.has("taskGoalKm")) o.optDouble("taskGoalKm") else null
+        )
+    }.getOrNull()
+
+    /** The cache file: each flight's core with the stamp of its files. A different [FACTS_VERSION] reads as empty. */
+    fun encodeCache(cores: Map<String, Pair<Long, FlightCore>>): String = JSONObject().put("version", FACTS_VERSION).put("flights",
+        JSONObject().apply { cores.forEach { (id, p) -> put(id, JSONObject().put("stamp", p.first).put("core", coreJson(p.second))) } }).toString()
+
+    fun decodeCache(text: String?): Map<String, Pair<Long, FlightCore>> = runCatching {
+        if (text.isNullOrBlank()) return emptyMap()
+        val o = JSONObject(text)
+        if (o.optInt("version") != FACTS_VERSION) return emptyMap()
+        val f = o.getJSONObject("flights")
+        f.keys().asSequence().mapNotNull { id ->
+            val e = f.optJSONObject(id) ?: return@mapNotNull null
+            val core = e.optJSONObject("core")?.let { coreFrom(it) } ?: return@mapNotNull null
+            id to (e.optLong("stamp") to core)
+        }.toMap()
+    }.getOrDefault(emptyMap())
+}

@@ -1,21 +1,138 @@
 package com.paraglidingatlas.garud.game
 
 import android.content.Context
+import com.paraglidingatlas.garud.data.FlightFiles
+import com.paraglidingatlas.garud.data.Gear
+import com.paraglidingatlas.garud.data.Licence
+import com.paraglidingatlas.garud.data.LiveSession
 import com.paraglidingatlas.garud.data.LogbookEntry
+import com.paraglidingatlas.garud.data.LogbookIndex
+import com.paraglidingatlas.garud.data.ManoeuvreStore
+import com.paraglidingatlas.garud.data.ManoeuvreType
+import com.paraglidingatlas.garud.data.PersonalLimits
 import com.paraglidingatlas.garud.data.Prefs
+import com.paraglidingatlas.garud.data.ReadinessStore
+import com.paraglidingatlas.garud.data.ScareStore
 import com.paraglidingatlas.garud.data.Site
+import com.paraglidingatlas.garud.data.Sos
+import com.paraglidingatlas.garud.data.TerrainSource
+import org.json.JSONObject
 import java.io.File
 
-/** What a run found (filled in by the facts and engine steps). */
-class GameReport
+/** One flight in the game check: its facts, its gate and its judgement. */
+data class GameFlightRow(val facts: FlightFacts, val gate: GameVerdict, val judgement: Judgement?)
 
+/** What a run found, for the game check screen. */
+data class GameReport(
+    val atMs: Long,
+    val stage: PilotStage,
+    val rulesVersion: Int,
+    val flights: List<GameFlightRow>,
+    val state: GameState,
+    val diff: Diff,
+    val ground: GroundFacts,
+    val rules: RuleSet?
+)
+
+/**
+ * G0.3: one run of the engine over the phone's files: the facts (heavy parts cached in files/game/facts.json), the
+ * ground facts, the rules, then [Engine.evaluate] and [Engine.diff] into files/game/state.json. Inside [GameSync] only.
+ */
 object GameRunner {
+    private val cacheLock = Any()
+
+    /** The stamp of the files a flight's core comes from. */
+    fun stamp(dir: File): Long = listOf(FlightFiles.SUMMARY, FlightFiles.SAMPLES, FlightFiles.IGC, FlightFiles.EVENTS, FlightFiles.CUT,
+        FlightFiles.TASK, FlightFiles.SEGMENTS).sumOf { File(dir, it).let { f -> if (f.exists()) f.lastModified() * 31 + f.length() else 3L } } +
+        GameFacts.FACTS_VERSION
+
+    /** Each flight's core, from the cache when its files have not changed. Writes the cache back. */
+    fun cores(context: Context, root: File, terrain: TerrainSource?): Map<String, FlightCore> = synchronized(cacheLock) {
+        val file = File(GameFiles.dir(context), GameStore.FACTS)
+        val cache = GameFacts.decodeCache(GameFiles.readOrNull(file))
+        val out = HashMap<String, Pair<Long, FlightCore>>()
+        for (dir in (root.listFiles() ?: emptyArray()).filter { it.isDirectory && !it.name.startsWith(".") }) {
+            if (GameSync.inAir()) break
+            // The segments first: they write their own cache, which is part of the stamp.
+            val seg = runCatching { SegmentCache.load(dir, terrain) }.getOrNull() ?: continue
+            val st = stamp(dir)
+            val hit = cache[dir.name]?.takeIf { it.first == st }
+            if (hit != null) { out[dir.name] = hit; continue }
+            val core = runCatching {
+                val f = FlightFiles.read(dir) ?: return@runCatching null
+                GameFacts.core(dir.name, f.samples, f.events, seg.segments, FlightFiles.readTask(dir))
+            }.getOrNull() ?: continue
+            out[dir.name] = st to core
+        }
+        if (out != cache) runCatching { GameFiles.writeAtomic(file, GameFacts.encodeCache(out)) }
+        out.mapValues { it.value.second }
+    }
+
+    private fun inputs(context: Context, root: File, core: FlightCore, scared: Set<String>): FlightInputs {
+        val dir = File(root, core.id)
+        val metaJson = runCatching { JSONObject(File(dir, FlightFiles.META).readText()) }.getOrNull()
+        val meta = metaJson?.let { runCatching { FlightFiles.metaFrom(it) }.getOrNull() }
+        val man = runCatching { ManoeuvreStore.read(File(dir, ManoeuvreStore.FILE)) }.getOrNull()
+        return FlightInputs(
+            core = core, metaDemo = meta?.demo == true, mockFixes = meta?.mockFixes ?: 0, imported = meta?.imported == true,
+            importedMs = meta?.importedMs ?: if (meta?.imported == true) File(dir, FlightFiles.META).lastModified().takeIf { it > 0 } else null,
+            judgement = Judge.read(dir), rated = FlightFiles.readNotes(dir).rating != null, tour = FlightFiles.readTour(dir),
+            sivCourse = man?.sivCourse == true, reserveThrow = man?.tags?.any { it.type == ManoeuvreType.RESERVE } == true,
+            scareMarked = core.id in scared, liveTracking = File(dir, LiveSession.FILE).exists()
+        )
+    }
+
+    /** The ground facts now; [since] keeps when each first became true. */
+    fun ground(context: Context, prefs: Prefs, stage: PilotStage, history: List<LimitsEntry>, since: Map<String, Long>, nowMs: Long): GroundFacts {
+        val gear = Gear.read(File(context.filesDir, Gear.FILE))
+        val limitsSet = PersonalLimits.of(prefs).setByMe.isNotEmpty()
+        val limitsSince = history.firstOrNull { it.limits.setByMe.isNotEmpty() }?.t
+        val install = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrNull()
+        val g = GroundFacts(
+            sosSet = Sos.contact.value != null, retrieveSet = prefs.retrieveNumber.isNotBlank(), limitsSet = limitsSet,
+            reservePackedMs = gear.reservePackedMs, repackDays = gear.repackDays, lineCheckMs = gear.wingCheckMs,
+            licenceSkills = runCatching { Licence.decodeDates(prefs.licenceSkills) }.getOrDefault(emptyMap()),
+            stage = stage, installMs = install, nowMs = nowMs
+        )
+        return g.copy(since = GroundSince.update(g, since, limitsSince))
+    }
+
     fun evaluate(
         context: Context, root: File, entries: List<LogbookEntry>, sites: List<Site>, prefs: Prefs, stage: PilotStage,
         state: GameState, nowMs: Long
-    ): GameReport? = null
+    ): GameReport? {
+        val cores = cores(context, root, LogbookIndex.terrain(context))
+        if (GameSync.inAir()) return null
+        val scared = runCatching { ScareStore.load(context).map { it.flightId }.toSet() }.getOrDefault(emptySet())
+        val ins = cores.values.map { inputs(context, root, it, scared) }
+        val gear = Gear.read(File(context.filesDir, Gear.FILE))
+        val facts = GameFacts.build(ins, runCatching { ReadinessStore.load(context) }.getOrDefault(emptyList()),
+            ActivityStore.load(context), state.gameStartMs, gear.reservePackedMs, sites)
+        val history = LimitsHistoryStore.load(context)
+        val ground = ground(context, prefs, stage, history, state.groundSeen, nowMs)
+        val rules = RulesStore.load(context)
+        val ev = if (rules != null) Engine.evaluate(rules, facts, ground) else Evaluation(emptyList(), emptyList(), facts.associate { it.id to Engine.gate(it) })
+        var report: GameReport? = null
+        GameStore.update(context) { s ->
+            val base = s.copy(groundSeen = ground.since)
+            val (next, diff) = if (rules != null) Engine.diff(base, ev, rules, nowMs) else base to Diff(emptyList(), base.awards, emptyList(), emptyList())
+            report = GameReport(nowMs, stage, rules?.version ?: 0,
+                facts.sortedByDescending { it.takeoffMs }.map { f -> GameFlightRow(f, ev.gates[f.id] ?: Engine.gate(f), ins.firstOrNull { it.core.id == f.id }?.judgement) },
+                next, diff, ground, rules)
+            next
+        }
+        return report
+    }
 }
 
-object RulesStore {
-    fun refresh(context: Context): Boolean = false
+/** When each ground fact was first seen true. Pure. */
+object GroundSince {
+    fun update(g: GroundFacts, since: Map<String, Long>, limitsSince: Long?): Map<String, Long> {
+        val out = since.toMutableMap()
+        fun mark(m: Metric, on: Boolean, at: Long?) { if (on && m.wire !in out) out[m.wire] = at ?: g.nowMs }
+        mark(Metric.SOS_CONTACT_SET, g.sosSet, null)
+        mark(Metric.RETRIEVE_CONTACT_SET, g.retrieveSet, null)
+        mark(Metric.OWN_LIMITS_SET, g.limitsSet, limitsSince)
+        return out
+    }
 }
