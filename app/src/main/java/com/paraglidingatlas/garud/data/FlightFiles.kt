@@ -141,11 +141,11 @@ object FlightFiles {
     /** Reads a whole flight folder, or null if the version 1 files are missing or damaged. */
     fun read(dir: File): Flight? = try {
         val cut = readCut(dir) // G0, E4: the pilot's cut, applied to everything read
-        val summary = cut?.summary ?: summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
         val samples = samplesOf(dir)
         val rrFile = File(dir, RR)
         val rr = if (!rrFile.exists()) emptyList() else parseRr(rrFile.readText())
         val end = cut?.cutMs ?: Long.MAX_VALUE
+        val summary = summaryOf(dir, cut) ?: throw java.io.IOException("no summary")
         Flight(
             summary, samples, rr.filter { it.t <= end },
             events = readEvents(dir),
@@ -232,9 +232,24 @@ object FlightFiles {
     }
 
     fun readSummary(dir: File): FlightSummary? = try {
-        readCut(dir)?.summary ?: summaryFrom(JSONObject(File(dir, SUMMARY).readText())) // G0, E4: the part kept
+        summaryOf(dir, readCut(dir)) // G0, E4: the part kept
     } catch (e: Exception) {
         null
+    }
+
+    /**
+     * The summary of what is kept: the recording's own without a cut; with one, the cut's, and when that does not read,
+     * worked out again from the samples before the cut (review fix: never the whole recording's summary with the cut
+     * samples). Throws when the recording's summary does not read.
+     */
+    private fun summaryOf(dir: File, cut: FlightCut?): FlightSummary? {
+        val whole = summaryFrom(JSONObject(File(dir, SUMMARY).readText()))
+        if (cut == null) return whole
+        cut.summary?.let { return it }
+        val kept = allSamplesOf(dir).filter { it.t <= cut.cutMs }
+        if (kept.size < 2) return whole
+        val rr = File(dir, RR).takeIf { it.exists() }?.let { parseRr(it.readText()) }.orEmpty().filter { it.t <= cut.cutMs }
+        return Stats.summarise(whole.id, kept, rr)
     }
 
     /** An optional file: null when missing or unreadable, so a damaged extra never hides the flight. */
@@ -299,11 +314,16 @@ object FlightFiles {
     fun writeTour(dir: File, t: TourTag) = atomic(File(dir, TOUR), TourTags.encode(t))
     fun readTour(dir: File): TourTag? = optional(dir, TOUR) { TourTags.decode(it) }
 
-    /** G0: a temporary file renamed over the old one. */
+    /**
+     * G0: a temporary file renamed over the old one. Review fix: the temporary file has a name of its own, so two
+     * writers of the same file (the logbook and the game) never write into one temporary file.
+     */
     internal fun atomic(f: File, text: String) {
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(f)) { f.writeText(tmp.readText()); tmp.delete() }
+        val tmp = File.createTempFile(f.name + ".", ".tmp", f.parentFile)
+        try {
+            tmp.writeText(text)
+            if (!tmp.renameTo(f)) f.writeText(text)
+        } finally { if (tmp.exists()) tmp.delete() }
     }
 
     // ---------- notes ----------

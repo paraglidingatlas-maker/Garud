@@ -78,7 +78,7 @@ import kotlin.math.roundToInt
 /** Per flight: the files' stamp and what was worked out from them, so a flight is read once until it changes. */
 private val feelCache = ConcurrentHashMap<String, Pair<Long, FlightFeel>>()
 
-private fun stamp(dir: File): Long = listOf(FlightFiles.SUMMARY, FlightFiles.NOTES, FlightFiles.SAMPLES, FlightFiles.EVENTS)
+private fun stamp(dir: File): Long = listOf(FlightFiles.SUMMARY, FlightFiles.NOTES, FlightFiles.SAMPLES, FlightFiles.EVENTS, FlightFiles.CUT)
     .sumOf { File(dir, it).let { f -> if (f.exists()) f.lastModified() * 31 + f.length() else 0L } }
 
 /**

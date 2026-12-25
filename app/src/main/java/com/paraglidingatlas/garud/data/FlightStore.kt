@@ -79,9 +79,10 @@ object FlightStore {
      */
     fun airtimes(context: Context, flights: List<FlightSummary>): Map<String, Long> {
         val terrain = LogbookIndex.terrain(context)
-        // G0, E4: the plausible segments only, so a drive after landing no longer adds wing hours.
+        val geoid = LogbookIndex.geoid(context)
+        // G0, E4: road drives left out, so a drive after landing no longer adds wing hours.
         return flights.mapNotNull { f ->
-            val r = runCatching { com.paraglidingatlas.garud.game.SegmentCache.load(File(root(context), f.id), terrain) }.getOrNull()
+            val r = runCatching { com.paraglidingatlas.garud.game.SegmentCache.load(File(root(context), f.id), terrain, geoid) }.getOrNull()
             r?.takeIf { it.hasEvents }?.let { f.id to com.paraglidingatlas.garud.game.Plausible.airtimeS(it.segments) }
         }.toMap()
     }

@@ -18,28 +18,51 @@ enum class SegmentCheck(val text: String) {
     FLOWN("Flown"),
     SHORT("Under 3 minutes, or under 50 m of height and 1 km of track"),
     RIDE("A ride up: ended 100 m or more above take-off without a dip"),
-    ROAD_SPEED("More than a minute above 110 km/h"),
-    ROAD_TERRAIN("Within 30 m of the ground for most of it")
+    ROAD_SPEED("A minute or more without a break above 110 km/h"),
+    ROAD_TERRAIN("Within 30 m of the ground for most of it, mostly at 60 km/h or more");
+
+    /** Clearly a road drive: the only segments the logbook, gear hours and licence logbook leave out. */
+    val road: Boolean get() = this == ROAD_SPEED || this == ROAD_TERRAIN
 }
 
-/** One take-off to landing stretch of a recording, [fromMs] to [toMs] (sample times). */
+/**
+ * One take-off to landing stretch of a recording, [fromMs] to [toMs] (sample times). Review fix: two answers. The
+ * logbook, gear hours and licence PDF lose airtime only for a segment that is clearly a road drive
+ * ([countsForLogbook]); the stricter tests (a ride up, under 3 min, under 50 m and 1 km) apply to the game only
+ * ([countsForGame]).
+ */
 data class FlightSegment(val fromMs: Long, val toMs: Long, val check: SegmentCheck) {
-    val plausible: Boolean get() = check == SegmentCheck.FLOWN
+    val countsForGame: Boolean get() = check == SegmentCheck.FLOWN
+    val countsForLogbook: Boolean get() = !check.road
     val durationS: Long get() = ((toMs - fromMs).coerceAtLeast(0)) / 1000
 }
 
+/**
+ * Ellipsoid minus sea level height at a point, m (Android's geoid model), or null where it is not known. Samples keep
+ * GPS's ellipsoid height; the terrain is above sea level, so the terrain test needs this.
+ */
+fun interface GeoidSource {
+    fun at(lat: Double, lon: Double): Double?
+}
+
 object Plausible {
-    /** Ground speed over this, km/h, for more than [ROAD_MAX_S] in all: a car, not a glider. */
+    /** Ground speed over this, km/h, for [ROAD_MAX_S] or more without a break: a car, not a glider. */
     const val ROAD_KMH = 110.0
     const val ROAD_MAX_S = 60.0
     /** Under this height above the terrain for [LOW_SHARE] of the segment: on the ground (a road). */
     const val LOW_AGL_M = 30.0
     const val LOW_SHARE = 0.9
+    /**
+     * The terrain test only for a segment at this ground speed or more for at least [FAST_SHARE] of its fixes: a car on
+     * a mountain road is faster than ridge soaring most of the time, so a segment mostly slower is never a road.
+     */
+    const val TERRAIN_MIN_KMH = 60.0
+    const val FAST_SHARE = 0.5
     /** The terrain test needs heights under at least half of the points looked at, and at least this many. */
     const val TERRAIN_MIN_POINTS = 10
     /** Every this many fixes is looked up in the terrain (the test is about most of the segment, not one point). */
     const val TERRAIN_STEP = 5
-    /** A gap between two fixes counts at most this long towards the time above road speed. */
+    /** A gap between two fixes longer than this breaks a stretch above road speed. */
     const val MAX_GAP_MS = 5_000L
 
     /**
@@ -63,24 +86,37 @@ object Plausible {
 
     /**
      * The segments of a recording. With take-off events, one per take-off to landing pair; without (an early
-     * recording), the whole recording as one segment. [terrain]: heights when saved for the area, else null.
+     * recording), the whole recording as one segment. [terrain]: heights when saved for the area, else null; [geoid]
+     * turns the samples' GPS heights into heights above sea level (without it the terrain test is not made).
      */
-    fun segments(samples: List<Sample>, events: List<FlightEvent>, terrain: TerrainSource? = null): List<FlightSegment> {
+    fun segments(samples: List<Sample>, events: List<FlightEvent>, terrain: TerrainSource? = null, geoid: GeoidSource? = null): List<FlightSegment> {
         if (samples.isEmpty()) return emptyList()
         val end = samples.last().t
         val spans = if (hasTakeOff(events)) pairs(events, end) else listOf(samples.first().t to end)
         val thermals = events.filterIsInstance<FlightEvent.ThermalEntered>().map { it.t }
         return spans.map { (from, to) ->
             val inside = samples.filter { it.t in from..to }
-            FlightSegment(from, to, check(inside, from, to, thermals.any { it in from..to }, terrain))
+            FlightSegment(from, to, check(inside, from, to, thermals.any { it in from..to }, terrain, geoid))
         }
     }
 
-    /** Seconds in the plausible segments. */
-    fun airtimeS(segments: List<FlightSegment>): Long = segments.filter { it.plausible }.sumOf { it.durationS }
+    /** Logbook seconds: every segment but a road drive. */
+    fun airtimeS(segments: List<FlightSegment>): Long = segments.filter { it.countsForLogbook }.sumOf { it.durationS }
 
-    /** The plausibility of one segment's fixes [s] (in time order), from [fromMs] to [toMs]. */
-    fun check(s: List<Sample>, fromMs: Long, toMs: Long, thermalInside: Boolean, terrain: TerrainSource?): SegmentCheck {
+    /** Game seconds: the segments that pass every test. */
+    fun gameAirtimeS(segments: List<FlightSegment>): Long = segments.filter { it.countsForGame }.sumOf { it.durationS }
+
+    /**
+     * One segment's fixes [s] (in time order), from [fromMs] to [toMs]. The road tests come first (they are what the
+     * logbook goes by), then the game's stricter ones. A segment with a thermal in it is never a road: a car never
+     * circles in lift.
+     */
+    fun check(s: List<Sample>, fromMs: Long, toMs: Long, thermalInside: Boolean, terrain: TerrainSource?, geoid: GeoidSource? = null): SegmentCheck {
+        if (!thermalInside) {
+            if (longestFastS(s) >= ROAD_MAX_S) return SegmentCheck.ROAD_SPEED
+            if (terrain != null && geoid != null && fastShare(s) >= FAST_SHARE &&
+                lowShare(s, terrain, geoid)?.let { it >= LOW_SHARE } == true) return SegmentCheck.ROAD_TERRAIN
+        }
         val t = track(s)
         if (t == null) return if (toMs - fromMs < Armed.MIN_FLIGHT_MS) SegmentCheck.SHORT else SegmentCheck.FLOWN
         val duration = toMs - fromMs
@@ -88,30 +124,47 @@ object Plausible {
             val short = duration < Armed.MIN_FLIGHT_MS || (t.maxAwayM < Armed.MIN_HEIGHT_M && t.pathM < Armed.MIN_PATH_M)
             return if (short) SegmentCheck.SHORT else SegmentCheck.RIDE
         }
-        if (fastSeconds(s) > ROAD_MAX_S) return SegmentCheck.ROAD_SPEED
-        // A car never circles in lift: a segment with a thermal is flown, whatever the terrain heights say.
-        if (!thermalInside && terrain != null && lowShare(s, terrain)?.let { it >= LOW_SHARE } == true) return SegmentCheck.ROAD_TERRAIN
         return SegmentCheck.FLOWN
     }
 
-    /** Seconds spent above [ROAD_KMH], each gap counted at most [MAX_GAP_MS]. */
-    fun fastSeconds(s: List<Sample>): Double {
-        var ms = 0L
-        for (i in 1 until s.size) {
-            val dt = (s[i].t - s[i - 1].t).coerceIn(0, MAX_GAP_MS)
-            if (s[i].speed * 3.6 > ROAD_KMH) ms += dt
+    /**
+     * The longest stretch, in seconds, of fixes one after another all above [ROAD_KMH] (a gap over [MAX_GAP_MS] ends a
+     * stretch). A GPS speed spike now and then never adds up to a road.
+     */
+    fun longestFastS(s: List<Sample>): Double {
+        var best = 0L
+        var from: Long? = null
+        for (i in s.indices) {
+            val fast = s[i].speed * 3.6 > ROAD_KMH
+            if (!fast) { from = null; continue }
+            if (from != null && s[i].t - s[i - 1].t > MAX_GAP_MS) from = null
+            if (from == null) from = s[i].t
+            best = maxOf(best, s[i].t - from)
         }
-        return ms / 1000.0
+        return best / 1000.0
     }
 
+    /** The share of fixes at [TERRAIN_MIN_KMH] or more. */
+    fun fastShare(s: List<Sample>): Double =
+        if (s.isEmpty()) 0.0 else s.count { it.speed * 3.6 >= TERRAIN_MIN_KMH }.toDouble() / s.size
+
     /**
-     * The share of looked-up points under [LOW_AGL_M] above the terrain (GPS height minus terrain height), or null when
-     * the terrain is not saved under enough of the segment.
+     * The share of looked-up points under [LOW_AGL_M] above the terrain, or null when the terrain or the geoid is not
+     * known under enough of the segment. The height is the sea level height the app shows: GPS height minus the geoid
+     * (the barometer's standard atmosphere is no sea level height without a QNH, so it is not used here).
      */
-    fun lowShare(s: List<Sample>, terrain: TerrainSource): Double? {
+    fun lowShare(s: List<Sample>, terrain: TerrainSource, geoid: GeoidSource): Double? {
         val looked = s.filterIndexed { i, _ -> i % TERRAIN_STEP == 0 }
         if (looked.isEmpty()) return null
-        val agl = looked.mapNotNull { x -> runCatching { terrain.heightAt(x.lat, x.lon) }.getOrNull()?.let { x.gpsAlt - it } }
+        val cells = HashMap<Long, Double?>()
+        fun geoidAt(lat: Double, lon: Double): Double? {
+            val cell = kotlin.math.floor(lat * 4).toLong() * 10_000 + kotlin.math.floor(lon * 4).toLong()
+            return cells.getOrPut(cell) { runCatching { geoid.at(lat, lon) }.getOrNull()?.takeIf { it.isFinite() } }
+        }
+        val agl = looked.mapNotNull { x ->
+            val n = geoidAt(x.lat, x.lon) ?: return@mapNotNull null
+            runCatching { terrain.heightAt(x.lat, x.lon) }.getOrNull()?.let { x.gpsAlt - n - it }
+        }
         if (agl.size < TERRAIN_MIN_POINTS || agl.size * 2 < looked.size) return null
         return agl.count { it < LOW_AGL_M }.toDouble() / agl.size
     }
@@ -146,7 +199,8 @@ object Plausible {
  * saved for a flight that had none. Reads files: never on the main thread.
  */
 object SegmentCache {
-    const val VERSION = 1
+    /** Review fix: 2, the road tests first, the geoid and the logbook and game answers. */
+    const val VERSION = 2
 
     /** [hasEvents]: the flight has take-off events (else the logbook keeps the whole recording as before). */
     data class Result(val segments: List<FlightSegment>, val hasEvents: Boolean, val terrainUsed: Boolean)
@@ -154,24 +208,28 @@ object SegmentCache {
     fun stamp(dir: File): Long = listOf(FlightFiles.SAMPLES, FlightFiles.IGC, FlightFiles.EVENTS, FlightFiles.CUT)
         .sumOf { File(dir, it).let { f -> if (f.exists()) f.lastModified() * 31 + f.length() else 7L } } + VERSION
 
-    fun load(dir: File, terrain: TerrainSource?): Result? {
+    fun load(dir: File, terrain: TerrainSource?, geoid: GeoidSource? = null): Result? {
         val stamp = stamp(dir)
         read(File(dir, FlightFiles.SEGMENTS))?.let { (st, r) ->
-            if (st == stamp && (r.terrainUsed || terrain == null || !terrainNow(dir, terrain))) return r
+            if (st == stamp && (r.terrainUsed || terrain == null || geoid == null || !terrainNow(dir, terrain, geoid))) return r
         }
-        val r = compute(dir, terrain) ?: return null
+        val r = compute(dir, terrain, geoid) ?: return null
         runCatching { FlightFiles.atomic(File(dir, FlightFiles.SEGMENTS), encode(stamp, r)) }
         return r
     }
 
-    private fun terrainNow(dir: File, terrain: TerrainSource): Boolean =
-        LogbookIndex.firstFix(dir)?.let { runCatching { terrain.heightAt(it.lat, it.lon) }.getOrNull() } != null
+    /** Whether the terrain test can be made now at the flight's first fix (terrain saved and the geoid known). */
+    fun terrainNow(dir: File, terrain: TerrainSource, geoid: GeoidSource): Boolean =
+        LogbookIndex.firstFix(dir)?.let { usable(it.lat, it.lon, terrain, geoid) } == true
 
-    fun compute(dir: File, terrain: TerrainSource?): Result? {
+    private fun usable(lat: Double, lon: Double, terrain: TerrainSource, geoid: GeoidSource): Boolean =
+        runCatching { terrain.heightAt(lat, lon) }.getOrNull() != null && runCatching { geoid.at(lat, lon) }.getOrNull() != null
+
+    fun compute(dir: File, terrain: TerrainSource?, geoid: GeoidSource? = null): Result? {
         val samples = runCatching { FlightFiles.samplesOf(dir) }.getOrNull() ?: return null
         val events = FlightFiles.readEvents(dir)
-        val used = terrain != null && samples.isNotEmpty() && runCatching { terrain.heightAt(samples[0].lat, samples[0].lon) }.getOrNull() != null
-        return Result(Plausible.segments(samples, events, terrain), Plausible.hasTakeOff(events), used)
+        val used = terrain != null && geoid != null && samples.isNotEmpty() && usable(samples[0].lat, samples[0].lon, terrain, geoid)
+        return Result(Plausible.segments(samples, events, terrain, geoid), Plausible.hasTakeOff(events), used)
     }
 
     fun encode(stamp: Long, r: Result): String = JSONObject().apply {

@@ -38,6 +38,27 @@ object AltimeterFeed {
         return cache.get(lat, lon)
     }
 
+    /** Review fix: geoid values looked up on the ground, by quarter degree (NaN: no value there). */
+    private val ground = java.util.concurrent.ConcurrentHashMap<Long, Double>()
+
+    /**
+     * Review fix: the geoid here, m, looked up now and kept by quarter degree, for the logbook and game's terrain test
+     * after a flight. Blocking: never on the main thread, never in the air. Null on phones before Android 14.
+     */
+    fun geoidNow(lat: Double, lon: Double): Double? {
+        val ctx = app
+        if (ctx == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        val cell = kotlin.math.floor(lat * 4).toLong() * 10_000 + kotlin.math.floor(lon * 4).toLong()
+        val v = ground.getOrPut(cell) {
+            try {
+                val loc = Location("garud").apply { latitude = lat; longitude = lon; altitude = 0.0 }
+                android.location.altitude.AltitudeConverter().addMslAltitudeToLocation(ctx, loc)
+                if (loc.hasMslAltitude()) -loc.mslAltitudeMeters else Double.NaN
+            } catch (_: Exception) { Double.NaN }
+        }
+        return v.takeIf { !it.isNaN() }
+    }
+
     /** "Get QNH here": Open-Meteo's sea level pressure now, hPa, or null without signal. Network: not on the main thread. */
     fun fetchQnh(lat: Double, lon: Double): Double? = try {
         val c = URL(Altimeter.qnhUrl(lat, lon)).openConnection() as HttpURLConnection

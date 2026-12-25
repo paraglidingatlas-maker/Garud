@@ -126,9 +126,11 @@ object GameFiles {
 
     fun writeAtomic(file: File, text: String) {
         file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(file)) { file.writeText(tmp.readText()); tmp.delete() }
+        val tmp = File.createTempFile(file.name + ".", ".tmp", file.parentFile) // review fix: a name of its own
+        try {
+            tmp.writeText(text)
+            if (!tmp.renameTo(file)) file.writeText(text)
+        } finally { if (tmp.exists()) tmp.delete() }
     }
 
     fun readOrNull(file: File): String? = runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
