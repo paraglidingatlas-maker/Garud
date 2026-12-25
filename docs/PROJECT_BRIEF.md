@@ -510,6 +510,17 @@ tour mode, Atlas episodes) and the build plan. The document ends with a ranked f
 must make. Then ask him to pick.
 His reports on 0.1.50 (and earlier) still come first if they arrive; Wave 8 waits.
 
+**Chat 11, 25 Dec 2026:**
+- Icon changed back to **Night flight** at the owner's request (build 0.1.53, sent as a file).
+- Game research done: five agents at max effort, reports in `docs/research/game/01` to `05`, merged into
+  `docs/GAME_CONCEPT.md` (principle: reward judgement, learning, places and memories, never flying outcomes as targets,
+  no flying streaks, nothing in the air; three-shelf cabinet; Atlas passport; discovery without locks; learning cards
+  with FSRS-6; waves G0 to G3 and a Kenya subset; 19 owner decisions, two needed before G0).
+- Fit report found number traps worth fixing anyway: airtime adds every take-off/landing pair (car drives inflate
+  logbook and gear hours), XC score covers the whole recording.
+- Waiting on the owner: approve the principle and pick waves in `docs/GAME_CONCEPT.md` section 7. His test reports
+  still come first.
+
 **Wave 5 checklist for the owner:** end of `docs/specs/wave5.md` (11 steps; most important: the restart test,
 swipe Garud away during a real recording and reopen it; import an IGC; export the zip).
 
