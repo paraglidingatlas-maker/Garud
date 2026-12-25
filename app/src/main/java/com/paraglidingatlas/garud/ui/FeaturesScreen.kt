@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -64,8 +63,12 @@ fun featureState(f: FeatureId, prefs: Prefs, s: DiscoveryState): String? {
     return if (f in s.opened) "Used" else null
 }
 
-/** The features listed in [g]: game features only with "Show trophies" on. */
-fun featuresIn(g: FeatureGroup, prefs: Prefs): List<FeatureId> = FeatureId.entries.filter { it.group == g && (prefs.showTrophies || !it.game) }
+/** Game features that stay listed with "Show trophies" off: plain records the Progress hub keeps (G1 review). */
+val LISTED_WITHOUT_TROPHIES = setOf(FeatureId.GOOD_CALLS, FeatureId.GROUND_LOG)
+
+/** The features listed in [g]: game features only with "Show trophies" on, apart from [LISTED_WITHOUT_TROPHIES]. */
+fun featuresIn(g: FeatureGroup, prefs: Prefs): List<FeatureId> =
+    FeatureId.entries.filter { it.group == g && (prefs.showTrophies || !it.game || it in LISTED_WITHOUT_TROPHIES) }
 
 @Composable
 fun FeaturesScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
@@ -152,13 +155,14 @@ private fun FeatureRow(title: String, line: String, state: String?, onOpen: (() 
     }
 }
 
-/** Green for "New" (never red); plain for the rest. */
+/** Green for "New" (never red): green text on a green tint, as NewMark, readable in both themes; plain for the rest. */
 @Composable
 private fun StateChip(text: String) {
     val c = LocalBento.current
     val new = text == "New"
-    Text(text, color = if (new) Color.White else c.mu, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (new) c.ok else c.bg).padding(horizontal = 7.dp, vertical = 2.dp))
+    Text(text, color = if (new) c.ok else c.mu, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (new) c.ok.copy(alpha = 0.15f) else c.bg)
+            .padding(horizontal = 7.dp, vertical = 2.dp))
 }
 
 /** Progress hub: the row that opens "Everything Garud can do". */

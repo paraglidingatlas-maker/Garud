@@ -74,7 +74,8 @@ fun SettingsScreen(
     // Wave 6: Bluetooth vario (6.1), altimeter (6.4), flight pages (6.3), watch or ring (6.7); Wave 7: limits (7.1), licence (7.4)
     onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, onFlightPages: () -> Unit = {}, onHealthLink: () -> Unit = {},
     onLimits: () -> Unit = {}, onLicence: () -> Unit = {},
-    onGameCheck: () -> Unit = {} // G0
+    onGameCheck: () -> Unit = {}, // G0
+    onFeatures: () -> Unit = {} // G1 review
 ) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
@@ -115,7 +116,8 @@ fun SettingsScreen(
         onLicence = onLicence, // Wave 7, 7.4
         onExtVario = onExtVario, onAltimeter = onAltimeter, // Wave 6, 6.1 and 6.4
         onHealthLink = onHealthLink, // Wave 6, 6.7
-        onGameCheck = onGameCheck // G0
+        onGameCheck = onGameCheck, // G0
+        onFeatures = onFeatures // G1 review
     )
 }
 
@@ -143,7 +145,8 @@ fun SettingsContent(
     onLicence: () -> Unit = {}, // Wave 7, 7.4
     onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, // Wave 6, 6.1 and 6.4
     onHealthLink: () -> Unit = {}, // Wave 6, 6.7
-    onGameCheck: () -> Unit = {} // G0
+    onGameCheck: () -> Unit = {}, // G0
+    onFeatures: () -> Unit = {} // G1 review
 ) {
     val c = LocalBento.current
     val u = Units(prefs)
@@ -255,7 +258,7 @@ fun SettingsContent(
             )
             Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
-        TrophiesSettingsSection(prefs, onChange, onGameCheck) // G1, builder B (ui/GameSettings.kt)
+        TrophiesSettingsSection(prefs, onChange, onGameCheck, onFeatures) // G1, builder B (ui/GameSettings.kt)
         Spacer(Modifier.height(20.dp))
     }
 }

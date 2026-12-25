@@ -92,12 +92,15 @@ fun ProgressScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 Triple("Monthly stats", "Flights and airtime by month", Screen.Stats),
                 Triple("Season score", "Your XC season score and best flight, on the stats page", Screen.Stats)
             )
-            rows.forEachIndexed { i, (t, s, to) ->
+            // G1 review: with the game hidden, Good Calls stay a plain row (the records stay visible and deletable).
+            val shown = if (v.show && !GameSync.inAir()) rows
+                else rows.take(1) + Triple("Good Calls", "Days you decided not to fly, and why", Screen.GoodCall()) + rows.drop(1)
+            shown.forEachIndexed { i, (t, s, to) ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
                 HubLink(t, s) { onScreen(to) }
             }
         }
-        if (v.show && !GameSync.inAir()) FeaturesHubRow(onScreen) // builder B
+        FeaturesHubRow(onScreen) // builder B; G1 review: shown with Show trophies off too
         Spacer(Modifier.height(16.dp))
     }
 }

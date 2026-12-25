@@ -321,7 +321,8 @@ class G1BTest {
         assertEquals("New", com.paraglidingatlas.garud.ui.featureState(FeatureId.FINDINGS, p, s))
         assertNull(com.paraglidingatlas.garud.ui.featureState(FeatureId.FINDINGS, p.copy(demo = true), s))
         assertEquals("Off", com.paraglidingatlas.garud.ui.featureState(FeatureId.CRASH_DETECTION, p, s))
-        assertTrue(com.paraglidingatlas.garud.ui.featuresIn(FeatureGroup.MONTHS, p.copy(showTrophies = false)).none { it.game })
+        assertTrue(com.paraglidingatlas.garud.ui.featuresIn(FeatureGroup.MONTHS, p.copy(showTrophies = false))
+            .none { it.game && it !in com.paraglidingatlas.garud.ui.LISTED_WITHOUT_TROPHIES })
     }
 
     @Test

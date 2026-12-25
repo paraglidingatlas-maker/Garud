@@ -259,7 +259,8 @@ fun HomeScreen(
                     hasFlightHrv = realFlight?.rmssdMs != null, hasRealFlights = realFlight != null,
                     hasForecast = weather != null, strapConnected = strap is StrapState.Connected,
                     hasSleep = healthNight?.asleepMin != null, // Wave 6, 6.7
-                    hasTrophies = rememberHasTrophies(), atLaunch = moment == Moment.LAUNCH // G1, builder A
+                    hasTrophies = rememberHasTrophies(), atLaunch = moment == Moment.LAUNCH, // G1, builder A
+                    showTrophies = set.showTrophies // G1 review
                 ))
                 val badges = rememberDiscoveryBadges(moment, demo) // G1, builder B
                 BentoGrid(
@@ -303,7 +304,7 @@ fun HomeScreen(
                 }
 
                 if (edit) {
-                    val missing = TileId.entries.filter { t -> layout.none { it.first == t } && !(t == TileId.TROPHIES && moment == Moment.LAUNCH) } // G1
+                    val missing = HomeTiles.addable(layout, moment == Moment.LAUNCH, set.showTrophies) // G1 review
                     if (missing.isNotEmpty()) {
                         Kicker("Add a tile")
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

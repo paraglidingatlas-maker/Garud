@@ -271,10 +271,10 @@ fun BentoGrid(
                         ) {
                             CompositionLocalProvider(LocalContentColor provides fg) { content(id, s) }
                         }
-                        if (!edit) badge(id)?.let { b -> // G1: green, never red
-                            Text(b, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(c.ok)
-                                    .padding(horizontal = 7.dp, vertical = 2.dp))
+                        if (!edit) badge(id)?.let { b -> // G1: green, never red; G1 review: green text on a tint, as NewMark
+                            Text(b, color = c.ok, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(c.tile)
+                                    .background(c.ok.copy(alpha = 0.15f)).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
                         if (edit) {
                             Row(

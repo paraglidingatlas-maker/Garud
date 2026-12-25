@@ -253,8 +253,7 @@ internal fun groundDay(ms: Long): String = SimpleDateFormat("d MMM yyyy", Locale
 /** Go or no-go screen, at the bottom: "I'm not flying today", a plain button with no trophy words. */
 @Composable
 fun NotFlyingButton(demo: Boolean, onClick: () -> Unit) {
-    val prefs by Settings.state.collectAsStateWithLifecycle()
-    if (!prefs.showTrophies) return
+    // G1 review (lead): shown with Show trophies off too. A Good Call is a record; the words never mention trophies.
     // In demo mode it still opens the card; the call is kept as a sample and never counts (the card says so).
     WidePill("I'm not flying today", onClick)
 }

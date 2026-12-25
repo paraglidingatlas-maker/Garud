@@ -63,7 +63,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onExtVario = { router.open(Screen.ExtVario) }, onAltimeter = { router.open(Screen.Altimeter) },
             onFlightPages = { router.open(Screen.FlightPages) }, onHealthLink = { router.open(Screen.HealthLink) },
             onLimits = { router.open(Screen.Limits) }, onLicence = { router.open(Screen.Licence) },
-            onGameCheck = { router.open(Screen.GameCheck) }) // G0
+            onGameCheck = { router.open(Screen.GameCheck) }, // G0
+            onFeatures = { router.open(Screen.Features) }) // G1 review
         is Screen.Moment -> key(screen.key) {
             MomentScreen(screen.id, screen.tMs, onBack = back, onOpen = { router.replace(Screen.Moment(screen.id, it)) })
         }

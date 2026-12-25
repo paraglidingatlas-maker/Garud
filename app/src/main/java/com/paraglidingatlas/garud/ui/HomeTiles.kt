@@ -22,7 +22,9 @@ data class HomeFacts(
     /** G1: the pilot has a trophy and "Show trophies" is on (the Progress tile). */
     val hasTrophies: Boolean = false,
     /** G1: the "At launch" layout is shown: no trophies or progress there, even in demo or edit mode. */
-    val atLaunch: Boolean = false
+    val atLaunch: Boolean = false,
+    /** G1 review: "Show trophies" is on. Off hides the Progress tile everywhere, demo and edit mode included. */
+    val showTrophies: Boolean = true
 )
 
 /** Wave 5, R9 and R2: the calmer home. Which tiles show, and which extra buttons the home needs. */
@@ -36,7 +38,8 @@ object HomeTiles {
      */
     fun visible(layout0: Layout, f: HomeFacts): Layout {
         // G1, safety rule 2: the decision layout never shows the Progress tile.
-        val layout = if (f.atLaunch) layout0.filter { it.first != TileId.TROPHIES } else layout0
+        // G1 review: Show trophies off hides it too, before the demo and edit return.
+        val layout = if (f.atLaunch || !f.showTrophies) layout0.filter { it.first != TileId.TROPHIES } else layout0
         if (f.demo || f.edit) return layout
         return layout.filter { (id, _) ->
             when (id) {
@@ -52,6 +55,13 @@ object HomeTiles {
             }
         }
     }
+
+    /**
+     * G1 review: the tiles edit mode offers under "Add a tile": those not in [layout], without the Progress tile in
+     * "At launch" or with Show trophies off.
+     */
+    fun addable(layout: Layout, atLaunch: Boolean, showTrophies: Boolean): List<TileId> =
+        TileId.entries.filter { t -> layout.none { it.first == t } && !(t == TileId.TROPHIES && (atLaunch || !showTrophies)) }
 
     /** R2: a layout without the Start tile gets a full-width Start button under the moment switch (not while editing). */
     fun needsStartButton(layout: Layout, edit: Boolean): Boolean = !edit && layout.none { it.first == TileId.START }
