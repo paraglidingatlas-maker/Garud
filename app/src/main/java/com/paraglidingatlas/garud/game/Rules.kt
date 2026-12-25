@@ -1,0 +1,152 @@
+package com.paraglidingatlas.garud.game
+
+import org.json.JSONObject
+
+// G0.2: rules as data (05, section 3.4). A rules file can add a trophy, a tier or new words; it cannot add a metric,
+// so it cannot add code or reward anything the app does not already count safely.
+
+/** The closed vocabulary. [wire] is the name in the rules file; [ground] metrics come from the ground facts. */
+enum class Metric(val wire: String, val ground: Boolean = false) {
+    FLIGHTS("flights"),
+    AIRTIME_H("airtime_h"),
+    SITES_FLOWN("sites_flown"),
+    ATLAS_SITE_FLOWN("atlas_site_flown"),
+    READINESS_BEFORE_FLIGHT("readiness_before_flight"),
+    PREFLIGHT_BEFORE_FLIGHT("preflight_before_flight"),
+    SOS_CONTACT_SET("sos_contact_set", ground = true),
+    RETRIEVE_CONTACT_SET("retrieve_contact_set", ground = true),
+    OWN_LIMITS_SET("own_limits_set", ground = true),
+    RESERVE_IN_DATE("reserve_packed_within_interval", ground = true);
+
+    companion object {
+        fun of(wire: String?): Metric? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
+/** [RECORDED]: Garud recordings after the game started; [ANY]: history too, shown "from your history". */
+enum class Scope(val wire: String) { RECORDED("recorded"), ANY("any") }
+
+/** 03, section 4: green is safe to reward; amber only through the amber gate. */
+enum class Grade(val wire: String) { GREEN("green"), AMBER("amber") }
+
+/** A rule earned once per Atlas site or per region. */
+enum class Each(val wire: String) { SITE("site"), REGION("region") }
+
+data class RuleGroup(val id: String, val title: Map<String, String>)
+
+data class Rule(
+    val id: String,
+    val rev: Int,
+    val group: String,
+    val metric: Metric,
+    val scope: Scope,
+    val grade: Grade,
+    val atLeast: Double? = null,
+    val tiers: List<Double> = emptyList(),
+    val each: Each? = null,
+    val title: Map<String, String> = emptyMap(),
+    val text: Map<String, String> = emptyMap(),
+    val retired: Boolean = false,
+    /** Only for a rule that awarded wrongly: its awards are taken back. */
+    val revoke: Boolean = false
+) {
+    /** The thresholds to cross: the tiers, or the one [atLeast] (1 when neither is given). */
+    val thresholds: List<Double> get() = tiers.ifEmpty { listOf(atLeast ?: 1.0) }
+}
+
+data class RuleSet(val version: Int, val updated: String, val groups: List<RuleGroup>, val rules: List<Rule>) {
+    fun rule(id: String): Rule? = rules.firstOrNull { it.id == id }
+}
+
+object Rules {
+    /**
+     * Never a metric (05 Appendix B, 03 rule 11): flying outcomes that push towards risk, numbers that are not
+     * trustworthy as measured, and self-reports that must stay honest. Matched against metric names.
+     */
+    val DENY: Set<String> = setOf(
+        "altitude", "max_alt", "height_above_ground", "agl", "climb", "sink", "g_force", "gforce", "bank", "speed",
+        "wind", "track_length", "longest", "collapse", "manoeuvre", "maneuver", "spiral", "stall", "spin", "reserve_throw",
+        "pulse", "heart", "stress", "variability", "hrv", "readiness_score", "sleep", "feel", "rating", "confidence",
+        "scare", "consecutive", "streak", "flights_per_day", "per_day"
+    )
+
+    private const val EM_DASH = '\u2014'
+
+    /** True when a metric name would reward something on the deny list. */
+    fun denied(wire: String): Boolean {
+        val w = wire.lowercase(java.util.Locale.ROOT)
+        return DENY.any { w.contains(it) }
+    }
+
+    /**
+     * Every problem with a rules file, or none: a metric not in the vocabulary or on the deny list, an em-dash in any
+     * text, a link that is not https, a rule without an id, unknown scope or grade, an "each" other than site or
+     * region, thresholds that are not positive and rising, or a duplicate id. Runs in the tests and on every download.
+     */
+    fun lint(text: String): List<String> {
+        val problems = ArrayList<String>()
+        if (text.contains(EM_DASH)) problems += "an em-dash in the text"
+        Regex("http://[^\"\\s]*").findAll(text).forEach { problems += "a link that is not https: ${it.value}" }
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return problems + "not JSON"
+        if (o.optInt("version", 0) <= 0) problems += "no version"
+        val rules = o.optJSONArray("rules") ?: return problems + "no rules"
+        val ids = HashSet<String>()
+        for (i in 0 until rules.length()) {
+            val r = rules.optJSONObject(i) ?: run { problems += "rule $i is not an object"; null } ?: continue
+            val id = r.optString("id")
+            if (id.isBlank()) problems += "rule $i has no id"
+            if (!ids.add(id)) problems += "$id: id used twice"
+            val m = r.optString("metric")
+            if (Metric.of(m) == null) problems += "$id: metric \"$m\" is not in the vocabulary"
+            if (denied(m)) problems += "$id: metric \"$m\" is on the deny list"
+            if (r.has("scope") && Scope.entries.none { it.wire == r.optString("scope") }) problems += "$id: unknown scope"
+            if (Grade.entries.none { it.wire == r.optString("grade", "green") }) problems += "$id: unknown grade"
+            if (r.has("each") && Each.entries.none { it.wire == r.optString("each") }) problems += "$id: unknown each"
+            val tiers = r.optJSONArray("tiers")?.let { a -> (0 until a.length()).map { a.optDouble(it) } }.orEmpty()
+            if (tiers.any { it.isNaN() || it <= 0 } || tiers.zipWithNext().any { (a, b) -> b <= a }) problems += "$id: tiers must be positive and rising"
+            if (r.has("atLeast") && !(r.optDouble("atLeast") > 0)) problems += "$id: atLeast must be positive"
+            if (r.optInt("rev", 1) < 1) problems += "$id: rev must be 1 or more"
+        }
+        return problems
+    }
+
+    private fun words(o: JSONObject?): Map<String, String> =
+        o?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } }.orEmpty()
+
+    /** Parses a file that passed [lint]. Throws on anything it cannot read. */
+    fun parse(text: String): RuleSet {
+        val o = JSONObject(text)
+        val groups = o.optJSONArray("groups")?.let { a ->
+            (0 until a.length()).map { i -> a.getJSONObject(i).let { RuleGroup(it.getString("id"), words(it.optJSONObject("title"))) } }
+        }.orEmpty()
+        val rules = o.getJSONArray("rules").let { a ->
+            (0 until a.length()).map { i ->
+                val r = a.getJSONObject(i)
+                Rule(
+                    id = r.getString("id"), rev = r.optInt("rev", 1), group = r.optString("group"),
+                    metric = Metric.of(r.getString("metric")) ?: error("metric"),
+                    scope = Scope.entries.firstOrNull { it.wire == r.optString("scope") } ?: Scope.RECORDED,
+                    grade = Grade.entries.firstOrNull { it.wire == r.optString("grade", "green") } ?: error("grade"),
+                    atLeast = if (r.has("atLeast")) r.getDouble("atLeast") else null,
+                    tiers = r.optJSONArray("tiers")?.let { t -> (0 until t.length()).map { t.getDouble(it) } }.orEmpty(),
+                    each = if (r.has("each")) Each.entries.first { it.wire == r.getString("each") } else null,
+                    title = words(r.optJSONObject("title")), text = words(r.optJSONObject("text")),
+                    retired = r.optBoolean("retired", false), revoke = r.optBoolean("revoke", false)
+                )
+            }
+        }
+        return RuleSet(o.getInt("version"), o.optString("updated"), groups, rules)
+    }
+
+    /** The rules from [text] when it lints clean and parses, else null (a bad download is ignored). */
+    fun load(text: String?): RuleSet? {
+        if (text.isNullOrBlank()) return null
+        if (lint(text).isNotEmpty()) return null
+        return runCatching { parse(text) }.getOrNull()
+    }
+
+    /** "{n} hours in the air" with n filled in; "{site}" with the site's name. */
+    fun words(template: String, n: Double?, site: String?): String =
+        template.replace("{n}", n?.let { if (it == Math.floor(it)) it.toLong().toString() else it.toString() } ?: "")
+            .replace("{site}", site ?: "")
+}

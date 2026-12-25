@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "updated": "2026-12-25",
+  "note": "Rules v0 for the silent check in G0. Nothing here is shown to pilots yet; G1 replaces it with rules v1.",
+  "groups": [
+    {"id": "milestones", "title": {"en": "Milestones"}},
+    {"id": "logbook", "title": {"en": "Your logbook"}},
+    {"id": "passport", "title": {"en": "Atlas passport"}},
+    {"id": "habits", "title": {"en": "Good habits"}}
+  ],
+  "rules": [
+    {"id": "first-garud-flight", "rev": 1, "group": "milestones", "metric": "flights", "scope": "recorded", "grade": "green",
+     "atLeast": 1, "title": {"en": "First flight with Garud"}, "text": {"en": "Recorded, saved and debriefed."}},
+    {"id": "flights", "rev": 1, "group": "logbook", "metric": "flights", "scope": "any", "grade": "green",
+     "tiers": [10, 25, 50, 100], "title": {"en": "{n} flights"}, "text": {"en": "Every logged flight counts."}},
+    {"id": "hours", "rev": 1, "group": "logbook", "metric": "airtime_h", "scope": "any", "grade": "green",
+     "tiers": [10, 25, 50, 100], "title": {"en": "{n} hours in the air"}, "text": {"en": "Take-off to landing, every logged flight."}},
+    {"id": "sites", "rev": 1, "group": "logbook", "metric": "sites_flown", "scope": "any", "grade": "green",
+     "tiers": [3, 5, 10], "title": {"en": "{n} sites"}, "text": {"en": "Take-offs more than a kilometre apart."}},
+    {"id": "atlas-site", "rev": 1, "group": "passport", "metric": "atlas_site_flown", "scope": "any", "grade": "green",
+     "each": "site", "title": {"en": "{site}"}, "text": {"en": "Flown from {site}."}},
+    {"id": "sos-contact", "rev": 1, "group": "habits", "metric": "sos_contact_set", "grade": "green",
+     "title": {"en": "SOS contact set"}, "text": {"en": "Someone to text if things go wrong."}},
+    {"id": "retrieve-contact", "rev": 1, "group": "habits", "metric": "retrieve_contact_set", "grade": "green",
+     "title": {"en": "Retrieve contact set"}, "text": {"en": "Someone to fetch you after landing."}},
+    {"id": "own-limits", "rev": 1, "group": "habits", "metric": "own_limits_set", "grade": "green",
+     "title": {"en": "Your own limits"}, "text": {"en": "Go or no-go limits set by you."}},
+    {"id": "reserve-in-date", "rev": 1, "group": "habits", "metric": "reserve_packed_within_interval", "grade": "green",
+     "title": {"en": "Reserve in date"}, "text": {"en": "Repacked within your interval."}},
+    {"id": "readiness-first", "rev": 1, "group": "habits", "metric": "readiness_before_flight", "scope": "recorded", "grade": "green",
+     "atLeast": 1, "title": {"en": "Ready check"}, "text": {"en": "A readiness check the morning of a flight."}},
+    {"id": "preflight-first", "rev": 1, "group": "habits", "metric": "preflight_before_flight", "scope": "recorded", "grade": "green",
+     "atLeast": 1, "title": {"en": "Pre-flight check"}, "text": {"en": "The pre-flight check before a flight."}}
+  ]
+}
