@@ -48,7 +48,7 @@ class RecordingService : Service() {
     // Wave 5, R3: every method written out, as Android before 10 calls the status ones and has no defaults for them.
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(loc: Location) {
-            if (isMock(loc)) mockFixes++ // G0, E2: counted only; the fix is used as before
+            if (isMock(loc)) { mockFixes++; journal?.setMockFixes(mockFixes) } // G0, E2: counted only; the fix is used as before
             FlightRecorder.onLocation(
                 tMs = loc.time,
                 lat = loc.latitude,
@@ -263,7 +263,7 @@ class RecordingService : Service() {
         FlightRecorder.stop()
         val j = journal
         journal = null
-        try { j?.close() } catch (_: Exception) {}
+        try { j?.writeMockFixes(mockFixes); j?.close() } catch (_: Exception) {} // review fix: the exact mock count
         stopForeground(STOP_FOREGROUND_REMOVE)
         alertStopped()
         stopSelf()
@@ -484,6 +484,7 @@ class RecordingService : Service() {
         val pressure = sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
         baroFilter.reset()
         journal = r.journal
+        mockFixes = r.contents.mockFixes // review fix: a resumed recording keeps its mock count
         FlightRecorder.onArm = ::onArmSignal
         val armed = FlightRecorder.resume(r.contents, r.active, pressure != null, r.journal)
         stillArmed = false
@@ -581,7 +582,7 @@ class RecordingService : Service() {
             }
             // Saved properly (or too short to keep): the safety copy is no longer needed.
             // If saving failed, it stays and is recovered at the next start.
-            if (ok) journal?.discard() else journal?.close()
+            if (ok) journal?.discard() else { journal?.writeMockFixes(mocks); journal?.close() } // review fix: kept for recovery
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 saving = false
                 if (_startProblem.value == BUSY) _startProblem.value = null // Wave 5 fix

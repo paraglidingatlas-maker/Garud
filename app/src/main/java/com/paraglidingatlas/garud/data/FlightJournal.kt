@@ -85,6 +85,22 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
         accel.write(FlightFiles.accelLine(a))
     }
 
+    /**
+     * Review fix: the mock-location fixes counted so far, kept in the journal so a recovered or resumed recording keeps
+     * them. Written on the first one and then every [MOCK_EVERY] (a tiny file; nothing changes in the air).
+     */
+    @Synchronized
+    fun setMockFixes(n: Int) {
+        if (n <= 0 || (n != 1 && n % MOCK_EVERY != 0)) return
+        writeMockFile(dir, n)
+    }
+
+    /** Review fix: the exact count, written when the recording ends or the journal is closed for recovery. */
+    @Synchronized
+    fun writeMockFixes(n: Int) {
+        if (n > 0) writeMockFile(dir, n)
+    }
+
     @Synchronized
     fun addWind(w: WindPoint) {
         wind.write(FlightFiles.windLine(w))
@@ -111,6 +127,22 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
         private const val RR = "rr.csv"
         /** Wave 5 fix: holds the logbook id once the flight is saved ([markSaved]). */
         const val SAVED = "saved.txt"
+
+        /** Review fix: holds the count of mock-location fixes, when there were any. */
+        const val MOCK = "mock.txt"
+        const val MOCK_EVERY = 30
+
+        private fun writeMockFile(d: File, n: Int) {
+            try {
+                val tmp = File(d, "$MOCK.tmp")
+                tmp.writeText(n.toString())
+                if (!tmp.renameTo(File(d, MOCK))) { File(d, MOCK).writeText(n.toString()); tmp.delete() }
+            } catch (_: Exception) {}
+        }
+
+        /** The mock-location fixes kept in journal [d] (0 when none). */
+        fun mockFixesIn(d: File): Int =
+            try { File(d, MOCK).takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 0 } catch (e: Exception) { 0 }
 
         /** The logbook id a journal folder [d] was saved as, if it was. */
         fun savedId(d: File): String? = try { File(d, SAVED).takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
@@ -221,7 +253,8 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
             }
         }.toList()
 
-        class Contents(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras)
+        /** [mockFixes]: review fix, the mock-location fixes kept in the journal. */
+        class Contents(val samples: List<Sample>, val rr: List<RrInterval>, val extras: FlightExtras, val mockFixes: Int = 0)
 
         /** Everything a journal folder holds; missing or cut-off files give what could be read. */
         fun read(d: File): Contents {
@@ -233,7 +266,8 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
                     events = FlightFiles.parseEvents(text(FlightFiles.EVENTS)),
                     accel = FlightFiles.parseAccel(text(FlightFiles.ACCEL)),
                     wind = FlightFiles.parseWind(text(FlightFiles.WIND))
-                )
+                ),
+                mockFixesIn(d)
             )
         }
 
@@ -295,7 +329,7 @@ class FlightJournal private constructor(private val dir: File, append: Boolean =
             synchronized(lock) { if (!keepLive && owner == null) stash(d) }
             return synchronized(recovering) {
                 recoverAll(d, recordingNow = true, isSaved = { id -> FlightStore.exists(context, id) }) { j ->
-                    FlightStore.save(context, j.samples, j.rr, extras = j.extras)
+                    FlightStore.save(context, j.samples, j.rr, extras = j.extras, mockFixes = j.mockFixes) // review fix
                 }.lastOrNull()
             }
         }

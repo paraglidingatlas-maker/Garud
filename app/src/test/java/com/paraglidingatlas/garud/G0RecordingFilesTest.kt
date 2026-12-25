@@ -25,6 +25,41 @@ class G0RecordingFilesTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    private fun fix(t: Long) = com.paraglidingatlas.garud.data.Sample(t, 0.6, 35.5, 1500.0, 1480.0, 8f, 0f, null)
+
+    @Test
+    fun aRecoveredJournalKeepsItsMockFixes() {
+        // Review fix: the mock count is kept in the journal, so a recovered recording still never counts.
+        val live = File(tmp.root, "in-flight")
+        val j = com.paraglidingatlas.garud.data.FlightJournal.openIn(live)
+        (0 until 40).forEach { j.add(fix(1_798_000_000_000L + it * 1000L)) }
+        assertEquals(0, com.paraglidingatlas.garud.data.FlightJournal.read(live).mockFixes)
+        j.setMockFixes(1) // written on the first one
+        assertEquals(1, com.paraglidingatlas.garud.data.FlightJournal.read(live).mockFixes)
+        j.setMockFixes(2) // not every fix
+        assertEquals(1, com.paraglidingatlas.garud.data.FlightJournal.read(live).mockFixes)
+        j.setMockFixes(com.paraglidingatlas.garud.data.FlightJournal.MOCK_EVERY)
+        assertEquals(com.paraglidingatlas.garud.data.FlightJournal.MOCK_EVERY, com.paraglidingatlas.garud.data.FlightJournal.read(live).mockFixes)
+        j.writeMockFixes(37) // the exact count when the journal is closed
+        // The app was killed here: recovery saves the flight with the count.
+        var mocks = -1
+        val ids = com.paraglidingatlas.garud.data.FlightJournal.recoverAll(live, recordingNow = false) { mocks = it.mockFixes; "id" }
+        assertEquals(listOf("id"), ids)
+        assertEquals(37, mocks)
+        // A resumed journal keeps it too.
+        val again = com.paraglidingatlas.garud.data.FlightJournal.openIn(live)
+        (0 until 20).forEach { again.add(fix(1_798_000_100_000L + it * 1000L)) }
+        again.setMockFixes(1)
+        val now = System.currentTimeMillis()
+        again.writeActive(com.paraglidingatlas.garud.data.ActiveFlight(startMs = now - 60_000, updatedMs = now))
+        again.close()
+        assertEquals(1, com.paraglidingatlas.garud.data.FlightJournal.resumeIn(live, now)!!.contents.mockFixes)
+        // The recording service restores it on resume and passes it on at recovery.
+        val service = File("src/main/java/com/paraglidingatlas/garud/record/RecordingService.kt").readText()
+        assertTrue(service.contains("mockFixes = r.contents.mockFixes"))
+        assertTrue(File("src/main/java/com/paraglidingatlas/garud/data/FlightJournal.kt").readText().contains("mockFixes = j.mockFixes"))
+    }
+
     @Test
     fun metaKeepsMockFixesAndImportTime() {
         val m = FlightMeta(app = "0.1.54", mockFixes = 12, importedMs = 1_766_000_000_000)
