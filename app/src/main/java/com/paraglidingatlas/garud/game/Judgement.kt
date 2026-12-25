@@ -51,7 +51,11 @@ data class Judgement(
     val currency: List<CurrencyFlag> = emptyList(),
     val fetchedMs: Long? = null,
     val createdMs: Long = 0L,
-    val judgedMs: Long? = null
+    val judgedMs: Long? = null,
+    /** Review fix: the forecast's IANA time zone ("Europe/Berlin"), for the local hour on either side of a clock change. */
+    val timezone: String? = null,
+    /** Review fix: the stamp of the flight's cut file when this was written (0: no cut), so a cut leads to a new look. */
+    val cutStamp: Long = 0L
 ) {
     val currencyKinds: Set<CurrencyKind> get() = currency.map { it.kind }.toSet()
 }
@@ -70,8 +74,23 @@ object Judge {
     const val PENDING_MS = 7 * 24 * 3_600_000L
     private const val DAY_MS = 24 * 3_600_000L
 
-    /** The forecast hour a take-off at [takeoffMs] falls in, by the place's local time; null when not in [f]. */
-    fun hourOf(f: WeatherForecast, takeoffMs: Long) = Weather.localNow(f, takeoffMs).let { local -> f.hours.firstOrNull { it.time.startsWith(local) } }
+    /**
+     * The zone of a forecast or a judgement: the IANA zone when it reads (review fix: right on either side of a clock
+     * change), else the single UTC offset given, else null.
+     */
+    fun zoneOf(timezone: String?, utcOffsetS: Int?): java.time.ZoneId? =
+        timezone?.takeIf { it.isNotBlank() }?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+            ?: utcOffsetS?.let { runCatching { java.time.ZoneOffset.ofTotalSeconds(it) }.getOrNull() }
+
+    /** Local "yyyy-MM-ddTHH" of [ms] in [zone]. */
+    fun localHour(ms: Long, zone: java.time.ZoneId): String =
+        java.time.Instant.ofEpochMilli(ms).atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH", Locale.US))
+
+    /** The forecast hour a take-off at [takeoffMs] falls in, by the place's local time then; null when not in [f]. */
+    fun hourOf(f: WeatherForecast, takeoffMs: Long): com.paraglidingatlas.garud.data.WeatherHour? {
+        val local = zoneOf(f.timezone, f.utcOffsetS)?.let { localHour(takeoffMs, it) } ?: Weather.localNow(f, takeoffMs)
+        return f.hours.firstOrNull { it.time.startsWith(local) }
+    }
 
     /** The newest saved forecast within [SEEN_M] of the take-off, fetched in the day before it, holding its hour. */
     fun pickSeen(saved: List<CachedForecast>, lat: Double, lon: Double, takeoffMs: Long): CachedForecast? =
@@ -89,8 +108,24 @@ object Judge {
         return if (n > PAST_DAYS_MAX + 1) null else n.coerceAtMost(PAST_DAYS_MAX)
     }
 
-    /** The request for one place after the fact. */
-    fun afterUrl(lat: Double, lon: Double, pastDays: Int) = Weather.url(lat, lon) + "&past_days=$pastDays"
+    /**
+     * Review fix: only the hourly values go or no-go judges on: wind, gusts, temperature and dew point (cloud base),
+     * CAPE and boundary layer (thermals), rain chance, and the pressure levels (wind aloft).
+     */
+    val GONOGO_HOURLY: List<String> = listOf(
+        "wind_speed_10m", "wind_gusts_10m", "temperature_2m", "dew_point_2m", "cape", "boundary_layer_height",
+        "precipitation_probability"
+    ) + Weather.LEVELS.flatMap { listOf("wind_speed_${it}hPa", "wind_direction_${it}hPa", "geopotential_height_${it}hPa") }
+
+    /** The request for one or more places after the fact (Open-Meteo takes lists of places). */
+    fun afterUrl(points: List<Pair<Double, Double>>, pastDays: Int): String {
+        fun list(f: (Pair<Double, Double>) -> Double) = points.joinToString(",") { String.format(Locale.US, "%.4f", f(it)) }
+        return "https://api.open-meteo.com/v1/forecast?latitude=${list { it.first }}&longitude=${list { it.second }}" +
+            "&hourly=${GONOGO_HOURLY.joinToString(",")}&daily=sunrise,sunset&timezone=auto&forecast_days=1" +
+            "&wind_speed_unit=kmh&past_days=$pastDays"
+    }
+
+    fun afterUrl(lat: Double, lon: Double, pastDays: Int) = afterUrl(listOf(lat to lon), pastDays)
 
     /**
      * Judges [j]'s take-off hour with [f]: the pilot's limits ([pilot]) with the currency flags, as go or no-go shows it;
@@ -105,6 +140,7 @@ object Judge {
         val gameV = GoNoGo.judge(h, day, j.groundM, game)
         return j.copy(
             state = JudgeState.JUDGED, source = source, hour = h.time.take(13), utcOffsetS = f.utcOffsetS, sunset = day?.sunset,
+            timezone = f.timezone.takeIf { it.isNotBlank() },
             verdict = shown.verdict, reasons = shown.reasons, limits = pilot.values,
             gameVerdict = gameV.verdict, gameReasons = gameV.reasons, gameLimits = game.values,
             fetchedMs = fetchedMs, judgedMs = nowMs
@@ -128,25 +164,29 @@ object Judge {
         if (j.state == JudgeState.PENDING && (nowMs - j.landingMs > PENDING_MS || !judgeable(j.takeoffMs, nowMs))) j.copy(state = JudgeState.UNKNOWN)
         else j
 
-    /** Landed at least [minutesBefore] before sunset, when the forecast gave a sunset; null when unknown. */
-    fun landedBeforeSunset(j: Judgement, minutesBefore: Int = 30): Boolean? {
-        val off = j.utcOffsetS ?: return null
+    /**
+     * Landed at [landingMs] at least [minutesBefore] before sunset, when the forecast gave a sunset; null when unknown.
+     * Review fix: [landingMs] is the landing from the flight's data as it is now (a cut moves it), not the one kept in
+     * judgement.json; local times in the forecast's own zone.
+     */
+    fun landedBeforeSunset(j: Judgement, landingMs: Long = j.landingMs, minutesBefore: Int = 30): Boolean? {
+        val zone = zoneOf(j.timezone, j.utcOffsetS) ?: return null
         val set = j.sunset ?: return null
         val h = set.take(2).toIntOrNull() ?: return null
         val m = set.drop(3).take(2).toIntOrNull() ?: return null
-        val localLanding = Math.floorMod(j.landingMs + off * 1000L, DAY_MS) / 60_000
+        val land = java.time.Instant.ofEpochMilli(landingMs).atZone(zone)
+        val off = java.time.Instant.ofEpochMilli(j.takeoffMs).atZone(zone)
         // Landing on a later local day than take-off (a night flight) is never before sunset.
-        val sameDay = Math.floorDiv(j.landingMs + off * 1000L, DAY_MS) == Math.floorDiv(j.takeoffMs + off * 1000L, DAY_MS)
-        return sameDay && localLanding <= h * 60 + m - minutesBefore
+        return land.toLocalDate() == off.toLocalDate() && land.hour * 60 + land.minute <= h * 60 + m - minutesBefore
     }
 
     // ---------- words ----------
 
     /** "13:10", the take-off in the place's local time (the phone's when the forecast gave none). */
     fun takeoffClock(j: Judgement, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
-        val fmt = java.text.SimpleDateFormat("HH:mm", Locale.UK)
-        fmt.timeZone = j.utcOffsetS?.let { java.util.SimpleTimeZone(it * 1000, "place") } ?: zone
-        return fmt.format(java.util.Date(j.takeoffMs))
+        // Review fix: the place's own zone (right across a clock change), else its offset, else the phone's.
+        val z = zoneOf(j.timezone, j.utcOffsetS) ?: zone.toZoneId()
+        return java.time.Instant.ofEpochMilli(j.takeoffMs).atZone(z).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", Locale.UK))
     }
 
     /**
@@ -202,6 +242,8 @@ object Judge {
         j.fetchedMs?.let { put("fetchedMs", it) }
         put("createdMs", j.createdMs)
         j.judgedMs?.let { put("judgedMs", it) }
+        j.timezone?.let { put("timezone", it) }
+        if (j.cutStamp != 0L) put("cutStamp", j.cutStamp)
     }.toString()
 
     fun decode(text: String): Judgement? = runCatching {
@@ -229,7 +271,9 @@ object Judge {
             currency = currency,
             fetchedMs = if (o.has("fetchedMs")) o.optLong("fetchedMs") else null,
             createdMs = o.optLong("createdMs"),
-            judgedMs = if (o.has("judgedMs")) o.optLong("judgedMs") else null
+            judgedMs = if (o.has("judgedMs")) o.optLong("judgedMs") else null,
+            timezone = if (o.has("timezone")) o.optString("timezone") else null,
+            cutStamp = o.optLong("cutStamp", 0L)
         )
     }.getOrNull()
 

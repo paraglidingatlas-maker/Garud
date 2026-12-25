@@ -110,8 +110,16 @@ class G0JudgementTest {
         assertEquals(kerio.hours.size, many[1].hours.size)
         val j = Judge.judge(base(), many[0], JudgeSource.AFTER, takeoff + day, defaults, defaults, takeoff + day)!!
         assertEquals(JudgeSource.AFTER, j.source)
-        assertTrue(Judge.afterUrl(0.6678, 35.647, 3).endsWith("&past_days=3"))
-        assertTrue(Judge.afterUrl(0.6678, 35.647, 3).startsWith(Weather.url(0.6678, 35.647)))
+        val url = Judge.afterUrl(0.6678, 35.647, 3)
+        assertTrue(url.endsWith("&past_days=3"))
+        assertTrue(url.contains("timezone=auto"))
+        // Review fix: only what go or no-go judges on.
+        assertTrue(url.contains("wind_gusts_10m") && url.contains("boundary_layer_height") && url.contains("geopotential_height_850hPa"))
+        assertFalse(url.contains("cloud_cover_low") || url.contains("wind_direction_10m") || url.contains("precipitation,"))
+        // What the narrow answer gives judges the same as the full one.
+        val narrow = Weather.parse(kerioText.replace("\"cloud_cover_low\"", "\"x_low\""))
+        assertEquals(Judge.judge(base(), kerio, JudgeSource.AFTER, 1, defaults, defaults, 1)!!.verdict,
+            Judge.judge(base(), narrow, JudgeSource.AFTER, 1, defaults, defaults, 1)!!.verdict)
     }
 
     @Test
@@ -190,17 +198,102 @@ class G0JudgementTest {
 
     @Test
     fun limitsHistoryRecordsOnlyChangesAndRoundTrips() {
+        val m = 60_000L
         var h = LimitsHistory.record(emptyList(), 1000, defaults)
-        h = LimitsHistory.record(h, 2000, defaults)
+        h = LimitsHistory.record(h, 20 * m, defaults)
         assertEquals(1, h.size)
-        h = LimitsHistory.record(h, 3000, lim(18.0, 22.0))
+        h = LimitsHistory.record(h, 40 * m, lim(18.0, 22.0))
         assertEquals(2, h.size)
         assertEquals(h, LimitsHistory.decode(LimitsHistory.encode(h)))
         assertTrue(LimitsHistory.decode("{broken").isEmpty())
-        assertEquals(3, LimitsHistory.merge(h, listOf(LimitsEntry(2500, defaults), h[0])).size)
-        var many = emptyList<LimitsEntry>()
-        for (i in 0 until LimitsHistory.CAP + 10) many = LimitsHistory.record(many, i.toLong(), lim(10.0 + i % 2, 20.0))
-        assertEquals(LimitsHistory.CAP, many.size)
+        assertEquals(3, LimitsHistory.merge(h, listOf(LimitsEntry(30 * m, defaults), h[0]), 40 * m).size)
+        // Review fix: a change within 10 minutes of the last replaces it; going back to what was before drops it.
+        val tried = LimitsHistory.record(h, 45 * m, lim(19.0, 23.0))
+        assertEquals(2, tried.size)
+        assertEquals(23.0, tried.last().limits[LimitKind.GUST], 0.0)
+        assertEquals(1, LimitsHistory.record(h, 45 * m, defaults).size)
+    }
+
+    @Test
+    fun threeHundredTapsBeforeTakeOffNeverLoosenTheFreeze() {
+        // Review fix: the pilot's limits for weeks, then 300 taps between loose and strict in the hour before take-off.
+        val strict = lim(15.0, 20.0)
+        var h = LimitsHistory.record(emptyList(), takeoff - 30 * day, strict)
+        for (i in 0 until 300) h = LimitsHistory.record(h, takeoff - 3_600_000 + i * 10_000L, if (i % 2 == 0) lim(40.0, 50.0) else lim(15.0, 21.0))
+        h = LimitsHistory.record(h, takeoff - 60_000, lim(40.0, 50.0))
+        assertTrue("coalesced: ${h.size}", h.size <= 3)
+        assertEquals(20.0, LimitsHistory.forGame(h, takeoff, defaults, PilotStage.XC)[LimitKind.GUST], 0.0)
+        assertEquals(strict, h.first().limits)
+    }
+
+    @Test
+    fun pruningKeepsWhatTheFreezeNeeds() {
+        // Review fix: entries an hour apart for 1000 hours: the newest one older than 72 h and everything after it stay;
+        // only older ones are capped.
+        val now = takeoff
+        val many = (0 until 1000).map { i -> LimitsEntry(now - (1000 - i) * 3_600_000L, lim(10.0 + i % 2, 20.0 + i % 3)) }
+        val pruned = LimitsHistory.prune(many, now)
+        val anchor = many.last { it.t <= now - LimitsHistory.FREEZE_MS }
+        assertTrue(pruned.contains(anchor))
+        assertEquals(many.filter { it.t >= anchor.t }, pruned.filter { it.t >= anchor.t })
+        assertEquals(LimitsHistory.CAP, pruned.count { it.t < anchor.t })
+        assertEquals(LimitsHistory.inForce(many, now - LimitsHistory.FREEZE_MS, defaults), LimitsHistory.inForce(pruned, now - LimitsHistory.FREEZE_MS, defaults))
+        assertEquals(pruned, LimitsHistory.merge(many, emptyList(), now))
+    }
+
+    @Test
+    fun theGameJudgesWithTheStricterOfFrozenAndTakeOffLimits() {
+        // Review fix: lowered on launch counts; raised on launch does not.
+        val lowered = listOf(LimitsEntry(takeoff - 10 * day, lim(15.0, 20.0)), LimitsEntry(takeoff - 3_600_000, lim(12.0, 16.0)))
+        assertEquals(16.0, LimitsHistory.forGame(lowered, takeoff, defaults, PilotStage.XC)[LimitKind.GUST], 0.0)
+        assertEquals(12.0, LimitsHistory.forGame(lowered, takeoff, defaults, PilotStage.XC)[LimitKind.WIND], 0.0)
+        val raised = listOf(LimitsEntry(takeoff - 10 * day, lim(15.0, 20.0)), LimitsEntry(takeoff - 3_600_000, lim(18.0, 30.0)))
+        assertEquals(20.0, LimitsHistory.forGame(raised, takeoff, defaults, PilotStage.XC)[LimitKind.GUST], 0.0)
+        // A minimum (cloud base): the higher one is the stricter.
+        val a = defaults.copy(values = defaults.values + (LimitKind.BASE to 800.0))
+        val b = defaults.copy(values = defaults.values + (LimitKind.BASE to 1200.0))
+        assertEquals(1200.0, LimitsHistory.stricter(a, b)[LimitKind.BASE], 0.0)
+    }
+
+    @Test
+    fun aPickedCompStageMustBeEarnedInTheLogbook() {
+        // Review fix: a new pilot who picks Comp is still judged with the new pilot's ceiling.
+        assertEquals(PilotStage.NEW, Stage.forTakeoff("comp", emptyList(), takeoff))
+        assertEquals(PilotStage.NEW, Stage.forTakeoff("xc", emptyList(), takeoff))
+        val logbook = (1..90).map { takeoff - it * day to 1_000L }
+        assertEquals(PilotStage.COMP, Stage.forTakeoff("comp", logbook, takeoff))
+        // Flights after this take-off do not count for it.
+        assertEquals(PilotStage.NEW, Stage.forTakeoff("comp", logbook.map { it.first + 100 * day to it.second }, takeoff))
+        // Students, new and club pilots stay as picked; nothing picked comes from the logbook.
+        assertEquals(PilotStage.CLUB, Stage.forTakeoff("club", logbook, takeoff))
+        assertEquals(PilotStage.XC, Stage.forTakeoff("", logbook, takeoff))
+        val loose = listOf(LimitsEntry(takeoff - 10 * day, lim(40.0, 50.0)))
+        val i = JudgeSync.Inputs(Prefs(pilotLevel = "comp"), emptyList(), emptyList(), loose, emptyList())
+        assertEquals(PilotStage.NEW, i.stageAt(takeoff))
+        assertEquals(19.0, i.gameLimits(takeoff)[LimitKind.WIND], 0.0)
+        assertEquals(24.0, i.gameLimits(takeoff)[LimitKind.GUST], 0.0)
+    }
+
+    private fun hour(time: String, wind: Double) = com.paraglidingatlas.garud.data.WeatherHour(
+        time, wind, 180.0, wind + 3, emptyList(), 20.0, 5.0, 100.0, 1000.0, 0.0, 0.0, 0.0)
+
+    @Test
+    fun theTakeOffHourFollowsTheClockChange() {
+        // Review fix: a forecast fetched in November (UTC+1) judging a take-off on 24 Oct 2026 at 13:10 summer time (UTC+2).
+        val t = java.time.Instant.parse("2026-10-24T11:10:00Z").toEpochMilli()
+        val f = com.paraglidingatlas.garud.data.WeatherForecast(47.0, 8.0, 1000.0, "Europe/Berlin", 3600,
+            listOf(hour("2026-10-24T12:00", 5.0), hour("2026-10-24T13:00", 45.0)),
+            listOf(com.paraglidingatlas.garud.data.WeatherDay("2026-10-24", "07:50", "18:20")))
+        val b = Judgement(t, t + 4 * 3_600_000L + 50 * 60_000L, 47.0, 8.0, 1000.0, JudgeState.PENDING)
+        val j = Judge.judge(b, f, JudgeSource.AFTER, t + day, defaults, defaults, t + day)!!
+        assertEquals("2026-10-24T13", j.hour)
+        assertEquals(Verdict.NOGO, j.verdict)
+        assertEquals("13:10", Judge.takeoffClock(j))
+        assertEquals("Europe/Berlin", Judge.decode(Judge.encode(j))!!.timezone)
+        // Landed 18:00 summer time: not 30 min before the 18:20 sunset (it would be 17:00 on the November offset).
+        assertEquals(false, Judge.landedBeforeSunset(j))
+        // The landing from the data now (a cut moved it to 17:00 summer time): before sunset.
+        assertEquals(true, Judge.landedBeforeSunset(j, t + 3 * 3_600_000L + 50 * 60_000L))
     }
 
     @Test
@@ -248,7 +341,7 @@ class G0JudgementTest {
     }
 
     private fun inputs(saved: List<CachedForecast> = emptyList()) =
-        JudgeSync.Inputs(Prefs(), emptyList(), emptyList(), emptyList(), PilotStage.NEW, saved)
+        JudgeSync.Inputs(Prefs(), emptyList(), emptyList(), emptyList(), saved)
 
     @Test
     fun flightsGetAJudgementAndPendingOnesAreJudgedAfter() {
@@ -271,6 +364,51 @@ class G0JudgementTest {
         assertNotNull(j.verdict)
         // Nothing left pending: no request.
         assertTrue(JudgeSync.networkPass(root, inputs(), now) { error("no request expected") }.isEmpty())
+    }
+
+    @Test
+    fun aFailedRequestBacksOffForSixHours() {
+        val root = tmp.newFolder("flights-backoff")
+        val dir = kerioFlight(root, "20261224-101000", takeoff)
+        val now = takeoff + 2 * 3_600_000
+        JudgeSync.localPass(root, inputs(), now)
+        val backoff = JudgeSync.FileBackoff(File(tmp.root, "judge-retry.json"))
+        var calls = 0
+        assertTrue(JudgeSync.networkPass(root, inputs(), now, backoff) { calls++; throw java.io.IOException("offline") }.isEmpty())
+        assertEquals(1, calls)
+        assertEquals(now + JudgeSync.BACKOFF_MS, backoff.nextTryMs())
+        // Within 6 h: no request at all.
+        assertTrue(JudgeSync.networkPass(root, inputs(), now + 3_600_000, backoff) { calls++; kerioText }.isEmpty())
+        assertEquals(1, calls)
+        assertEquals(JudgeState.PENDING, Judge.read(dir)!!.state)
+        // After: asked again and judged.
+        assertEquals(listOf("20261224-101000"), JudgeSync.networkPass(root, inputs(), now + JudgeSync.BACKOFF_MS, backoff) { calls++; kerioText })
+    }
+
+    @Test
+    fun aCutMovesTheLandingInTheJudgement() {
+        // Review fix: the landing follows the cut (and its undo), the take-off judged stays.
+        val root = tmp.newFolder("flights-cut")
+        val dir = kerioFlight(root, "20261224-101000", takeoff)
+        val now = takeoff + 2 * 3_600_000
+        JudgeSync.localPass(root, inputs(), now)
+        assertEquals(takeoff + 1_199_000, Judge.read(dir)!!.landingMs)
+        assertTrue(FlightFiles.writeCut(dir, takeoff + 600_000))
+        assertEquals(listOf("20261224-101000"), JudgeSync.localPass(root, inputs(), now))
+        assertEquals(takeoff + 600_000, Judge.read(dir)!!.landingMs)
+        assertEquals(takeoff, Judge.read(dir)!!.takeoffMs)
+        assertTrue(JudgeSync.localPass(root, inputs(), now).isEmpty())
+        FlightFiles.removeCut(dir)
+        JudgeSync.localPass(root, inputs(), now)
+        assertEquals(takeoff + 1_199_000, Judge.read(dir)!!.landingMs)
+    }
+
+    @Test
+    fun theLocalPassStopsInTheAir() {
+        val root = tmp.newFolder("flights-air")
+        val dir = kerioFlight(root, "20261224-101000", takeoff)
+        assertTrue(JudgeSync.localPass(root, inputs(), takeoff + 3_600_000) { true }.isEmpty())
+        assertNull(Judge.read(dir))
     }
 
     @Test

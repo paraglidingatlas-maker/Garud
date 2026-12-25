@@ -49,13 +49,15 @@ object GameSync {
         started = true
         scope.launch { FlightStore.changes.drop(1).collect { poke(app) } }
         // The limits history: every change of the limits in force, so the game can freeze them 72 h before take-off.
+        // Review fix: never written in the air (limits cannot be changed then; a change is kept on the ground).
         scope.launch {
             Settings.state.map { PersonalLimits.of(it) }.distinctUntilChanged().collect { l ->
-                runCatching { LimitsHistoryStore.record(app, l) }
+                if (!inAir()) runCatching { LimitsHistoryStore.record(app, l) }
             }
         }
+        // Review fix: no rules download while recording or armed.
         scope.launch {
-            if (runCatching { RulesStore.refresh(app) }.getOrDefault(false)) poke(app)
+            if (!inAir() && runCatching { RulesStore.refresh(app) }.getOrDefault(false)) poke(app)
         }
         poke(app)
     }
@@ -84,12 +86,12 @@ object GameSync {
         val prefs = Settings.state.value
         val entries = LogbookIndex.load(context)
         val sites = runCatching { SiteStore.load(context)?.sites }.getOrNull().orEmpty()
-        val real = entries.filter { !it.sample }
-        val stage = Stage.of(prefs.pilotLevel, real.size, real.sumOf { it.airtimeS } / 3600.0)
-        val inputs = JudgeSync.Inputs(prefs, entries, sites, LimitsHistoryStore.load(context), stage, JudgeSync.savedForecasts(context))
+        val inputs = JudgeSync.Inputs(prefs, entries, sites, LimitsHistoryStore.load(context), JudgeSync.savedForecasts(context))
+        // The stage the game would judge a take-off now with (each flight is judged with its own, from the logbook then).
+        val stage = inputs.stageAt(now)
         JudgeSync.localPass(root, inputs, now)
         if (inAir()) return
-        JudgeSync.networkPass(root, inputs, now)
+        JudgeSync.networkPass(root, inputs, now, backoff = JudgeSync.FileBackoff(File(GameFiles.dir(context), JudgeSync.BACKOFF_FILE)))
         if (inAir()) return
         _report.value = GameRunner.evaluate(context, root, entries, sites, prefs, stage, state0, now)
     }

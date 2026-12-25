@@ -43,6 +43,22 @@ object Stage {
     fun fromLogbook(flights: Int, hours: Double): PilotStage =
         if (flights >= XC_FLIGHTS && hours >= XC_HOURS) PilotStage.XC else PilotStage.NEW
 
+    /**
+     * Review fix: the stage the game judges a take-off at [takeoffMs] with. A picked cross-country or competition stage
+     * counts only when the logbook before that take-off (imports included, samples not) shows [XC_FLIGHTS] flights
+     * and [XC_HOURS] hours; otherwise the new pilot's ceiling. Student, new and club stay as picked; nothing picked is
+     * worked out from the same logbook. [flightsBefore]: (take-off time, airtime in seconds) of every real flight.
+     */
+    fun forTakeoff(picked: String, flightsBefore: List<Pair<Long, Long>>, takeoffMs: Long): PilotStage {
+        val before = flightsBefore.filter { it.first < takeoffMs }
+        val earned = fromLogbook(before.size, before.sumOf { it.second } / 3600.0)
+        return when (val p = PilotStage.of(picked)) {
+            null -> earned
+            PilotStage.XC, PilotStage.COMP -> if (earned == PilotStage.XC) p else PilotStage.NEW
+            else -> p
+        }
+    }
+
     fun ceiling(stage: PilotStage): Map<LimitKind, Double> = when (stage) {
         PilotStage.STUDENT, PilotStage.NEW, PilotStage.CLUB -> P2
         PilotStage.XC, PilotStage.COMP -> P3

@@ -26,6 +26,30 @@ object JudgeSync {
     /** Places per after-the-fact request (one Open-Meteo request takes lists of places). */
     const val BATCH = 10
     private const val MAX_BYTES = 8L shl 20
+    /** Review fix: after a failed request, no after-the-fact request for this long (kept in [BACKOFF_FILE]). */
+    const val BACKOFF_MS = 6 * 3_600_000L
+    const val BACKOFF_FILE = "judge-retry.json"
+
+    /** When the next after-the-fact request may be made (phone time). */
+    interface Backoff {
+        fun nextTryMs(): Long
+        fun set(ms: Long)
+    }
+
+    /** In memory, for tests. */
+    class MemoryBackoff(var at: Long = 0L) : Backoff {
+        override fun nextTryMs() = at
+        override fun set(ms: Long) { at = ms }
+    }
+
+    /** Kept in a small file in the game folder (a cache: never backed up). */
+    class FileBackoff(private val file: File) : Backoff {
+        override fun nextTryMs(): Long = runCatching { JSONObject(file.readText()).optLong("nextTryMs", 0L) }.getOrDefault(0L)
+        override fun set(ms: Long) { runCatching { GameFiles.writeAtomic(file, JSONObject().put("nextTryMs", ms).toString()) } }
+    }
+
+    /** Review fix: the stamp of a flight's cut file (0: none), kept in its judgement. */
+    fun cutStamp(dir: File): Long = File(dir, FlightFiles.CUT).let { if (it.exists()) it.lastModified() * 31 + it.length() + 1 else 0L }
 
     /** The take-off and landing of a flight: the first take-off and last landing events, else the first and last fix. */
     fun takeoffOf(samples: List<Sample>, events: List<FlightEvent>): Pair<Sample, Long>? {
@@ -79,29 +103,49 @@ object JudgeSync {
     /** What judging needs from the rest of the app, read once per run. */
     class Inputs(
         val prefs: Prefs, val entries: List<LogbookEntry>, val sites: List<Site>, val history: List<LimitsEntry>,
-        val stage: PilotStage, val saved: List<CachedForecast>
+        val saved: List<CachedForecast>
     ) {
+        private val real = entries.filter { !it.sample }.map { it.startMs to it.airtimeS }
         fun pilotLimits(takeoffMs: Long) = LimitsHistory.inForce(history, takeoffMs, PersonalLimits.of(prefs))
-        fun gameLimits(takeoffMs: Long) = LimitsHistory.forGame(history, takeoffMs, PersonalLimits.defaults(prefs.wing.cert), stage)
+        /** Review fix: the stage from the logbook before this take-off (a picked XC or Comp stage must be earned). */
+        fun stageAt(takeoffMs: Long) = Stage.forTakeoff(prefs.pilotLevel, real, takeoffMs)
+        fun gameLimits(takeoffMs: Long) = LimitsHistory.forGame(history, takeoffMs, PersonalLimits.defaults(prefs.wing.cert), stageAt(takeoffMs))
     }
 
     /**
      * Every flight folder without a judgement gets one (samples never do): judged from a saved forecast seen before
      * take-off, else pending, else unknown. Pending ones past their window become unknown. Returns the ids changed.
      */
-    fun localPass(root: File, inputs: Inputs, nowMs: Long): List<String> {
+    fun localPass(root: File, inputs: Inputs, nowMs: Long, inAir: () -> Boolean = GameSync::inAir): List<String> {
         val changed = ArrayList<String>()
         for (dir in (root.listFiles() ?: emptyArray()).filter { it.isDirectory && !it.name.startsWith(".") && !DemoFlights.isDemo(it.name) }) {
-            val existing = Judge.read(dir)
+            if (inAir()) break // review fix: stops as soon as a recording starts
+            val cut = cutStamp(dir)
+            var existing = Judge.read(dir)
+            var flight: com.paraglidingatlas.garud.data.Flight? = null
+            // Review fix: a cut (or its undo) since the judgement: the landing follows it, and a take-off that moved is
+            // judged again from the start.
+            if (existing != null && existing.cutStamp != cut) {
+                val f = FlightFiles.read(dir)
+                val now = f?.let { takeoffOf(it.samples, it.events) }
+                if (f != null && now != null) {
+                    if (now.first.t != existing.takeoffMs) { existing = null; flight = f }
+                    else {
+                        val moved = existing.copy(landingMs = now.second, cutStamp = cut)
+                        runCatching { Judge.write(dir, moved); changed += dir.name }
+                        existing = moved
+                    }
+                }
+            }
             if (existing != null) {
                 val e = Judge.expire(existing, nowMs)
                 if (e != existing) { runCatching { Judge.write(dir, e) }; changed += dir.name }
                 continue
             }
-            val f = FlightFiles.read(dir) ?: continue
+            val f = flight ?: FlightFiles.read(dir) ?: continue
             val (fix, _) = takeoffOf(f.samples, f.events) ?: continue
             val flags = currencyAt(dir.name, fix.t, fix.lat, fix.lon, f.meta?.wing, inputs.entries, inputs.sites)
-            val b = base(f.samples, f.events, flags) ?: continue
+            val b = base(f.samples, f.events, flags)?.copy(cutStamp = cut) ?: continue
             val seen = Judge.pickSeen(inputs.saved, b.lat, b.lon, b.takeoffMs)
             val j = Judge.initial(b, seen, inputs.pilotLimits(b.takeoffMs), inputs.gameLimits(b.takeoffMs), nowMs)
             runCatching { Judge.write(dir, j); changed += dir.name }
@@ -111,9 +155,13 @@ object JudgeSync {
 
     /**
      * Judges pending flights after the fact, [BATCH] places per request, the same values as the go or no-go forecast
-     * with `past_days`. Stops at once if a recording starts. Returns the ids judged.
+     * with `past_days`. Stops at once if a recording starts. Review fix: after a failed request, nothing more is asked
+     * for [BACKOFF_MS] (kept by [backoff]). Returns the ids judged.
      */
-    fun networkPass(root: File, inputs: Inputs, nowMs: Long, download: (String) -> String = ::download): List<String> {
+    fun networkPass(
+        root: File, inputs: Inputs, nowMs: Long, backoff: Backoff = MemoryBackoff(), download: (String) -> String = ::download
+    ): List<String> {
+        if (nowMs < backoff.nextTryMs()) return emptyList()
         val pending = (root.listFiles() ?: emptyArray()).filter { it.isDirectory && !DemoFlights.isDemo(it.name) }
             .mapNotNull { d -> Judge.read(d)?.takeIf { it.state == JudgeState.PENDING }?.let { d to it } }
             .sortedByDescending { it.second.takeoffMs }
@@ -121,9 +169,9 @@ object JudgeSync {
         for (chunk in pending.chunked(BATCH)) {
             if (GameSync.inAir()) break
             val days = chunk.mapNotNull { Judge.pastDays(it.second.takeoffMs, nowMs) }.maxOrNull() ?: continue
-            val url = if (chunk.size == 1) Judge.afterUrl(chunk[0].second.lat, chunk[0].second.lon, days)
-                else FlyableStore.url(chunk.map { it.second.lat to it.second.lon }) + "&past_days=$days"
-            val forecasts = runCatching { FlyableStore.parseMany(download(url)) }.getOrNull() ?: break // offline: try next run
+            val url = Judge.afterUrl(chunk.map { it.second.lat to it.second.lon }, days)
+            val forecasts = runCatching { FlyableStore.parseMany(download(url)) }.getOrNull()
+            if (forecasts == null) { backoff.set(nowMs + BACKOFF_MS); break } // offline or refused: wait 6 h
             chunk.forEachIndexed { i, (dir, j) ->
                 val fc = forecasts.getOrNull(i) ?: return@forEachIndexed
                 val judged = Judge.judge(j, fc, JudgeSource.AFTER, nowMs, inputs.pilotLimits(j.takeoffMs), inputs.gameLimits(j.takeoffMs), nowMs)

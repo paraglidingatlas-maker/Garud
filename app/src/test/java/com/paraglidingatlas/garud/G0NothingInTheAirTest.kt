@@ -12,16 +12,32 @@ import java.io.File
  */
 class G0NothingInTheAirTest {
     private val dir = File("src/main/java/com/paraglidingatlas/garud/game")
-    private val banned = listOf("Speech", "VarioSound", "Vibrator", "vibrat", "NotificationManager", "NotificationCompat", "Toast")
+    /** Review fix: the game's own screens are checked too. */
+    private val gameUi = listOf("TakeoffVerdict.kt", "GameCheckScreen.kt", "CutRecording.kt").map { File("src/main/java/com/paraglidingatlas/garud/ui", it) }
+    private val banned = listOf("Speech", "VarioSound", "Vibrator", "vibrat", "NotificationManager", "NotificationCompat", "Toast",
+        "TextToSpeech", "HapticFeedback", "performHapticFeedback", "Notification.Builder", "ToneGenerator", "Snackbar")
 
     @Test
     fun theGameFolderNamesNothingThatActsInTheAir() {
         val files = dir.listFiles { f -> f.name.endsWith(".kt") }!!.toList()
         assertTrue("the game folder has files", files.size >= 10)
-        for (f in files) {
+        gameUi.forEach { assertTrue("${it.name} is there", it.exists()) }
+        for (f in files + gameUi) {
             val text = f.readText()
             for (w in banned) assertTrue("${f.name} names $w", !text.contains(w, ignoreCase = w == "vibrat"))
+            assertTrue("${f.name} reads the recorder", f.parentFile == dir || !text.contains("FlightRecorder"))
         }
+    }
+
+    @Test
+    fun theBackgroundWorkChecksTheGuard() {
+        val sync = File(dir, "GameSync.kt").readText()
+        // No limits-history write and no rules download while recording or armed.
+        assertTrue(sync.contains("if (!inAir()) runCatching { LimitsHistoryStore.record(app, l) }"))
+        assertTrue(sync.contains("if (!inAir() && runCatching { RulesStore.refresh(app) }"))
+        // The local judging pass stops as soon as a recording starts.
+        val judge = File(dir, "JudgeSync.kt").readText()
+        assertTrue(Regex("for \\(dir in [^\\n]*\\n\\s*if \\(inAir\\(\\)\\) break").containsMatchIn(judge))
     }
 
     @Test
