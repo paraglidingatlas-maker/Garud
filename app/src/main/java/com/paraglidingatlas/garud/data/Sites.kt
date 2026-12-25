@@ -66,7 +66,11 @@ data class Site(
     val checked: Boolean,
     val source: String,
     /** Credit line for third-party data used for this site (OpenStreetMap etc.); empty when none. */
-    val credit: String
+    val credit: String,
+    // G1, builder C: the passport. The stamp radius around the area centre for a site without take-offs (null: 15 km),
+    // and the region's country (ISO 3166 alpha-2, empty when unknown).
+    val areaRadiusKm: Double? = null,
+    val countryCode: String = ""
 ) {
     /** The point used for distance: the first take-off, else the Atlas area centre. */
     val lat: Double get() = takeoffs.firstOrNull()?.lat ?: areaLat
@@ -84,10 +88,13 @@ data class SiteRegion(
     val rules: String,
     val hazards: List<SiteHazard>,
     val episodes: List<SiteEpisode>,
-    val sites: List<Site>
+    val sites: List<Site>,
+    /** G1, builder C: ISO 3166 alpha-2 of [country] ("countryCode" in the guide, else found from the name). */
+    val countryCode: String = ""
 )
 
-data class Atlas(val version: Int, val updated: String, val regions: List<SiteRegion>) {
+/** G1, builder C: [newsletter] is the Atlas newsletter sign-up link (https), empty while not set. */
+data class Atlas(val version: Int, val updated: String, val regions: List<SiteRegion>, val newsletter: String = "") {
     val sites: List<Site> get() = regions.flatMap { it.sites }
     fun site(id: String): Site? = sites.firstOrNull { it.id == id }
     fun region(id: String): SiteRegion? = regions.firstOrNull { it.id == id }
@@ -105,13 +112,14 @@ object AtlasJson {
         require(regions.map { it.id }.toSet().size == regions.size) { "region ids repeat" }
         val ids = regions.flatMap { r -> r.sites.map { it.id } }
         require(ids.toSet().size == ids.size) { "site ids repeat" }
-        return Atlas(version, o.optString("updated"), regions)
+        return Atlas(version, o.optString("updated"), regions, url(o.optString("newsletter"))) // G1, builder C: newsletter
     }
 
     fun parseOrNull(text: String?): Atlas? = text?.let { runCatching { parse(it) }.getOrNull() }
 
     private fun region(o: JSONObject): SiteRegion {
         val id = o.getString("id").also { require(it.isNotBlank()) }
+        val code = countryCode(o.optString("countryCode"), o.optString("country")) // G1, builder C
         return SiteRegion(
             id = id,
             name = o.getString("name").also { require(it.isNotBlank()) { "region without a name" } },
@@ -123,11 +131,26 @@ object AtlasJson {
             rules = o.optString("rules"),
             hazards = o.optJSONArray("hazards").objects().map { hazard(it) },
             episodes = o.optJSONArray("episodes").objects().map { episode(it) },
-            sites = o.optJSONArray("sites").objects().map { site(it, id) }
+            sites = o.optJSONArray("sites").objects().map { site(it, id, code) },
+            countryCode = code // G1, builder C
         )
     }
 
-    private fun site(o: JSONObject, regionId: String): Site {
+    /** G1, builder C: a two-letter code as given, else the country whose English name matches, else empty. */
+    fun countryCode(given: String, name: String): String {
+        val g = given.trim().uppercase(java.util.Locale.ROOT)
+        if (g.isNotEmpty()) {
+            require(g.length == 2 && g.all { it in 'A'..'Z' }) { "countryCode must be two letters: $given" }
+            return g
+        }
+        val n = name.trim()
+        if (n.isEmpty()) return ""
+        return java.util.Locale.getISOCountries().firstOrNull {
+            java.util.Locale("", it).getDisplayCountry(java.util.Locale.ENGLISH).equals(n, ignoreCase = true)
+        } ?: ""
+    }
+
+    private fun site(o: JSONObject, regionId: String, countryCode: String = ""): Site {
         val area = o.optJSONObject("area")
         val takeoffs = o.optJSONArray("takeoffs").objects().map { point(it) }
         val areaLat = area?.optDouble("lat", Double.NaN) ?: Double.NaN
@@ -154,7 +177,12 @@ object AtlasJson {
             // Anything but an explicit true counts as unchecked.
             checked = o.optBoolean("checked", false),
             source = o.optString("source"),
-            credit = o.optString("credit")
+            credit = o.optString("credit"),
+            // G1, builder C: the passport's radius around the area centre (km), when the guide gives one.
+            areaRadiusKm = area?.optDouble("radiusKm", Double.NaN)?.takeIf { !it.isNaN() }?.also {
+                require(it > 0 && it <= SiteGeo.MAX_AREA_RADIUS_KM) { "radiusKm out of range" }
+            },
+            countryCode = countryCode
         )
     }
 
@@ -222,6 +250,25 @@ object SiteGeo {
     /** The site the phone is at (within [AT_SITE_M]), or null. */
     fun atSite(sites: List<Site>, lat: Double, lon: Double): Site? =
         nearest(sites, lat, lon).firstOrNull()?.takeIf { it.distanceM <= AT_SITE_M }?.site
+
+    // ---- G1, builder C: the Atlas passport stamp ----
+    /** A stamp needs a take-off within this of one of the site's take-offs (as currency's new site). */
+    const val STAMP_TAKEOFF_M = Currency.NEW_SITE_M
+    /** For a site with only an area centre, unless the guide gives its own radius. */
+    const val STAMP_AREA_M = AT_SITE_M
+    /** The largest area radius the guide may give. */
+    const val MAX_AREA_RADIUS_KM = 50.0
+
+    /** The distance within which a take-off stamps [site]. */
+    fun stampRadiusM(site: Site): Double =
+        if (site.takeoffs.isNotEmpty()) STAMP_TAKEOFF_M else site.areaRadiusKm?.let { it * 1000 } ?: STAMP_AREA_M
+
+    /**
+     * The Atlas site a take-off at [lat], [lon] stamps: within [STAMP_TAKEOFF_M] of one of a site's take-offs, or
+     * within the area radius of a site that has only an area centre; the nearest when several qualify. Coordinates only.
+     */
+    fun stampAt(sites: List<Site>, lat: Double, lon: Double): Site? =
+        sites.map { it to distanceTo(it, lat, lon) }.filter { (s, d) -> d <= stampRadiusM(s) }.minByOrNull { it.second }?.first
 
     /** "850 m" or "12 km" or "1,240 km". */
     /** A position fix this old or newer counts as "where the pilot is now" (for "You are at"). */
