@@ -76,7 +76,7 @@ enum class FeatureId(
     // ---- G1: the game's own features (hidden when "Show trophies" is off) ----
     TROPHIES("trophies", "Progress and trophies", "What you have done, with the date and the flight.", FeatureGroup.MONTHS, game = true, tile = "TROPHIES", link = "progress"),
     PASSPORT("passport", "Atlas passport", "A stamp for each Atlas site you fly.", FeatureGroup.MONTHS, game = true, link = "passport"),
-    GOOD_CALLS("good_calls", "Good calls", "Days you decided not to fly, and why.", FeatureGroup.MONTHS, game = true, link = "goodcall"),
+    GOOD_CALLS("good_calls", "Good Calls", "Days you decided not to fly, and why.", FeatureGroup.MONTHS, game = true, link = "goodcall"),
     GROUND_LOG("ground_log", "Ground log", "Ground handling, reserve practice and gear checks.", FeatureGroup.MONTHS, game = true, link = "groundlog");
 
     companion object {

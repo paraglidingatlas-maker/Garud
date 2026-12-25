@@ -158,7 +158,8 @@ private fun RegionPassportTile(v: Passport.RegionView, onScreen: (Screen) -> Uni
                     if (!r.country.equals(r.name, ignoreCase = true)) Kicker(r.country)
                     Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
-                    Kicker(if (v.comingSoon) "Coming soon" else v.countText, if (v.comingSoon) c.mu else c.tx)
+                    // G1 screenshots: the region's name is the heading just above, so the count drops it here.
+                    Kicker(if (v.comingSoon) "Coming soon" else v.countText.removePrefix(r.name + ": "), if (v.comingSoon) c.mu else c.tx)
                 }
             }
             if (v.comingSoon) {
@@ -169,10 +170,13 @@ private fun RegionPassportTile(v: Passport.RegionView, onScreen: (Screen) -> Uni
             v.stamped.forEach { (site, stamp) ->
                 StampRow(site.name, stamp, onOpen = { onScreen(Screen.Trophy(stamp.awardKey)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Site briefing", { onScreen(Screen.Site(site.id)) }, Modifier.weight(1f))
+                    Pill("Site briefing", { onScreen(Screen.Site(site.id)) }, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
                 site.episodes.forEach { e ->
-                    Pill("Listen to the episode about this site", { onLink(e.url) }, Modifier.fillMaxWidth())
+                    // G1 screenshots: with two episodes, each button names its guest so they are told apart.
+                    val label = if (site.episodes.size > 1 && e.guest.isNotBlank()) "Listen to the episode with ${e.guest}"
+                        else "Listen to the episode about this site"
+                    Pill(label, { onLink(e.url) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
             }
             if (r.tour.isNotBlank()) Pill("Fly it with the Atlas", { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
@@ -310,17 +314,23 @@ fun OnThisDayCard(moment: Moment, onScreen: (Screen) -> Unit) {
     }
     val m = memory
     if (off || hidden || m == null) return
-    val c = LocalBento.current
     val close = { OnThisDaySession.closed = true; hidden = true }
-    BTile(Modifier.fillMaxWidth(), onClick = { close(); onScreen(Screen.Debrief(m.first.id)) }, pad = 16.dp) {
+    OnThisDayContent(m.first, m.second, onOpen = { close(); onScreen(Screen.Debrief(m.first.id)) }, onClose = { close() })
+}
+
+/** The card's layout, apart from loading, so it can be checked without a phone. */
+@Composable
+fun OnThisDayContent(memory: Passport.Memory, text: String, onOpen: () -> Unit, onClose: () -> Unit) {
+    val c = LocalBento.current
+    BTile(Modifier.fillMaxWidth(), onClick = onOpen, pad = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Kicker("On this day")
-                Text(m.second, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 2,
+                Text(text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
-                Kicker(Passport.memoryText(m.first) + ", " + dayText(m.first.startMs), c.mu)
+                Kicker(Passport.memoryText(memory) + ", " + dayText(memory.startMs), c.mu)
             }
-            RoundButton("✕", "Close") { close() }
+            RoundButton("✕", "Close", onClose)
         }
     }
 }
@@ -334,7 +344,6 @@ private data class MomentLine(val title: String, val text: String, val flightId:
 fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
     val context = LocalContext.current
     val c = LocalBento.current
-    val u = LocalUnits.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val (atlas, report) = rememberAtlasAndReport()
     val inAir = rememberInAir(report)
@@ -351,16 +360,39 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
             Passport.season(r.flights, Passport.stamps(r.state), r.ground.calls, r.ground.zone, Season.of(LocalDate.now(zone), south), zone)
         }
     }
+    val names = atlas?.sites.orEmpty().associate { it.id to it.name }
+    SeasonStoryContent(story, names, prefs.showTrophies && !inAir, prefs.demo, LocalDate.now(zone).year, onBack, onScreen, onShare = { st ->
+        scope.launch {
+            val stampNames = st.stamps.map { names[it.siteId] ?: it.siteId }
+            val file = withContext(Dispatchers.IO) {
+                val bmp = renderSeasonCard(context, st, stampNames, c)
+                File(File(context.cacheDir, "share").apply { mkdirs() }, "garud-season.png").also { f ->
+                    f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+            shareSeasonImage(context, file)
+        }
+    })
+}
+
+/** The season story's layout, apart from loading and sharing, so it can be checked without a phone. */
+@Composable
+fun SeasonStoryContent(
+    story: Passport.SeasonStory?, names: Map<String, String>, show: Boolean, demo: Boolean, year: Int,
+    onBack: () -> Unit, onScreen: (Screen) -> Unit, onShare: (Passport.SeasonStory) -> Unit
+) {
+    val c = LocalBento.current
+    val u = LocalUnits.current
     val moments = remember(story, u) { story?.highlights.orEmpty().map { h -> momentLine(h, u) } }
     BackHandler(onBack = onBack)
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Journeys", "Season " + (story?.season?.label ?: LocalDate.now(zone).year.toString()), onBack)
-        if (!prefs.showTrophies || inAir) { Body("Trophies are off. Turn on Show trophies in Settings to see your season.", c.mu, 14.sp); return@Column }
+        ScreenHeader("Journeys", "Season " + (story?.season?.label ?: year.toString()), onBack)
+        if (!show) { Body("Trophies are off. Turn on Show trophies in Settings to see your season.", c.mu, 14.sp); return@Column }
         if (story == null) { Body("Working out your season…", c.mu); return@Column }
-        if (prefs.demo) Body("Sample flights are left out.", c.mu, 13.sp)
+        if (demo) Body("Sample flights are left out.", c.mu, 13.sp)
         if (story.empty) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Nothing this season yet. Your flights, stamps and Good Calls show here.", c.tx, 15.sp) }
             return@Column
@@ -376,7 +408,6 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 Column(Modifier.weight(1f)) { Kicker("Sites", Color(0xFF9BA3AF)); ValueUnit("${story.sites}", "", 36.sp, c.lime) }
             }
         }
-        val names = atlas?.sites.orEmpty().associate { it.id to it.name }
         if (story.stamps.isNotEmpty()) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -389,7 +420,7 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         }
         if (story.goodCalls > 0) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Column { Kicker("Good calls"); Body("Decided not to fly and logged why: ${story.goodCalls}.", c.tx, 15.sp) }
+                Column { Kicker("Good Calls"); Body("Decided not to fly and logged why: ${story.goodCalls}.", c.tx, 15.sp) }
             }
         }
         if (moments.isNotEmpty()) {
@@ -408,18 +439,7 @@ fun SeasonStoryScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 }
             }
         }
-        WidePill("Share the season", {
-            scope.launch {
-                val stampNames = story.stamps.map { names[it.siteId] ?: it.siteId }
-                val file = withContext(Dispatchers.IO) {
-                    val bmp = renderSeasonCard(context, story, stampNames, c)
-                    File(File(context.cacheDir, "share").apply { mkdirs() }, "garud-season.png").also { f ->
-                        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    }
-                }
-                shareSeasonImage(context, file)
-            }
-        }, strong = true)
+        WidePill("Share the season", { onShare(story) }, strong = true)
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -473,7 +493,7 @@ private fun renderSeasonCard(context: Context, s: Passport.SeasonStory, stampNam
     }
     if (s.goodCalls > 0 && y < f.height - 160f) {
         y += 20f; p.typeface = semi; p.textSize = 40f; p.color = c.tx.toArgb()
-        cv.drawText("Good calls: ${s.goodCalls}", m, y, p)
+        cv.drawText("Good Calls: ${s.goodCalls}", m, y, p)
     }
     p.typeface = semi; p.textSize = 30f; p.color = c.mu.toArgb()
     cv.drawText("Recorded with Garud", m, f.height - m, p)

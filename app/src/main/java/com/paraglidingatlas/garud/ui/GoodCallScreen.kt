@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +78,28 @@ fun GoodCallScreen(new: Boolean, onBack: () -> Unit, onScreen: (Screen) -> Unit)
     }
     val near = rememberNearPlaces()
     var deleting by remember { mutableStateOf<GoodCall?>(null) }
+    GoodCallContent(calls, prefs, near, adding, { adding = it }, onBack, onSave = { draft, place ->
+        scope.launch {
+            runCatching { saveCall(context, draft, place, prefs) } // G1 fix X: a disk error never crashes the app
+            adding = false
+            reload++
+        }
+    }, onDelete = { deleting = it })
+    deleting?.let { d ->
+        BentoConfirm("Delete this call?", "The call at ${d.site.ifBlank { "this place" }} on ${groundDay(d.t)} goes from your list.",
+            "Delete", "Keep", onConfirm = {
+                deleting = null
+                scope.launch { withContext(Dispatchers.IO) { runCatching { CallStore.delete(context, d.id) } }; reload++ } // G1 fix X
+            }, onDismiss = { deleting = null })
+    }
+}
+
+/** The list's layout, apart from loading and saving, so it can be checked without a phone. */
+@Composable
+fun GoodCallContent(
+    calls: List<GoodCall>?, prefs: Prefs, near: List<NearPlace>, adding: Boolean, onAdding: (Boolean) -> Unit, onBack: () -> Unit,
+    onSave: (GoodCall, NearPlace?) -> Unit, onDelete: (GoodCall) -> Unit
+) {
     val c = LocalBento.current
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -84,34 +108,20 @@ fun GoodCallScreen(new: Boolean, onBack: () -> Unit, onScreen: (Screen) -> Unit)
         ScreenHeader("Judgement", "Good Calls", onBack)
         Spacer(Modifier.height(2.dp))
         if (adding) {
-            NewCallCard(near, prefs, onCancel = { adding = false }, onSave = { draft, place ->
-                scope.launch {
-                    runCatching { saveCall(context, draft, place, prefs) } // G1 fix X: a disk error never crashes the app
-                    adding = false
-                    reload++
-                }
-            })
+            NewCallCard(near, prefs, onCancel = { onAdding(false) }, onSave = onSave)
         } else {
-            WidePill("Add a Good Call", { adding = true })
+            WidePill("Add a Good Call", { onAdding(true) })
         }
         Body("A Good Call is a no-go you log with a reason and a place. One a day and three a week count; every call " +
             "stays in your list.", c.mu, 13.sp)
-        val list = calls
         when {
-            list == null -> Body("Loading…", c.mu)
-            list.isEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+            calls == null -> Body("Loading…", c.mu)
+            calls.isEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Body("No calls yet. On the go or no-go screen, \"I'm not flying today\" logs one.", c.tx, 15.sp)
             }
-            else -> list.forEach { call -> CallRow(call, prefs, onDelete = { deleting = call }) }
+            else -> calls.forEach { call -> CallRow(call, prefs, onDelete = { onDelete(call) }) }
         }
         Spacer(Modifier.height(16.dp))
-    }
-    deleting?.let { d ->
-        BentoConfirm("Delete this call?", "The call at ${d.site.ifBlank { "this place" }} on ${groundDay(d.t)} goes from your list.",
-            "Delete", "Keep", onConfirm = {
-                deleting = null
-                scope.launch { withContext(Dispatchers.IO) { runCatching { CallStore.delete(context, d.id) } }; reload++ } // G1 fix X
-            }, onDismiss = { deleting = null })
     }
 }
 
@@ -167,8 +177,8 @@ private fun NewCallCard(near: List<NearPlace>, prefs: Prefs, onCancel: () -> Uni
             BentoField("Or in my words", decided, { decided = it }, "Packed up at 12", onTile = true)
             BentoField("What I'll watch next time", watch, { watch = it }, "The windsock at the landing", onTile = true)
             if (!draft.complete) Body("A place and what you saw are needed.", c.mu, 13.sp)
-            Pill("Save", { if (draft.complete) onSave(draft, picked) }, Modifier.fillMaxWidth(), strong = draft.complete)
-            Pill("Cancel", onCancel, Modifier.fillMaxWidth())
+            Pill("Save", { if (draft.complete) onSave(draft, picked) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)), strong = draft.complete)
+            Pill("Cancel", onCancel, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -193,7 +203,7 @@ private fun CallRow(call: GoodCall, prefs: Prefs, onDelete: () -> Unit) {
             if (call.own && hourText != null) Body("The forecast you had said inside your limits for $hourText.", c.mu, 13.sp)
             LookBack(call, hourText, prefs, zone)
             Spacer(Modifier.height(2.dp))
-            Pill("Delete", onDelete)
+            Pill("Delete", onDelete, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -217,7 +227,7 @@ private fun LookBack(call: GoodCall, hourText: String?, prefs: Prefs, zone: Zone
             Kicker("The forecast for $hourText, for learning")
             Row {
                 Spacer(Modifier.weight(1.3f))
-                Kicker("When you decided", modifier = Modifier.weight(1f))
+                Kicker("At the time", modifier = Modifier.weight(1f))
                 Kicker("Looking back", modifier = Modifier.weight(1f))
             }
             for (k in LOOK_KINDS) {

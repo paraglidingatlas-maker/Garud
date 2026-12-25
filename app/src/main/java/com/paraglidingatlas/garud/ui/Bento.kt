@@ -272,8 +272,9 @@ fun BentoGrid(
                             CompositionLocalProvider(LocalContentColor provides fg) { content(id, s) }
                         }
                         if (!edit) badge(id)?.let { b -> // G1: green, never red; G1 review: green text on a tint, as NewMark
+                            // G1 screenshots: on the tile's top edge, so it never covers the tile's first line.
                             Text(b, color = c.ok, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(c.tile)
+                                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = (-9).dp).clip(RoundedCornerShape(8.dp)).background(c.tile)
                                     .background(c.ok.copy(alpha = 0.15f)).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
                         if (edit) {

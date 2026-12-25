@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import com.paraglidingatlas.garud.data.Settings
 import com.paraglidingatlas.garud.data.Site
 import com.paraglidingatlas.garud.data.SiteStore
 import com.paraglidingatlas.garud.data.Stats
+import com.paraglidingatlas.garud.game.ActiveWeek
 import com.paraglidingatlas.garud.game.ActivityEntry
 import com.paraglidingatlas.garud.game.ActivityKind
 import com.paraglidingatlas.garud.game.ActivityStore
@@ -57,6 +59,7 @@ import com.paraglidingatlas.garud.game.Choice
 import com.paraglidingatlas.garud.game.Engine
 import com.paraglidingatlas.garud.game.GameSync
 import com.paraglidingatlas.garud.game.GoalFacts
+import com.paraglidingatlas.garud.game.GoalProgress
 import com.paraglidingatlas.garud.game.Goals
 import com.paraglidingatlas.garud.game.GoodCallFact
 import com.paraglidingatlas.garud.game.Grade
@@ -70,6 +73,7 @@ import com.paraglidingatlas.garud.game.LandedChoice
 import com.paraglidingatlas.garud.game.LimitsHistoryStore
 import com.paraglidingatlas.garud.game.Pause
 import com.paraglidingatlas.garud.game.PauseReason
+import com.paraglidingatlas.garud.game.PilotStage
 import com.paraglidingatlas.garud.game.ReserveDetail
 import com.paraglidingatlas.garud.game.Season
 import com.paraglidingatlas.garud.game.SeasonFile
@@ -170,6 +174,24 @@ fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
     var deleting by remember { mutableStateOf<GroundItem?>(null) }
     var failed by remember { mutableStateOf(false) } // G1 fix X: a disk error shows a line, never a crash
     val near = rememberNearPlaces()
+    GroundLogContent(items, prefs.demo, near, failed, onBack, onSave = { item ->
+        scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.add(context, item) }.isFailure }; reload++ }
+    }, onDelete = { deleting = it })
+    deleting?.let { d ->
+        BentoConfirm("Delete this entry?", "${GroundLog.label(d.entry.kind)} on ${groundDay(d.entry.t)} goes from your ground log.",
+            "Delete", "Keep", onConfirm = {
+                deleting = null
+                scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.delete(context, d.entry.id) }.isFailure }; reload++ }
+            }, onDismiss = { deleting = null })
+    }
+}
+
+/** The layout, apart from loading, so it can be checked without a phone. */
+@Composable
+fun GroundLogContent(
+    items: List<GroundItem>?, demo: Boolean, near: List<NearPlace>, failed: Boolean, onBack: () -> Unit,
+    onSave: (GroundItem) -> Unit, onDelete: (GroundItem) -> Unit
+) {
     val c = LocalBento.current
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -177,27 +199,17 @@ fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
     ) {
         ScreenHeader("On the ground", "Ground log", onBack)
         Spacer(Modifier.height(2.dp))
-        AddEntryCard(near, prefs.demo) { item ->
-            scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.add(context, item) }.isFailure }; reload++ }
-        }
+        AddEntryCard(near, demo, onSave)
         if (failed) Body("Could not save to the phone. Try again.", c.mu, 13.sp)
-        val list = items
         when {
-            list == null -> Body("Loading…", c.mu)
-            list.isEmpty() -> Body("Nothing logged yet. Ground handling, reserve practice, a walk down and gear checks go here.", c.mu, 14.sp)
+            items == null -> Body("Loading…", c.mu)
+            items.isEmpty() -> Body("Nothing logged yet. Ground handling, reserve practice, a walk down and gear checks go here.", c.mu, 14.sp)
             else -> {
                 Kicker("Logged")
-                list.sortedByDescending { it.entry.t }.forEach { EntryRow(it) { deleting = it } }
+                items.sortedByDescending { it.entry.t }.forEach { EntryRow(it) { onDelete(it) } }
             }
         }
         Spacer(Modifier.height(16.dp))
-    }
-    deleting?.let { d ->
-        BentoConfirm("Delete this entry?", "${GroundLog.label(d.entry.kind)} on ${groundDay(d.entry.t)} goes from your ground log.",
-            "Delete", "Keep", onConfirm = {
-                deleting = null
-                scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.delete(context, d.entry.id) }.isFailure }; reload++ }
-            }, onDismiss = { deleting = null })
     }
 }
 
@@ -259,7 +271,7 @@ private fun AddEntryCard(near: List<NearPlace>, demo: Boolean, onSave: (GroundIt
                     place = if (kind == GroundKind.GEAR_CHECK) "" else place.trim())
                 onSave(GroundItem(entry, sample = demo))
                 minutes = ""; detail = ""; back = 0
-            }, Modifier.fillMaxWidth(), strong = ok)
+            }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)), strong = ok)
         }
     }
 }
@@ -282,7 +294,7 @@ private fun EntryRow(item: GroundItem, onDelete: () -> Unit) {
                 )
                 Kicker((listOf(groundDay(e.t)) + words).joinToString(" · "))
             }
-            Pill("Delete", onDelete)
+            Pill("Delete", onDelete, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -299,12 +311,20 @@ fun LandedByChoiceRow(flight: Flight) {
     var loaded by remember(id) { mutableStateOf<Choice?>(null) }
     LaunchedEffect(id) { loaded = withContext(Dispatchers.IO) { LandedChoice.readChoice(FlightStore.dir(context, id)) } }
     val start = loaded ?: return
+    LandedByChoiceContent(id, start) { ch ->
+        scope.launch(Dispatchers.IO) { runCatching { LandedChoice.write(context, FlightStore.dir(context, id), ch) } }
+    }
+}
+
+/** The row's layout, apart from loading and writing, so it can be checked without a phone. */
+@Composable
+fun LandedByChoiceContent(id: String, start: Choice, onWrite: (Choice) -> Unit) {
     var on by remember(id, start) { mutableStateOf(start.byChoice) }
     var reason by remember(id, start) { mutableStateOf(start.reason) }
     var savedReason by remember(id, start) { mutableStateOf(start.reason) }
     fun save(c: Choice) {
         savedReason = c.reason
-        scope.launch(Dispatchers.IO) { runCatching { LandedChoice.write(context, FlightStore.dir(context, id), c) } }
+        onWrite(c)
     }
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth()) {
@@ -315,7 +335,7 @@ fun LandedByChoiceRow(flight: Flight) {
                     reason = LandedChoice.REASONS[i]; save(Choice(true, reason))
                 }
                 BentoField("Reason", reason, { reason = it }, "Wind picking up at the landing", onTile = true)
-                if (reason.trim() != savedReason) Pill("Save reason", { save(Choice(true, reason.trim())) })
+                if (reason.trim() != savedReason) Pill("Save reason", { save(Choice(true, reason.trim())) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 else if (reason.isBlank()) Body("A reason helps when you read this later.", c.mu, 13.sp)
             }
         }
@@ -382,24 +402,34 @@ fun ActiveWeeksCard(onScreen: (Screen) -> Unit) {
             season, zone, now)
     }
     fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { runCatching { SeasonStore.update(context, f) } }; SeasonReload.bump() } } // G1 fix X and Y
+    ActiveWeeksContent(season, weeks, data.file, now, zone, ::change, onScreen)
+}
+
+/** The card's layout, apart from loading, so it can be checked without a phone. */
+@Composable
+fun ActiveWeeksContent(
+    season: Season, weeks: List<ActiveWeek>, file: SeasonFile, now: Long, zone: ZoneId,
+    change: ((SeasonFile) -> SeasonFile) -> Unit, onScreen: (Screen) -> Unit
+) {
+    val south = file.southern == true
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Kicker("Airtime or ground time · season ${season.label}")
             Text(Weeks.headline(weeks.size), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Weeks.thisWeek(weeks, now, zone)?.let { Body(it, c.tx, 14.sp, FontWeight.SemiBold) }
-            Body(Weeks.sub(data.file.pause, zone), c.mu, 13.sp)
-            val pause = data.file.pause
+            Body(Weeks.sub(file.pause, zone), c.mu, 13.sp)
+            val pause = file.pause
             if (pause == null) {
                 Kicker("Pause for")
                 ChipGrid(PauseReason.entries.map { it.label.replaceFirstChar { ch -> ch.uppercase() } }, 3, { false }) { i ->
                     change { it.copy(pause = Pause(PauseReason.entries[i], System.currentTimeMillis()), pauseMs = System.currentTimeMillis()) }
                 }
             } else {
-                Pill("Back from ${pause.reason.label}", { change { it.copy(pause = null, pauseMs = System.currentTimeMillis()) } })
+                Pill("Back from ${pause.reason.label}", { change { it.copy(pause = null, pauseMs = System.currentTimeMillis()) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
             Toggle("Southern hemisphere season", "1 July to 30 June", south) { v -> change { it.copy(southern = v) } }
-            Pill("Ground log", { onScreen(Screen.GroundLog) })
+            Pill("Ground log", { onScreen(Screen.GroundLog) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -432,6 +462,15 @@ fun SeasonGoalsCard(onScreen: (Screen) -> Unit) {
     }
     val shown = Goals.shown(data.file, facts, now)
     fun change(f: (SeasonFile) -> SeasonFile) { scope.launch { withContext(Dispatchers.IO) { runCatching { SeasonStore.update(context, f) } }; SeasonReload.bump() } } // G1 fix X and Y
+    SeasonGoalsContent(shown, season, stage, zone, choosing, { choosing = it }, ::change)
+}
+
+/** The card's layout, apart from loading, so it can be checked without a phone. */
+@Composable
+fun SeasonGoalsContent(
+    shown: List<GoalProgress>, season: Season, stage: PilotStage, zone: ZoneId, choosing: Boolean, onChoosing: (Boolean) -> Unit,
+    change: ((SeasonFile) -> SeasonFile) -> Unit
+) {
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -443,23 +482,23 @@ fun SeasonGoalsCard(onScreen: (Screen) -> Unit) {
                         Text(p.goal.kind.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                         Kicker(Goals.line(p, zone) + if (p.from != season) " · chosen in ${p.from.label}" else "")
                     }
-                    if (!p.done) { Spacer(Modifier.width(8.dp)); Pill("Remove", { change { it.copy(removed = it.removed + p.goal.id) } }) }
+                    if (!p.done) { Spacer(Modifier.width(8.dp)); Pill("Remove", { change { it.copy(removed = it.removed + p.goal.id) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
                 }
             }
             if (Goals.canAdd(shown, season)) {
-                if (!choosing) Pill("Choose a goal", { choosing = true })
+                if (!choosing) Pill("Choose a goal", { onChoosing(true) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 else {
                     Kicker("For ${stage.label.lowercase(Locale.UK)}s")
                     Goals.offer(stage, shown).forEach { k ->
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg)
                             .clickable(role = Role.Button) {
-                                choosing = false
+                                onChoosing(false)
                                 change { it.copy(goals = it.goals + SeasonGoal(UUID.randomUUID().toString(), k, System.currentTimeMillis())) }
                             }.padding(12.dp)) {
                             Text(k.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                         }
                     }
-                    Pill("Cancel", { choosing = false })
+                    Pill("Cancel", { onChoosing(false) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
             }
             Body("No end date: a goal not reached carries into the next season with what it has.", c.mu, 12.sp)

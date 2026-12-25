@@ -324,7 +324,9 @@ fun TrophyRow(item: CabinetItem, sub: String?, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(item.title, color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(sub ?: (trophyDate(item.award.evidenceMs) + if (item.history) " · from your history" else ""),
+            // G1 screenshots: a region and its one site can share a name (Bir Billing); "Region" tells the two apart.
+            val region = if (item.rule.id == com.paraglidingatlas.garud.game.Passport.REGION_RULE) "Region · " else ""
+            Text(sub ?: (region + trophyDate(item.award.evidenceMs) + if (item.history) " · from your history" else ""),
                 color = c.mu, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterTight, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
