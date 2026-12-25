@@ -34,6 +34,11 @@ object GameBackup {
             LimitsHistoryStore.mergeIn(context, LimitsHistory.decode(text))
             any = true
         }
+        // G1, builder B: discovery, the union of introduced, opened and dismissed, earliest dates kept.
+        extras[Backup.GAME_DISCOVERY]?.let { text ->
+            DiscoveryStore.mergeIn(context, Discovery.decode(text))
+            any = true
+        }
         return any
     }
 }

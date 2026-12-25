@@ -10,6 +10,7 @@ import com.paraglidingatlas.garud.record.StrapState
 fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapState, demo: Boolean) {
     val back: () -> Unit = { router.back() }
     val open: (Screen) -> Unit = { router.open(it) } // G1: game screens open any screen through this
+    DiscoveryOpened(screen) // G1, builder B: opening a feature's screen clears its "New" mark
     when (screen) {
         Screen.Home -> HomeScreen(
             live, strap,
