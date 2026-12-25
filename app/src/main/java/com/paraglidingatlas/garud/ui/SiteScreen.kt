@@ -81,6 +81,7 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
     val context = LocalContext.current
     val atlas by SiteStore.atlas.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { SiteStore.load(context) } }
+    LaunchedEffect(id) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.SITE_OPENED, id) } // G0, E3
     val site = atlas?.site(id)
     val region = site?.let { atlas?.region(it.regionId) }
     var notice by remember { mutableStateOf<String?>(null) }

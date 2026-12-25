@@ -26,6 +26,10 @@ object GameBackup {
             GameStore.update(context) { GameStateJson.merge(it, zip) }
             any = true
         }
+        extras[Backup.GAME_ACTIVITY]?.let { text ->
+            ActivityStore.mergeIn(context, ActivityLog.decode(text))
+            any = true
+        }
         return any
     }
 }

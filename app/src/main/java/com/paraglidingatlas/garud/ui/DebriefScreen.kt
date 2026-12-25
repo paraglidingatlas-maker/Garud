@@ -59,6 +59,7 @@ fun DebriefScreen(
     var missing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
+    LaunchedEffect(id) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.DEBRIEF_OPENED, id) } // G0: a held flight is released on a later look
     LaunchedEffect(id) {
         val f = withContext(Dispatchers.IO) { FlightStore.load(context, id) }
         if (f == null || f.samples.isEmpty()) missing = true else flight = f

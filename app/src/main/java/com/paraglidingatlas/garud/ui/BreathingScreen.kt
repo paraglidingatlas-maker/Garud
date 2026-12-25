@@ -102,6 +102,7 @@ fun BreathingScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Un
                     endPulse = pulseNow
                     running = false
                     finished = true
+                    com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.BREATHING_DONE) // G0, E3
                     break
                 }
             }

@@ -84,6 +84,7 @@ fun GoNoGoScreen(
     val scope = rememberCoroutineScope()
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val demo = prefs.demo
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.GONOGO_OPENED, sample = demo) } // G0, E3
     val auto = rememberWeatherPlace()
     val goal by Places.goal.collectAsStateWithLifecycle()
     val saved by Places.all.collectAsStateWithLifecycle()

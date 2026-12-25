@@ -72,6 +72,7 @@ fun FlyableScreen(onBack: () -> Unit, onSite: (String) -> Unit, onLimits: () -> 
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val saved by Places.all.collectAsStateWithLifecycle()
     val demo = prefs.demo
+    LaunchedEffect(Unit) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.FLYABLE_OPENED, sample = demo) } // G0, E3
     var inputs by remember { mutableStateOf<FlyInputs?>(null) }
     LaunchedEffect(saved) {
         inputs = withContext(Dispatchers.IO) {

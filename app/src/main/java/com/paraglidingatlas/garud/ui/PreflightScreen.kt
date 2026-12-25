@@ -185,7 +185,10 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
         facts = facts, demo = prefs.demo, notice = notice, onBack = onBack, onBattery = onBattery, onStrap = onStrap,
         onAllow = { ask.ask() }, refusedForGood = ask.refusedForGood,
         onLowPower = { Settings.update(context) { it.copy(lowPower = !it.lowPower) } }, // Wave 6, 6.5
-        onStart = { armed -> if (prefs.demo || locationAllowed) go(armed) else { pendingArm = armed; ask.ask() } }
+        onStart = { armed ->
+            com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.PREFLIGHT_DONE, sample = prefs.demo) // G0, E3: before the recording starts
+            if (prefs.demo || locationAllowed) go(armed) else { pendingArm = armed; ask.ask() }
+        }
     )
 }
 
