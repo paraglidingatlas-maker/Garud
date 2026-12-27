@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sport-watch style</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.l{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8E8E93}
+.v{font-family:'Barlow Condensed',sans-serif;font-weight:600;line-height:1;color:#FFFFFF}
+.u{font-size:13px;font-weight:600;color:#8E8E93;margin-left:3px}
+.phone{width:360px;height:760px;box-sizing:border-box;border-radius:36px;background:#000;border:1px solid #2A2A2E;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.cell{padding:10px 4px}
+</style>
+</helmet>
+<div style="width: 1320px; height: 1100px; box-sizing: border-box; padding: 48px; background: #0B0B0D; color: #FFFFFF; font-family: 'Inter Tight', sans-serif; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -1px">Sport-watch style</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.45; color: #A1A1A6; max-width: 960px">Inspired by sports watches and training apps such as Suunto and Sports Tracker, not copied from them: pure black, big condensed numbers, thin precise rings, data split by hairlines, and colour used only for zones. Climb gets five zones, the way heart rate does. Sample values.</p>
+</div>
+<div style="display: flex; gap: 40px; align-items: flex-start">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div class="l">In flight · Thermal</div>
+<div class="phone">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #8E8E93"><span>12:41</span><span>THERMAL <span style="color: #FFFFFF">●</span> ○ ○ ○</span><span>GPS · 78%</span></div>
+<svg viewBox="0 0 300 270" style="width: 100%; display: block" role="img" aria-label="Climb ring, plus 2.4 metres per second, in the lift zone">
+<sc-for list="{{zoneTrack}}" as="z" hint-placeholder-count="5"><path d="{{z.d}}" fill="none" stroke="{{z.color}}" stroke-width="10" stroke-opacity="0.28"></path></sc-for>
+<sc-for list="{{zoneFill}}" as="z" hint-placeholder-count="2"><path d="{{z.d}}" fill="none" stroke="{{z.color}}" stroke-width="10"></path></sc-for>
+<path d="{{varioTick}}" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"></path>
+<text x="150" y="98" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="2" fill="#8E8E93">CLIMB · ZONE 4</text>
+<text x="150" y="180" text-anchor="middle" font-size="104" font-weight="600" fill="#FFFFFF" font-family="Barlow Condensed, sans-serif">+2.4</text>
+<text x="150" y="204" text-anchor="middle" font-size="15" font-weight="600" fill="#8E8E93">m/s</text>
+<text x="150" y="236" text-anchor="middle" font-size="15" font-weight="700" fill="#34C759">30 s AVG  +1.8</text>
+<text x="44" y="262" text-anchor="middle" font-size="13" font-weight="700" fill="#8E8E93">−5</text>
+<text x="256" y="262" text-anchor="middle" font-size="13" font-weight="700" fill="#8E8E93">+5</text>
+</svg>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #2A2A2E">
+<div class="cell" style="border-right: 1px solid #2A2A2E; border-bottom: 1px solid #2A2A2E"><div class="l">Altitude</div><div class="v" style="font-size: 44px">1 842<span class="u">m</span></div></div>
+<div class="cell" style="border-bottom: 1px solid #2A2A2E; padding-left: 14px"><div class="l">Ground speed</div><div class="v" style="font-size: 44px">31<span class="u">km/h</span></div></div>
+<div class="cell" style="border-right: 1px solid #2A2A2E"><div class="l">Above take-off</div><div class="v" style="font-size: 44px">+412<span class="u">m</span></div></div>
+<div class="cell" style="padding-left: 14px"><div class="l">Wind</div><div class="v" style="font-size: 44px">15<span class="u">km/h W</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="l">Climb zones · this flight</div>
+<div style="display: flex; gap: 3px; height: 10px"><div style="flex: 6; background: #FF453A; border-radius: 3px"></div><div style="flex: 22; background: #FF9F0A; border-radius: 3px"></div><div style="flex: 30; background: #636366; border-radius: 3px"></div><div style="flex: 28; background: #34C759; border-radius: 3px"></div><div style="flex: 14; background: #32D7FF; border-radius: 3px"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="l">Climb · last 2 min</div>
+<svg viewBox="0 0 328 70" style="width: 100%; display: block" role="img" aria-label="Climb over the last two minutes, mostly lift"><path d="M0 40H328" stroke="#2A2A2E" stroke-width="1"></path><sc-for list="{{bars}}" as="b" hint-placeholder-count="40"><rect x="{{b.x}}" y="{{b.y}}" width="6" height="{{b.h}}" rx="1.5" fill="{{b.color}}"></rect></sc-for></svg>
+</div>
+<div style="margin-top: auto; height: 44px; border-radius: 22px; border: 1px solid #3A3A3E; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #A1A1A6">Hold to land</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div class="l">In flight · Glide</div>
+<div class="phone">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #8E8E93"><span>12:58</span><span>GLIDE ○ <span style="color: #FFFFFF">●</span> ○ ○</span><span>GPS · 76%</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div class="l" style="text-align: center">Heading · 020°</div>
+<svg viewBox="0 0 328 56" style="width: 100%; display: block" role="img" aria-label="Heading tape: goal 40 degrees right, wind from the left, take-off behind">
+<sc-for list="{{tape}}" as="k" hint-placeholder-count="19"><path d="{{k.d}}" stroke="{{k.color}}" stroke-width="2"></path></sc-for>
+<sc-for list="{{tapeLabels}}" as="k" hint-placeholder-count="6"><text x="{{k.x}}" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="{{k.color}}">{{k.t}}</text></sc-for>
+<path d="M164 2L170 12H158Z" fill="#FFFFFF"></path>
+<circle cx="{{goalX}}" cy="14" r="9" fill="#32D7FF"></circle><text x="{{goalX}}" y="18.5" text-anchor="middle" font-size="12" font-weight="800" fill="#000">G</text>
+<path d="M2 14L12 8V20Z" fill="#FFD60A"></path>
+<text x="16" y="19" font-size="12" font-weight="800" fill="#FFD60A">WIND</text>
+<text x="326" y="19" text-anchor="end" font-size="12" font-weight="800" fill="#FFFFFF">T BEHIND</text>
+</svg>
+</div>
+<svg viewBox="0 0 300 236" style="width: 100%; display: block" role="img" aria-label="Speed arc, 41 kilometres per hour over the ground">
+<path d="{{spTrack}}" fill="none" stroke="#2A2A2E" stroke-width="10"></path>
+<path d="{{spFill}}" fill="none" stroke="#FFFFFF" stroke-width="10"></path>
+<path d="{{spWind}}" fill="none" stroke="#FFD60A" stroke-width="4" stroke-linecap="round"></path>
+<path d="{{spTrim}}" stroke="#8E8E93" stroke-width="3" stroke-linecap="round"></path>
+<path d="{{spStf}}" fill="#32D7FF"></path>
+<text x="150" y="92" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="2" fill="#8E8E93">GROUND SPEED</text>
+<text x="150" y="170" text-anchor="middle" font-size="96" font-weight="600" fill="#FFFFFF" font-family="Barlow Condensed, sans-serif">41</text>
+<text x="150" y="194" text-anchor="middle" font-size="15" font-weight="600" fill="#8E8E93">km/h · air 47 · fly 46</text>
+</svg>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #2A2A2E">
+<div class="cell" style="border-right: 1px solid #2A2A2E; border-bottom: 1px solid #2A2A2E"><div class="l">Glide</div><div class="v" style="font-size: 44px">9.2<span class="u">: 1</span></div></div>
+<div class="cell" style="border-bottom: 1px solid #2A2A2E; padding-left: 14px"><div class="l">Sink · 30 s</div><div class="v" style="font-size: 44px; color: #FF9F0A">−1.2<span class="u">m/s</span></div></div>
+<div class="cell" style="border-right: 1px solid #2A2A2E"><div class="l">Goal</div><div class="v" style="font-size: 44px">14.6<span class="u">km</span></div></div>
+<div class="cell" style="padding-left: 14px"><div class="l">Arrive</div><div class="v" style="font-size: 44px; color: #34C759">+180<span class="u">m</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="l">Altitude · last 10 min</div>
+<svg viewBox="0 0 328 70" style="width: 100%; display: block" role="img" aria-label="Altitude over the last ten minutes: a climb, then a long glide"><path d="{{profArea}}" fill="rgba(255,255,255,0.08)"></path><path d="{{profLine}}" fill="none" stroke="#FFFFFF" stroke-width="2"></path><circle cx="328" cy="{{profEnd}}" r="4" fill="#FFFFFF"></circle></svg>
+</div>
+<div style="margin-top: auto; height: 44px; border-radius: 22px; border: 1px solid #3A3A3E; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #A1A1A6">Hold to land</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div class="l">After the flight · Summary</div>
+<div class="phone" style="padding: 0; gap: 0">
+<div style="position: relative; height: 250px; background: #111214">
+<svg viewBox="0 0 360 250" style="width: 100%; height: 100%; display: block" role="img" aria-label="Flight track on a map, coloured by climb zone">
+<path d="M-10 60 C80 40 160 90 370 50" fill="none" stroke="#1C1D20" stroke-width="2"></path>
+<path d="M-10 120 C90 100 200 150 370 110" fill="none" stroke="#1C1D20" stroke-width="2"></path>
+<path d="M-10 180 C100 160 220 210 370 170" fill="none" stroke="#1C1D20" stroke-width="2"></path>
+<path d="M-10 230 C120 215 230 250 370 225" fill="none" stroke="#1C1D20" stroke-width="2"></path>
+<sc-for list="{{track}}" as="s" hint-placeholder-count="12"><path d="{{s.d}}" fill="none" stroke="{{s.color}}" stroke-width="5" stroke-linecap="round"></path></sc-for>
+<circle cx="48" cy="196" r="7" fill="#FFFFFF"></circle>
+<circle cx="318" cy="64" r="7" fill="none" stroke="#FFFFFF" stroke-width="3"></circle>
+</svg>
+<div style="position: absolute; left: 16px; top: 14px; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,.6)">Track by climb zone</div>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div><div style="font-size: 22px; font-weight: 800">Bir Billing</div><div style="font-size: 13px; font-weight: 600; color: #8E8E93">Paragliding · 27 Dec · 11:20</div></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div><div class="l">Duration</div><div class="v" style="font-size: 34px">2:14</div></div>
+<div><div class="l">Distance</div><div class="v" style="font-size: 34px">38.6<span class="u">km</span></div></div>
+<div><div class="l">Max alt</div><div class="v" style="font-size: 34px">3 412<span class="u">m</span></div></div>
+<div><div class="l">XC score</div><div class="v" style="font-size: 34px">41.2</div></div>
+<div><div class="l">Best climb</div><div class="v" style="font-size: 34px; color: #32D7FF">+4.1</div></div>
+<div><div class="l">Avg pulse</div><div class="v" style="font-size: 34px">112</div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="l">Time in climb zones</div>
+<sc-for list="{{zones}}" as="z" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700"><span style="width: 74px; color: #A1A1A6">{{z.name}}</span><div style="flex: 1; height: 8px; border-radius: 4px; background: #1C1D20"><div style="width: {{z.pct}}%; height: 8px; border-radius: 4px; background: {{z.color}}"></div></div><span style="width: 44px; text-align: right">{{z.min}}</span></div>
+</sc-for>
+</div>
+<a href="#share" style="height: 44px; border-radius: 22px; background: #FF5F00; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; text-decoration: none">Share flight</a>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const f = n => n.toFixed(1);
+    const Z = [['#FF453A', -5, -2.5], ['#FF9F0A', -2.5, -0.5], ['#636366', -0.5, 0.5], ['#34C759', 0.5, 2.5], ['#32D7FF', 2.5, 5]];
+    const ring = (cx, cy) => {
+      const pt = (r, d) => { const a = d * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
+      const arc = (r, a0, a1) => { if (a1 < a0) { const t = a0; a0 = a1; a1 = t; } if (a1 - a0 < 0.5) a1 = a0 + 0.5; const s = pt(r, a0), e = pt(r, a1); return 'M' + f(s[0]) + ' ' + f(s[1]) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + f(e[0]) + ' ' + f(e[1]); };
+      return { pt, arc };
+    };
+    // vario ring: -5..+5 over -135..135
+    const V = ring(150, 150), va = v => Math.max(-5, Math.min(5, v)) / 5 * 135, vario = 2.4;
+    const zoneTrack = Z.map(([c, a, b]) => ({ color: c, d: V.arc(124, va(a) + 1, va(b) - 1) }));
+    const zoneFill = Z.filter(([c, a, b]) => b > 0 && a < vario).map(([c, a, b]) => ({ color: c, d: V.arc(124, va(Math.max(a, 0)) + (a > 0 ? 1 : 0), va(Math.min(b, vario))) }));
+    const t0 = V.pt(108, va(vario)), t1 = V.pt(138, va(vario));
+    // speed arc: 0..70 over -125..125
+    const S = ring(150, 150), sa = v => -125 + Math.max(0, Math.min(70, v)) / 70 * 250;
+    const tr0 = S.pt(104, sa(38)), tr1 = S.pt(132, sa(38));
+    const stf = S.pt(106, sa(46));
+    // heading tape: track 20, +-90 deg over 328 px
+    const track = 20, X = d => 164 + (((d - track) % 360 + 540) % 360 - 180) / 90 * 150;
+    const tape = [], tapeLabels = [];
+    for (let d = track - 90; d <= track + 90; d += 10) { const n = ((Math.round(d / 10) * 10) % 360 + 360) % 360; const x = X(n); if (x < 10 || x > 318) continue; const big = n % 30 === 0; tape.push({ d: 'M' + f(x) + ' ' + (big ? 26 : 30) + 'V36', color: big ? '#FFFFFF' : '#5A5A5E' }); if (big) { const name = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[n]; tapeLabels.push({ x: f(x), t: name || String(n), color: name === 'N' ? '#FF5F00' : name ? '#FFFFFF' : '#8E8E93' }); } }
+    // track on map, coloured by zone
+    const pts = [[48,196],[70,170],[64,140],[92,128],[120,150],[150,120],[146,92],[178,84],[210,110],[240,90],[262,70],[290,80],[318,64]];
+    const zc = ['#34C759','#32D7FF','#FF9F0A','#636366','#34C759','#32D7FF','#FF9F0A','#636366','#34C759','#FF9F0A','#FF453A','#34C759'];
+    const trackSegs = pts.slice(1).map((p, i) => ({ d: 'M' + pts[i][0] + ' ' + pts[i][1] + 'L' + p[0] + ' ' + p[1], color: zc[i] }));
+    const zones = [['Strong lift', '#32D7FF', 19], ['Lift', '#34C759', 38], ['Neutral', '#636366', 40], ['Sink', '#FF9F0A', 29], ['Strong sink', '#FF453A', 8]]
+      .map(([name, color, m]) => ({ name, color, pct: Math.round(m / 40 * 100), min: m + ' min' }));
+    const zcol = v => v <= -2.5 ? '#FF453A' : v <= -0.5 ? '#FF9F0A' : v < 0.5 ? '#636366' : v < 2.5 ? '#34C759' : '#32D7FF';
+    const bars = [];
+    for (let i = 0; i < 40; i++) { const v = i < 8 ? -1.2 + i * 0.3 : 1.2 + Math.sin(i * 0.7) * 1.1 + i * 0.02; const h = Math.max(2, Math.abs(v) * 12); bars.push({ x: f(i * 8.2), y: f(v >= 0 ? 40 - h : 40), h: f(h), color: zcol(v) }); }
+    const prof = []; for (let i = 0; i <= 60; i++) { const alt = i < 22 ? 30 + i * 1.4 : 61 - (i - 22) * 0.75; prof.push([i * 328 / 60, 66 - alt * 0.95]); }
+    const profLine = prof.map((q, i) => (i ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1])).join('');
+    return {
+      bars, profLine, profArea: profLine + 'L328 70L0 70Z', profEnd: f(prof[60][1]),
+      zoneTrack, zoneFill, varioTick: 'M' + f(t0[0]) + ' ' + f(t0[1]) + 'L' + f(t1[0]) + ' ' + f(t1[1]),
+      spTrack: S.arc(120, -125, 125), spFill: S.arc(120, -125, sa(41)), spWind: S.arc(136, sa(41), sa(47)),
+      spTrim: 'M' + f(tr0[0]) + ' ' + f(tr0[1]) + 'L' + f(tr1[0]) + ' ' + f(tr1[1]),
+      spStf: 'M' + f(stf[0]) + ' ' + f(stf[1] - 7) + 'L' + f(stf[0] + 6) + ' ' + f(stf[1]) + 'L' + f(stf[0]) + ' ' + f(stf[1] + 7) + 'L' + f(stf[0] - 6) + ' ' + f(stf[1]) + 'Z',
+      tape, tapeLabels, goalX: f(X(60)), track: trackSegs, zones
+    };
+  }
+}
+</script>
+</body>
+</html>

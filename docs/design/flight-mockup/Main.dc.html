@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speed dial on the Glide page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.k{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8D939E}
+.seg button{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:transparent;color:#F2F3F5;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#F2F3F5;color:#0A0B0D}
+</style>
+</helmet>
+<div style="width: 1320px; height: 1120px; box-sizing: border-box; padding: 48px; background: #0A0B0D; color: #F2F3F5; font-family: 'Inter Tight', sans-serif; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -1px">Speed dial on the Glide page</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.45; color: #B4B9C2; max-width: 900px">Your Speed Tile prototype, redrawn in Garud's own look: same tiles, same type, flat colour, no glow. On the Glide page it takes the place of the ground speed tile and the speed to fly tile, which it now carries itself. Try the buttons to see it move.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center">
+<div style="display: flex; gap: 10px; align-items: center"><span class="k">Wind</span>
+<div class="seg" style="display: inline-flex; padding: 3px; border-radius: 26px; background: #17191D; border: 1px solid #2A2E35">
+<sc-for list="{{winds}}" as="w" hint-placeholder-count="4"><button aria-pressed="{{w.on}}" onClick="{{w.pick}}">{{w.label}}</button></sc-for>
+</div></div>
+<div style="display: flex; gap: 10px; align-items: center"><span class="k">Flying</span>
+<div class="seg" style="display: inline-flex; padding: 3px; border-radius: 26px; background: #17191D; border: 1px solid #2A2E35">
+<sc-for list="{{pilots}}" as="w" hint-placeholder-count="4"><button aria-pressed="{{w.on}}" onClick="{{w.pick}}">{{w.label}}</button></sc-for>
+</div></div>
+<div style="display: flex; gap: 10px; align-items: center"><span class="k">Wind estimate</span>
+<div class="seg" style="display: inline-flex; padding: 3px; border-radius: 26px; background: #17191D; border: 1px solid #2A2E35">
+<sc-for list="{{ests}}" as="w" hint-placeholder-count="2"><button aria-pressed="{{w.on}}" onClick="{{w.pick}}">{{w.label}}</button></sc-for>
+</div></div>
+</div>
+
+<div style="display: flex; gap: 48px; align-items: flex-start">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="k">Today · 0.1.74</div>
+<div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 36px; background: #000; border: 1px solid #2A2E35; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 40px"><span style="font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 20px; background: #17191D">Sound on</span><span style="font-size: 14px; font-weight: 800; padding: 8px 14px; border-radius: 20px; border: 2px solid #FF5F00; color: #FF8A40">SOS</span></div>
+<div style="display: flex; gap: 6px; font-size: 14px; font-weight: 700"><span style="padding: 8px 14px; border-radius: 18px; color: #8D939E">Thermal</span><span style="padding: 8px 14px; border-radius: 18px; background: #F2F3F5; color: #0A0B0D">Glide</span><span style="padding: 8px 14px; border-radius: 18px; color: #8D939E">Map</span></div>
+<div style="flex: 1; border-radius: 22px; background: #1E232A; padding: 16px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 18px; font-weight: 700">Glide over ground</span><span style="font-size: 15px; font-weight: 600; color: rgba(255,255,255,.6)">last 30 s</span></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px"><span style="font-size: 96px; font-weight: 800; letter-spacing: -3px; line-height: 1">8.4</span><span style="font-size: 30px; font-weight: 800; color: rgba(255,255,255,.7); padding-top: 40px">: 1</span></div>
+<svg viewBox="0 0 300 50" style="width: 100%; height: 44px" aria-hidden="true"><path d="M10 10H290" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-dasharray="6 6"></path><path d="M10 10L290 43" stroke="#FFFFFF" stroke-width="3"></path></svg>
+<div style="font-size: 16px; font-weight: 700; color: rgba(255,255,255,.85); margin-top: 6px">Each km forward costs 119 m of height</div>
+</div>
+<div style="display: flex; gap: 10px">
+<div style="flex: 1; height: 104px; box-sizing: border-box; border-radius: 22px; background: #17191D; padding: 14px"><div class="k">Sink · 30 s</div><div style="font-size: 36px; font-weight: 800">−1.3 <span style="font-size: 15px; color: #8D939E">m/s</span></div></div>
+<div style="flex: 1; height: 104px; box-sizing: border-box; border-radius: 22px; background: #17191D; padding: 14px"><div class="k">Ground speed · 30 s</div><div style="font-size: 36px; font-weight: 800">23 <span style="font-size: 15px; color: #8D939E">km/h</span></div><div style="font-size: 13px; font-weight: 600; color: #8D939E">Wind 15 km/h from NW</div></div>
+</div>
+<div style="height: 96px; box-sizing: border-box; border-radius: 22px; background: #17191D; padding: 14px"><div class="k">Speed to fly · airspeed</div><div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 36px; font-weight: 800">Fly 46 <span style="font-size: 15px; color: #8D939E">km/h</span></span><span style="font-size: 15px; font-weight: 800; padding: 6px 12px; border-radius: 14px; background: #12302B; color: #7FE6CF">Faster</span><span style="font-size: 14px; font-weight: 700; color: #8D939E">MC 0</span></div></div>
+<div style="height: 88px; box-sizing: border-box; border-radius: 22px; background: #17191D; padding: 14px"><div class="k">Back to take-off · with wind</div><div style="font-size: 20px; font-weight: 800; color: #3DDBB0">Within glide</div><div style="font-size: 13px; font-weight: 600; color: #8D939E">240 m above · 3.2 km</div></div>
+<div style="height: 48px; border-radius: 24px; background: #17191D; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #8D939E">Hold to land</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="k" style="color: #5AB4F2">Proposed</div>
+<div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 36px; background: #000; border: 1px solid #5AB4F2; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 40px"><span style="font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 20px; background: #17191D">Sound on</span><span style="font-size: 14px; font-weight: 800; padding: 8px 14px; border-radius: 20px; border: 2px solid #FF5F00; color: #FF8A40">SOS</span></div>
+<div style="display: flex; gap: 6px; font-size: 14px; font-weight: 700"><span style="padding: 8px 14px; border-radius: 18px; color: #8D939E">Thermal</span><span style="padding: 8px 14px; border-radius: 18px; background: #F2F3F5; color: #0A0B0D">Glide</span><span style="padding: 8px 14px; border-radius: 18px; color: #8D939E">Map</span></div>
+<div style="flex: 1; border-radius: 22px; background: #1E232A; padding: 16px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 18px; font-weight: 700">Glide over ground</span><span style="font-size: 15px; font-weight: 600; color: rgba(255,255,255,.6)">last 30 s</span></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px"><span style="font-size: 96px; font-weight: 800; letter-spacing: -3px; line-height: 1">{{glide}}</span><span style="font-size: 30px; font-weight: 800; color: rgba(255,255,255,.7); padding-top: 40px">: 1</span></div>
+<svg viewBox="0 0 300 50" style="width: 100%; height: 44px" aria-hidden="true"><path d="M10 10H290" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-dasharray="6 6"></path><path d="{{sideLine}}" stroke="#FFFFFF" stroke-width="3"></path></svg>
+<div style="font-size: 16px; font-weight: 700; color: rgba(255,255,255,.85); margin-top: 6px">Each km forward costs {{costM}} m of height</div>
+</div>
+<div style="display: flex; gap: 10px">
+<dc-import name="Dial" gs="{{gs}}" air="{{air}}" stf="{{stf}}" est="{{est}}" size="{{ 206 }}" hint-size="206px,206px"></dc-import>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+<div style="flex: 1; box-sizing: border-box; border-radius: 22px; background: #17191D; padding: 12px 10px"><div class="k">Sink · 30 s</div><div style="font-size: 28px; font-weight: 800">−1.3 <span style="font-size: 14px; color: #8D939E">m/s</span></div></div>
+<div style="flex: 1; box-sizing: border-box; border-radius: 22px; background: #17191D; padding: 12px 10px"><div class="k">Take-off</div><div style="font-size: 17px; font-weight: 800; color: #3DDBB0">Within glide</div><div style="font-size: 13px; font-weight: 600; color: #8D939E">3.2 km · +240 m</div></div>
+</div>
+</div>
+<div style="height: 48px; border-radius: 24px; background: #17191D; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #8D939E">Hold to land</div>
+</div>
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+<div class="k">How it reads</div>
+<div style="display: flex; gap: 16px; align-items: center">
+<dc-import name="Dial" gs="{{ 23 }}" air="{{ 38 }}" stf="{{ 46 }}" est="{{ true }}" size="{{ 150 }}" hint-size="150px,150px"></dc-import>
+<div style="flex: 1; font-size: 15px; line-height: 1.45; color: #B4B9C2"><strong style="display: block; font-size: 18px; color: #F2F3F5">Normal</strong>Blue blocks fill with ground speed. Filled pointer: ground speed. Hollow yellow pointer: airspeed estimate; the yellow arc between them is the wind. White line: your wing's trim, band to full bar. Green diamond: speed to fly.</div>
+</div>
+<div style="display: flex; gap: 16px; align-items: center">
+<dc-import name="Dial" gs="{{ 9 }}" air="{{ 21 }}" stf="{{ 46 }}" est="{{ true }}" size="{{ 150 }}" hint-size="150px,150px"></dc-import>
+<div style="flex: 1; font-size: 15px; line-height: 1.45; color: #B4B9C2"><strong style="display: block; font-size: 18px; color: #F2F3F5">Slow</strong>The whole tile turns orange, like the Thermal tile in strong sink. A cue, not an alarm: the airspeed is an estimate, so no sound and no word "stall".</div>
+</div>
+<div style="display: flex; gap: 16px; align-items: center">
+<dc-import name="Dial" gs="{{ 31 }}" air="{{ 38 }}" stf="{{ 46 }}" est="{{ false }}" size="{{ 150 }}" hint-size="150px,150px"></dc-import>
+<div style="flex: 1; font-size: 15px; line-height: 1.45; color: #B4B9C2"><strong style="display: block; font-size: 18px; color: #F2F3F5">No wind yet</strong>Until a few turns give a wind estimate, it is a plain ground speed dial. Nothing is guessed.</div>
+</div>
+<div style="border-radius: 22px; background: #17191D; padding: 16px; font-size: 15px; line-height: 1.45; color: #B4B9C2"><strong style="display: block; font-size: 18px; color: #F2F3F5">Also as a box</strong>"Speed dial" joins the box list for your custom pages, as a square box.</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { wind: 15, pilot: 38, est: true, t: 0 }; }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { clearInterval(this.iv); if (!this.mq.matches) this.iv = setInterval(() => this.setState({ t: this.state.t + 1 }), 250); };
+    this.sync = sync; sync(); this.mq.addEventListener('change', sync);
+  }
+  componentWillUnmount() { clearInterval(this.iv); if (this.mq) this.mq.removeEventListener('change', this.sync); }
+  renderVals() {
+    const s = this.state, t = s.t;
+    const opts = (list, key) => list.map(([v, label]) => ({ label, on: String(s[key] === v), pick: () => this.setState({ [key]: v }) }));
+    const air = s.pilot + Math.sin(t * 0.7) * 1.2 + Math.sin(t * 1.9) * 0.6;
+    const gs = Math.max(0, air - s.wind + Math.sin(t * 0.45) * 1.5);
+    const stf = Math.round(Math.max(38, Math.min(55, 38 + 0.55 * Math.max(0, s.wind))));
+    const sinkAt = v => 1.1 + 0.0022 * (v - 34) * (v - 34) + (v < 26 ? (26 - v) * 0.12 : 0);
+    const glide = Math.max(0.5, (gs / 3.6) / sinkAt(air));
+    const drop = Math.min(40, 280 / glide * 0.4);
+    return {
+      winds: opts([[-10, 'Tailwind'], [0, 'Calm'], [15, 'Headwind'], [28, 'Strong head']], 'wind'),
+      pilots: opts([[38, 'Trim'], [30, 'Brakes'], [52, 'Full bar'], [21, 'Too slow']], 'pilot'),
+      ests: opts([[true, 'Ready'], [false, 'Not yet']], 'est'),
+      gs, air, stf, est: s.est,
+      glide: glide.toFixed(1),
+      costM: String(Math.round(1000 / glide)),
+      sideLine: 'M10 10L290 ' + (10 + drop).toFixed(1)
+    };
+  }
+}
+</script>
+</body>
+</html>

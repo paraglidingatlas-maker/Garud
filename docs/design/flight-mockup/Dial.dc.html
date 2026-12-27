@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speed dial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: {{size}}px; height: {{size}}px; border-radius: {{radius}}px; background: {{bg}}; box-sizing: border-box; padding: 4px; font-family: 'Inter Tight', sans-serif; transition: background 0.4s">
+<svg viewBox="0 0 300 300" style="width: 100%; height: 100%; display: block" role="img" aria-label="{{label}}">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="20">
+<path d="{{s.d}}" fill="none" stroke="{{s.color}}" stroke-width="24"></path>
+</sc-for>
+<path d="{{band}}" fill="none" stroke="{{bandColor}}" stroke-width="5" stroke-linecap="round"></path>
+<path d="{{trimTick}}" fill="none" stroke="{{text}}" stroke-width="3.5" stroke-linecap="round"></path>
+<sc-if value="{{est}}" hint-placeholder-val="{{ true }}">
+<path d="{{windArc}}" fill="none" stroke="{{windColor}}" stroke-width="4" stroke-linecap="round"></path>
+<path d="{{stfMark}}" fill="none" stroke="{{stfColor}}" stroke-width="2.8" stroke-linejoin="round"></path>
+</sc-if>
+<path d="{{gsPointer}}" fill="{{text}}"></path>
+<sc-if value="{{est}}" hint-placeholder-val="{{ true }}">
+<path d="{{airPointer}}" fill="none" stroke="{{windColor}}" stroke-width="3" stroke-linejoin="round"></path>
+</sc-if>
+<text x="{{zeroX}}" y="{{zeroY}}" text-anchor="middle" font-size="22" font-weight="700" fill="{{muted}}">0</text>
+<text x="{{maxX}}" y="{{maxY}}" text-anchor="middle" font-size="22" font-weight="700" fill="{{muted}}">70</text>
+<text x="150" y="182" text-anchor="middle" font-size="96" font-weight="800" letter-spacing="-3" fill="{{text}}">{{gsText}}</text>
+<text x="150" y="214" text-anchor="middle" font-size="23" font-weight="700" fill="{{muted}}">km/h ground</text>
+<text x="150" y="272" text-anchor="middle" font-size="27" font-weight="800" fill="{{text}}">{{bottom}}</text>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"gs":{"editor":"int","default":23},"air":{"editor":"int","default":38},"stf":{"editor":"int","default":46},"trim":{"editor":"int","default":38},"bar":{"editor":"int","default":55},"est":{"editor":"boolean","default":true},"palette":{"editor":"enum","options":["today","golden","aurora","lava","stratos","canopy","dune"],"default":"today"},"size":{"editor":"int","default":300},"$preview":{"width":300,"height":300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const gs = p.gs ?? 23, air = p.air ?? 38, stf = p.stf ?? 46, trim = p.trim ?? 38, bar = p.bar ?? 55;
+    const est = p.est ?? true, size = p.size ?? 300;
+    const slow = est && air < 24;
+    const CX = 150, CY = 156, MAX = 70;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ang = v => -125 + clamp(v, 0, MAX) / MAX * 250;
+    const pt = (r, d) => { const a = d * Math.PI / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
+    const f = n => n.toFixed(1);
+    const arcD = (r, a0, a1) => { if (a1 < a0) { const t = a0; a0 = a1; a1 = t; } if (a1 - a0 < 0.5) a1 = a0 + 0.5;
+      const s = pt(r, a0), e = pt(r, a1); return 'M' + f(s[0]) + ' ' + f(s[1]) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + f(e[0]) + ' ' + f(e[1]); };
+    const tri = (v, tipR, baseR, half) => { const a = ang(v), t = pt(tipR, a), l = pt(baseR, a - half), r = pt(baseR, a + half);
+      return 'M' + f(t[0]) + ' ' + f(t[1]) + 'L' + f(l[0]) + ' ' + f(l[1]) + 'L' + f(r[0]) + ' ' + f(r[1]) + 'Z'; };
+    const P = {
+      today:   { bg: '#1E232A', page: '#121418', lift: ['#0E9F7E', '#0E9F7E'], liftTx: '#FFFFFF', sink: ['#FF5F00', '#FF5F00'], sinkTx: '#FFFFFF', wind: '#FFD24D', to: '#3DDBB0', goal: '#5AB4F2', north: '#FF6F98', lit: ['#5AB4F2', '#5AB4F2'], stf: '#3DDBB0', glow: 0 },
+      golden:  { bg: 'linear-gradient(160deg, #3A1650 0%, #1A0E2E 55%, #0D0817 100%)', page: 'linear-gradient(170deg, #2A1040, #0D0817)', lift: ['#FFD166', '#FF8A00'], liftTx: '#1A0B00', sink: ['#FF4FA3', '#B5179E'], sinkTx: '#FFFFFF', wind: '#FFE8A3', to: '#FFFFFF', goal: '#7AD7FF', north: '#FF4FA3', lit: ['#FF4FA3', '#FFC233'], stf: '#FFE8A3', glow: 0.75 },
+      aurora:  { bg: 'linear-gradient(160deg, #062A2A 0%, #0A1433 60%, #07091A 100%)', page: 'linear-gradient(170deg, #04201F, #07091A)', lift: ['#5CFFD8', '#00B3FF'], liftTx: '#00140F', sink: ['#C08BFF', '#6A2CFF'], sinkTx: '#FFFFFF', wind: '#F6FF7A', to: '#FFFFFF', goal: '#7AD7FF', north: '#C08BFF', lit: ['#00B3FF', '#5CFFD8'], stf: '#C08BFF', glow: 0.8 },
+      lava:    { bg: 'linear-gradient(160deg, #3A1208 0%, #1A0A07 55%, #0A0707 100%)', page: 'linear-gradient(170deg, #2A0D06, #0A0707)', lift: ['#FFF06A', '#FFB000'], liftTx: '#1A1000', sink: ['#FF5A36', '#C1121F'], sinkTx: '#FFFFFF', wind: '#FFD9A0', to: '#FFFFFF', goal: '#FFB000', north: '#FF5A36', lit: ['#FF3B1F', '#FFE600'], stf: '#FFF06A', glow: 0.8 },
+      stratos: { bg: 'linear-gradient(160deg, #0B2C5C 0%, #061633 55%, #02060F 100%)', page: 'linear-gradient(170deg, #082048, #02060F)', lift: ['#4DEBFF', '#0077FF'], liftTx: '#00101C', sink: ['#FF8A1F', '#FF2D00'], sinkTx: '#FFFFFF', wind: '#FFE500', to: '#FFFFFF', goal: '#FFE500', north: '#FF8A1F', lit: ['#0077FF', '#4DEBFF'], stf: '#FFE500', glow: 0.7 },
+      canopy:  { bg: 'linear-gradient(160deg, #1D1D1D 0%, #111111 60%, #060606 100%)', page: 'linear-gradient(170deg, #181818, #050505)', lift: ['#D4FF3A', '#5CE000'], liftTx: '#0A1400', sink: ['#FF3D7F', '#FF6A1F'], sinkTx: '#FFFFFF', wind: '#2DC8FF', to: '#FFFFFF', goal: '#2DC8FF', north: '#FF3D7F', lit: ['#5CE000', '#D4FF3A'], stf: '#FF3D7F', glow: 0.6 },
+      dune:    { bg: 'linear-gradient(160deg, #4A2A18 0%, #24150E 55%, #120C0A 100%)', page: 'linear-gradient(170deg, #3A2114, #120C0A)', lift: ['#4FF2DD', '#00A8A8'], liftTx: '#001412', sink: ['#FF8A6A', '#E63946'], sinkTx: '#FFFFFF', wind: '#FFD59A', to: '#FFFFFF', goal: '#4FF2DD', north: '#FF8A6A', lit: ['#E8894A', '#FFD59A'], stf: '#4FF2DD', glow: 0.65 }
+    };
+    const c = P[p.palette] || P.today;
+    const slowTx = c.sinkTx;
+    const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const mix = (a, b, u) => { const A = hx(a), B = hx(b); return 'rgb(' + A.map((v, k) => Math.round(v + (B[k] - v) * u)).join(',') + ')'; };
+    const track = slow ? (slowTx === '#FFFFFF' ? 'rgba(255,255,255,0.22)' : 'rgba(10,11,13,0.18)') : 'rgba(255,255,255,0.1)';
+    const n = 20, st = 250 / n, on = Math.floor(clamp(gs, 0, MAX) / 3.5);
+    const segs = [];
+    for (let i = 0; i < n; i++) segs.push({ d: arcD(112, -125 + i * st + 1.4, -125 + (i + 1) * st - 1.4), color: i < on ? (slow ? slowTx : mix(c.lit[0], c.lit[1], i / (n - 1))) : track });
+    const sc = pt(92, ang(stf));
+    const z = pt(142, ang(0)), m = pt(142, ang(MAX));
+    const t0 = pt(97, ang(trim)), t1 = pt(127, ang(trim));
+    return {
+      size, radius: Math.round(size * 0.075),
+      bg: slow ? 'linear-gradient(160deg, ' + c.sink[0] + ', ' + c.sink[1] + ')' : c.bg,
+      text: slow ? slowTx : '#FFFFFF', muted: slow ? slowTx : 'rgba(255,255,255,0.66)',
+      windColor: slow ? slowTx : c.wind, stfColor: slow ? slowTx : c.stf,
+      bandColor: slow ? slowTx : 'rgba(255,255,255,0.32)',
+      segs, est,
+      band: arcD(92, ang(trim), ang(bar)),
+      trimTick: 'M' + f(t0[0]) + ' ' + f(t0[1]) + 'L' + f(t1[0]) + ' ' + f(t1[1]),
+      windArc: arcD(150, ang(gs), ang(air)),
+      stfMark: 'M' + f(sc[0]) + ' ' + f(sc[1] - 8) + 'L' + f(sc[0] + 6.5) + ' ' + f(sc[1]) + 'L' + f(sc[0]) + ' ' + f(sc[1] + 8) + 'L' + f(sc[0] - 6.5) + ' ' + f(sc[1]) + 'Z',
+      gsPointer: tri(gs, 127, 145, 4.5),
+      airPointer: tri(air, 129, 147, 5.5),
+      zeroX: f(z[0]), zeroY: f(z[1] + 7), maxX: f(m[0]), maxY: f(m[1] + 7),
+      gsText: String(Math.max(0, Math.round(gs))),
+      bottom: !est ? 'Air after a few turns' : slow ? 'SLOW · air ' + Math.round(air) + ' est.' : 'Fly ' + stf + ' · air ' + Math.round(air),
+      label: 'Speed dial: ground speed ' + Math.round(gs) + ' km/h' + (est ? ', airspeed estimate ' + Math.round(air) : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

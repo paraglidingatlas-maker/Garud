@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eye-candy palettes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.sw{width:30px;height:30px;border-radius:9px}
+.cap{font-size:13px;font-weight:700;color:rgba(255,255,255,.7)}
+</style>
+</helmet>
+<div style="width: 1320px; height: 1720px; box-sizing: border-box; padding: 48px; background: #07070A; color: #FFFFFF; font-family: 'Inter Tight', sans-serif; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 48px; font-weight: 800; letter-spacing: -1.5px">Six looks for the flight screen</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.45; color: rgba(255,255,255,.72); max-width: 980px">Picked for looks alone: rich gradient backgrounds, glowing lift and sink, speed blocks that shade from one colour to the next. Each takes its mood from a moment in flying. Every card shows a thermal (big ring), strong sink and the speed dial.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px">
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 12px; border-radius: 30px; padding: 20px; background: {{c.page}}; border: 1px solid rgba(255,255,255,.08)">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 28px; font-weight: 800; letter-spacing: -.5px">{{c.name}}</span>
+<div style="display: flex; gap: 6px"><div class="sw" style="background: {{c.s1}}"></div><div class="sw" style="background: {{c.s2}}"></div><div class="sw" style="background: {{c.s3}}"></div></div></div>
+<div style="font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.78); min-height: 42px">{{c.mood}}</div>
+<dc-import name="Compass" vario="{{ 2.4 }}" avg30="{{ 1.8 }}" track="{{ 20 }}" palette="{{c.id}}" size="{{ 338 }}" hint-size="338px,338px"></dc-import>
+<div style="display: flex; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px"><dc-import name="Compass" vario="{{ -3.1 }}" avg30="{{ -2.6 }}" track="{{ 200 }}" palette="{{c.id}}" size="{{ 164 }}" hint-size="164px,164px"></dc-import><span class="cap">Strong sink</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><dc-import name="Dial" gs="{{ 41 }}" air="{{ 47 }}" stf="{{ 46 }}" est="{{ true }}" palette="{{c.id}}" size="{{ 164 }}" hint-size="164px,164px"></dc-import><span class="cap">Speed dial</span></div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      cols: [
+        { id: 'golden', name: 'Golden hour', page: 'linear-gradient(170deg, #2A1040, #0D0817)', s1: '#FFC233', s2: '#FF4FA3', s3: '#3A1650', mood: 'The last soaring hour: warm gold lift, hot pink sink, a violet dusk sky.' },
+        { id: 'aurora', name: 'Aurora', page: 'linear-gradient(170deg, #04201F, #07091A)', s1: '#5CFFD8', s2: '#C08BFF', s3: '#0A1433', mood: 'Northern lights: electric mint lift, violet sink, deep night teal.' },
+        { id: 'lava', name: 'Lava', page: 'linear-gradient(170deg, #2A0D06, #0A0707)', s1: '#FFE600', s2: '#FF5A36', s3: '#3A1208', mood: 'Hot rock and fire: white-hot yellow lift, molten red sink, charcoal.' },
+        { id: 'stratos', name: 'Stratos', page: 'linear-gradient(170deg, #082048, #02060F)', s1: '#4DEBFF', s2: '#FF8A1F', s3: '#FFE500', mood: 'High-altitude energy: ice-blue lift, blazing orange sink, a yellow spark.' },
+        { id: 'canopy', name: 'Canopy', page: 'linear-gradient(170deg, #181818, #050505)', s1: '#D4FF3A', s2: '#FF3D7F', s3: '#2DC8FF', mood: 'Loud wing colours on carbon black: acid lime lift, neon pink sink, sky-blue wind.' },
+        { id: 'dune', name: 'Dune', page: 'linear-gradient(170deg, #3A2114, #120C0A)', s1: '#4FF2DD', s2: '#FF8A6A', s3: '#E8894A', mood: 'Desert coast flying: turquoise lift, coral sink, warm sand and copper.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

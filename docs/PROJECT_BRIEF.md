@@ -559,6 +559,30 @@ Paparazzi check, build, file sent to the owner after each wave. His test reports
 - Build helpers this chat: `/home/user/gbuild.sh` (two gradle builds at once), worktrees under `/home/user/wt/`;
   builders must report through their final answer (one sent to "@parent", which reaches the previous chat).
 
+**Chat 14, 25 to 27 Dec 2026 (design only, no app code changed):** the owner asked for flight-screen design ideas
+while 0.1.74 is with him. All on one canvas, https://claude.ai/artifact/PU8TUe8ZSifwiyA7YBqwNv, copies and a guide in
+`docs/design/flight-mockup/`:
+- **Speed dial** (from his "Speed Tile Proto"): segmented arc of ground speed, airspeed estimate pointer, wind arc,
+  trim mark and full-bar band from his polar, speed-to-fly diamond, "SLOW" orange tile below 24 km/h airspeed estimate
+  (a cue only: no sound, never the word stall; airspeed is estimated from the wind). Proposed home: Glide page, replacing
+  the ground speed and speed-to-fly tiles, and a "Speed dial" box for custom pages.
+- **Wind and direction ring** (idea from Orca sailing displays he sent): track-up compass, yellow wind marker with
+  speed in the corner, T for take-off, G for goal or next turnpoint, **vario in the centre** (his request) with the
+  disc filled in lift from +0.3 and in strong sink below -2.5 (same rule as the Thermal page). Box for custom pages,
+  maybe a small one on the Map page; does not replace the thermal assistant.
+- **Colours:** he rejected rule-based options (colour blindness, sunlight, Glacier) as "shit options" and asked for
+  pure eye candy for adventure sports. Six looks made: Golden hour, Aurora, Lava, Stratos, Canopy, Dune. He has not
+  picked one yet. Then he asked what a Suunto / Sports Tracker inspired version would look like: "Sport-watch style"
+  board (black, condensed numbers, hairline grid, five climb zones, after-flight summary with track coloured by zone).
+- Other ideas offered from Orca, not mocked up: faint trend line behind big numbers in custom boxes; a sub-second
+  "dial draws itself" start animation (off with reduce motion); one colour per value; instruments beside the map on a
+  sideways phone (asked whether he flies with the phone sideways: no answer yet).
+- Rule kept: inspired by other apps, never copied (no other company's look or names in the app).
+
+**Next (chat 15):** first the owner's report on 0.1.74 (G1 checklist at the end of `docs/specs/g1.md`) and on 0.1.69,
+fixes before anything new. Then his choice of look (six palettes or sport-watch style) and whether to build the speed
+dial and the direction ring; if yes, write a spec first. Older next line, still true:
+
 **Next (chat 13 or 14):** the owner's report on 0.1.74 (G1 checklist at the end of `docs/specs/g1.md`) and on 0.1.69
 first, fixes before anything new. Then G2 (learning cards) needs the reviewer names (decision 14). Owner still to give:
 the newsletter URL (decision 12; the field in atlas.json is empty and its link hidden until set).

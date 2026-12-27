@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction ring with vario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: {{size}}px; height: {{size}}px; border-radius: {{radius}}px; background: {{tile}}; overflow: hidden; box-sizing: border-box; padding: 4px; font-family: 'Inter Tight', sans-serif">
+<svg viewBox="0 0 300 300" style="width: 100%; height: 100%; display: block" role="img" aria-label="{{label}}">
+<defs>
+<radialGradient id="{{gid}}" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="{{discA}}"></stop><stop offset="1" stop-color="{{discB}}"></stop></radialGradient>
+<filter id="{{fid}}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+</defs>
+<circle cx="150" cy="150" r="94" fill="{{discB}}" filter="url(#{{fid}})" opacity="{{glowOp}}"></circle>
+<circle cx="150" cy="150" r="90" fill="{{discFill}}"></circle>
+<sc-for list="{{ticks}}" as="k" hint-placeholder-count="72">
+<path d="{{k.d}}" stroke="{{k.color}}" stroke-width="{{k.w}}" stroke-linecap="round"></path>
+</sc-for>
+<sc-for list="{{letters}}" as="l" hint-placeholder-count="4">
+<text x="{{l.x}}" y="{{l.y}}" text-anchor="middle" font-size="22" font-weight="800" fill="{{l.color}}">{{l.t}}</text>
+</sc-for>
+<path d="M150 4L161 22H139Z" fill="#FFFFFF"></path>
+<sc-if value="{{hasWind}}" hint-placeholder-val="{{ true }}">
+<path d="{{windMark}}" fill="{{wind}}"></path>
+<text x="8" y="26" font-size="24" font-weight="800" fill="{{wind}}">{{windText}}</text>
+<text x="8" y="44" font-size="14" font-weight="700" fill="{{wind}}">{{windKind}}</text>
+</sc-if>
+<sc-if value="{{hasGoal}}" hint-placeholder-val="{{ true }}">
+<circle cx="{{goalX}}" cy="{{goalY}}" r="13" fill="{{goal}}"></circle>
+<text x="{{goalX}}" y="{{goalTY}}" text-anchor="middle" font-size="16" font-weight="800" fill="#0A0B0D">G</text>
+</sc-if>
+<circle cx="{{toX}}" cy="{{toY}}" r="13" fill="{{to}}"></circle>
+<text x="{{toX}}" y="{{toTY}}" text-anchor="middle" font-size="16" font-weight="800" fill="#0A0B0D">T</text>
+<text x="150" y="126" text-anchor="middle" font-size="19" font-weight="700" fill="{{numSub}}">{{kind}}</text>
+<text x="150" y="184" text-anchor="middle" font-size="64" font-weight="800" letter-spacing="-2" fill="{{num}}">{{varioText}}</text>
+<text x="150" y="210" text-anchor="middle" font-size="17" font-weight="700" fill="{{numSub}}">{{avgText}}</text>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vario":{"editor":"float","default":2.4},"avg30":{"editor":"float","default":1.8},"track":{"editor":"int","default":20},"windFrom":{"editor":"int","default":290},"windKmh":{"editor":"int","default":15},"hasWind":{"editor":"boolean","default":true},"toBrg":{"editor":"int","default":200},"goalBrg":{"editor":"int","default":60},"hasGoal":{"editor":"boolean","default":true},"palette":{"editor":"enum","options":["today","golden","aurora","lava","stratos","canopy","dune"],"default":"golden"},"size":{"editor":"int","default":300},"$preview":{"width":300,"height":300}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.uid = 'r' + Math.random().toString(36).slice(2, 9); }
+  renderVals() {
+    const P = {
+      today:   { bg: '#1E232A', page: '#121418', lift: ['#0E9F7E', '#0E9F7E'], liftTx: '#FFFFFF', sink: ['#FF5F00', '#FF5F00'], sinkTx: '#FFFFFF', wind: '#FFD24D', to: '#3DDBB0', goal: '#5AB4F2', north: '#FF6F98', lit: ['#5AB4F2', '#5AB4F2'], stf: '#3DDBB0', glow: 0 },
+      golden:  { bg: 'linear-gradient(160deg, #3A1650 0%, #1A0E2E 55%, #0D0817 100%)', page: 'linear-gradient(170deg, #2A1040, #0D0817)', lift: ['#FFD166', '#FF8A00'], liftTx: '#1A0B00', sink: ['#FF4FA3', '#B5179E'], sinkTx: '#FFFFFF', wind: '#FFE8A3', to: '#FFFFFF', goal: '#7AD7FF', north: '#FF4FA3', lit: ['#FF4FA3', '#FFC233'], stf: '#FFE8A3', glow: 0.75 },
+      aurora:  { bg: 'linear-gradient(160deg, #062A2A 0%, #0A1433 60%, #07091A 100%)', page: 'linear-gradient(170deg, #04201F, #07091A)', lift: ['#5CFFD8', '#00B3FF'], liftTx: '#00140F', sink: ['#C08BFF', '#6A2CFF'], sinkTx: '#FFFFFF', wind: '#F6FF7A', to: '#FFFFFF', goal: '#7AD7FF', north: '#C08BFF', lit: ['#00B3FF', '#5CFFD8'], stf: '#C08BFF', glow: 0.8 },
+      lava:    { bg: 'linear-gradient(160deg, #3A1208 0%, #1A0A07 55%, #0A0707 100%)', page: 'linear-gradient(170deg, #2A0D06, #0A0707)', lift: ['#FFF06A', '#FFB000'], liftTx: '#1A1000', sink: ['#FF5A36', '#C1121F'], sinkTx: '#FFFFFF', wind: '#FFD9A0', to: '#FFFFFF', goal: '#FFB000', north: '#FF5A36', lit: ['#FF3B1F', '#FFE600'], stf: '#FFF06A', glow: 0.8 },
+      stratos: { bg: 'linear-gradient(160deg, #0B2C5C 0%, #061633 55%, #02060F 100%)', page: 'linear-gradient(170deg, #082048, #02060F)', lift: ['#4DEBFF', '#0077FF'], liftTx: '#00101C', sink: ['#FF8A1F', '#FF2D00'], sinkTx: '#FFFFFF', wind: '#FFE500', to: '#FFFFFF', goal: '#FFE500', north: '#FF8A1F', lit: ['#0077FF', '#4DEBFF'], stf: '#FFE500', glow: 0.7 },
+      canopy:  { bg: 'linear-gradient(160deg, #1D1D1D 0%, #111111 60%, #060606 100%)', page: 'linear-gradient(170deg, #181818, #050505)', lift: ['#D4FF3A', '#5CE000'], liftTx: '#0A1400', sink: ['#FF3D7F', '#FF6A1F'], sinkTx: '#FFFFFF', wind: '#2DC8FF', to: '#FFFFFF', goal: '#2DC8FF', north: '#FF3D7F', lit: ['#5CE000', '#D4FF3A'], stf: '#FF3D7F', glow: 0.6 },
+      dune:    { bg: 'linear-gradient(160deg, #4A2A18 0%, #24150E 55%, #120C0A 100%)', page: 'linear-gradient(170deg, #3A2114, #120C0A)', lift: ['#4FF2DD', '#00A8A8'], liftTx: '#001412', sink: ['#FF8A6A', '#E63946'], sinkTx: '#FFFFFF', wind: '#FFD59A', to: '#FFFFFF', goal: '#4FF2DD', north: '#FF8A6A', lit: ['#E8894A', '#FFD59A'], stf: '#4FF2DD', glow: 0.65 }
+    };
+    const p = this.props, c = P[p.palette] || P.golden;
+    const vario = p.vario ?? 2.4, avg = p.avg30 ?? 1.8;
+    const track = p.track ?? 20, wf = p.windFrom ?? 290, wk = p.windKmh ?? 15, hasWind = p.hasWind ?? true;
+    const toBrg = p.toBrg ?? 200, goalBrg = p.goalBrg ?? 60, hasGoal = p.hasGoal ?? true, size = p.size ?? 300;
+    const C = 150, f = n => n.toFixed(1);
+    const pt = (r, b) => { const a = (b - track) * Math.PI / 180; return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
+    const ticks = [];
+    for (let d = 0; d < 360; d += 5) {
+      const big = d % 30 === 0, near = [0, 90, 180, 270, 360].some(q => Math.abs(d - q) <= 5);
+      if (near) continue;
+      const a = pt(big ? 104 : 111, d), b = pt(120, d);
+      ticks.push({ d: 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]), color: big ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.3)', w: big ? 3 : 2 });
+    }
+    const letters = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, d]) => { const q = pt(112, d); return { t, x: f(q[0]), y: f(q[1] + 8), color: d === 0 ? c.north : '#FFFFFF' }; });
+    const tri = (b, tipR, baseR, half) => { const t = pt(tipR, b), l = pt(baseR, b - half), r = pt(baseR, b + half); return 'M' + f(t[0]) + ' ' + f(t[1]) + 'L' + f(l[0]) + ' ' + f(l[1]) + 'L' + f(r[0]) + ' ' + f(r[1]) + 'Z'; };
+    const to = pt(136, toBrg), go = pt(136, goalBrg);
+    const rel = ((wf - track) % 360 + 540) % 360 - 180;
+    const windKind = Math.abs(rel) <= 45 ? 'head' : Math.abs(rel) >= 135 ? 'tail' : rel < 0 ? 'from left' : 'from right';
+    const air = vario >= 0.3 ? 'lift' : vario <= -2.5 ? 'sink' : 'none';
+    const num = air === 'lift' ? c.liftTx : air === 'sink' ? c.sinkTx : '#FFFFFF';
+    const sub = air === 'none' ? 'rgba(255,255,255,0.8)' : num;
+    const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+    return {
+      size, radius: Math.round(size * 0.075), tile: c.bg, ticks, letters, hasWind, hasGoal,
+      gid: this.uid + 'g', fid: this.uid + 'f',
+      discA: air === 'lift' ? c.lift[0] : air === 'sink' ? c.sink[0] : '#FFFFFF', discB: air === 'lift' ? c.lift[1] : air === 'sink' ? c.sink[1] : '#FFFFFF',
+      discFill: air === 'none' ? 'rgba(255,255,255,0.06)' : 'url(#' + this.uid + 'g)', glowOp: air === 'none' ? 0 : c.glow,
+      num, numSub: sub, wind: c.wind, to: c.to, goal: c.goal,
+      kind: air === 'lift' ? 'Climbing' : air === 'sink' ? 'Strong sink' : vario >= 0 ? 'Climb' : 'Sink',
+      varioText: sgn(vario), avgText: 'm/s · 30 s ' + sgn(avg),
+      windMark: tri(wf, 94, 128, 9), windText: String(Math.round(wk)), windKind,
+      toX: f(to[0]), toY: f(to[1]), toTY: f(to[1] + 6), goalX: f(go[0]), goalY: f(go[1]), goalTY: f(go[1] + 6),
+      label: 'Direction ring, your track at the top. Climb ' + sgn(vario) + ' m/s.' + (hasWind ? ' Wind ' + Math.round(wk) + ' km/h ' + windKind + '.' : '')
+    };
+  }
+}
+</script>
+</body>
+</html>
