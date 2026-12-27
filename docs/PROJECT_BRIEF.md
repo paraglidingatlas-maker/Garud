@@ -579,7 +579,64 @@ while 0.1.74 is with him. All on one canvas, https://claude.ai/artifact/PU8TUe8Z
   sideways phone (asked whether he flies with the phone sideways: no answer yet).
 - Rule kept: inspired by other apps, never copied (no other company's look or names in the app).
 
-**Next (chat 15):** first the owner's report on 0.1.74 (G1 checklist at the end of `docs/specs/g1.md`) and on 0.1.69,
+**Chat 15, 27 Dec 2026 (research only, no app code changed):** the owner said the chat-14 mockups are "fairly good"
+but "missing a whole new edge", "the killer thing that will make it look more desirable to the audiences". Agreed way
+forward, three steps: (1) research, then one short page with 3 or 4 big ideas, each with a picture, and he picks one;
+(2) design only that one properly, with movement and the share picture; (3) spec on paper, then build.
+- **His answers:** the audience is everyone (simple enough for new pilots to want it, configurable enough for
+  competition pilots, Instagram for publicity). Desirable everywhere, publicity matters most, and "if the product is
+  good then it will sell itself". Products that give him the feeling: Strava (market leader), the Sports Tracker
+  interface, the Orca marine computer. He is happy to drop the usual grid of numbers if the new idea is clearly better.
+- **Strength he chose for this work:** Fable at extra effort with ultracode on (multi-agent workflows). The web-reading
+  agents ran one step lower (high); thinking steps (gap check, summary, and later ideas and judging) at his full setting.
+- **Research done** (16 agents, 68 minutes, none failed), all in `docs/research/edge/`: `00-brief.md` (his question,
+  his answers, the rules any idea must respect), ten lanes `01` to `10` (free-flight apps, sport apps, instruments from
+  other fields, games and TV sport graphics, showing the air, what gets shared, brand identity, pilots and the limits of
+  the air, data art and what Compose can draw, an audit of Garud itself), four gap lanes `11` to `14`, and
+  **`SUMMARY.md`: read this first**. Lane 11 checked the "nobody does this" claims against about 500 release notes from
+  26 apps and overrules lanes 01 to 10 where they differ. Screenshots were working files and were not kept.
+- **What it found, short:** every flying app is the same picture (map, climb-coloured track, thermal dots, boxes of
+  numbers), and navy or black with orange is the genre's default colour. The chat-14 boards were well-made versions of
+  known instruments where only the paint changed, and none used what only Garud has (the body, judgement, the eagle).
+  Features are not an edge: 3D replay, share cards, photo stickers, year recaps, badges, raw pulse in flight all shipped
+  at rivals, most in the seven weeks to 25 Dec 2026. Loved products own ONE shape used in three places: live, after, and
+  in the share. Free flight has none. In the air it must stay quiet (sound plus one glance, no decorative motion); the
+  spectacle belongs after landing and in what is posted. Open ground: the pilot rather than the flight (state against
+  their own normal, a check of the pilot before take-off, pride in a good decision), the air this pilot measured as one
+  honest picture, and Garud's own mark on the pilot's own photo.
+- **Nine territories for the idea team** (summary section 5, unranked): A the air you flew; B the flyer, not the flight;
+  C calm under visible pressure; D the flight as a broadcast; E one mark that travels; F the situation in one picture;
+  G the quiet instrument; H judgement as status; I the guided group.
+- **Limits any idea must meet** (summary section 4): it must work with no pulse sensor (most flights will have none,
+  the owner has no chest strap, and no real flight with pulse has been recorded yet); say "pulse" and "raised for you",
+  never "stress" or "fear" in public; nothing rewards more height, distance, hours or risk; no 3D terrain engine and no
+  video export exist today; red stays for SOS.
+- **Flagged in today's app, not acted on (owner to decide):** the icon's orange on navy is the genre default, so it does
+  not stand out in a row of flying apps; the app uses red for tense, sink and airspace although red is meant for SOS
+  only; the "high · breathe out" tile above 140 bpm would fire for every pilot at every take-off (lanes 10 and 12).
+- Not done here: the owner's reports on 0.1.74 and 0.1.69 did not come; no look picked; speed dial and direction ring
+  not decided (the research suggests they are not the edge, so hold them until he has picked a big idea).
+
+**Next (chat 16):** wait for the owner. If he sends test reports on 0.1.74 or 0.1.69, fixes come first. Otherwise his
+standing request is step 1b and 1c below, at the strength he chose (Fable, extra effort, ultracode: he must turn
+ultracode on in the new chat, or write the word in his message, before workflows may run):
+- **1b, ideas.** One workflow: about six idea writers with different lenses (for example publicity first, new pilot
+  first, competition pilot first, the Garuda identity, the body and judgement, the air), each reading
+  `docs/research/edge/SUMMARY.md` and the lanes behind their lens, each proposing two or three big ideas. Every idea
+  states: one sentence a stranger could repeat; the owned shape; how it shows in the air, after landing and in the
+  share; what it looks like with no pulse sensor; why it is new against the "taken" list in summary section 3. Then
+  merge duplicates, and judge by lens: desire and publicity, flyable and safe, new (with a fresh web check of rivals,
+  because the field moves weekly), buildable in the present code, fit with the owner's taste (heavy type, eye candy,
+  Strava, Sports Tracker, Orca; he rejected thin type and rule-based colours). Keep 3 or 4.
+- **1c, pictures.** One board per idea on a design canvas as in chat 14 (`docs/design/flight-mockup/README.md` says
+  how), each showing three moments: in the air, after landing, what gets posted. Canva may make direction renders;
+  never spend vidIQ credits. Check each mark still reads at coin size. Then give him ONE short page: 3 or 4 ideas, a
+  picture each, one line on why and one on the risk. He picks one.
+- **2 and 3:** design only the one he picks (with movement), then a spec, then build.
+- Still open from before: his choice of look, the phone-sideways question, reviewer names for G2 (decision 14), the
+  newsletter URL (decision 12).
+
+**Next (chat 15), now replaced by the lines above:** first the owner's report on 0.1.74 (G1 checklist at the end of `docs/specs/g1.md`) and on 0.1.69,
 fixes before anything new. Then his choice of look (six palettes or sport-watch style) and whether to build the speed
 dial and the direction ring; if yes, write a spec first. Older next line, still true:
 

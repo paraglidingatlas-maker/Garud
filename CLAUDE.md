@@ -44,4 +44,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 13 | Garud Flight Companion 13 | 25 Dec 2026 (takes over from chat 12 after G0, build 0.1.69; runs G1 from `docs/specs/g1.md`) |
 | 14 | Garud Flight Companion 14 | 25 Dec 2026 (takes over from chat 13 after G1, build 0.1.74; waits for owner reports; did flight-screen design mockups) |
 | 15 | Garud Flight Companion 15 | 27 Dec 2026 (takes over from chat 14 after the design mockups; next: owner reports on 0.1.74, then his pick of look) |
-| 14 | Garud Flight Companion 14 | 25 Dec 2026 (takes over from chat 13 after G1, build 0.1.74; next: owner reports on 0.1.74, then G2 once he names reviewers) |
+| 16 | Garud Flight Companion 16 | 27 Dec 2026 (takes over from chat 15 after the "edge" research in `docs/research/edge/`; next: 3 or 4 big ideas with pictures for the owner to pick from) |
