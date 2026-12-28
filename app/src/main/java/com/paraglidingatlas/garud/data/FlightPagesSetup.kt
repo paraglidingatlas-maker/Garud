@@ -52,7 +52,15 @@ enum class BoxValue(val id: String, val label: String) {
     BATTERY("battery", "Battery"),
     ALTIMETER("altset", "Altimeter setting"),
     /** Starter Garud: the way back, to the goal or landing field when one is set, else to take-off. */
-    WAY_BACK("back", "Way back");
+    WAY_BACK("back", "Way back"),
+    // Build 2 (28 Dec 2026): the competition boxes.
+    START_IN("startin", "Time to start"),
+    ESS_DIST("ess", "Distance to end of speed"),
+    TASK_LEFT("left", "Task distance left"),
+    GOAL_GLIDE("goalglide", "Glide needed to goal"),
+    TASK_SPEED("taskspeed", "Task speed"),
+    LAST_THERMAL("lastclimb", "Last thermal"),
+    AIRSPACE("airspace", "Nearest airspace");
 
     companion object {
         fun ofId(id: String): BoxValue? = entries.firstOrNull { it.id == id }
@@ -140,16 +148,40 @@ data class FlightPagesSetup(
                 PageBox(BoxValue.ALTIMETER, wide = true))
         )
         val DEFAULT = FlightPagesSetup()
+
+        /**
+         * Build 2: the competition setup, one tap in Settings, Flight pages, and what a pilot who says "competition"
+         * starts with. Task (while one is set), a page of race boxes, Thermal, Glide and Map; the other two custom
+         * pages keep their standard boxes, switched off.
+         */
+        val COMPETITION_BOXES = listOf(
+            PageBox(BoxValue.START_IN), PageBox(BoxValue.NEXT_TP), PageBox(BoxValue.ESS_DIST), PageBox(BoxValue.TASK_SPEED),
+            PageBox(BoxValue.GOAL_GLIDE), PageBox(BoxValue.GOAL_ARRIVAL), PageBox(BoxValue.ALTITUDE), PageBox(BoxValue.AIRSPACE)
+        )
+        val COMPETITION = FlightPagesSetup(
+            pages = listOf(
+                PageSlot(FlightPage.TASK, true), PageSlot(FlightPage.CUSTOM1, true), PageSlot(FlightPage.THERMAL, true),
+                PageSlot(FlightPage.GLIDE, true), PageSlot(FlightPage.MAP, true), PageSlot(FlightPage.VARIO, false),
+                PageSlot(FlightPage.CUSTOM2, false), PageSlot(FlightPage.CUSTOM3, false), PageSlot(FlightPage.SIMPLE, false)
+            ),
+            boxes = listOf(COMPETITION_BOXES, DEFAULT_BOXES[1], DEFAULT_BOXES[2])
+        )
         val STARTER = FlightPagesSetup(pages = STARTER_PAGES)
 
         fun decode(s: String?): FlightPagesSetup = FlightPagesCodec.decode(s)
 
         /**
          * Starter Garud: the pilot's own setup when one is saved; else the standard pages for [pilotLevel]: the short
-         * starter set for a student or new pilot ([Starter.isStarter]), the full set for everyone else.
+         * starter set for a student or new pilot ([Starter.isStarter]), the competition setup for a competition pilot,
+         * the full set for everyone else.
          */
         fun decode(s: String?, pilotLevel: String): FlightPagesSetup =
-            if (s.isNullOrBlank() && Starter.isStarter(pilotLevel)) STARTER else decode(s)
+            when {
+                !s.isNullOrBlank() -> decode(s)
+                Starter.isStarter(pilotLevel) -> STARTER
+                pilotLevel == "comp" -> COMPETITION
+                else -> DEFAULT
+            }
     }
 }
 

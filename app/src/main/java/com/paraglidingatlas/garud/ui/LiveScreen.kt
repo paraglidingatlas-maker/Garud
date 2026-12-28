@@ -189,7 +189,8 @@ fun LiveScreen(live: LiveState) {
         live = live,
         elapsedS = (now - live.startMs) / 1000,
         trends = Trends(climb, pulse, speed, track, fixes, times),
-        nav = Nav(goal, places, path, contact),
+        // Build 2: a simulated flight with no goal set heads for the sample task's goal, so the goal and way-back numbers show.
+        nav = Nav(goal ?: com.paraglidingatlas.garud.data.DemoTask.goal.takeIf { live.demo }, places, path, contact),
         soundOn = sound,
         onSound = { VarioSound.set(context, !sound) },
         onEnd = { if (live.demo) DemoFlight.stop(context) else RecordingService.stop(context) },

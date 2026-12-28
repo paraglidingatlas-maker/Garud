@@ -87,7 +87,8 @@ object SafetyFeed {
         TerrainStore.init(context)
         _banner.value = null
         _live.value = Live()
-        _airspaces.value = emptyList()
+        // Build 2: a simulated flight shows one invented airspace on the map and in its box; it is never warned about.
+        _airspaces.value = if (FlightRecorder.state.value.demo) listOf(com.paraglidingatlas.garud.data.DemoTask.airspace) else emptyList()
         val run = Run()
         job = scope.launch {
             merge(

@@ -265,7 +265,8 @@ internal fun YourFlyingCard() {
     Body(
         if (com.paraglidingatlas.garud.data.Starter.isStarter(prefs.pilotLevel))
             "You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings."
-        else "Student and new pilot start with a short home screen and one simple flight page. The others start with everything. Change it any time in Settings.",
+        else if (prefs.pilotLevel == "comp") "You start with the competition flight pages: the task, a page of race boxes, thermal, glide and map. Change any of it in Settings, Flight pages."
+        else "Student and new pilot start with a short home screen and one simple flight page. Competition pilots start with the race pages. The others start with everything. Change it any time in Settings.",
         c.mu, 14.sp
     )
 }

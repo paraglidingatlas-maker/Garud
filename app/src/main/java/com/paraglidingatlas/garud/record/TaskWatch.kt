@@ -30,7 +30,9 @@ data class TaskLive(
     /** False until the recorder has a wind estimate: the glide then assumes still air. */
     val hasWind: Boolean = true,
     /** False when the goal came without a height: no final glide is worked out. */
-    val goalHeightKnown: Boolean = true
+    val goalHeightKnown: Boolean = true,
+    /** Build 2: metres of the optimised route still to fly when the start was taken, for the task speed; null before. */
+    val startLeftM: Double? = null
 )
 
 /**
@@ -61,13 +63,17 @@ object TaskWatch {
         _flying.value = null
         job = scope.launch {
             TaskStore.ensureLoaded(ctx)
+            // Build 2: a simulated flight with no task of the pilot's own flies the sample task, so every task page
+            // and box has something to show. It is saved with the sample flight like any task.
             val task = TaskStore.active.value?.takeIf { it.usable }
+                ?: if (FlightRecorder.state.value.demo) com.paraglidingatlas.garud.data.DemoTask.task(System.currentTimeMillis()) else null
             TaskStore.beginFlight(task)
             if (task == null) return@launch
             _flying.value = task
             val progress = TaskProgress(task)
             var lastFix = -1
             var saidFinal = false
+            var startLeft: Double? = null
             FlightRecorder.state.collect { st ->
                 if (!st.recording || !st.hasFix || st.samples == lastFix) return@collect
                 lastFix = st.samples
@@ -83,8 +89,9 @@ object TaskWatch {
                         saidFinal = true
                         Speech.say("Final glide", SpeechPriority.EVENT, "task.final")
                     }
+                    if (status.startMs == null) startLeft = null else if (startLeft == null) startLeft = status.leftM
                     _state.value = TaskLive(status, glide, hasWind = st.wind != null,
-                        goalHeightKnown = task.points.last().place.alt.isFinite())
+                        goalHeightKnown = task.points.last().place.alt.isFinite(), startLeftM = startLeft)
                 } catch (_: Exception) {
                     // Never let the task disturb a recording.
                 }

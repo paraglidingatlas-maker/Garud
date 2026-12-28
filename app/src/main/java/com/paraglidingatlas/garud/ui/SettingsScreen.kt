@@ -168,7 +168,7 @@ fun SettingsContent(
                 onChange { it.copy(pilotLevel = levels[i].first) }
             }
             Note("Student and New start with a short home screen, one simple flight page and the basic settings. " +
-                "The others start with everything. A home screen or flight pages you have arranged yourself are kept. " +
+                "Comp starts with the competition flight pages. The others start with everything. A home screen or flight pages you have arranged yourself are kept. " +
                 "Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot, with the full app.")
         }
 

@@ -77,6 +77,7 @@ fun FlightPagesContent(
     val c = LocalBento.current
     var editing by remember { mutableStateOf(startEditing) }
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmComp by remember { mutableStateOf(false) }
     BackHandler(enabled = editing != null) { editing = null }
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -100,10 +101,23 @@ fun FlightPagesContent(
             Box(Modifier.fillMaxWidth().height(640.dp).clip(RoundedCornerShape(26.dp))) {
                 key(setup, glove, assistMode, northUp) { PreviewFlight(setup, glove, assistMode, northUp) }
             }
+            // Build 2: the competition setup in one tap.
+            WidePill("Competition setup", { confirmComp = true })
+            Body("Task, a page of race boxes (time to start, next turnpoint, end of speed, task speed, glide to goal, " +
+                "arrival, altitude, nearest airspace), Thermal, Glide and Map. Change any of it afterwards.", c.mu, 13.sp)
             WidePill("Reset to the standard pages", { confirmReset = true })
             Spacer(Modifier.height(12.dp))
         }
     }
+    if (confirmComp) BentoConfirm(
+        "Use the competition setup?", "It replaces your page order and the boxes on Custom 1. Custom 2 and 3 keep their boxes, switched off.",
+        "Use it", "Keep mine",
+        onConfirm = {
+            confirmComp = false
+            onChange(FlightPagesSetup.COMPETITION.copy(boxes = listOf(FlightPagesSetup.COMPETITION_BOXES, setup.boxesOf(FlightPage.CUSTOM2), setup.boxesOf(FlightPage.CUSTOM3))))
+        },
+        onDismiss = { confirmComp = false }
+    )
     if (confirmReset) BentoConfirm(
         "Reset flight pages?", "Back to the pages Garud started with. The custom pages go back to their standard boxes.",
         "Reset", "Keep mine", onConfirm = { confirmReset = false; onReset() }, onDismiss = { confirmReset = false }

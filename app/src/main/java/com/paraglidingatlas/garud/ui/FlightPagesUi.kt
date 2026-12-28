@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,7 +89,26 @@ class BoxInputs(
     /** Starter Garud, the "Way back" box: where to ("take-off" or the goal's name), how far and whether it is in reach. */
     val backName: String? = null,
     val backDistM: Double? = null,
-    val backReach: Glide.Reach? = null
+    val backReach: Glide.Reach? = null,
+    // Build 2, the competition boxes. [hasTask]: a task is being flown.
+    val hasTask: Boolean = false,
+    /** Ms until the first start gate opens; 0 once open; null without gates. */
+    val gateInMs: Long? = null,
+    /** Seconds since the start was taken; null before. */
+    val sinceStartS: Long? = null,
+    val inGoal: Boolean = false,
+    /** Metres along the optimised route to the end of the speed section; null once reached or without a task. */
+    val essDistM: Double? = null,
+    val taskLeftM: Double? = null,
+    /** Glide over the ground needed to reach goal height plus the margin; null without height to use or a goal height. */
+    val goalNeeded: Double? = null,
+    /** Speed along the optimised route since the start, m/s. */
+    val taskSpeedMs: Double? = null,
+    /** Average climb of the last thermal left, m/s. */
+    val lastThermal: Double? = null,
+    val airspaceName: String? = null,
+    /** Metres to the nearest saved airspace's edge, 0 inside it (sideways only: height is not looked at). */
+    val airspaceDistM: Double? = null
 ) {
     companion object {
         /** Sample numbers for the preview in the flight pages setup. */
@@ -98,7 +118,9 @@ class BoxInputs(
             takeoffDistM = 12_400.0, takeoffHeightM = 420.0, goalName = "Goal", goalDistM = 18_700.0, goalArrivalM = 230.0,
             xcKm = 31.2, xcType = "free", nextTpName = "TP2", nextTpDistM = 4_300.0,
             battery = BatteryNow(64, false, 4.2), altimeter = "Auto",
-            backName = "take-off", backDistM = 2_400.0, backReach = Glide.Reach.EASY
+            backName = "take-off", backDistM = 2_400.0, backReach = Glide.Reach.EASY,
+            hasTask = true, gateInMs = 0, sinceStartS = 2_715, essDistM = 14_200.0, taskLeftM = 18_700.0, goalNeeded = 9.6,
+            taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = "Sample airspace", airspaceDistM = 3_400.0
         )
     }
 }
@@ -145,6 +167,32 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             }, if (b.percent <= 20 && !b.charging) BoxTone.WARN else BoxTone.NORMAL)
         } ?: BoxText(NONE, "%")
         BoxValue.ALTIMETER -> BoxText(i.altimeter ?: NONE, "")
+        BoxValue.START_IN -> when {
+            !i.hasTask -> BoxText(NONE, "", "no task", BoxTone.MUTED)
+            i.inGoal -> BoxText("Goal", "", "task flown", BoxTone.LIFT)
+            i.sinceStartS != null -> BoxText(countdown(i.sinceStartS * 1000), "", "since start")
+            i.gateInMs == null -> BoxText("Open", "", "no start gate", BoxTone.LIFT)
+            i.gateInMs > 0 -> BoxText(countdown(i.gateInMs), "", "start opens in")
+            else -> BoxText("Open", "", "start is open", BoxTone.LIFT)
+        }
+        BoxValue.ESS_DIST -> BoxText(i.essDistM?.let { u.dist(it) } ?: NONE, u.dist,
+            when { !i.hasTask -> "no task"; i.essDistM == null -> "speed section done"; else -> "to end of speed" },
+            if (i.essDistM == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.TASK_LEFT -> BoxText(i.taskLeftM?.let { u.dist(it) } ?: NONE, u.dist, if (i.hasTask) "to goal" else "no task",
+            if (i.taskLeftM == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.GOAL_GLIDE -> BoxText(i.goalNeeded?.let { String.format(Locale.US, "%.1f", it) } ?: NONE, ": 1",
+            when { !i.hasTask -> "no task"; i.goalNeeded == null -> "no height to use"; i.goalNeeded > Glide.BEST -> "out of glide"; else -> "needed to goal" },
+            when { i.goalNeeded == null -> BoxTone.MUTED; i.goalNeeded > Glide.BEST -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        BoxValue.TASK_SPEED -> BoxText(i.taskSpeedMs?.let { u.speed(it) } ?: NONE, u.speed,
+            when { !i.hasTask -> "no task"; i.taskSpeedMs == null -> "after the start"; else -> "since start" },
+            if (i.taskSpeedMs == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.LAST_THERMAL -> BoxText(i.lastThermal?.let { u.climb(it.toFloat()) } ?: NONE, u.climb,
+            if (i.lastThermal == null) "none yet" else "average", if (i.lastThermal == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.AIRSPACE -> when {
+            i.airspaceDistM == null -> BoxText(NONE, u.dist, "none saved near", BoxTone.MUTED)
+            i.airspaceDistM <= 0.0 -> BoxText("Inside", "", listOfNotNull(i.airspaceName, "check height").joinToString(" · "), BoxTone.WARN)
+            else -> BoxText(u.dist(i.airspaceDistM), u.dist, i.airspaceName, if (i.airspaceDistM < 1_000) BoxTone.WARN else BoxTone.NORMAL)
+        }
         BoxValue.WAY_BACK -> {
             val to = i.backName ?: "take-off"
             val verdict = when (i.backReach) {
@@ -178,6 +226,21 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     val l = legs(live, t, nav.goal, trimSink)
     val status = task?.status
     val next = status?.next
+    // Build 2: the competition boxes.
+    val taskOf = status?.task
+    val essDist = if (status != null && next != null && status.essMs == null && next <= taskOf!!.essIndex)
+        routeTo(status.route, taskOf.essIndex - next + 1) else null
+    val sinceStart = status?.startMs?.let { ((live.fixMs.takeIf { t -> t > 0 } ?: System.currentTimeMillis()) - it) / 1000 }
+    val endMs = status?.essMs
+    val taskSpeed = if (status?.startMs != null && task?.startLeftM != null) {
+        val secs = ((endMs ?: live.fixMs) - status.startMs) / 1000.0
+        if (secs >= 20) ((task.startLeftM - status.leftM) / secs).coerceAtLeast(0.0) else null
+    } else null
+    val spaces by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
+    // Worked out again every 100 m or so, not every frame.
+    val nearest = remember(spaces, (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), live.hasFix) {
+        if (!live.hasFix) null else nearestAirspace(live.lat, live.lon, spaces)
+    }
     return BoxInputs(
         hasFix = live.hasFix, altM = live.altM, aglM = agl, climb = live.vario,
         avg30 = t.avg30,
@@ -191,8 +254,32 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         nextTpName = next?.let { status.task.points.getOrNull(it)?.place?.name }, nextTpDistM = next?.let { status.toEdgeM },
         battery = battery, altimeter = altimeter,
         backName = if (l.goal != null) nav.goal?.name else "take-off",
-        backDistM = (l.goal ?: l.home)?.distM, backReach = (l.goal ?: l.home)?.reach
+        backDistM = (l.goal ?: l.home)?.distM, backReach = (l.goal ?: l.home)?.reach,
+        hasTask = status != null, gateInMs = status?.gateInMs, sinceStartS = sinceStart, inGoal = status?.madeGoal == true,
+        essDistM = essDist, taskLeftM = status?.leftM?.takeIf { next != null }, goalNeeded = task?.glide?.needed,
+        taskSpeedMs = taskSpeed, lastThermal = live.lastThermalClimb,
+        airspaceName = nearest?.first, airspaceDistM = nearest?.second
     )
+}
+
+/** Metres along [route] (which starts at the glider) over its first [legs] legs. Plain Kotlin so it can be tested. */
+fun routeTo(route: List<DoubleArray>, legs: Int): Double? {
+    if (legs < 1 || route.size < legs + 1) return null
+    var d = 0.0
+    for (k in 1..legs) d += com.paraglidingatlas.garud.data.TaskGeo.dist(route[k - 1], route[k])
+    return d
+}
+
+/** The nearest airspace's name and the metres to its edge (0 inside), sideways only; null when none is within 100 km. */
+fun nearestAirspace(lat: Double, lon: Double, all: List<com.paraglidingatlas.garud.data.Airspace>): Pair<String, Double>? {
+    val geo = com.paraglidingatlas.garud.data.AirspaceGeo
+    var best: Pair<String, Double>? = null
+    for (a in all) {
+        if (a.polygon.size < 3 || geo.boxDistanceM(lat, lon, a) > (best?.second ?: 100_000.0)) continue
+        val d = if (geo.inside(lat, lon, a.polygon)) 0.0 else geo.distanceToEdgeM(lat, lon, a.polygon)
+        if (best == null || d < best.second) best = a.name to d
+    }
+    return best
 }
 
 // ---------- Vario page ----------
