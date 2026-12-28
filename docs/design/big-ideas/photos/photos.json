@@ -1,0 +1,80 @@
+{
+ "legs": {
+  "local": "../photos/legs.jpg",
+  "blob": "/_blob/6165b4a3fa93d19defac03c880a8bc2c",
+  "size": "1080x1350",
+  "shows": "pilot's own view in flight: knees and boots in the harness, high above a golden escarpment and a dry river on the valley floor, late afternoon"
+ },
+ "wing": {
+  "local": "../photos/wing.jpg",
+  "blob": "/_blob/bcf53af8d1f851f448aebf9febdfa94b",
+  "size": "1080x1350",
+  "shows": "a white and teal paraglider flying above a long escarpment, big blue sky with small clouds, seen from another glider"
+ },
+ "launch": {
+  "local": "../photos/launch.jpg",
+  "blob": "/_blob/d63e7e0b071037024b92c16367b42da7",
+  "size": "1080x1920",
+  "shows": "a pilot from behind on a grassy take-off at sunrise, white wing laid out, misty valley and river below, lots of sky in the top half"
+ },
+ "field": {
+  "local": "../photos/field.jpg",
+  "blob": "/_blob/c0b3aadf21cd41fda5ab567fd2037bf1",
+  "size": "1080x1350",
+  "shows": "a smiling pilot in helmet and sunglasses standing in a dry grassy landing field on the valley floor, bunched white and teal wing over one shoulder, on the left third of the frame from the middle down; behind, the escarpment is a low red-brown band across the picture at 39 to 45 percent of the height; pale blue sky with a few small clouds fills the top 39 percent"
+ },
+ "print_kerio": {
+  "local": "../photos/print_kerio.png",
+  "blob": "/_blob/44fbba7c3f6e75cda0a0df8e05f6a3c0",
+  "size": "800x1000",
+  "shows": "Idea B print, Kerio Valley, wind from E, poster size: real ground in three flat tones, solid within 300 m in height of the measured wind (2,400 to 3,150 m), coarse stripes where the tone comes from the model wind"
+ },
+ "print_kerio_phone": {
+  "local": "../photos/print_kerio_phone.png",
+  "blob": "/_blob/75b1d433afe4dd44b052c2789574ae3a",
+  "size": "720x900",
+  "shows": "Idea B print, Kerio Valley, wind from E, for the debrief phone (360 x 450 shown)"
+ },
+ "print_kerio_plain": {
+  "local": "../photos/print_kerio_plain.png",
+  "blob": "/_blob/981dcc98bfc4982046409f0ba3d779df",
+  "size": "340x424",
+  "shows": "Idea B print, Kerio Valley, the plain day: no wind measured, so every tone is striped from the model wind (from E)"
+ },
+ "print_bir": {
+  "local": "../photos/print_bir.png",
+  "blob": "/_blob/fcdce68325f24628964bef6bfe280692",
+  "size": "1040x1300",
+  "shows": "Idea B print, Bir Billing, wind from SSW (200 degrees), 20 by 25 km: the second site, complicated ground; solid within 300 m in height of an invented measured band, 2,300 to 3,200 m"
+ },
+ "print_bir_day1": {
+  "local": "../photos/print_bir_day1.png",
+  "blob": "/_blob/ef0d0df390c1bf42456b61dda74341c0",
+  "size": "256x320",
+  "shows": "Idea B print, Bir Billing, wind from SSW, small (128 x 160 shown), for the tour set of one print per flying day"
+ },
+ "print_bir_day2": {
+  "local": "../photos/print_bir_day2.png",
+  "blob": "/_blob/ca739d0937ccdfd2a44c90671d2990f1",
+  "size": "256x320",
+  "shows": "Idea B print, Bir Billing, wind from WSW, small (128 x 160 shown), for the tour set of one print per flying day"
+ },
+ "print_bir_day3": {
+  "local": "../photos/print_bir_day3.png",
+  "blob": "/_blob/c64d9c3da1a8a82b9f666a846ec4d3f9",
+  "size": "256x320",
+  "shows": "Idea B print, Bir Billing, wind from SSE, small (128 x 160 shown), for the tour set of one print per flying day"
+ },
+ "print_kerio_west": {
+  "local": "../photos/print_kerio_west.png",
+  "blob": "/_blob/b2e643f7fc1e3f2dfbdbcbd15f527cb0",
+  "size": "340x424",
+  "shows": "Idea B print, Kerio Valley, a day not flown: the same frame all in stripes for a model wind from W, so the escarpment face prints dark"
+ },
+ "print_bir_day4": {
+  "local": "../photos/print_bir_day4.png",
+  "blob": "/_blob/e5230abbec76aa3909015eb769fc480f",
+  "size": "256x320",
+  "shows": "Idea B print, Bir Billing, wind from WNW, small (128 x 160 shown), for the tour set of one print per flying day"
+ }
+}

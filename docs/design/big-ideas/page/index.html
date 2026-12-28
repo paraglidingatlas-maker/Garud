@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garud big ideas shortlist</title>
+<meta name="claude:search" content="A short decision page for the Garud paragliding app: three big ideas for what would make the app stand out, each shown as three phone pictures (in the air, after landing, what gets posted) with one line on why and one on the risk. The reader picks one idea, A, B or D. Dark page with heavy white type and an orange accent; a concept shortlist or pitch page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: one column, max 1080px; each idea is a block: name, sentence, three pictures, why, risk */
+  --ground: #0B0B0D;
+  --panel: #15161A;
+  --line: #2A2C33;
+  --ink: #FFFFFF;
+  --soft: #C7C7CC;
+  --quiet: #9A9AA2;
+  --orange: #FF6A10;
+  --font-display: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); }
+body {
+  margin: 0; background: var(--ground); color: var(--ink);
+  font-family: var(--font-body); font-weight: 500; font-size: 17px; line-height: 1.45;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 64px; display: flex; flex-direction: column; gap: 28px; }
+header { display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-weight: 800; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(38px, 7vw, 64px); line-height: 0.98; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.lede { color: var(--soft); font-size: 19px; max-width: 64ch; margin: 0; }
+.lede a, .more a, .foot a { color: var(--ink); text-decoration-color: var(--orange); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+.idea { background: var(--panel); border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.idea-head { display: flex; flex-direction: column; gap: 8px; }
+.idea h2 { font-family: var(--font-display); font-weight: 900; font-size: clamp(30px, 5vw, 44px); line-height: 1; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+.letter { color: var(--orange); }
+.sentence { color: var(--soft); font-size: 18px; max-width: 68ch; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chips li { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; padding: 7px 12px; border-radius: 999px; border: 2px solid var(--line); color: var(--soft); }
+.chips li.yes { border-color: var(--orange); color: var(--ink); }
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: 16px; align-items: start; justify-content: start; }
+.shots figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.shots img { display: block; height: 540px; width: auto; max-width: 100%; object-fit: contain; object-position: left top; border-radius: 18px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pair div { border-top: 3px solid var(--line); padding-top: 12px; }
+.pair .why { border-top-color: var(--orange); }
+.pair h3 { font-weight: 800; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; margin: 0 0 6px; color: var(--quiet); }
+.pair .why h3 { color: var(--orange); }
+.pair p { margin: 0; max-width: 60ch; }
+.more { margin: 0; font-weight: 700; font-size: 15px; }
+.view { border: 3px solid var(--orange); border-radius: 28px; padding: 24px 28px; display: flex; flex-direction: column; gap: 8px; }
+.view h2 { font-weight: 900; font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+.view p { margin: 0; max-width: 70ch; color: var(--soft); }
+.view strong { color: var(--ink); font-weight: 800; }
+.foot { color: var(--quiet); font-size: 15px; display: flex; flex-direction: column; gap: 6px; }
+.foot p { margin: 0; max-width: 80ch; }
+@media (max-width: 860px) {
+  .shots { grid-template-columns: minmax(0, 440px); }
+  .shots img { height: auto; width: 100%; }
+  .pair { grid-template-columns: 1fr; }
+  .idea { padding: 20px; border-radius: 22px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Garud · the missing edge</p>
+    <h1>Three big ideas. Pick one.</h1>
+    <p class="lede">Fifteen ideas were written from the research, scored by five judges and attacked by three sceptics. These three survived. Each is shown in three moments. Tell me A, B or D in the chat. Every detail is on the <a href="https://claude.ai/artifact/UoTBsA3jJe7FYVQe8FPPYx">full boards</a>.</p>
+  </header>
+
+  <section class="idea" aria-labelledby="idea-a">
+    <div class="idea-head">
+      <h2 id="idea-a"><span class="letter">A</span> Seen From Below</h2>
+      <p class="sentence">Every other flying app looks down at a map. Garud looks up: the eagle on its screen opens its wings when the air lifts you, and after you land the same eagle draws the line you flew, on your own photo.</p>
+    </div>
+    <ul class="chips">
+      <li class="yes">Changes the flight screen</li>
+      <li>About 3 to 4 weeks to build</li>
+      <li>The team's first choice</li>
+    </ul>
+    <div class="shots">
+      <figure><img src="a-air.jpg" alt="Flight screen: a large orange eagle with wings spread wide above the numbers plus 2.4 and 2,960 metres" width="860" height="1760"></figure>
+      <figure><img src="a-after.jpg" alt="After landing: the flight drawn as one orange line with the eagle at its head, Kerio Valley in heavy type" width="860" height="1760"></figure>
+      <figure><img src="a-share.jpg" alt="A pilot's own in-flight photo with the orange flight line, the eagle and the words Kerio Valley" width="1100" height="1362"></figure>
+    </div>
+    <div class="pair">
+      <div class="why"><h3>Why</h3><p>It is the only idea that turns the flight screen itself into something no other app has: your own eagle, alive. The same eagle then signs every picture a pilot posts.</p></div>
+      <div class="risk"><h3>Risk</h3><p>The eagle looks like a toy unless a proper illustrator draws it hard and precise. Placing the line over the real hill (Look up) is unproven and stays a second stage.</p></div>
+    </div>
+    <p class="more"><a href="https://claude.ai/artifact/UoTBsA3jJe7FYVQe8FPPYx#artboard-Main.dc.html">Open the full board for A</a></p>
+  </section>
+
+  <section class="idea" aria-labelledby="idea-b">
+    <div class="idea-head">
+      <h2 id="idea-b"><span class="letter">B</span> Printed By The Wind</h2>
+      <p class="sentence">When you land, Garud prints the ground you flew over the way the wind you measured met it: pale on the slopes that faced it, black on the lee side, your flight the only colour.</p>
+    </div>
+    <ul class="chips">
+      <li>Flight screen stays plain</li>
+      <li>About a month to build</li>
+      <li>The team's third choice</li>
+    </ul>
+    <div class="shots">
+      <figure><img src="b-bir.jpg" alt="A bold black, white and grey print of the ridges at Bir Billing with one orange flight line" width="1072" height="1368"></figure>
+      <figure><img src="b-after.jpg" alt="After landing at Kerio: a plainer print with one pale band, the flight line and the words Wind from E" width="784" height="1756"></figure>
+      <figure><img src="b-air.jpg" alt="Flight screen: plain black with a wind bar and three numbers" width="784" height="1756"></figure>
+    </div>
+    <div class="pair">
+      <div class="why"><h3>Why</h3><p>It gives Garud a look of its own for the ground: a bold black and white print of your mountains, drawn from real elevation data, with your flight the only colour. At Bir it is striking.</p></div>
+      <div class="risk"><h3>Risk</h3><p>It is strong only where the mountains are complicated: Kerio prints plain. Nothing changes in the air, and XCSoar already shades terrain by wind, so it must be compared with that first.</p></div>
+    </div>
+    <p class="more"><a href="https://claude.ai/artifact/UoTBsA3jJe7FYVQe8FPPYx#artboard-IdeaB.dc.html">Open the full board for B</a></p>
+  </section>
+
+  <section class="idea" aria-labelledby="idea-d">
+    <div class="idea-head">
+      <h2 id="idea-d"><span class="letter">D</span> The Carabiner Click</h2>
+      <p class="sentence">Garud is the flying app with the carabiner: it clicks shut when you say you have checked yourself, the day and your kit, steps aside while you fly, and clicks open when you are down.</p>
+    </div>
+    <ul class="chips">
+      <li>Flight screen stays plain</li>
+      <li>About 1 to 2 weeks to build</li>
+      <li>The team's second choice</li>
+    </ul>
+    <div class="shots">
+      <figure><img src="d-after.jpg" alt="After landing: a solid orange screen with a large black carabiner holding the flight line, Kerio Valley 13:36 to 15:48" width="768" height="1756"></figure>
+      <figure><img src="d-share.jpg" alt="A pilot in the landing field with a white carabiner mark and the times of the flight" width="912" height="1268"></figure>
+      <figure><img src="d-air.jpg" alt="Before take-off: an open carabiner with the lines You, Day and Kit and a hold button; in the air: a plain page with two bars and three numbers" width="1100" height="1490"></figure>
+    </div>
+    <div class="pair">
+      <div class="why"><h3>Why</h3><p>An object, a sound and a ritual that no flying app has, ready for the podcast, the channel and the tours within a fortnight. It is the only idea built on checking the pilot, not only the weather.</p></div>
+      <div class="risk"><h3>Risk</h3><p>It is a ritual, not a picture: the flight screen does not change. The carabiner is a second symbol beside your eagle, looks more gear shop than futuristic, and two apps outside flying already use a carabiner icon.</p></div>
+    </div>
+    <p class="more"><a href="https://claude.ai/artifact/UoTBsA3jJe7FYVQe8FPPYx#artboard-IdeaD.dc.html">Open the full board for D</a></p>
+  </section>
+
+  <section class="view" aria-labelledby="view">
+    <h2 id="view">My view</h2>
+    <p><strong>A is the one that answers what you asked for.</strong> You said the flight screen was missing an edge, and A is the only idea that changes it. D is not a rival to A: its two holds and its click can sit under the eagle later, without the carabiner. B is a look for the ground screens and can be added to any choice.</p>
+  </section>
+
+  <div class="foot">
+    <p>Every flight shown is invented, on real ground. The photos are stand-ins made with Canva; in the app they are the pilot's own. Nothing here has been shown to a pilot yet.</p>
+    <p>Dropped on the way: twelve other ideas. The closest was Leave Your Shadow, which fell because it leans on height above ground, the number the phone knows least well near a slope.</p>
+    <p>After you pick: I design only that idea, with movement, then write the spec, then build it.</p>
+  </div>
+</main>
+</body>
+</html>

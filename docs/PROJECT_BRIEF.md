@@ -617,7 +617,49 @@ forward, three steps: (1) research, then one short page with 3 or 4 big ideas, e
 - Not done here: the owner's reports on 0.1.74 and 0.1.69 did not come; no look picked; speed dial and direction ring
   not decided (the research suggests they are not the edge, so hold them until he has picked a big idea).
 
-**Next (chat 16):** wait for the owner. If he sends test reports on 0.1.74 or 0.1.69, fixes come first. Otherwise his
+**Chat 16, 27 to 28 Dec 2026 (ideas and pictures, no app code changed):** the owner wrote "go ultracode", so steps
+1b and 1c ran.
+- **1b, ideas (one workflow, record in `docs/research/edge/15-ideas.md`):** seven idea writers (publicity, new pilot,
+  competition pilot, the Garuda identity, the body, the air, a contrarian) wrote 21 ideas; merged into 15 candidates;
+  judged on desire, flyable and safe, buildable, the owner's taste, and a fresh web check of rivals; a selector kept
+  four; three sceptics attacked them (would he shrug, does it break a rule, does it exist already); the lead kept
+  **three** and withdrew the fourth (Leave Your Shadow: it leans on height above ground, the phone's weakest number).
+  Letters kept from the round, there is no C:
+  - **A, Seen From Below:** the icon's eagle is the flight instrument (folded, drawn, level, open, driven by climb
+    averaged over 3 s) and draws the flown line, side-on, on the pilot's own photo. The only idea that changes the
+    flight screen. "Look up" (the line over the real hill in a photo) is an unproven second stage. About 3 to 4 weeks.
+  - **B, Printed By The Wind:** after landing the ground is printed in three flat tones by the measured wind. Bold at
+    Bir, plain at Kerio (both rendered from real elevation tiles). Flight screen plain. About a month. Must be put
+    beside XCSoar's wind shading before anything is promised.
+  - **D, The Carabiner Click:** hold "I have checked" (you, day, kit), a carabiner clicks shut, opens on landing; a
+    landing plate, a mark on the photo, a tour rack. A ritual, not a picture; flight screen plain. 1 to 2 weeks.
+  - The round's order of confidence: A, then D, then B. D's two holds and its click can sit under A without the
+    carabiner. The record also lists "supporting layers" worth adopting whichever idea wins (one rule for closing
+    moments, "Not today." card, photo picker, findings rewritten around timing and margin instead of maxima).
+- **1c, pictures:** one board per idea (1600 x 1500: in the air, after landing, what gets posted, the mark at coin
+  size, and a lower row with the plain day and other states), each built, looked at by an art director and a rules
+  checker with fresh eyes, then finished. Canvas "Garud big ideas": https://claude.ai/artifact/UoTBsA3jJe7FYVQe8FPPYx.
+  **The owner's short page: https://claude.ai/artifact/NyC5ZSQejVhoJxoD2zg7GQ** (three ideas, three pictures each, one
+  line on why and one on the risk, and my view that A answers what he asked for). Copies, tools and a guide:
+  `docs/design/big-ideas/` (its README lists the known weak points of each board).
+- Four stand-in flying photos were made with Canva (no vidIQ credits spent); making them left four throwaway one-photo
+  designs in his Canva account. The owner said to use the Canva photos for now; he may send his own later.
+- A usage limit stopped the first workflow once; it was resumed with nothing lost.
+- **He has not picked yet.** His reports on 0.1.74 and 0.1.69 did not come.
+
+**Next (chat 17):** wait for the owner. If he sends test reports on 0.1.74 or 0.1.69, fixes come first. Otherwise:
+- **His pick of A, B or D** (he may also ask to combine, for example A with D's holds, or reject all three: then go
+  back to the fifteen candidates and the supporting layers in `15-ideas.md` before writing new ones).
+- **Step 2, design only the picked idea, with movement.** For A the first job is the eagle: the four postures as
+  stills drawn hard and precise (the record says a person, an illustrator, should draw them; say so to the owner),
+  then the flight page, the line drawing itself, the photo share. Use the canvas and `docs/design/big-ideas/`.
+- **Step 3:** spec in `docs/specs/`, then build. Workflows need him to turn ultracode on or write the word.
+- Before anything public: a trade-mark look at the eagle, the carabiner and the names (the record lists near marks:
+  Salewa's eagle, Strava's orange); nothing in the record is legal advice.
+- Still open from before: his choice of look, the phone-sideways question, reviewer names for G2 (decision 14), the
+  newsletter URL (decision 12).
+
+**Next (chat 16), now done (see "Chat 16" above):** wait for the owner. If he sends test reports on 0.1.74 or 0.1.69, fixes come first. Otherwise his
 standing request is step 1b and 1c below, at the strength he chose (Fable, extra effort, ultracode: he must turn
 ultracode on in the new chat, or write the word in his message, before workflows may run):
 - **1b, ideas.** One workflow: about six idea writers with different lenses (for example publicity first, new pilot
