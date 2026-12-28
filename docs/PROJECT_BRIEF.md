@@ -653,9 +653,22 @@ rounds used about 70% of his weekly Fable limit. Decisions:
 - **A, B and D are parked, not picked.** They stay saved (`docs/design/big-ideas/`, the two artifact links above).
   Instagram and publicity come **last**.
 - **Focus now: point 1 (simple enough that a new pilot wants it) and point 2 (configurable enough for competition
-  pilots).** Neither was ever designed as its own thing: nobody has decided what a beginner sees first, and there is
-  no competition mode or way to arrange the flight screen, although the parts exist (XC score, airspace, live).
-  First step: one short page for him on what each point means, what is built, what is missing and the order.
+  pilots).** Read of the code (28 Dec 2026), which corrects what chat 17 first told him:
+  - Point 1 is the real gap. `Prefs.pilotLevel` (student, new, club, cross-country, competition) exists but only
+    drives the game and discovery; it is asked in Settings, not at welcome. Every pilot gets the same home (12 tiles in
+    Morning, including Variability, Sleep and Thermal window that show a dash without data) and the same flight pages.
+    57 features, about 50 screens, one long Settings page with polar and MacCready beside the basics.
+  - Point 2 is mostly built: tasks (start gate, ESS, cylinders, goal line, optimised route, QR and xctsk import,
+    waypoint files), live XC score, speed to fly, airspace warnings, page order, three custom pages of boxes,
+    external vario, live tracking, volume keys, glove mode. Missing: Garud's own IGC has no security record (so
+    competitions and XContest will not accept it; needs outside approval), only 19 box values and a fixed 2-column
+    grid, no automatic thermal/glide page switch, no sideways screen, no one-tap competition setup, no way to save or
+    share a setup.
+  - **Plan given to him (waiting for his yes):** build 1, "starter Garud": ask "Your flying" on the welcome cards; a
+    short starter home and one simple flight page for student and new pilots; body tiles only when a strap gives
+    data; Settings split into basics and advanced. Build 2, competition setup: one-tap preset, more boxes (time to
+    start, distance to ESS, glide needed to goal, task speed, last thermal, nearest airspace). Build 3: free layout,
+    auto page switch, sideways, save and share a setup. Alongside: the signed IGC, which depends on outside approval.
 - **Cost rule:** no multi-agent workflows unless he asks, and tell him first roughly how heavy a run is. Work in one
   chat, one piece at a time, at a normal effort setting.
 
