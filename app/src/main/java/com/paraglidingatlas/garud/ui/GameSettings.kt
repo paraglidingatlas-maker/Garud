@@ -27,7 +27,6 @@ fun TrophiesSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmReset by remember { mutableStateOf(false) }
-    val options = listOf("" to "Auto") + Prefs.PILOT_LEVELS.map { k -> k to (PilotStage.of(k)?.let { stageShort(it) } ?: k) }
     SettingsSection("Trophies and learning") {
         Toggle(
             "Show trophies",
@@ -39,11 +38,7 @@ fun TrophiesSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, 
             if (prefs.introduceFeatures) "One card a day at most" else "No cards and no \"New\" marks",
             prefs.introduceFeatures
         ) { v -> onChange { it.copy(introduceFeatures = v) } }
-        SettingsChoice("Your flying", options.map { it.second }, options.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0),
-            perRow = 3) { i ->
-            onChange { it.copy(pilotLevel = options[i].first) }
-        }
-        SettingsNote("Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot. It sets the order features are introduced in and caps the limits the trophy engine judges with.")
+        SettingsNote("\"Your flying\", at the top of Settings, sets the order features are introduced in and caps the limits the trophy engine judges with.")
         Pill("Everything Garud can do", onFeatures, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))
         Pill("Reset introductions", { confirmReset = true }, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))
         Pill("Game check", onGameCheck, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))

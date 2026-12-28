@@ -84,7 +84,11 @@ class BoxInputs(
     val nextTpName: String? = null,
     val nextTpDistM: Double? = null,
     val battery: BatteryNow? = null,
-    val altimeter: String? = null
+    val altimeter: String? = null,
+    /** Starter Garud, the "Way back" box: where to ("take-off" or the goal's name), how far and whether it is in reach. */
+    val backName: String? = null,
+    val backDistM: Double? = null,
+    val backReach: Glide.Reach? = null
 ) {
     companion object {
         /** Sample numbers for the preview in the flight pages setup. */
@@ -93,7 +97,8 @@ class BoxInputs(
             glide = 8.4f, wind = Wind(-2.4, -3.1, 0), hr = 112, elapsedS = 5520, clockMs = 1_766_500_200_000,
             takeoffDistM = 12_400.0, takeoffHeightM = 420.0, goalName = "Goal", goalDistM = 18_700.0, goalArrivalM = 230.0,
             xcKm = 31.2, xcType = "free", nextTpName = "TP2", nextTpDistM = 4_300.0,
-            battery = BatteryNow(64, false, 4.2), altimeter = "Auto"
+            battery = BatteryNow(64, false, 4.2), altimeter = "Auto",
+            backName = "take-off", backDistM = 2_400.0, backReach = Glide.Reach.EASY
         )
     }
 }
@@ -140,6 +145,18 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             }, if (b.percent <= 20 && !b.charging) BoxTone.WARN else BoxTone.NORMAL)
         } ?: BoxText(NONE, "%")
         BoxValue.ALTIMETER -> BoxText(i.altimeter ?: NONE, "")
+        BoxValue.WAY_BACK -> {
+            val to = i.backName ?: "take-off"
+            val verdict = when (i.backReach) {
+                Glide.Reach.EASY -> "within glide"
+                Glide.Reach.TIGHT -> "tight"
+                Glide.Reach.NO -> "out of glide"
+                else -> null
+            }
+            BoxText(i.backDistM?.let { u.dist(it) } ?: NONE, u.dist,
+                if (i.backDistM == null) "to $to" else listOfNotNull("to $to", verdict).joinToString(" · "),
+                when (i.backReach) { Glide.Reach.TIGHT, Glide.Reach.NO -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        }
     }
 }
 
@@ -172,7 +189,9 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         goalName = nav.goal?.name, goalDistM = l.goal?.distM, goalArrivalM = l.goal?.arrivalM,
         xcKm = xc?.best?.km, xcType = xc?.best?.type?.short,
         nextTpName = next?.let { status.task.points.getOrNull(it)?.place?.name }, nextTpDistM = next?.let { status.toEdgeM },
-        battery = battery, altimeter = altimeter
+        battery = battery, altimeter = altimeter,
+        backName = if (l.goal != null) nav.goal?.name else "take-off",
+        backDistM = (l.goal ?: l.home)?.distM, backReach = (l.goal ?: l.home)?.reach
     )
 }
 

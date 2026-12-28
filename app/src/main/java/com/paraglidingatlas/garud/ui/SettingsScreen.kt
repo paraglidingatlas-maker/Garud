@@ -157,7 +157,22 @@ fun SettingsContent(
         ScreenHeader("Garud", "Settings", onBack)
         Spacer(Modifier.height(2.dp))
 
-        WingSection(prefs, u, onChange)
+        // Starter Garud: "Your flying" leads, and a student or new pilot sees the basic settings first. The rest is
+        // one press away ("More settings") and is always shown to everyone else.
+        val starter = com.paraglidingatlas.garud.data.Starter.isStarter(prefs.pilotLevel)
+        var more by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        val all = !starter || more
+        val levels = listOf("" to "Auto", "student" to "Student", "new" to "New", "club" to "Club", "xc" to "XC", "comp" to "Comp")
+        Section("Your flying") {
+            Choice("How you fly", levels.map { it.second }, levels.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0), perRow = 3) { i ->
+                onChange { it.copy(pilotLevel = levels[i].first) }
+            }
+            Note("Student and New start with a short home screen, one simple flight page and the basic settings. " +
+                "The others start with everything. A home screen or flight pages you have arranged yourself are kept. " +
+                "Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot, with the full app.")
+        }
+
+        if (all) WingSection(prefs, u, onChange)
         Pill("Gear log: wing hours, line check, reserve repack", onGear, Modifier.fillMaxWidth())
         LimitsSettingsSection(prefs, onLimits) // Wave 7, 7.1
 
@@ -209,8 +224,8 @@ fun SettingsContent(
         }
 
         RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
-        VarioAltimeterSections(prefs, onExtVario, onAltimeter) // Wave 6, 6.1 and 6.4 (ui/ExtVarioScreen.kt)
-        BatterySection(prefs, onChange) // Wave 6, 6.5: low-power mode (ui/BatteryUi.kt)
+        if (all) VarioAltimeterSections(prefs, onExtVario, onAltimeter) // Wave 6, 6.1 and 6.4 (ui/ExtVarioScreen.kt)
+        if (all) BatterySection(prefs, onChange) // Wave 6, 6.5: low-power mode (ui/BatteryUi.kt)
 
         Section("Reminders") {
             Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
@@ -222,14 +237,14 @@ fun SettingsContent(
             Note("Stored now; shown and spoken in flight once reminders are built.")
         }
 
-        AirspaceTerrainSection(prefs, onChange)
+        if (all) AirspaceTerrainSection(prefs, onChange)
 
-        LiveTrackingSection(prefs, onChange) // Wave 3, S2
-        PureTrackSection(prefs, onChange) // Wave 6, 6.6 (ui/BatteryUi.kt)
-        HealthLinkSection(onHealthLink) // Wave 6, 6.7: watch or ring (ui/HealthLinkScreen.kt)
+        if (all) LiveTrackingSection(prefs, onChange) // Wave 3, S2
+        if (all) PureTrackSection(prefs, onChange) // Wave 6, 6.6 (ui/BatteryUi.kt)
+        if (all) HealthLinkSection(onHealthLink) // Wave 6, 6.7: watch or ring (ui/HealthLinkScreen.kt)
         CrashSettingsSection(prefs, onChange) // Wave 3, S3: crash detection (beta), in ui/CrashScreen.kt
-        InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
-        FlightPagesSection(prefs, onChange, onFlightPages) // Wave 6, 6.2 and 6.3: flight pages, thermal assistant (ui/FlightPagesScreen.kt)
+        if (all) InFlightSection(prefs, onChange) // Wave 5, R10: lock, glove mode, volume keys, high contrast (ui/GloveUi.kt)
+        if (all) FlightPagesSection(prefs, onChange, onFlightPages) // Wave 6, 6.2 and 6.3: flight pages, thermal assistant (ui/FlightPagesScreen.kt)
         ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)
 
         Section("Retrieve") {
@@ -259,6 +274,11 @@ fun SettingsContent(
             Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
         TrophiesSettingsSection(prefs, onChange, onGameCheck, onFeatures) // G1, builder B (ui/GameSettings.kt)
+        if (starter) {
+            WidePill(if (more) "Show fewer settings" else "More settings", { more = !more })
+            if (!more) Note("Wing and polar, external vario and altimeter, low-power mode, airspace and terrain, live tracking, " +
+                "watch or ring, in-flight controls and flight pages.")
+        }
         Spacer(Modifier.height(20.dp))
     }
 }

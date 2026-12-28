@@ -58,7 +58,7 @@ import kotlin.math.sin
 fun FlightPagesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
-    val setup = remember(prefs.flightPages) { FlightPagesSetup.decode(prefs.flightPages) }
+    val setup = remember(prefs.flightPages, prefs.pilotLevel) { FlightPagesSetup.decode(prefs.flightPages, prefs.pilotLevel) }
     FlightPagesContent(
         setup = setup, glove = prefs.gloveMode, assistMode = AssistMode.of(prefs.thermalAssist), northUp = prefs.thermalAssistNorthUp,
         onChange = { s -> Settings.update(context) { it.copy(flightPages = s.encode()) } },
@@ -105,7 +105,7 @@ fun FlightPagesContent(
         }
     }
     if (confirmReset) BentoConfirm(
-        "Reset flight pages?", "Thermal, Glide, Task (with a task) and Map, as when Garud was installed. The custom pages go back to their standard boxes.",
+        "Reset flight pages?", "Back to the pages Garud started with. The custom pages go back to their standard boxes.",
         "Reset", "Keep mine", onConfirm = { confirmReset = false; onReset() }, onDismiss = { confirmReset = false }
     )
 }
@@ -141,6 +141,7 @@ private fun pageNote(p: FlightPage, boxes: Int): String = when (p) {
     FlightPage.TASK -> "Only while a task is set"
     FlightPage.MAP -> "Map with track, goal and airspace"
     FlightPage.VARIO -> "One huge climb number, 30 s average, altitude"
+    FlightPage.SIMPLE -> "Climb, height, speed, the way back, time and wind"
     else -> if (boxes == 1) "1 box" else "$boxes boxes"
 }
 
@@ -266,7 +267,7 @@ internal fun sampleCircling(nowMs: Long): List<AssistFix> {
 @Composable
 fun FlightPagesSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onFlightPages: () -> Unit) {
     val c = LocalBento.current
-    val setup = remember(prefs.flightPages) { FlightPagesSetup.decode(prefs.flightPages) }
+    val setup = remember(prefs.flightPages, prefs.pilotLevel) { FlightPagesSetup.decode(prefs.flightPages, prefs.pilotLevel) }
     Spacer(Modifier.height(4.dp))
     Text("Flight pages", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(

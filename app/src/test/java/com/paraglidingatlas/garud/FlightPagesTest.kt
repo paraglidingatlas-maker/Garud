@@ -229,7 +229,7 @@ class FlightPagesTest {
     @Test fun movingStopsAtTheEnds() {
         val d = FlightPagesSetup.DEFAULT
         assertEquals(d, d.move(FlightPage.THERMAL, -1))
-        assertEquals(d, d.move(FlightPage.CUSTOM3, 1))
+        assertEquals(d, d.move(d.pages.last().page, 1))
         assertEquals(FlightPage.GLIDE, d.move(FlightPage.THERMAL, 1).pages[0].page)
     }
 

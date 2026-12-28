@@ -205,7 +205,7 @@ fun LiveScreen(live: LiveState) {
         task = taskLive, taskFlown = taskFlown, // Wave 4, I4-task
         glove = prefs.gloveMode, keySteps = FlightKeys.steps, // Wave 5, R10
         // Wave 6, 6.2 and 6.3: the pilot's pages and the thermal assistant
-        pagesSetup = remember(prefs.flightPages) { com.paraglidingatlas.garud.data.FlightPagesSetup.decode(prefs.flightPages) },
+        pagesSetup = remember(prefs.flightPages, prefs.pilotLevel) { com.paraglidingatlas.garud.data.FlightPagesSetup.decode(prefs.flightPages, prefs.pilotLevel) },
         assistMode = com.paraglidingatlas.garud.data.AssistMode.of(prefs.thermalAssist), assistNorthUp = prefs.thermalAssistNorthUp
     )
     }

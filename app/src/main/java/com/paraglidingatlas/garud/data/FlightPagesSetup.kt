@@ -15,7 +15,9 @@ enum class FlightPage(val id: String, val label: String, val tab: String, val co
     VARIO("vario", "Vario", "Vario", 4),
     CUSTOM1("custom1", "Custom 1", "Boxes 1", 5),
     CUSTOM2("custom2", "Custom 2", "Boxes 2", 6),
-    CUSTOM3("custom3", "Custom 3", "Boxes 3", 7);
+    CUSTOM3("custom3", "Custom 3", "Boxes 3", 7),
+    /** Starter Garud: one simple page of fixed boxes ([FlightPagesSetup.SIMPLE_BOXES]) for student and new pilots. */
+    SIMPLE("simple", "Simple", "Flight", 8);
 
     val custom: Boolean get() = this == CUSTOM1 || this == CUSTOM2 || this == CUSTOM3
     /** 0 to 2 for the custom pages, -1 for the others. */
@@ -48,7 +50,9 @@ enum class BoxValue(val id: String, val label: String) {
     XC_SCORE("xc", "XC score"),
     NEXT_TP("nexttp", "Next turnpoint"),
     BATTERY("battery", "Battery"),
-    ALTIMETER("altset", "Altimeter setting");
+    ALTIMETER("altset", "Altimeter setting"),
+    /** Starter Garud: the way back, to the goal or landing field when one is set, else to take-off. */
+    WAY_BACK("back", "Way back");
 
     companion object {
         fun ofId(id: String): BoxValue? = entries.firstOrNull { it.id == id }
@@ -73,7 +77,11 @@ data class FlightPagesSetup(
 
     fun isOn(p: FlightPage): Boolean = pages.any { it.page == p && it.on }
 
-    fun boxesOf(p: FlightPage): List<PageBox> = if (p.custom) boxes.getOrElse(p.customIndex) { emptyList() } else emptyList()
+    fun boxesOf(p: FlightPage): List<PageBox> = when {
+        p == FlightPage.SIMPLE -> SIMPLE_BOXES
+        p.custom -> boxes.getOrElse(p.customIndex) { emptyList() }
+        else -> emptyList()
+    }
 
     /**
      * Switches [p] on or off. Turning off the last page that always shows (anything but Task, which only shows with
@@ -112,7 +120,16 @@ data class FlightPagesSetup(
         val DEFAULT_PAGES = listOf(
             PageSlot(FlightPage.THERMAL, true), PageSlot(FlightPage.GLIDE, true), PageSlot(FlightPage.TASK, true),
             PageSlot(FlightPage.MAP, true), PageSlot(FlightPage.VARIO, false),
-            PageSlot(FlightPage.CUSTOM1, false), PageSlot(FlightPage.CUSTOM2, false), PageSlot(FlightPage.CUSTOM3, false)
+            PageSlot(FlightPage.CUSTOM1, false), PageSlot(FlightPage.CUSTOM2, false), PageSlot(FlightPage.CUSTOM3, false),
+            PageSlot(FlightPage.SIMPLE, false)
+        )
+        /** Starter Garud: the Simple page first, then the map; every other page is there, switched off. */
+        val STARTER_PAGES = listOf(PageSlot(FlightPage.SIMPLE, true), PageSlot(FlightPage.MAP, true)) +
+            DEFAULT_PAGES.filter { it.page != FlightPage.SIMPLE && it.page != FlightPage.MAP }.map { it.copy(on = false) }
+        /** The Simple page: climb, height, speed, the way back, time and wind. Fixed, not edited. */
+        val SIMPLE_BOXES = listOf(
+            PageBox(BoxValue.CLIMB, wide = true), PageBox(BoxValue.ALTITUDE), PageBox(BoxValue.GROUND_SPEED),
+            PageBox(BoxValue.WAY_BACK, wide = true), PageBox(BoxValue.FLIGHT_TIME), PageBox(BoxValue.WIND)
         )
         val DEFAULT_BOXES: List<List<PageBox>> = listOf(
             listOf(PageBox(BoxValue.CLIMB), PageBox(BoxValue.AVG30), PageBox(BoxValue.ALTITUDE), PageBox(BoxValue.AGL),
@@ -123,8 +140,16 @@ data class FlightPagesSetup(
                 PageBox(BoxValue.ALTIMETER, wide = true))
         )
         val DEFAULT = FlightPagesSetup()
+        val STARTER = FlightPagesSetup(pages = STARTER_PAGES)
 
         fun decode(s: String?): FlightPagesSetup = FlightPagesCodec.decode(s)
+
+        /**
+         * Starter Garud: the pilot's own setup when one is saved; else the standard pages for [pilotLevel]: the short
+         * starter set for a student or new pilot ([Starter.isStarter]), the full set for everyone else.
+         */
+        fun decode(s: String?, pilotLevel: String): FlightPagesSetup =
+            if (s.isNullOrBlank() && Starter.isStarter(pilotLevel)) STARTER else decode(s)
     }
 }
 

@@ -63,8 +63,8 @@ private val NOTIFY: Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
 
 /**
- * Wave 5, R1: three welcome cards for a new install: what Garud does, the permissions with the reason for each,
- * and what to set before the first flight. "Skip" on every card, and back on the first, end it for good.
+ * Wave 5, R1: the welcome cards for a new install: what Garud does, the permissions with the reason for each,
+ * "Your flying" (starter Garud, 28 Dec 2026) and what to set before the first flight. "Skip" on every card, and back on the first, end it for good.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -72,7 +72,7 @@ fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit)
     val context = LocalContext.current
     val c = LocalBento.current
     val scope = rememberCoroutineScope()
-    val pager = rememberPagerState { 3 }
+    val pager = rememberPagerState { 4 }
 
     fun finish() {
         Settings.update(context) { it.copy(welcomeDone = true) }
@@ -89,7 +89,7 @@ fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("Welcome · ${pager.currentPage + 1} of 3")
+                Kicker("Welcome · ${pager.currentPage + 1} of 4")
                 Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
             }
             Pill("Skip", { finish() }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
@@ -100,6 +100,7 @@ fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit)
                 when (page) {
                     0 -> WhatCard()
                     1 -> PermissionsCard()
+                    2 -> YourFlyingCard()
                     else -> FirstFlightCard(onSos, onSettings, onSimulated = {
                         Settings.update(context) { it.copy(demo = true, welcomeDone = true) }
                         DemoFlight.start(context)
@@ -110,13 +111,13 @@ fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit)
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            repeat(3) { i ->
+            repeat(4) { i ->
                 if (i > 0) Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(if (i == pager.currentPage) 10.dp else 8.dp).clip(CircleShape)
                     .background(if (i == pager.currentPage) c.orange else c.ln))
             }
         }
-        if (pager.currentPage < 2) WidePill("Next", { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, strong = true)
+        if (pager.currentPage < 3) WidePill("Next", { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, strong = true)
         else WidePill("Done", { finish() }, strong = true)
     }
 }
@@ -233,6 +234,49 @@ private fun FirstFlightCard(onSos: () -> Unit, onSettings: () -> Unit, onSimulat
         }
     }
 }
+
+/**
+ * Starter Garud: the pilot says how they fly, and Garud starts at that size. Student and new pilot get the short home
+ * and the one simple flight page (data/Starter.kt); the others the full app. Nothing picked stays "Auto".
+ */
+@Composable
+internal fun YourFlyingCard() {
+    val context = LocalContext.current
+    val c = LocalBento.current
+    val prefs by Settings.state.collectAsStateWithLifecycle()
+    CardTitle("Your flying", "Garud starts at your size")
+    FLYING.forEach { (key, title, text) ->
+        val on = prefs.pilotLevel == key
+        BTile(
+            Modifier.fillMaxWidth().then(if (on) Modifier.border(2.dp, c.orange, RoundedCornerShape(22.dp)) else Modifier),
+            onClick = { Settings.update(context) { it.copy(pilotLevel = if (on) "" else key) } }
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                    Body(text, c.mu, 14.sp)
+                }
+                if (on) Box(Modifier.size(24.dp).clip(CircleShape).background(c.orange), contentAlignment = Alignment.Center) {
+                    Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+    Body(
+        if (com.paraglidingatlas.garud.data.Starter.isStarter(prefs.pilotLevel))
+            "You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings."
+        else "Student and new pilot start with a short home screen and one simple flight page. The others start with everything. Change it any time in Settings.",
+        c.mu, 14.sp
+    )
+}
+
+private val FLYING = listOf(
+    Triple("student", "Student", "In school, flying with an instructor."),
+    Triple("new", "New pilot", "Licensed, mostly at my home sites."),
+    Triple("club", "Club pilot", "Regular flying, thermals, short cross-country."),
+    Triple("xc", "Cross-country pilot", "Long flights away from take-off."),
+    Triple("comp", "Competition pilot", "Tasks, start gates and goal.")
+)
 
 @Composable
 private fun SetTile(modifier: Modifier, label: String, value: String?, sub: String, onClick: () -> Unit) {

@@ -162,8 +162,12 @@ fun HomeScreen(
     var edit by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<TileId?>(null) }
     var layoutVersion by remember { mutableIntStateOf(0) }
-    val layout = remember(moment, layoutVersion, TrophyHome.stamp.intValue) { // G1, builder A: stamp: the Progress tile was added
-        BentoLayouts.decode(prefs.getString("bento_${moment.name}", null)) ?: BentoLayouts.defaults.getValue(moment)
+    // Starter Garud: a student or new pilot starts with the short home; Pulse joins it once a strap is connected.
+    val starterHome = com.paraglidingatlas.garud.data.Starter.isStarter(set.pilotLevel)
+    val strapOn = strap is StrapState.Connected
+    val layout = remember(moment, layoutVersion, TrophyHome.stamp.intValue, set.pilotLevel, strapOn) { // G1, builder A: stamp: the Progress tile was added
+        BentoLayouts.decode(prefs.getString("bento_${moment.name}", null))
+            ?: BentoLayouts.defaultsFor(set.pilotLevel).getValue(moment).let { if (starterHome) BentoLayouts.withPulse(it, strapOn) else it }
     }
     fun save(l: Layout) {
         prefs.edit().putString("bento_${moment.name}", BentoLayouts.encode(l)).apply()

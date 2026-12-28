@@ -184,6 +184,33 @@ object BentoLayouts {
         )
     )
 
+    /**
+     * Starter Garud: the short home for a student or new pilot (data/Starter.kt). Five tiles or fewer per moment, none
+     * that needs a strap, a watch or a forecast the pilot has not set up. Every other tile is one "Edit" away.
+     */
+    val starter: Map<Moment, Layout> = mapOf(
+        Moment.MORNING to listOf(
+            TileId.START to Sz.L, TileId.GONOGO to Sz.W, TileId.WIND to Sz.M, TileId.CHECK to Sz.M, TileId.LAST to Sz.W
+        ),
+        Moment.LAUNCH to listOf(
+            TileId.START to Sz.L, TileId.GONOGO to Sz.W, TileId.WIND to Sz.M, TileId.CHECK to Sz.M, TileId.LAST to Sz.W
+        ),
+        Moment.LANDED to listOf(
+            TileId.FLIGHT to Sz.L, TileId.START to Sz.M, TileId.MONTH to Sz.M, TileId.LAST to Sz.W
+        )
+    )
+
+    /** The layout a moment starts with for this pilot level, until the pilot arranges their own. */
+    fun defaultsFor(pilotLevel: String): Map<Moment, Layout> =
+        if (com.paraglidingatlas.garud.data.Starter.isStarter(pilotLevel)) starter else defaults
+
+    /**
+     * Starter Garud: the starter home with the Pulse tile added once a strap is connected, so the body appears when
+     * there is something to show and never as a dash. Only for a starter layout the pilot has not arranged.
+     */
+    fun withPulse(l: Layout, strapConnected: Boolean): Layout =
+        if (strapConnected && l.none { it.first == TileId.PULSE }) l + (TileId.PULSE to Sz.M) else l
+
     fun encode(l: Layout) = l.joinToString(",") { "${it.first.name}:${it.second.name}" }
 
     fun decode(s: String?): Layout? {
