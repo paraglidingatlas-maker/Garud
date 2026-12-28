@@ -647,7 +647,19 @@ forward, three steps: (1) research, then one short page with 3 or 4 big ideas, e
 - A usage limit stopped the first workflow once; it was resumed with nothing lost.
 - **He has not picked yet.** His reports on 0.1.74 and 0.1.69 did not come.
 
-**Next (chat 17):** wait for the owner. If he sends test reports on 0.1.74 or 0.1.69, fixes come first. Otherwise:
+**Chat 17, 28 Dec 2026 (owner's decision, overrides the "Next (chat 17)" list below):** he asked why he got three
+options when the aim was a product that stands out "in all aspects", and was unhappy that the research and idea
+rounds used about 70% of his weekly Fable limit. Decisions:
+- **A, B and D are parked, not picked.** They stay saved (`docs/design/big-ideas/`, the two artifact links above).
+  Instagram and publicity come **last**.
+- **Focus now: point 1 (simple enough that a new pilot wants it) and point 2 (configurable enough for competition
+  pilots).** Neither was ever designed as its own thing: nobody has decided what a beginner sees first, and there is
+  no competition mode or way to arrange the flight screen, although the parts exist (XC score, airspace, live).
+  First step: one short page for him on what each point means, what is built, what is missing and the order.
+- **Cost rule:** no multi-agent workflows unless he asks, and tell him first roughly how heavy a run is. Work in one
+  chat, one piece at a time, at a normal effort setting.
+
+**Next (chat 17), superseded by the decision above except for test reports and the open items:** wait for the owner. If he sends test reports on 0.1.74 or 0.1.69, fixes come first. Otherwise:
 - **His pick of A, B or D** (he may also ask to combine, for example A with D's holds, or reject all three: then go
   back to the fifteen candidates and the supporting layers in `15-ideas.md` before writing new ones).
 - **Step 2, design only the picked idea, with movement.** For A the first job is the eagle: the four postures as
