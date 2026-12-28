@@ -46,3 +46,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 15 | Garud Flight Companion 15 | 27 Dec 2026 (takes over from chat 14 after the design mockups; next: owner reports on 0.1.74, then his pick of look) |
 | 16 | Garud Flight Companion 16 | 27 Dec 2026 (takes over from chat 15 after the "edge" research in `docs/research/edge/`; next: 3 or 4 big ideas with pictures for the owner to pick from) |
 | 17 | Garud Flight Companion 17 | 28 Dec 2026 (takes over from chat 16 after the three big ideas, their boards and the owner's short page in `docs/design/big-ideas/`; next: his pick of A, B or D, then design only that one) |
+| 18 | Garud Flight Companion 18 | 28 Dec 2026 (takes over from chat 17 after the owner parked ideas A, B, D and chose "simple for new pilots, configurable for competition pilots"; starter Garud 0.1.84 and competition setup 0.1.86 built; next: his reports, then build 3) |
