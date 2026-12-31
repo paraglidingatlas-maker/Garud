@@ -19,6 +19,8 @@ Everything below reflects decisions and work up to that date.
 - No narration of steps mid-task. Run multi-step work through; stop only at real
   decision points. Never ask permission to use a tool.
 - No downloadable files or screenshots unless asked.
+- **Builds (owner, 31 Dec 2026): the GitHub download does not work for him. Send every new build as a file in
+  the chat** (fetch the release's app file with `gh api`, then send it), not as a link.
 - Illustrations and generated images go to a dedicated image tool, not hand-drawn.
 - Anything written as him: first person singular, British spelling, no em-dashes.
 - vidIQ credits (150 a month) are for channel work. Do not spend them on this project.
