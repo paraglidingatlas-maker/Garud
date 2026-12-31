@@ -57,6 +57,8 @@ sealed interface Screen {
     data object Preflight : Screen { override val key = "preflight" }
     data object BatteryGuide : Screen { override val key = "battery" }
     data object Import : Screen { override val key = "import" }
+    /** Strategy step 1: pick up XCTrack's flights, pulse shown in XCTrack. */
+    data object XcTrack : Screen { override val key = "xctrack" }
     data object Backup : Screen { override val key = "backup" }
     data object Account : Screen { override val key = "account" } // Wave 8, 8.4
     data object Logbook : Screen { override val key = "logbook" }
@@ -143,6 +145,7 @@ sealed interface Screen {
                 "preflight" -> Preflight
                 "battery" -> BatteryGuide
                 "import" -> Import
+                "xctrack" -> XcTrack
                 "backup" -> Backup
                 "account" -> Account // Wave 8, 8.4
                 "logbook" -> Logbook

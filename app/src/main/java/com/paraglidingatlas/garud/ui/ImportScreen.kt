@@ -63,7 +63,7 @@ sealed class ImportPhase {
 }
 
 @Composable
-fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onXcTrack: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -100,7 +100,7 @@ fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         phase = phase, wing = prefs.wing,
         onFiles = { runCatching { pickFiles.launch(arrayOf("*/*")) } },
         onFolder = { runCatching { pickFolder.launch(null) } },
-        onOpen = onOpen, onBack = onBack
+        onOpen = onOpen, onBack = onBack, onXcTrack = onXcTrack
     )
 
     if (ask.isNotEmpty()) {
@@ -127,7 +127,7 @@ fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
 @Composable
 fun ImportContent(
     phase: ImportPhase, wing: Wing, onFiles: () -> Unit, onFolder: () -> Unit, onOpen: (String) -> Unit, onBack: () -> Unit,
-    scroll: androidx.compose.foundation.ScrollState = rememberScrollState()
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(), onXcTrack: (() -> Unit)? = null
 ) {
     val c = LocalBento.current
     Column(
@@ -149,6 +149,10 @@ fun ImportContent(
                 WidePill(tr("Choose IGC files"), onFiles, strong = true)
                 WidePill(tr("Choose a folder"), onFolder)
                 Body(tr("A folder is searched with its sub-folders for files ending in .igc."), c.mu, 12.sp)
+                if (onXcTrack != null) { // Strategy step 1
+                    WidePill(tr("Fly with XCTrack"), onXcTrack)
+                    Body(tr("Garud can bring XCTrack's flights in by itself after each landing."), c.mu, 12.sp)
+                }
             }
             ImportPhase.Looking -> BTile(Modifier.fillMaxWidth()) { Body(tr("Looking for IGC files…"), c.tx) }
             is ImportPhase.Running -> BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {

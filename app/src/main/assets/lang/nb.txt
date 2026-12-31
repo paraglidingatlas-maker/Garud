@@ -3022,3 +3022,51 @@ Add demo flights	Legg til demoflyturer
 Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.	Ekte flyturer av {0} ({1}), 2020 til 2026, med oppdiktet puls. Merket Eksempel i loggboken; de teller aldri for troféene dine og kopieres aldri til skyen. Omtrent 40 MB.
 The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.	Loggboken har allerede demoflyturer: ekte flyturer av {0} ({1}), merket Eksempel, med oppdiktet puls. Fjern dem i Innstillinger, Demo.
 Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.	Flyturer merket Eksempel er demoflyturer: ekte flyturer av {0} ({1}), og enhver simulert flytur du har tatt opp. Skjul dem med knappen over, eller fjern dem i Innstillinger, Demo.
+Your XCTrack flight is in Garud	XCTrack-turen din er i Garud
+Tap for the debrief.	Trykk for gjennomgangen.
+Flying with XCTrack	Flyr med XCTrack
+XCTrack flight ready	XCTrack-tur klar
+Pulse {0}. Stop here or in the app.	Puls {0}. Stopp her eller i appen.
+Strap connected. Stop here or in the app.	Beltet er tilkoblet. Stopp her eller i appen.
+Looking for the chest strap…	Leter etter pulsbeltet…
+Garud is flying beside XCTrack	Garud flyr ved siden av XCTrack
+Fly with XCTrack	Fly med XCTrack
+Keep XCTrack as your instrument. Garud brings its flight in after landing for the debrief, and can show your pulse inside XCTrack.	Behold XCTrack som instrument. Garud henter turen etter landing til gjennomgangen, og kan vise pulsen din inne i XCTrack.
+1 · Bring in XCTrack's flights	1 · Hent turene fra XCTrack
+Choose XCTrack's Tracklogs folder once. In the phone's file picker, open the menu (☰), tap XCTrack, open Tracklogs and tap “Use this folder”.	Velg Tracklogs-mappen til XCTrack én gang. I telefonens filvelger åpner du menyen (☰), trykker på XCTrack, åpner Tracklogs og trykker «Bruk denne mappen».
+After that Garud looks there each time it opens and brings in new flights by itself. XCTrack's files are only read, never changed.	Etter det ser Garud der hver gang den åpnes og henter nye turer av seg selv. Filene til XCTrack blir bare lest, aldri endret.
+Linked folder: {0}	Koblet mappe: {0}
+chosen	valgt
+Reading {0} of {1}…	Leser {0} av {1}…
+Looking for new flights…	Leter etter nye turer…
+Garud can no longer read this folder. Choose it again.	Garud kan ikke lenger lese denne mappen. Velg den på nytt.
+Nothing new. {0} flight files are there.	Ikke noe nytt. Det ligger {0} turfiler der.
+{0} brought in, {1} already in the logbook, {2} not readable.	{0} hentet, {1} allerede i loggboken, {2} ikke lesbare.
+Last looked {0}.	Sist sjekket {0}.
+Not looked yet.	Ikke sjekket ennå.
+A flight XCTrack is still writing is left until two minutes after it ends.	En tur XCTrack fortsatt skriver, får ligge til to minutter etter at den er slutt.
+Choose the Tracklogs folder	Velg Tracklogs-mappen
+Open the newest debrief	Åpne den nyeste gjennomgangen
+Look now	Sjekk nå
+Choose another folder	Velg en annen mappe
+Stop bringing flights in	Slutt å hente turer
+2 · Your pulse inside XCTrack	2 · Pulsen din inne i XCTrack
+Send pulse to XCTrack	Send puls til XCTrack
+Once a second, on this phone only	Én gang i sekundet, bare på denne telefonen
+Set up XCTrack once:	Sett opp XCTrack én gang:
+1. Preferences, Connections & Sensors, Add a sensor, UDP server. Leave the port at {0}.	1. Innstillinger, Tilkoblinger og sensorer, Legg til en sensor, UDP-server. La porten stå på {0}.
+2. On a page, add the box “External data display”. Position of the value: 1. Text after the value: bpm.	2. Legg til boksen «External data display» på en side. Posisjon for verdien: 1. Tekst etter verdien: bpm.
+Sending now: {0} bpm ({1} lines sent).	Sender nå: {0} bpm ({1} linjer sendt).
+Strap connected, waiting for the first beat.	Beltet er tilkoblet, venter på første slag.
+Nothing is sent until the chest strap is connected.	Ingenting sendes før pulsbeltet er tilkoblet.
+3 · On launch	3 · På start
+Put the strap on, tap the button below, then fly with XCTrack. Garud stays in the background: no GPS, no sound, only the strap.	Ta på beltet, trykk på knappen under, og fly så med XCTrack. Garud blir i bakgrunnen: ingen GPS, ingen lyd, bare beltet.
+Your pulse is kept and joined to the flight when Garud brings it in, so the debrief shows it. You get a notification when the flight is ready.	Pulsen din tas vare på og legges til turen når Garud henter den, så gjennomgangen viser den. Du får et varsel når turen er klar.
+Running. Pulse {0}.	Kjører. Puls {0}.
+Running. Looking for the chest strap…	Kjører. Leter etter pulsbeltet…
+Stop flying beside XCTrack	Slutt å fly ved siden av XCTrack
+Start beside XCTrack	Start ved siden av XCTrack
+Without a chest strap you only need part 1.	Uten pulsbelte trenger du bare del 1.
+Brought in your XCTrack flight	XCTrack-turen din er hentet
+Brought in {0} XCTrack flights	{0} XCTrack-turer hentet
+Garud can bring XCTrack's flights in by itself after each landing.	Garud kan hente turene fra XCTrack av seg selv etter hver landing.

@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity() {
         com.paraglidingatlas.garud.record.CrashAlarm.restoreSavedVolume(this)
         Places.load(this)
         Sos.load(this)
+        com.paraglidingatlas.garud.data.XctStore.load(this) // Strategy step 1: the XCTrack link
+        takeFlightFrom(intent)
         Maps.init(this)
         com.paraglidingatlas.garud.ui.AirspaceRefresh.onAppOpen(this) // I2: airspace kept fresh in the background
         com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // Wave 3, S2: live service, only when the build has its URL and key
@@ -93,6 +95,28 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(ctx, tr("Recovered a flight that was cut short"), Toast.LENGTH_LONG).show()
                     router.resetTo(Screen.Debrief(id))
                 }
+            }
+            // Strategy step 1: each time the app comes to the front, new flights in XCTrack's folder are brought in.
+            val shownCount by shown.collectAsStateWithLifecycle()
+            LaunchedEffect(shownCount) {
+                val ctx = this@MainActivity
+                if (!com.paraglidingatlas.garud.data.XctStore.state.value.linked || FlightRecorder.state.value.recording) return@LaunchedEffect
+                if (stack.last() == Screen.XcTrack) return@LaunchedEffect // that screen looks by itself and shows the result
+                val r = withContext(Dispatchers.IO) {
+                    runCatching { com.paraglidingatlas.garud.data.XctPickup.check(ctx, com.paraglidingatlas.garud.ui.xcAppVersion(ctx)) }.getOrNull()
+                } ?: return@LaunchedEffect
+                val got = r.imported.mapNotNull { it.id }
+                if (got.isEmpty()) return@LaunchedEffect
+                Toast.makeText(ctx, if (got.size == 1) tr("Brought in your XCTrack flight") else tr("Brought in {0} XCTrack flights", got.size), Toast.LENGTH_LONG).show()
+                // A few new flights: the newest opens. A whole folder read for the first time does not take the screen.
+                if (got.size <= 3) com.paraglidingatlas.garud.data.XctPickup.toOpen.value = got.last()
+            }
+            val xcOpen by com.paraglidingatlas.garud.data.XctPickup.toOpen.collectAsStateWithLifecycle()
+            LaunchedEffect(xcOpen, live.recording) {
+                val id = xcOpen ?: return@LaunchedEffect
+                if (live.recording) return@LaunchedEffect
+                com.paraglidingatlas.garud.data.XctPickup.toOpen.value = null
+                if (stack.last() == Screen.Home || stack.last() is Screen.Debrief) router.resetTo(Screen.Debrief(id))
             }
             // Wave 5, R3: said once, however the recording came back (from here or restarted by Android).
             val resumedNote by FlightRecorder.resumed.collectAsStateWithLifecycle()
@@ -143,6 +167,26 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // Strategy step 1
+    private val shown = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    override fun onResume() {
+        super.onResume()
+        shown.value = shown.value + 1
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        takeFlightFrom(intent)
+    }
+
+    /** The "XCTrack flight is in Garud" notification was tapped: that flight's debrief opens. */
+    private fun takeFlightFrom(intent: android.content.Intent?) {
+        val id = intent?.getStringExtra(com.paraglidingatlas.garud.record.XctLinkService.EXTRA_FLIGHT) ?: return
+        intent.removeExtra(com.paraglidingatlas.garud.record.XctLinkService.EXTRA_FLIGHT)
+        if (java.io.File(com.paraglidingatlas.garud.data.ImportStore.flights(this), id).isDirectory) com.paraglidingatlas.garud.data.XctPickup.toOpen.value = id
     }
 
     // Wave 5, R10: volume keys change the in-flight page when the pilot turned it on (see ui/GloveUi.kt).

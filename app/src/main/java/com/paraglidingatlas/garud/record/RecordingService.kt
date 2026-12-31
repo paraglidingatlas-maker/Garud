@@ -140,6 +140,7 @@ class RecordingService : Service() {
         com.paraglidingatlas.garud.data.Reports.install(this, { FlightRecorder.state.value.recording }, { com.paraglidingatlas.garud.ui.personalNames() }) // Wave 5, R8
         try {
             Settings.load(this)
+            com.paraglidingatlas.garud.data.XctStore.load(this) // Strategy step 1: the pulse for XCTrack while Garud records
             com.paraglidingatlas.garud.data.Places.load(this)
             com.paraglidingatlas.garud.data.Sos.load(this)
             com.paraglidingatlas.garud.data.LiveStatePrefs.of(this) // moves the live keys before the tour and alerts read them

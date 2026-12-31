@@ -65,7 +65,7 @@ object HeartRateMonitor {
         } catch (_: Exception) {
         }
         gatt = null
-        FlightRecorder.onStrapLost()
+        FlightRecorder.onStrapLost(); XctPulse.onLost()
         _state.value = StrapState.Off
     }
 
@@ -139,7 +139,7 @@ object HeartRateMonitor {
                 } catch (_: Exception) {
                 }
                 if (gatt === g) gatt = null
-                FlightRecorder.onStrapLost()
+                FlightRecorder.onStrapLost(); XctPulse.onLost()
                 if (wanted) {
                     _state.value = StrapState.Searching
                     retryLater()
@@ -187,6 +187,9 @@ object HeartRateMonitor {
 
     private fun handle(value: ByteArray) {
         val r = HeartRateParser.parse(value) ?: return
-        if (r.bpm in 30..240) FlightRecorder.onHeartRate(r.bpm, r.rrMs)
+        if (r.bpm in 30..240) {
+            FlightRecorder.onHeartRate(r.bpm, r.rrMs)
+            XctPulse.onPulse(r.bpm, r.rrMs) // Step 1: the pulse shown in XCTrack and kept for its flight
+        }
     }
 }

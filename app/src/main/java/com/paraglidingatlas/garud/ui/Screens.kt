@@ -57,7 +57,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Sos -> SosScreen(onBack = back)
         Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) },
             // Wave 5
-            onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) },
+            onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) }, onXcTrack = { router.open(Screen.XcTrack) },
             onBackup = { router.open(Screen.Backup) }, onAccount = { router.open(Screen.Account) }, onFeedback = { router.open(Screen.Feedback) },
             onWelcome = { router.open(Screen.Welcome) },
             // Wave 6 and 7
@@ -99,7 +99,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Preflight -> PreflightScreen(strap, live.hr, onBack = back, onBattery = { router.open(Screen.BatteryGuide) },
             onStrap = { router.open(Screen.Strap) })
         Screen.BatteryGuide -> BatteryGuideScreen(onBack = back)
-        Screen.Import -> ImportScreen(onBack = back, onOpen = { router.replace(Screen.Debrief(it)) })
+        Screen.Import -> ImportScreen(onBack = back, onOpen = { router.replace(Screen.Debrief(it)) }, onXcTrack = { router.open(Screen.XcTrack) })
+        Screen.XcTrack -> XcTrackScreen(strap, live.hr, onBack = back, onOpen = { router.open(Screen.Debrief(it)) }) // Strategy step 1
         Screen.Backup -> BackupScreen(onBack = back)
         Screen.Account -> AccountScreen(onBack = back) // Wave 8, 8.4
         Screen.Logbook -> LogbookScreen(onBack = back, onOpen = { router.open(Screen.Debrief(it)) },

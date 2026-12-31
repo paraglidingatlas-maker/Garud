@@ -262,7 +262,7 @@ private fun sizeText(bytes: Long): String = when {
 
 /** Wave 5, R5 and R6: the "Your flights" settings section, called with one line from SettingsScreen. */
 @Composable
-fun YourFlightsSection(onImport: () -> Unit, onBackup: () -> Unit) {
+fun YourFlightsSection(onImport: () -> Unit, onBackup: () -> Unit, onXcTrack: () -> Unit = {}) {
     val c = LocalBento.current
     Spacer(Modifier.height(4.dp))
     Text(tr("Your flights"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
@@ -271,6 +271,7 @@ fun YourFlightsSection(onImport: () -> Unit, onBackup: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Pill(tr("Import flights (IGC files)"), onImport, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Pill(tr("Fly with XCTrack"), onXcTrack, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         Pill(tr("Backup and export"), onBackup, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         Body(tr("Bring in flights from XCTrack, SeeYou Navigator, Flymaster and other varios. Export every flight as one zip."), c.mu, 12.sp)
     }

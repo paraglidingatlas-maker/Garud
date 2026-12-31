@@ -69,7 +69,7 @@ import com.paraglidingatlas.garud.l10n.tr
 fun SettingsScreen(
     onBack: () -> Unit, onGear: () -> Unit = {},
     // Wave 5: battery guide (R3), import (R5), backup (R6), feedback (R8), welcome cards again (R1)
-    onBattery: () -> Unit = {}, onImport: () -> Unit = {}, onBackup: () -> Unit = {}, onAccount: () -> Unit = {}, onFeedback: () -> Unit = {},
+    onBattery: () -> Unit = {}, onImport: () -> Unit = {}, onXcTrack: () -> Unit = {}, onBackup: () -> Unit = {}, onAccount: () -> Unit = {}, onFeedback: () -> Unit = {},
     onWelcome: () -> Unit = {},
     // Wave 6: Bluetooth vario (6.1), altimeter (6.4), flight pages (6.3), watch or ring (6.7); Wave 7: limits (7.1), licence (7.4)
     onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, onFlightPages: () -> Unit = {}, onHealthLink: () -> Unit = {},
@@ -113,7 +113,7 @@ fun SettingsScreen(
         onGear = onGear,
         onWelcome = onWelcome, // Wave 5, R1
         onBattery = onBattery, // Wave 5, R3
-        onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
+        onImport = onImport, onBackup = onBackup, onXcTrack = onXcTrack, // Wave 5, R5 and R6; step 1
         onAccount = onAccount, // Wave 8, 8.4
         onFeedback = onFeedback, // Wave 5, R8
         onFlightPages = onFlightPages, // Wave 6, 6.3
@@ -143,7 +143,7 @@ fun SettingsContent(
     voiceUnavailable: Boolean = false,
     onGear: () -> Unit = {},
     onBattery: () -> Unit = {}, // Wave 5, R3
-    onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
+    onImport: () -> Unit = {}, onBackup: () -> Unit = {}, onXcTrack: () -> Unit = {}, // Wave 5, R5 and R6; step 1
     onAccount: () -> Unit = {}, // Wave 8, 8.4
     onFlightPages: () -> Unit = {}, // Wave 6, 6.3
     onFeedback: () -> Unit = {}, // Wave 5, R8
@@ -270,7 +270,7 @@ fun SettingsContent(
             Note(tr("Gets your landing spot from “Send to retrieve” after a flight."))
         }
 
-        YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
+        YourFlightsSection(onImport, onBackup, onXcTrack) // Wave 5, R5 and R6, in ui/BackupScreen.kt
         AccountSection(onAccount) // Wave 8, 8.4, in ui/AccountScreen.kt
         LicenceSection(onLicence) // Wave 7, 7.4: licence logbook, in ui/LicenceScreen.kt
 

@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Strategy step 1: Garud beside XCTrack keeps the chest strap connected with no recording of its own. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Wave 3, S3: the crash alarm vibrates. -->
@@ -96,6 +98,12 @@
             android:name=".record.RecordingService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Strategy step 1: the strap and the pulse for XCTrack while XCTrack flies. -->
+        <service
+            android:name=".record.XctLinkService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- Wave 4, I4-task: the QR scanner, upright like the rest of the app. -->
         <activity

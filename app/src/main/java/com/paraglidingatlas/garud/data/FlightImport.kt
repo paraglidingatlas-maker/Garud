@@ -25,7 +25,9 @@ class PreparedFlight(
     val events: List<FlightEvent>,
     val wind: List<WindPoint>,
     /** Take-off (or the first fix when none was found), for finding the same flight already in the logbook. */
-    val key: FlightKey
+    val key: FlightKey,
+    /** Step 1 (XCTrack): beat-to-beat gaps from a pulse kept beside the flight; empty for a plain import. */
+    val rr: List<RrInterval> = emptyList()
 )
 
 /** When and where a flight took off, for spotting the same flight twice. */
@@ -63,6 +65,8 @@ class ImportSource(val name: String, val open: () -> InputStream)
 object FlightImport {
     /** Larger than any real IGC file (a 10 h flight at 1 s is about 1.5 MB). */
     const val MAX_BYTES = 25 * 1024 * 1024
+    /** Not shown to the pilot: marks a file left for the next look. */
+    const val STILL_WRITTEN = "still being written"
     const val MIN_FIXES = 30
     const val MIN_SPAN_MS = 60_000L
     /** The same flight: take-off within 30 s and within 1 km. */
@@ -359,7 +363,7 @@ object FlightImport {
                 sourceName = p.name, sourceGlider = p.header.glider.ifBlank { null },
                 importedMs = nowMs // G0: fresh import or history
             )
-            FlightFiles.write(tmp, id, p.samples, emptyList(), FlightExtras(events = p.events, wind = p.wind), meta)
+            FlightFiles.write(tmp, id, p.samples, p.rr, FlightExtras(events = p.events, wind = p.wind), meta)
             // The original file, byte for byte: its security record stays valid for contest servers.
             File(tmp, FlightFiles.IGC).writeBytes(p.bytes)
             if (!tmp.renameTo(dir)) {
@@ -379,20 +383,27 @@ object FlightImport {
      */
     fun run(
         sources: List<ImportSource>, root: File, tmpRoot: File, wing: Wing, app: String,
+        /** Step 1 (XCTrack): adds what Garud kept beside the flight (the pulse) before it is saved. */
+        enrich: (PreparedFlight) -> PreparedFlight = { it },
+        /** Step 1 (XCTrack): false for a file to leave for now (its flight is still going on); it is reported with [STILL_WRITTEN]. */
+        accept: (PreparedFlight) -> Boolean = { true },
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): List<ImportItem> {
         val known = known(root)
         val out = ArrayList<ImportItem>(sources.size)
         sources.forEachIndexed { i, src ->
             onProgress(i, sources.size)
-            out += one(src, root, tmpRoot, wing, app, known)
+            out += one(src, root, tmpRoot, wing, app, known, enrich, accept)
         }
         onProgress(sources.size, sources.size)
         tmpRoot.deleteRecursively()
         return out
     }
 
-    private fun one(src: ImportSource, root: File, tmpRoot: File, wing: Wing, app: String, known: MutableList<FlightKey>): ImportItem {
+    private fun one(
+        src: ImportSource, root: File, tmpRoot: File, wing: Wing, app: String, known: MutableList<FlightKey>,
+        enrich: (PreparedFlight) -> PreparedFlight, accept: (PreparedFlight) -> Boolean
+    ): ImportItem {
         val bytes = try { readCapped(src.open()) } catch (e: Exception) {
             return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = tr("Could not open the file."))
         } ?: return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = tr("Too large for an IGC file."))
@@ -401,11 +412,12 @@ object FlightImport {
             is IgcPrepare.Ok -> r.flight
         }
         val start = p.samples.first().t
+        if (!accept(p)) return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = STILL_WRITTEN, glider = p.header.glider, startMs = start)
         isDuplicate(p.key, known)?.let {
             return ImportItem(src.name, ImportOutcome.DUPLICATE, id = it.id, glider = p.header.glider, startMs = start)
         }
         val match = wingMatches(p.header.glider, wing)
-        val id = try { write(root, tmpRoot, p, if (match) wing else null, app) } catch (e: Exception) {
+        val id = try { write(root, tmpRoot, runCatching { enrich(p) }.getOrDefault(p), if (match) wing else null, app) } catch (e: Exception) {
             return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = tr("Could not save it: phone storage full?"))
         } ?: return ImportItem(src.name, ImportOutcome.DUPLICATE, id = p.key.id, glider = p.header.glider, startMs = start)
         known += p.key

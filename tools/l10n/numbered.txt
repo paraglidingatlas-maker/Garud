@@ -3144,3 +3144,51 @@ flights
 Progress · {0} trophy
 Progress · {0} trophies
 points
+Your XCTrack flight is in Garud
+Tap for the debrief.
+Flying with XCTrack
+XCTrack flight ready
+Pulse {0}. Stop here or in the app.
+Strap connected. Stop here or in the app.
+Looking for the chest strap…
+Garud is flying beside XCTrack
+Fly with XCTrack
+Keep XCTrack as your instrument. Garud brings its flight in after landing for the debrief, and can show your pulse inside XCTrack.
+1 · Bring in XCTrack's flights
+Choose XCTrack's Tracklogs folder once. In the phone's file picker, open the menu (☰), tap XCTrack, open Tracklogs and tap “Use this folder”.
+After that Garud looks there each time it opens and brings in new flights by itself. XCTrack's files are only read, never changed.
+Linked folder: {0}
+chosen
+Reading {0} of {1}…
+Looking for new flights…
+Garud can no longer read this folder. Choose it again.
+Nothing new. {0} flight files are there.
+{0} brought in, {1} already in the logbook, {2} not readable.
+Last looked {0}.
+Not looked yet.
+A flight XCTrack is still writing is left until two minutes after it ends.
+Choose the Tracklogs folder
+Open the newest debrief
+Look now
+Choose another folder
+Stop bringing flights in
+2 · Your pulse inside XCTrack
+Send pulse to XCTrack
+Once a second, on this phone only
+Set up XCTrack once:
+1. Preferences, Connections & Sensors, Add a sensor, UDP server. Leave the port at {0}.
+2. On a page, add the box “External data display”. Position of the value: 1. Text after the value: bpm.
+Sending now: {0} bpm ({1} lines sent).
+Strap connected, waiting for the first beat.
+Nothing is sent until the chest strap is connected.
+3 · On launch
+Put the strap on, tap the button below, then fly with XCTrack. Garud stays in the background: no GPS, no sound, only the strap.
+Your pulse is kept and joined to the flight when Garud brings it in, so the debrief shows it. You get a notification when the flight is ready.
+Running. Pulse {0}.
+Running. Looking for the chest strap…
+Stop flying beside XCTrack
+Start beside XCTrack
+Without a chest strap you only need part 1.
+Brought in your XCTrack flight
+Brought in {0} XCTrack flights
+Garud can bring XCTrack's flights in by itself after each landing.

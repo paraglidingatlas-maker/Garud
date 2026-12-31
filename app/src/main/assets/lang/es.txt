@@ -3041,3 +3041,51 @@ Add demo flights	Añadir vuelos de demostración
 Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.	Vuelos reales de {0} ({1}), de 2020 a 2026, con una frecuencia cardíaca inventada. Marcados como Ejemplo en el libro; nunca cuentan para tus trofeos y nunca se copian a la nube. Unos 40 MB.
 The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.	El libro ya tiene vuelos de demostración: vuelos reales de {0} ({1}), marcados como Ejemplo, con una frecuencia cardíaca inventada. Quítalos en Ajustes, Demo.
 Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.	Los vuelos marcados como Ejemplo son vuelos de demostración: vuelos reales de {0} ({1}) y cualquier vuelo simulado que hayas grabado. Ocúltalos con el botón de arriba, o quítalos en Ajustes, Demo.
+Your XCTrack flight is in Garud	Tu vuelo de XCTrack está en Garud
+Tap for the debrief.	Toca para ver el repaso.
+Flying with XCTrack	Volando con XCTrack
+XCTrack flight ready	Vuelo de XCTrack listo
+Pulse {0}. Stop here or in the app.	Pulso {0}. Para aquí o en la app.
+Strap connected. Stop here or in the app.	Banda conectada. Para aquí o en la app.
+Looking for the chest strap…	Buscando la banda de pecho…
+Garud is flying beside XCTrack	Garud vuela junto a XCTrack
+Fly with XCTrack	Volar con XCTrack
+Keep XCTrack as your instrument. Garud brings its flight in after landing for the debrief, and can show your pulse inside XCTrack.	Sigue con XCTrack como instrumento. Garud trae su vuelo tras el aterrizaje para el repaso y puede mostrar tu pulso dentro de XCTrack.
+1 · Bring in XCTrack's flights	1 · Traer los vuelos de XCTrack
+Choose XCTrack's Tracklogs folder once. In the phone's file picker, open the menu (☰), tap XCTrack, open Tracklogs and tap “Use this folder”.	Elige una vez la carpeta Tracklogs de XCTrack. En el selector de archivos del teléfono abre el menú (☰), toca XCTrack, abre Tracklogs y toca «Usar esta carpeta».
+After that Garud looks there each time it opens and brings in new flights by itself. XCTrack's files are only read, never changed.	Después Garud mira ahí cada vez que se abre y trae solo los vuelos nuevos. Los archivos de XCTrack solo se leen, nunca se cambian.
+Linked folder: {0}	Carpeta enlazada: {0}
+chosen	elegida
+Reading {0} of {1}…	Leyendo {0} de {1}…
+Looking for new flights…	Buscando vuelos nuevos…
+Garud can no longer read this folder. Choose it again.	Garud ya no puede leer esta carpeta. Elígela otra vez.
+Nothing new. {0} flight files are there.	Nada nuevo. Ahí hay {0} archivos de vuelo.
+{0} brought in, {1} already in the logbook, {2} not readable.	{0} traídos, {1} ya en el libro, {2} ilegibles.
+Last looked {0}.	Última comprobación: {0}.
+Not looked yet.	Aún sin comprobar.
+A flight XCTrack is still writing is left until two minutes after it ends.	Un vuelo que XCTrack aún está escribiendo se deja hasta dos minutos después de que termine.
+Choose the Tracklogs folder	Elegir la carpeta Tracklogs
+Open the newest debrief	Abrir el último repaso
+Look now	Comprobar ahora
+Choose another folder	Elegir otra carpeta
+Stop bringing flights in	Dejar de traer vuelos
+2 · Your pulse inside XCTrack	2 · Tu pulso dentro de XCTrack
+Send pulse to XCTrack	Enviar el pulso a XCTrack
+Once a second, on this phone only	Una vez por segundo, solo en este teléfono
+Set up XCTrack once:	Configura XCTrack una vez:
+1. Preferences, Connections & Sensors, Add a sensor, UDP server. Leave the port at {0}.	1. Preferencias, Conexiones y sensores, Añadir un sensor, Servidor UDP. Deja el puerto en {0}.
+2. On a page, add the box “External data display”. Position of the value: 1. Text after the value: bpm.	2. En una página añade la casilla «Visualización de datos externos». Posición del valor: 1. Texto tras el valor: bpm.
+Sending now: {0} bpm ({1} lines sent).	Enviando ahora: {0} bpm ({1} líneas enviadas).
+Strap connected, waiting for the first beat.	Banda conectada, esperando el primer latido.
+Nothing is sent until the chest strap is connected.	No se envía nada hasta que la banda de pecho esté conectada.
+3 · On launch	3 · En el despegue
+Put the strap on, tap the button below, then fly with XCTrack. Garud stays in the background: no GPS, no sound, only the strap.	Ponte la banda, toca el botón de abajo y vuela con XCTrack. Garud se queda en segundo plano: sin GPS, sin sonido, solo la banda.
+Your pulse is kept and joined to the flight when Garud brings it in, so the debrief shows it. You get a notification when the flight is ready.	Tu pulso se guarda y se une al vuelo cuando Garud lo trae, así el repaso lo muestra. Recibes una notificación cuando el vuelo está listo.
+Running. Pulse {0}.	En marcha. Pulso {0}.
+Running. Looking for the chest strap…	En marcha. Buscando la banda de pecho…
+Stop flying beside XCTrack	Dejar de volar junto a XCTrack
+Start beside XCTrack	Empezar junto a XCTrack
+Without a chest strap you only need part 1.	Sin banda de pecho solo necesitas la parte 1.
+Brought in your XCTrack flight	Se ha traído tu vuelo de XCTrack
+Brought in {0} XCTrack flights	Se han traído {0} vuelos de XCTrack
+Garud can bring XCTrack's flights in by itself after each landing.	Garud puede traer solo los vuelos de XCTrack después de cada aterrizaje.
