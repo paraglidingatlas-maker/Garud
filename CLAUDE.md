@@ -54,3 +54,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 23 | Garud Flight Companion 23 | 31 Dec 2026 (takes over from chat 22 after 8.8 shared module and 8.6 languages with German; carries on with French, Italian, Spanish and Norwegian without waiting, by the owner's word) |
 | 24 | Garud Flight Companion 24 | 31 Dec 2026 (takes over from chat 23 after French, Italian, Spanish and Norwegian; builds the demo data from the owner's own flight library, private repo `garud-flight-library`) |
 | 25 | Garud Flight Companion 25 | 31 Dec 2026 (takes over from chat 24 after the demo flights, build 0.1.110; fixes landing detection for slow loggers and runs the owner's library as a test set, then the strategy review) |
+| 26 | Garud Flight Companion 26 | 31 Dec 2026 (takes over from chat 25 after landing for slow loggers and the owner's 367 flights as a test set, build 0.1.113; runs the strategy review the owner asked for) |

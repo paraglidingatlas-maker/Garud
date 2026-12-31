@@ -996,8 +996,19 @@ a good look on how we stand according to industry standards". Do not ask again; 
   triangles near a limit; needs a branch-and-bound search); one ridge flight counts as a "ride" for the game;
   top-landings inside a 1 s IGC file are often missed (whole-metre heights). All in the note.
 - Build **0.1.113** (green), sent to the owner as a file in the chat. 919 tests pass (8 new). Build tools as before (`/opt/android`, mirror init script).
-- **Next: the owner's strategy review** ("re-evaluate our strategy and take a good look on how we stand according to
-  industry standards"): offered to him; he says how he wants it (rival apps, release readiness, quality, testing).
+- **Next (chat 26): the strategy review. The owner said "Start strategy review" on 31 Dec 2026, so do not ask again:
+  start it.** His words: "re-evaluate our strategy and take a good look on how we stand according to industry
+  standards". Cover: (1) rival apps today (XCTrack, SeeYou Navigator, Flyskyhy, FlySkyHy-class iOS apps, Gaggle,
+  XContest, Aeromigo, Burnair, PureTrack and others; look up their current state, do not rely on memory; the earlier
+  research is in `docs/research/edge/` and section 5); (2) what Garud has that they lack and what they have that
+  Garud lacks; (3) release readiness against store and industry norms (Play account, privacy policy, Health Connect
+  form, crash reporting, accessibility, battery, phone testing: he has tested almost nothing since 0.1.84);
+  (4) quality and testing (919 unit tests, no on-device or field tests, the open items in
+  `docs/research/library-run.md`); (5) the strategy itself: who it is for, what to cut, what to do first, with a
+  plain recommendation. Give him a short reply in the chat and the full review as one page he can read (he is not a
+  developer; short, plain, honest about weak spots). One chat, medium effort, no multi-agent workflow unless he asks.
+- Still waiting for him: his phone report on 0.1.113 (checklist in the chat-25 reply: demo flights reload once, 6 Feb
+  2025 shows "Flat triangle ×1.4" about 277 points, 6 Jun 2020 a few km, every demo flight ends with a landing).
 
 **Older list for chat 25, after the above:**
 1. His phone report on the demo build (checklist at the end of `docs/specs/demo.md`), and on 0.1.84 onwards.
