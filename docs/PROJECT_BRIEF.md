@@ -708,7 +708,7 @@ rounds used about 70% of his weekly Fable limit. Decisions:
   - Build tools in a cloud chat: Android SDK via cmdline-tools into `/opt/android` (`platforms;android-35`,
     `build-tools;35.0.0`), `ANDROID_HOME=/opt/android`, and the Maven mirror init script from section 7 (remove
     `repo.maven.apache.org`, mirror first). About ten minutes to set up; tests then run in about a minute.
-- **Build 3, own layouts, done (31 Dec 2026, chat 18; owner: "I want to proceed with the build"; one chat, no workflow).**
+- **Build 3, own layouts, done (31 Dec 2026, chat 18; owner: "I want to proceed with the build"; build 0.1.88, commit 3f580be; the docs push after it makes 0.1.89, same app; one chat, no workflow).**
   - **Free box layout:** a row of a custom page is six columns; a box is a third, half, two thirds or the whole row
     (`PageBox.span` 2, 3, 4, 6) and short, normal or tall (`PageBox.units` 1, 2, 4). Boxes fill rows in order; the page
     holds eight half rows (`PageGrid.MAX_UNITS`), so every older layout reads and looks as before. Stored text: `@2`
