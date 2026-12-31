@@ -811,7 +811,32 @@ Waiting on: the owner sending the request, and CIVL's answer.
 - Build tools this chat: as in "Build tools in a cloud chat"; PostgreSQL 16 was already in the box
   (`service postgresql start`, then `test.sql` as user postgres).
 
-**Next (after 8.1):** his phone report on 0.1.84 to 0.1.93, fixes first. Then by his word, in the order offered: 8.4 accounts and cloud
+**Next (chat 20): build 8.4, accounts and cloud sync. The owner said "go ahead, phone report will come later"
+(31 Dec 2026), so do not ask again; start when he writes.** One chat at a time, Fable at medium effort, no workflow
+(he asked whether that is good enough: yes; offer one security review of the account rules at the end and say what
+it costs first). Latest app: build 0.1.93 (0.1.94 and 0.1.95 are docs pushes, same app).
+What 8.4 must do (`docs/MARKET_REVIEW.md`): email sign-in on Supabase, the logbook in the cloud (EU), delete in the
+app and on the web (Google Play requires both before release). Starting points from chat 19, **to check, not
+decided**:
+- Write `docs/specs/8.4.md` first, short. Sign-in is optional: Garud stays fully usable with no account, and the
+  phone stays the master copy.
+- Sign-in without the Supabase SDK, like the rest: plain HTTPS to the project's auth endpoints. A code sent by
+  email avoids app links. Check Supabase's current docs for the email limit of the built-in sender on the free plan;
+  if it is a few an hour, real use needs the owner to connect an email sender (ask him once, with a link and steps).
+- Flights: one file per flight in a private storage bucket, plus a small index table, both readable and writable
+  only by their owner (row level security by user id; this is the first use of policies in this project, the rest
+  is functions only). Watch the free plan's storage size. Keep refresh tokens out of Android backup.
+- Sync rules to settle in the spec: what is uploaded (flight files as the export zip writes them; voice notes or
+  not), when (Wi-Fi only switch), restore on a new phone, and what a delete on one side does on the other.
+- Delete: "Delete my account and cloud data" in the app, and a page `web/account/` that does the same after
+  sign-in (Play's rule is a web way to ask for deletion without the app).
+- Tie flight pages on the web (8.1) to the account when signed in, so a pilot can remove them from a new phone.
+- Schema changes go through the Supabase tools while he is there (they ask him to confirm), mirrored in
+  `backend/supabase/schema.sql` and tested in `test.sql`.
+- Open with him: his answer on "Get Garud" (test version for anyone with a link, or as it is), the 12 months, pulse
+  shown by default.
+
+**Older next line (after 8.1):** his phone report on 0.1.84 to 0.1.93, fixes first. Then by his word, in the order offered: 8.4 accounts and cloud
 sync (high effort; would also let a pilot remove web pages from a new phone), 8.5 Pro (needs his decision on free against paid). The CIVL letter waits for him.
 
 **Done in chat 19, kept for the record. The plan was (chat 19 was started by the owner, chat 18 being at the chain limit):** the owner has already
