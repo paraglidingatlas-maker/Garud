@@ -739,6 +739,13 @@ rounds used about 70% of his weekly Fable limit. Decisions:
 - **Cost rule:** no multi-agent workflows unless he asks, and tell him first roughly how heavy a run is. Work in one
   chat, one piece at a time, at a normal effort setting.
 
+**Signed IGC application prepared (31 Dec 2026, chat 18): `docs/IGC_SIGNING.md`.** Route: ask CIVL for a three-letter
+code (ask for XGR), then build the G record and a `vali-xxx.exe` checker for the CIVL Open Validation Server, which
+XContest uses. The request text for the owner to send is in section 4 of that file. **Fault found:** Garud writes
+`AXGDGARUD`, and XGD belongs to GPSDump; change `Igc.A_RECORD` when CIVL allocates a code, not before. fai.org and
+vali.fai-civl.org could not be read from the cloud box, so the official pages are unconfirmed (marked in the file).
+Waiting on: the owner sending the request, and CIVL's answer.
+
 **Next (after build 3, 31 Dec 2026):** his report on the build 3 app (and 0.1.84, 0.1.86), fixes first. Then the
 signed IGC application (outside approval), and only then new features. Older line, still true apart from build 3:
 
