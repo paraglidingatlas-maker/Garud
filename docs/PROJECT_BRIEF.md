@@ -857,7 +857,34 @@ chat, medium effort, no workflow). Spec with every rule: `docs/specs/8.4.md`.**
   Its fixes are in (migration `garud_accounts_review_fixes`; list and what was knowingly left at the end of
   `docs/specs/8.4.md`).
 
-**Next (chat 21):** wait for the owner. His set-up of the two email templates (steps were given in chat 20: Supabase,
+**Chat 21, 31 Dec 2026: 8.3 guide and school dashboard, built (owner: "Continue with the build", then picked 8.3 from
+the four pieces left; one chat, medium effort, no workflow). Everything in `docs/specs/8.3.md`.**
+- **What it is.** On top of tour mode. Guide view, a pilot, "Readiness, flights and sign-offs": the pilot's readiness
+  of today, the flights the pilot shows, a flight review where the guide pins comments to moments (touch the height
+  line), and skills to sign off. Pilot: Tour, "What your guide sees", two switches (flights, readiness), both off
+  until switched on, per group; the guide's comments show on the flight's debrief and sign-offs in the licence
+  logbook. The sample group (demo mode) has invented flights, comments and sign-offs to try.
+- **Service:** migration `garud_school_dashboard` applied to the live project and checked from outside with curl.
+  The guide's copy of a flight goes when the pilot switches off, leaves, or the group ends; what the guide wrote
+  stays on the pilot's phone (`files/school.json`).
+- 903 unit tests (12 new), lint clean, screens checked as pictures. **Not checked:** two real phones end to end; the
+  touch on the height line; no second-agent security review (offer it: about the size of the 8.4 one).
+- **Owner asked mid-build (not built, answer given in chat):** how to add FLARM / FANET or similar so a pilot is
+  more visible to nearby aircraft and controllers. Short answer given: a phone cannot transmit FLARM or FANET (they
+  are radio on 868 MHz, FLARM is licensed); the routes are (1) position to the Open Glider Network and SafeSky over
+  the internet from the live tracking Garud already has (other aircraft with SafeSky or an OGN display see the
+  pilot; needs signal; SafeSky and OGN each need an agreement or registration), (2) reading a FANET+/FLARM device
+  the pilot carries (Skytraxx, XC Tracer Maxx, SoftRF, Stratux-like) over Bluetooth to show nearby traffic and to
+  let the device do the transmitting, (3) nothing reaches controllers except a real transponder or ADS-B out, which
+  a paraglider app cannot be. He has not decided; if he says go, start with (1) OGN/SafeSky upload and (2) traffic
+  from a Bluetooth FANET/FLARM device (Garud already reads Bluetooth varios in `record/ExtVario.kt`).
+
+**Next (chat 22):** wait for the owner. His phone report on 0.1.84 to the 8.3 build, fixes first; the two email
+templates and first sign-in (8.4) are still open; his answer on the FLARM / FANET routes; then by his word 8.5 Pro
+(needs free against paid), the CIVL letter, 8.6 languages, 8.8 iPhone groundwork. Work as before: one chat, medium
+effort, no workflow unless he asks.
+
+**Older next line (chat 21), done or carried over above:** wait for the owner. His set-up of the two email templates (steps were given in chat 20: Supabase,
 Authentication, Email templates, add `{{ .Token }}` to "Magic link" and "Confirm sign up") and a first real sign-in
 with the email of his Supabase login; his phone report on 0.1.84 to 0.1.98, fixes first. If sign-in fails, read the
 Auth logs with the Supabase tools. Work as before: one chat, medium effort, no workflow unless he asks. Then by his word: 8.5 Pro (needs his decision on free against paid), the CIVL letter, 8.6
