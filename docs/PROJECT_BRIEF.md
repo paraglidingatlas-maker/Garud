@@ -1019,6 +1019,13 @@ his page: https://claude.ai/artifact/KaKrdvksmm9HddcqPpRHTg (rebuild from the fi
   Aeromigo (Android in testing), OutDare (free, flyable verdicts with personal limits, both stores), Skyvarg (AI
   debrief now paid, about 9 to 16 euros a year), Gaggle and SeeYou prices. Burnair and PureTrack not re-checked.
 - README rewritten (it still described build 0.1.3). No app code changed; no new app build needed.
+- **Feature gaps (owner asked after the review: "identify features others have that we don't, XCTrack heavily"):**
+  `docs/FEATURE_GAPS.md`. XCTrack read from its manual (1.0.10, 21 Dec 2026) and Garud from its code; instruments
+  and other apps from makers' pages. About 40 gaps, each marked add, later or skip, with an order for when building
+  resumes. Main idea: work WITH XCTrack (pick up its IGC after landing; show Garud's pulse in XCTrack through its
+  outside-data box): both links untested, check first. FLARM / FANET listed once for completeness only; his
+  decision to drop it stands. The page is rebuilt with `build_gaps.py` logic (markdown to one HTML page; lost with
+  the scratchpad, simple to redo).
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do
