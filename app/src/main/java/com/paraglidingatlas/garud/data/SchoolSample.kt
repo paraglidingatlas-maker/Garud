@@ -57,11 +57,15 @@ object SampleSchool : SchoolApi {
             val sec = k * step
             val inLeg = sec % 1200
             val climbing = inLeg < 600
-            val climb = if (climbing) 1.6 + 0.9 * sin(sec / 97.0 + seed) else -1.15 + 0.25 * sin(sec / 53.0 + seed)
+            val climb = if (climbing) 1.6 + 0.9 * sin(sec / 97.0 + seed) else -1.45 + 0.25 * sin(sec / 53.0 + seed)
             if (climbing) {
                 val a = 2 * PI * (sec % 30) / 30.0
                 north += 28 * cos(a) + 4; east += 28 * sin(a) + 9
-            } else { north += 60 * cos(0.5 + seed * 0.7); east += 75 }
+            } else {
+                // Each glide takes a new line, so the track is not one straight run.
+                val heading = 0.9 + seed * 0.6 + (sec / 1200) * 1.25 * (if ((sec / 1200) % 2 == 0) 1 else -1)
+                north += 95 * cos(heading); east += 95 * sin(heading)
+            }
             h += climb * step
             maxAlt = maxOf(maxAlt, h); maxClimb = maxOf(maxClimb, climb)
             val level = (30 + 28 * sin(sec / 310.0 + seed * 2) + (if (!climbing && inLeg < 720) 30 else 0) + (if (sec < 180) 25 else 0)).roundToInt().coerceIn(0, 100)
