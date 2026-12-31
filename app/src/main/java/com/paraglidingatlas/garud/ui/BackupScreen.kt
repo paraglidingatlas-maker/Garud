@@ -110,10 +110,18 @@ internal fun settingsBundle(context: Context): Pair<org.json.JSONObject, Map<Str
  * like "Restore settings too". Returns what changed, for the pilot. Blocking.
  */
 internal fun restoreSettingsZip(context: Context, input: java.io.InputStream): String {
-    val r = Backup.restore(input, ImportStore.flights(context), ImportStore.tmp(context, "cloud-settings"))
+    // Against an empty throwaway folder and with a small limit: a settings copy never adds flights.
+    val none = ImportStore.tmp(context, "cloud-settings-none")
+    val r = try {
+        Backup.restore(input, none, ImportStore.tmp(context, "cloud-settings"), onlyId = "-", maxTotal = 40L * 1024 * 1024)
+    } finally {
+        none.deleteRecursively()
+    }
     if (r.error != null) return r.error
     val done = afterRestore(context, r, withSettings = true)
-    return listOf(if (done.settingsRestored) "Settings restored." else "No settings were in the cloud copy.", done.extrasText)
+    val sos = if (done.settingsRestored) r.settings?.let { Backup.sosFrom(it) } else null
+    return listOf(if (done.settingsRestored) "Settings restored." else "No settings were in the cloud copy.",
+        sos?.let { "SOS contact is now ${it.name.ifBlank { it.number }}." } ?: "", done.extrasText)
         .filter { it.isNotEmpty() }.joinToString(" ")
 }
 

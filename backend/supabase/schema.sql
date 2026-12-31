@@ -920,9 +920,9 @@ as $$ begin
     if p_flight is null or p_flight !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$' then perform public._garud_fail('bad_input'); end if;
 end $$;
 
--- Bytes one user may keep, and the whole bucket (the free plan has 1 GB).
+-- Bytes one user may keep, and the whole bucket (the free plan has 1 GB). A flight zip is well under 1 MB.
 create or replace function public._garud_cloud_user_max() returns bigint
-language sql immutable set search_path = public as $$ select 300::bigint * 1024 * 1024 $$;
+language sql immutable set search_path = public as $$ select 100::bigint * 1024 * 1024 $$;
 create or replace function public._garud_cloud_all_max() returns bigint
 language sql immutable set search_path = public as $$ select 800::bigint * 1024 * 1024 $$;
 
@@ -937,7 +937,7 @@ as $$
       and o.name collate "C" >= p_uid::text || '/' and o.name collate "C" < p_uid::text || '0'
 $$;
 
--- Used by the upload policy: is there room for one more file? False when the user has 300 MB or 6000 files, or
+-- Used by the upload policy: is there room for one more file? False when the user is within 25 MB of 100 MB, has 1500 files, or
 -- the bucket holds 800 MB. Callable by a signed-in user (the policy runs as them); tells them nothing but yes or no.
 create or replace function public.cloud_room() returns boolean
 language plpgsql security definer stable
@@ -949,7 +949,9 @@ declare u uuid := auth.uid();
 begin
     if u is null or not exists (select 1 from auth.users where id = u) then return false; end if;
     select * into mine from public._garud_cloud_used(u);
-    if mine.bytes >= public._garud_cloud_user_max() or mine.files >= 6000 then return false; end if;
+    -- One file may be 25 MB, so room ends 25 MB before the cap: used one after another, a user stays under it.
+    -- (Uploads started at the same moment can still pass it: the caps are soft. See the README.)
+    if mine.bytes > public._garud_cloud_user_max() - 26214400 or mine.files >= 1500 then return false; end if;
     select coalesce(sum((o.metadata ->> 'size')::bigint), 0) into total from storage.objects o where o.bucket_id = 'flights';
     return total < public._garud_cloud_all_max();
 end $$;
@@ -1016,7 +1018,7 @@ declare u uuid := public._garud_uid();
 begin
     perform public._garud_check_flight_id(p_flight);
     if not exists (select 1 from public.cloud_flights where user_id = u and flight_id = p_flight)
-       and (select count(*) from public.cloud_flights where user_id = u) >= 20000 then
+       and (select count(*) from public.cloud_flights where user_id = u) >= 5000 then
         perform public._garud_fail('full');
     end if;
     insert into public.cloud_flights (user_id, flight_id, removed_at) values (u, p_flight, now())
@@ -1036,7 +1038,8 @@ begin
     select * into r from public.flights where id = p_id for update;
     if not found then perform public._garud_fail('no_flight'); end if;
     if r.token_hash <> public._garud_hash(p_token) then perform public._garud_fail('bad_token'); end if;
-    update public.flights set owner = u where id = p_id;
+    -- A page that already belongs to another account stays theirs (a second account on the same phone).
+    if r.owner is null or r.owner = u then update public.flights set owner = u where id = p_id; end if;
 end $$;
 
 -- The caller's flight pages on the web.

@@ -84,7 +84,15 @@ This part of `schema.sql` needs Supabase's `auth` and `storage` schemas.
 - Files live in the private storage bucket `flights` (25 MB a file, zip only): `<user id>/f/<flight id>.zip` and
   `<user id>/settings.zip`. Four policies on `storage.objects` (the only policies in the project) let a signed-in
   user read, add, change and remove names under their own user id only, and add only those two forms of name.
-- Limits: 300 MB and 6000 files a user, 800 MB for the whole bucket (the free plan has 1 GB), 5000 listed flights.
+- Limits: 100 MB and 1500 files a user (room ends 25 MB before the cap), 800 MB for the whole bucket (the free plan
+  has 1 GB), 5000 listed flights. **The caps are soft:** the check runs before an upload, so uploads started at the
+  same moment can pass them. Turn on the usage alert in the Supabase dashboard.
+- Auth settings this relies on: "Confirm email" ON and "Allow anonymous sign-ins" OFF (both are the defaults and were
+  so on 31 Dec 2026); otherwise accounts could be made without a mailbox.
+- Files without an account (an upload that finished in the same second as an account deletion, or a user removed in
+  the dashboard): find them with
+  `select name from storage.objects o where bucket_id = 'flights' and not exists (select 1 from auth.users u where u.id::text = split_part(o.name, '/', 1));`
+  and remove them in the dashboard's Storage page (never by SQL).
 - A deleted account's sign-in token (good for up to an hour more) is refused: every function and the upload rule
   check that the user still exists.
 

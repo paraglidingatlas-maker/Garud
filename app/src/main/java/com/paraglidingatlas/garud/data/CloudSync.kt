@@ -41,6 +41,9 @@ object Cloud {
     /** A flight zip above this is made again without voice notes and accelerometer peaks (the bucket takes 25 MB). */
     const val MAX_ZIP = 24L * 1024 * 1024
 
+    /** A downloaded flight zip may unpack to this much at most. */
+    const val MAX_UNPACKED = 300L * 1024 * 1024
+
     /**
      * What to do, given the real flights on the phone ([local]), the cloud's list, the stamp each flight had when this
      * phone last copied it up or down ([uploaded]), removals still to make ([pendingRemoval]) and cloud flights this
@@ -115,7 +118,7 @@ object Cloud {
     }
 
     /** "Copied 3 flights up and 1 down." / "Everything is in the cloud." */
-    fun outcome(up: Int, down: Int, removed: Int, leftOut: Int, full: Boolean): String {
+    fun outcome(up: Int, down: Int, removed: Int, leftOut: Int, full: Boolean, serviceFull: Boolean = false): String {
         fun n(k: Int) = if (k == 1) "1 flight" else "$k flights"
         val parts = listOfNotNull(
             if (up > 0) "${n(up)} copied up" else null,
@@ -125,6 +128,7 @@ object Cloud {
         val head = if (parts.isEmpty()) "Everything is in the cloud." else parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
         val tail = when {
             leftOut == 0 -> ""
+            serviceFull -> "The cloud service is full for now: ${n(leftOut)} left on the phone only."
             full -> "Your room in the cloud is full: ${n(leftOut)} left on the phone only."
             else -> "${n(leftOut)} left on the phone only (too big, or refused)."
         }
@@ -210,6 +214,11 @@ object CloudSync {
             }
         }
         val first = call(s.access)
+        if (first is LiveResult.Failed && first.code == Account.NOT_SIGNED_IN) {
+            // The account no longer exists (deleted on the web or another phone): this phone is signed out.
+            AccountStore.clear(context, "This account no longer exists. Your flights are still on this phone.")
+            return first
+        }
         if (first !is LiveResult.Failed || first.code != Account.AUTH) return first
         return when (val r = renew(context, api, s)) {
             is LiveResult.Ok -> call(r.value.access)
@@ -224,7 +233,7 @@ object CloudSync {
         when (val r = api.refresh(current)) {
             is LiveResult.Ok -> { AccountStore.setSession(context, r.value); r }
             is LiveResult.Failed -> {
-                if (r.code == Account.AUTH) AccountStore.clear(context, "You were signed out. Sign in again to keep copying flights to the cloud.")
+                if (r.code == Account.AUTH) AccountStore.clear(context, "You were signed out. Sign in again to keep copying flights to the cloud.", keepRemovals = true)
                 r
             }
         }
@@ -249,6 +258,8 @@ object CloudSync {
                 val note = withContext(Dispatchers.IO) { runLocked(app, api) }
                 if (AccountStore.session(app) != null && note != null) AccountStore.setNote(app, note)
                 note
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 AccountStore.setNote(app, "The sync stopped on a fault. It tries again the next time Garud opens.")
                 null
@@ -276,7 +287,7 @@ object CloudSync {
         val stamps = local.associate { it.id to it.stamp }
         val plan = Cloud.plan(local, list.flights, AccountStore.uploaded(app), AccountStore.pendingRemoval(app), AccountStore.seen(app))
         val tmp = File(app.cacheDir, "cloud").apply { mkdirs() }
-        var up = 0; var down = 0; var removed = 0; var leftOut = 0; var full = false; var refused = 0
+        var up = 0; var down = 0; var removed = 0; var leftOut = 0; var full = false; var refused = 0; var serviceFull = false
 
         plan.keep.forEach { AccountStore.removalDone(app, it) }
         for (id in plan.remove) {
@@ -312,7 +323,8 @@ object CloudSync {
                         // The storage rule refused: no room left, or this one file. Ask how much room is used.
                         val nowList = (authed(app, api) { api.list(it) } as? LiveResult.Ok)?.value
                         refused++
-                        if ((nowList != null && nowList.maxBytes > 0 && nowList.bytes >= nowList.maxBytes) || refused >= 3) full = true
+                        val mineFull = nowList != null && nowList.maxBytes > 0 && nowList.bytes + SupabaseAccountApi.MAX_FILE > nowList.maxBytes
+                        if (mineFull) full = true else if (refused >= 3) { full = true; serviceFull = true }
                         leftOut++
                         return@forEachIndexed
                     }
@@ -341,7 +353,8 @@ object CloudSync {
                         return stopNote(r)
                     }
                 }
-                val res = zip.inputStream().use { Backup.restore(it, root, ImportStore.tmp(app, "cloud")) }
+                // Only this flight is taken from the zip, and it may not unpack to more than a flight can be.
+                val res = zip.inputStream().use { Backup.restore(it, root, ImportStore.tmp(app, "cloud"), onlyId = id, maxTotal = Cloud.MAX_UNPACKED) }
                 if (res.error == null && id in res.addedIds) {
                     AccountStore.setUploaded(app, id, Cloud.stamp(File(root, id)))
                     down++
@@ -358,7 +371,7 @@ object CloudSync {
         claimPages(app, api)
 
         val after = if (up + down + removed == 0) list else (authed(app, api) { api.list(it) } as? LiveResult.Ok)?.value
-        val note = Cloud.outcome(up, down, removed, leftOut, full)
+        val note = Cloud.outcome(up, down, removed, leftOut, full, serviceFull)
         AccountStore.setResult(app, System.currentTimeMillis(), note, after ?: list, leftOut)
         return note
     }
@@ -415,9 +428,20 @@ object CloudSync {
         val app = context.applicationContext
         pending?.cancel()
         mutex.withLock {
+            val api = AccountStore.api
+            val uid = AccountStore.session(app)?.userId
+            // Flights deleted here whose cloud copy still waits: removed now, so they do not come back at the next sign-in.
+            if (api != null && uid != null && !inAir()) runCatching {
+                for (id in AccountStore.pendingRemoval(app)) {
+                    if (!authed(app, api) { api.removeFiles(it, listOf(Account.flightPath(uid, id))) }.ok) break
+                    if (!authed(app, api) { api.markRemoved(it, id) }.ok) break
+                    AccountStore.removalDone(app, id)
+                }
+            }
             val s = AccountStore.session(app)
-            if (s != null) runCatching { AccountStore.api?.signOut(s.access) }
-            AccountStore.clear(app)
+            if (s != null && api != null) runCatching { api.signOut(s.access) }
+            // Without signal the removals stay queued for this account's next sign-in.
+            AccountStore.clear(app, keepRemovals = true)
         }
     }
 

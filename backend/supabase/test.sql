@@ -668,7 +668,7 @@ do $$ begin assert public.cloud_room() = false, 'no room without a user'; end $$
 -- User A.
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 do $$ declare j jsonb := public.cloud_list(); begin
-    assert j -> 'flights' = '[]'::jsonb and (j ->> 'bytes')::bigint = 0 and (j ->> 'max_bytes')::bigint = 314572800, 'empty list';
+    assert j -> 'flights' = '[]'::jsonb and (j ->> 'bytes')::bigint = 0 and (j ->> 'max_bytes')::bigint = 104857600, 'empty list';
     assert public.cloud_room(), 'room at the start';
 end $$;
 -- Files: only under the own id, only the two forms of name.
@@ -739,8 +739,12 @@ do $$ begin
 end $$;
 reset role;
 
--- Room: 300 MB a user, 800 MB in all.
-update storage.objects set metadata = '{"size": 314572800}' where name like '%settings.zip';
+-- Room: 100 MB a user (ending 25 MB before it), 800 MB in all.
+update storage.objects set metadata = '{"size": 78000000}' where name like '%settings.zip';
+set role authenticated;
+do $$ begin assert public.cloud_room(), 'room at 78 MB'; end $$;
+reset role;
+update storage.objects set metadata = '{"size": 79000000}' where name like '%settings.zip';
 set role authenticated;
 do $$ begin assert not public.cloud_room(), 'A is full'; end $$;
 select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '11111111-1111-1111-1111-111111111111/f/more.zip')$q$,
@@ -771,6 +775,9 @@ do $$ declare j jsonb := public.my_flight_pages(); begin
 end $$;
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$ begin assert public.my_flight_pages() = '[]'::jsonb, 'B has no pages'; end $$;
+-- B, on the same phone (it has the token), does not take A's page.
+select public.claim_flight('page00000001', repeat('p', 32));
+do $$ begin assert public.my_flight_pages() = '[]'::jsonb, 'A''s page stays A''s'; end $$;
 select pg_temp.expect_fail($q$select public.delete_my_flight('page00000001')$q$, 'no_flight');
 select public.claim_flight('page00000002', repeat('q', 32));
 select public.delete_my_flight('page00000002');

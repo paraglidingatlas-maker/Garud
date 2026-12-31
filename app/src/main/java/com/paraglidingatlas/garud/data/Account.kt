@@ -73,6 +73,8 @@ object Account {
     const val NO_FILE = "no_file"
     const val FILES_LEFT = "files_left"
     const val FULL = "full"
+    /** The whole service has no room, though this pilot has. */
+    const val SERVICE_FULL = "service_full"
     /** The session is no longer accepted: sign in again. */
     const val AUTH = "auth"
     const val NOT_SIGNED_IN = "not_signed_in"
@@ -128,6 +130,7 @@ object Account {
         r.code == "signup_disabled" -> "New accounts are closed for now."
         r.code == AUTH || r.code == NOT_SIGNED_IN -> "You were signed out. Sign in again."
         r.code == FULL -> "Your room in the cloud is full."
+        r.code == SERVICE_FULL -> "The cloud service is full for now. Your flights stay on the phone."
         r.code == FILES_LEFT -> "Some files could not be removed yet. Try again in a moment."
         else -> "The service refused (${r.code})."
     }
@@ -211,7 +214,7 @@ class SupabaseAccountApi(baseUrl: String, private val key: String) : AccountApi 
         return if (r is LiveResult.Failed && !r.offline && r.code != SupabaseLiveApi.BAD_RESPONSE) LiveResult.Failed(Account.AUTH) else r
     }
 
-    override suspend fun signOut(access: String): LiveResult<Unit> = json("POST", "/auth/v1/logout", access, null) { }
+    override suspend fun signOut(access: String): LiveResult<Unit> = json("POST", "/auth/v1/logout?scope=local", access, null) { } // this phone only, not the pilot's other devices
 
     override suspend fun list(access: String): LiveResult<CloudList> = rpc("cloud_list", access, JSONObject()) { Account.listFrom(it) }
 
@@ -297,6 +300,7 @@ class SupabaseAccountApi(baseUrl: String, private val key: String) : AccountApi 
     private fun open(method: String, path: String, access: String?): HttpURLConnection =
         (URL(base + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
+            instanceFollowRedirects = false // the token never follows a redirect
             connectTimeout = SupabaseLiveApi.CONNECT_TIMEOUT_MS
             readTimeout = 60_000
             useCaches = false
@@ -333,6 +337,8 @@ class SupabaseAccountApi(baseUrl: String, private val key: String) : AccountApi 
     companion object {
         /** One flight zip is at most 25 MB in the bucket; a little more is read before giving up. */
         const val MAX_DOWNLOAD = 30L * 1024 * 1024
+        /** The largest file the bucket takes. */
+        const val MAX_FILE = 25L * 1024 * 1024
     }
 }
 
@@ -367,6 +373,7 @@ object AccountStore {
     private const val K_MAX = "cloudMax"
     private const val K_LEFT = "leftOut"
     private const val K_REMOVE = "remove"
+    private const val K_REMOVE_UID = "removeUid"
     private const val K_SEEN = "seen"
     private const val K_CLAIMED = "claimed"
     private const val K_SETTINGS_STAMP = "settingsStamp"
@@ -409,16 +416,29 @@ object AccountStore {
 
     fun setSession(context: Context, s: Session) {
         load(context)
-        prefs(context).edit().putString(K_SESSION, Account.sessionJson(s)).apply()
+        val p = prefs(context)
+        // Removals kept through a forced sign-out belong to that account only.
+        val keptFor = p.getString(K_REMOVE_UID, null)
+        val e = p.edit()
+        if (keptFor != null && keptFor != s.userId) e.remove(K_REMOVE)
+        e.remove(K_REMOVE_UID).putString(K_SESSION, Account.sessionJson(s)).apply()
         _state.value = _state.value.copy(session = s)
     }
 
-    /** Signed out, or the account is gone: the session and everything the sync remembered are forgotten. */
-    fun clear(context: Context, note: String = "") {
+    /**
+     * Signed out, or the account is gone: the session and everything the sync remembered are forgotten. With
+     * [keepRemovals] (the service ended the session, the pilot did not), flights deleted here whose cloud copy is
+     * still to be removed stay queued, and are removed if the same account signs in again.
+     */
+    fun clear(context: Context, note: String = "", keepRemovals: Boolean = false) {
         load(context)
         val p = prefs(context)
         val keep = _state.value
-        p.edit().clear().putBoolean(K_WIFI, keep.wifiOnly).putBoolean(K_SETTINGS, keep.syncSettings).putString(K_NOTE, note).apply()
+        val removals = if (keepRemovals) pendingRemoval(context) else emptySet()
+        val uid = keep.session?.userId
+        val e = p.edit().clear().putBoolean(K_WIFI, keep.wifiOnly).putBoolean(K_SETTINGS, keep.syncSettings).putString(K_NOTE, note)
+        if (removals.isNotEmpty() && uid != null) e.putStringSet(K_REMOVE, removals).putString(K_REMOVE_UID, uid)
+        e.apply()
         _state.value = AccountState(wifiOnly = keep.wifiOnly, syncSettings = keep.syncSettings, note = note)
     }
 

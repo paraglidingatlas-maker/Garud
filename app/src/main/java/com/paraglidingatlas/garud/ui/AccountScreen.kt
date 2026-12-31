@@ -205,8 +205,9 @@ private fun SignedOut(
             Kicker("You do not need an account")
             Body("Garud works fully without one. An account keeps a second copy of your logbook in the cloud, so a lost or new phone gets your flights back.", c.tx, 15.sp, FontWeight.SemiBold)
             Body("Copied after you sign in: every real flight as the export zip keeps it (track, data, notes, voice notes), and, if you leave it on, your settings, gear log, places and tasks. " +
-                "Stored in the EU. Only you can open it. Live tracking links and tour groups are not copied.", c.mu, 13.sp)
-            Body("Nothing is sent before you sign in. You can delete the account and everything in the cloud at any time, here or on the web.", c.mu, 13.sp)
+                "Stored in the EU, private to your account: no other pilot can open it. Live tracking links and tour groups are not copied.", c.mu, 13.sp)
+            Body("No flight or setting is sent before you sign in. The flights and settings on this phone are copied into the account you sign in to. " +
+                "You can delete the account and everything in the cloud at any time, here or on the web.", c.mu, 13.sp)
         }
     }
     if (!configured) {
@@ -271,8 +272,8 @@ private fun SignedIn(
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Kicker("How it copies")
             Toggle("Only on Wi-Fi", if (state.wifiOnly) "Mobile data is not used, except for \"Sync now\"" else "Mobile data is used too", state.wifiOnly, onWifiOnly)
-            Toggle("Copy my settings too", if (state.syncSettings) "Settings, gear, places and tasks" else "Only flights are copied", state.syncSettings, onSyncSettings)
-            Body("Copies when Garud is open, never while a flight is being recorded. A flight you delete here is removed from the cloud too. " +
+            Toggle("Copy my settings too", if (state.syncSettings) "Settings, SOS contact, gear, places, tasks" else "Only flights are copied", state.syncSettings, onSyncSettings)
+            Body("Copies when Garud is open, never while a flight is being recorded. A flight you delete here while signed in is removed from the cloud at the next copy. " +
                 "Sample flights are never copied.", c.mu, 13.sp)
         }
     }

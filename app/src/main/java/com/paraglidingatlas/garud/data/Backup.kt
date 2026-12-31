@@ -224,7 +224,13 @@ object Backup {
      * is not the same flight as one already there (take-off within 30 s and 1 km). An unsafe entry refuses the whole
      * zip. Entries Garud does not know are skipped. The settings, when in the zip, come back in [RestoreResult.settings].
      */
-    fun restore(input: InputStream, root: File, tmpRoot: File, onProgress: (Int) -> Unit = {}): RestoreResult {
+    fun restore(
+        input: InputStream, root: File, tmpRoot: File, onProgress: (Int) -> Unit = {},
+        /** Wave 8, 8.4: take only this flight from the zip (a cloud copy holds one); others are skipped. */
+        onlyId: String? = null,
+        /** Wave 8, 8.4: the most the zip may unpack to. */
+        maxTotal: Long = MAX_TOTAL
+    ): RestoreResult {
         tmpRoot.deleteRecursively()
         tmpRoot.mkdirs()
         root.mkdirs()
@@ -262,6 +268,7 @@ object Backup {
                     val id = parts[1]
                     val file = parts[2]
                     if (!validId(id)) return refuse(tmpRoot, "Not restored: a flight folder has an odd name ($id).")
+                    if (onlyId != null && id != onlyId) { skipped++; continue }
                     val cap = capFor(file)
                     if (cap == null) { skipped++; continue }
                     if (id in present || (id !in staged && File(root, id).exists())) { present += id; continue }
@@ -278,7 +285,7 @@ object Backup {
                         return refuse(tmpRoot, "Not restored: $name is larger than Garud ever writes.")
                     }
                     total += lim.count
-                    if (total > MAX_TOTAL) return refuse(tmpRoot, "Not restored: the zip unpacks to more than Garud can take.")
+                    if (total > maxTotal) return refuse(tmpRoot, "Not restored: the zip unpacks to more than Garud can take.")
                     staged += id
                     if (staged.size % 10 == 0) onProgress(staged.size)
                 }

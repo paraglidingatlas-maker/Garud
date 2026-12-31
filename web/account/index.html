@@ -104,12 +104,13 @@
 
   <div id="note" role="status" aria-live="polite"></div>
 
-  <footer>Garud is made by Paragliding Atlas. Your copies are stored in the EU and only you can open them.
+  <footer>Garud is made by Paragliding Atlas. Your copies are stored in the EU and are private to your account: no other pilot can open them.
     This page keeps you signed in only until you close or reload it. <a href="../get/">About Garud</a></footer>
 </main>
 <script>
 (function () {
   "use strict";
+  if (window.top !== window.self) { document.body.textContent = ""; return; } // never inside another page's frame
   var cfg = window.GARUD_LIVE || {};
   var BASE = (cfg.supabaseUrl || "").replace(/\/+$/, ""), KEY = cfg.supabaseKey || "";
   var BUCKET = "flights";
@@ -301,8 +302,8 @@
     return call("POST", "/storage/v1/object/list/" + BUCKET, { prefix: session.uid + "/f/", limit: 1000, offset: 0 }).then(function (r) {
       if (!r.ok) return r;
       var names = (json(r, []) || []).map(function (x) { return x && x.name; }).filter(Boolean);
-      if (!names.length || round > 30) return { ok: true };
-      var paths = names.slice(0, 100).map(function (n) { return session.uid + "/f/" + n; });
+      if (!names.length || round > 40) return { ok: true };
+      var paths = names.map(function (n) { return session.uid + "/f/" + n; });
       return call("DELETE", "/storage/v1/object/" + BUCKET, { prefixes: paths }).then(function (d) { return d.ok ? removeFiles(round + 1) : d; });
     });
   }
@@ -327,7 +328,7 @@
 
   function signOut() {
     if (busy) return;
-    call("POST", "/auth/v1/logout", {}).then(function () {});
+    call("POST", "/auth/v1/logout?scope=local", {}).then(function () {});
     signedOutView("Signed out.");
   }
 

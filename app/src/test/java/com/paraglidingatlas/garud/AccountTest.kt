@@ -124,6 +124,16 @@ class AccountTest {
         assertEquals(0, again.added)
         assertEquals(1, again.alreadyHere)
 
+        // A cloud zip is read for its own flight only, and within a size limit.
+        val two = tmp.newFolder("two")
+        val d2 = flight(two, startMs = 1_766_500_000_000)
+        val both = ByteArrayOutputStream().also { Backup.export(two.also { dir.copyRecursively(File(it, dir.name)) }, it, null, false) }.toByteArray()
+        val fresh = tmp.newFolder("fresh")
+        val only = Backup.restore(ByteArrayInputStream(both), fresh, tmp.newFolder("t4"), onlyId = d2.name)
+        assertEquals(listOf(d2.name), only.addedIds)
+        assertFalse(File(fresh, dir.name).exists())
+        assertTrue(Backup.restore(ByteArrayInputStream(zip), tmp.newFolder("small"), tmp.newFolder("t5"), maxTotal = 1000).error != null)
+
         // Lean: no voice notes and no accelerometer peaks, everything else the same.
         val lean = ByteArrayOutputStream().also { Cloud.zipFlight(dir, it, lean = true) }.toByteArray()
         val third = tmp.newFolder("third")
@@ -218,6 +228,7 @@ class AccountTest {
         assertEquals("3 flights copied up, 1 flight brought down.", Cloud.outcome(3, 1, 0, 0, false))
         assertEquals("1 flight removed from the cloud.", Cloud.outcome(0, 0, 1, 0, false))
         assertEquals("Your room in the cloud is full: 2 flights left on the phone only.", Cloud.outcome(0, 0, 0, 2, true))
+        assertEquals("The cloud service is full for now: 2 flights left on the phone only.", Cloud.outcome(0, 0, 0, 2, true, serviceFull = true))
         assertEquals("1 flight copied up. 1 flight left on the phone only (too big, or refused).", Cloud.outcome(1, 0, 0, 1, false))
         assertEquals("340 KB", Account.sizeText(340 * 1024))
         assertEquals("12.3 MB", Account.sizeText((12.3 * 1024 * 1024).toLong()))
