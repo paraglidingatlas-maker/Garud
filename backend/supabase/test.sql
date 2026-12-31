@@ -106,13 +106,16 @@ declare
     pub text[] := array['register_track', 'push_positions', 'set_state', 'delete_track', 'get_track', 'raise_alert',
                         'cancel_alert', 'cancel_alerts', 'create_group', 'join_group', 'leave_group',
                         'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group', 'report_problem',
-                        'share_flight', 'get_flight', 'delete_flight']; -- Wave 8, 8.1
+                        'share_flight', 'get_flight', 'delete_flight', -- Wave 8, 8.1
+                        'group_share_flight', 'group_unshare_flight', 'group_set_ready', 'group_my', 'group_pilot',
+                        'group_flight', 'group_add_note', 'group_delete_note', 'group_sign', 'group_unsign']; -- 8.3
     acct text[] := array['cloud_room', 'cloud_list', 'cloud_put', 'cloud_remove', 'claim_flight', 'my_flight_pages',
                          'delete_my_flight', 'delete_my_account']; -- Wave 8, 8.4: for a signed-in user only
     seen int := 0;
     seen_acct int := 0;
 begin
-    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights', 'cloud_flights'] loop
+    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights', 'cloud_flights',
+                                  'group_flights', 'group_notes', 'group_signoffs'] loop
         assert not has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
                'anon has a right on ' || t;
         assert not has_table_privilege('authenticated', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
@@ -814,6 +817,160 @@ delete from auth.users where id = '22222222-2222-2222-2222-222222222222';
 do $$ begin assert not exists (select 1 from public.cloud_flights), 'list follows the user'; end $$;
 reset request.jwt.claim.sub;
 \echo 'accounts and cloud ok'
+
+-- ------------------------------------------------------------- Wave 8, 8.3: the guide and school dashboard
+set role anon;
+select pg_temp.expect_fail('select * from public.group_flights', 'permission denied for table group_flights');
+select pg_temp.expect_fail('select * from public.group_notes', 'permission denied for table group_notes');
+select pg_temp.expect_fail('select * from public.group_signoffs', 'permission denied for table group_signoffs');
+select pg_temp.expect_fail($q$select public._garud_forget_pilot('schoolpilot1')$q$, 'permission denied for function _garud_forget_pilot');
+select public.create_group('SCHLAA', repeat('g', 32), 'School A');
+select public.create_group('SCHLBB', repeat('h', 32), 'School B');
+select public.register_track('schoolpilot1', repeat('p', 32), 'Asha');
+select public.register_track('schoolpilot2', repeat('q', 32), 'Ben');
+-- Not in a group yet: nothing to share with.
+select pg_temp.expect_fail($q$select public.group_share_flight('schoolpilot1', repeat('p', 32), '20270119-101500', '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'not_in_group');
+do $$ begin assert public.group_my('schoolpilot1', repeat('p', 32)) = '{"code": null}'::jsonb, 'no group: empty answer'; end $$;
+select public.join_group('SCHLAA', 'schoolpilot1', repeat('p', 32));
+select public.join_group('SCHLAA', 'schoolpilot2', repeat('q', 32));
+select public.group_share_flight('schoolpilot1', repeat('p', 32), '20270119-101500',
+    '{"name":"Asha","site":"Kerio View","date":"19 Jan 2027","start":1800000000000,"dur":3600,"dist":12.5,"maxAlt":2900,"maxClimb":3.1,"lat":[0.5,0.51,0.52],"lon":[35.5,35.51,35.52],"alt":[2100,2150,2200],"s":[10,50,-1]}'::jsonb);
+select public.group_share_flight('schoolpilot1', repeat('p', 32), '20270120-090000',
+    '{"site":"Kerio View","start":1800086400000,"dur":1200,"lat":[0.5,0.51],"lon":[35.5,35.51]}'::jsonb);
+-- Sharing the same flight again replaces it.
+select public.group_share_flight('schoolpilot1', repeat('p', 32), '20270120-090000',
+    '{"site":"Kerio View","start":1800086400000,"dur":1300,"lat":[0.5,0.51],"lon":[35.5,35.51]}'::jsonb);
+select pg_temp.expect_fail($q$select public.group_share_flight('schoolpilot1', repeat('x', 32), 'f1', '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'bad_token');
+select pg_temp.expect_fail($q$select public.group_share_flight('schoolpilot1', repeat('p', 32), 'bad id!', '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.group_share_flight('schoolpilot1', repeat('p', 32), 'f1', '{"lat":[1,2],"lon":[3]}'::jsonb)$q$, 'bad_input');
+-- Readiness: shared, then seen by the guide.
+select public.group_set_ready('schoolpilot1', repeat('p', 32), '{"score":72,"word":"Usual","focus":"Short on sleep: keep the first flight simple."}'::jsonb);
+select pg_temp.expect_fail($q$select public.group_set_ready('schoolpilot1', repeat('p', 32), '{"score":140}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.group_set_ready('schoolpilot1', repeat('p', 32), '{"score":"x"}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.group_set_ready('schoolpilot1', repeat('p', 32), '[1]'::jsonb)$q$, 'bad_input');
+do $$
+declare g jsonb := public.get_group('SCHLAA', repeat('g', 32));
+        a jsonb; b jsonb; pl jsonb; fl jsonb; fid bigint; n1 bigint; n2 bigint; mine jsonb;
+        h1 text := pg_temp.handle('SCHLAA', 'schoolpilot1');
+        h2 text := pg_temp.handle('SCHLAA', 'schoolpilot2');
+begin
+    select x into a from jsonb_array_elements(g -> 'pilots') x where x ->> 'name' = 'Asha';
+    select x into b from jsonb_array_elements(g -> 'pilots') x where x ->> 'name' = 'Ben';
+    assert (a ->> 'flights')::int = 2, 'two flights shown: ' || a::text;
+    assert (a -> 'ready' ->> 'score')::int = 72 and a ->> 'ready_at' is not null, 'readiness seen';
+    assert (b ->> 'flights')::int = 0 and b -> 'ready' = 'null'::jsonb, 'Ben shared nothing';
+    pl := public.group_pilot('SCHLAA', repeat('g', 32), h1);
+    assert jsonb_array_length(pl -> 'flights') = 2, 'list of two';
+    assert pl -> 'flights' -> 0 ->> 'fid' = '20270120-090000', 'newest first';
+    assert (pl -> 'flights' -> 0 ->> 'dur')::int = 1300, 'replaced, not doubled';
+    assert (pl -> 'flights' -> 1 ->> 'pulse')::boolean and not (pl -> 'flights' -> 0 ->> 'pulse')::boolean, 'pulse flag';
+    assert not (pl -> 'flights' -> 0) ? 'lat', 'the list carries no track';
+    fid := (pl -> 'flights' -> 1 ->> 'id')::bigint;
+    fl := public.group_flight('SCHLAA', repeat('g', 32), fid);
+    assert jsonb_array_length(fl -> 'lat') = 3 and fl ->> 'pilot' = h1 and fl -> 'notes' = '[]'::jsonb, 'flight with track';
+    n1 := public.group_add_note('SCHLAA', repeat('g', 32), fid, 1250, E'  Good entry to the thermal\u202E  ');
+    n2 := public.group_add_note('SCHLAA', repeat('g', 32), fid, null, 'Nice flight overall.');
+    fl := public.group_flight('SCHLAA', repeat('g', 32), fid);
+    assert jsonb_array_length(fl -> 'notes') = 2 and fl -> 'notes' -> 0 ->> 'text' = 'Good entry to the thermal'
+           and (fl -> 'notes' -> 0 ->> 't')::int = 1250 and fl -> 'notes' -> 1 -> 't' = 'null'::jsonb, 'notes kept and cleaned';
+    perform public.group_sign('SCHLAA', repeat('g', 32), h1, 'big_ears', 'Clean, held 20 s', 'Aninder');
+    perform public.group_sign('SCHLAA', repeat('g', 32), h1, 'big_ears', 'Clean, held 30 s', 'Aninder');
+    perform public.group_sign('SCHLAA', repeat('g', 32), h1, 'top_landing', '', 'Aninder');
+    mine := public.group_my('schoolpilot1', repeat('p', 32));
+    assert mine ->> 'code' = 'SCHLAA' and jsonb_array_length(mine -> 'flights') = 2, 'pilot sees own flights';
+    assert (select jsonb_array_length(x -> 'notes') from jsonb_array_elements(mine -> 'flights') x where x ->> 'fid' = '20270119-101500') = 2, 'pilot sees the comments';
+    assert jsonb_array_length(mine -> 'signoffs') = 2, 'two sign-offs';
+    assert (select x ->> 'note' from jsonb_array_elements(mine -> 'signoffs') x where x ->> 'skill' = 'big_ears') = 'Clean, held 30 s', 'note replaced';
+    assert (select x ->> 'by' from jsonb_array_elements(mine -> 'signoffs') x where x ->> 'skill' = 'big_ears') = 'Aninder', 'signed by';
+    -- Ben sees nothing of Asha's.
+    mine := public.group_my('schoolpilot2', repeat('q', 32));
+    assert mine -> 'flights' = '[]'::jsonb and mine -> 'signoffs' = '[]'::jsonb, 'another pilot sees nothing';
+    -- Another guide cannot reach this group's flight, notes or pilots.
+    begin perform public.group_flight('SCHLBB', repeat('h', 32), fid); raise exception 'other guide read a flight';
+    exception when others then if sqlerrm <> 'no_flight' then raise; end if; end;
+    begin perform public.group_add_note('SCHLBB', repeat('h', 32), fid, 1, 'x'); raise exception 'other guide wrote a note';
+    exception when others then if sqlerrm <> 'no_flight' then raise; end if; end;
+    begin perform public.group_pilot('SCHLBB', repeat('h', 32), h1); raise exception 'other guide read a pilot';
+    exception when others then if sqlerrm <> 'not_in_group' then raise; end if; end;
+    begin perform public.group_sign('SCHLBB', repeat('h', 32), h1, 'soaring', '', 'X'); raise exception 'other guide signed';
+    exception when others then if sqlerrm <> 'not_in_group' then raise; end if; end;
+    perform public.group_delete_note('SCHLBB', repeat('h', 32), n1); -- no error, and no effect
+    assert (select count(*) from jsonb_array_elements(public.group_flight('SCHLAA', repeat('g', 32), fid) -> 'notes')) = 2, 'other guide deleted nothing';
+    begin perform public.group_flight('SCHLAA', repeat('x', 32), fid); raise exception 'wrong guide token worked';
+    exception when others then if sqlerrm <> 'bad_token' then raise; end if; end;
+    -- Bad input.
+    begin perform public.group_add_note('SCHLAA', repeat('g', 32), fid, 5, '   '); raise exception 'empty note';
+    exception when others then if sqlerrm <> 'bad_input' then raise; end if; end;
+    begin perform public.group_add_note('SCHLAA', repeat('g', 32), fid, -5, 'x'); raise exception 'negative time';
+    exception when others then if sqlerrm <> 'bad_input' then raise; end if; end;
+    begin perform public.group_sign('SCHLAA', repeat('g', 32), h1, 'Big Ears', '', 'X'); raise exception 'bad skill';
+    exception when others then if sqlerrm <> 'bad_input' then raise; end if; end;
+    assert length(public.group_flight('SCHLAA', repeat('g', 32), fid) -> 'notes' -> 0 ->> 'text') <= 500, 'note length';
+    -- The guide takes things back.
+    perform public.group_delete_note('SCHLAA', repeat('g', 32), n2);
+    perform public.group_delete_note('SCHLAA', repeat('g', 32), n2);
+    perform public.group_unsign('SCHLAA', repeat('g', 32), h1, 'top_landing');
+    mine := public.group_my('schoolpilot1', repeat('p', 32));
+    assert jsonb_array_length(mine -> 'signoffs') = 1, 'one sign-off left';
+    assert (select jsonb_array_length(x -> 'notes') from jsonb_array_elements(mine -> 'flights') x where x ->> 'fid' = '20270119-101500') = 1, 'one comment left';
+    -- At most 40 comments a flight.
+    for i in 1..39 loop perform public.group_add_note('SCHLAA', repeat('g', 32), fid, i, 'n' || i); end loop;
+    begin perform public.group_add_note('SCHLAA', repeat('g', 32), fid, 1, 'too many'); raise exception 'more than 40 notes';
+    exception when others then if sqlerrm <> 'full' then raise; end if; end;
+end $$;
+-- The pilot takes one flight back: its comments go with it.
+select public.group_unshare_flight('schoolpilot1', repeat('p', 32), '20270119-101500');
+reset role;
+do $$ begin
+    assert (select count(*) from public.group_flights where track_id = 'schoolpilot1') = 1, 'one flight left';
+    assert (select count(*) from public.group_notes) = 0, 'comments went with the flight';
+end $$;
+-- At most 40 flights a pilot.
+insert into public.group_flights (group_code, track_id, fid, body)
+    select 'SCHLAA', 'schoolpilot1', 'fill' || g, '{}' from generate_series(1, 39) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.group_share_flight('schoolpilot1', repeat('p', 32), 'onemore', '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'full');
+select public.group_share_flight('schoolpilot1', repeat('p', 32), 'fill1', '{"lat":[1,2],"lon":[3,4]}'::jsonb); -- replacing is fine
+-- Readiness taken back.
+select public.group_set_ready('schoolpilot1', repeat('p', 32), null);
+do $$ declare a jsonb; begin
+    select x into a from jsonb_array_elements(public.get_group('SCHLAA', repeat('g', 32)) -> 'pilots') x where x ->> 'name' = 'Asha';
+    assert a -> 'ready' = 'null'::jsonb, 'readiness taken back';
+end $$;
+-- Leaving takes everything back; so does joining another group, and being removed by the guide.
+select public.group_set_ready('schoolpilot1', repeat('p', 32), '{"score":50}'::jsonb);
+select public.leave_group('schoolpilot1', repeat('p', 32));
+reset role;
+do $$ begin
+    assert not exists (select 1 from public.group_flights where track_id = 'schoolpilot1'), 'flights gone on leave';
+    assert not exists (select 1 from public.group_signoffs where track_id = 'schoolpilot1'), 'sign-offs gone on leave';
+    assert (select ready is null from public.tracks where id = 'schoolpilot1'), 'readiness gone on leave';
+end $$;
+set role anon;
+select public.group_share_flight('schoolpilot2', repeat('q', 32), 'b1', '{"lat":[1,2],"lon":[3,4]}'::jsonb);
+select public.group_sign('SCHLAA', repeat('g', 32), pg_temp.handle('SCHLAA', 'schoolpilot2'), 'soaring', '', 'G');
+select public.join_group('SCHLBB', 'schoolpilot2', repeat('q', 32));
+do $$ begin
+    assert public.group_my('schoolpilot2', repeat('q', 32)) = '{"code":"SCHLBB","flights":[],"signoffs":[]}'::jsonb, 'nothing follows to a new group';
+end $$;
+select public.group_share_flight('schoolpilot2', repeat('q', 32), 'b2', '{"lat":[1,2],"lon":[3,4]}'::jsonb);
+select public.remove_pilot('SCHLBB', repeat('h', 32), pg_temp.handle('SCHLBB', 'schoolpilot2'));
+reset role;
+do $$ begin assert not exists (select 1 from public.group_flights where track_id = 'schoolpilot2'), 'flights gone when removed'; end $$;
+-- Ending the group removes what was shared with it.
+set role anon;
+select public.join_group('SCHLBB', 'schoolpilot2', repeat('q', 32));
+select public.group_share_flight('schoolpilot2', repeat('q', 32), 'b3', '{"lat":[1,2],"lon":[3,4]}'::jsonb);
+select public.group_set_ready('schoolpilot2', repeat('q', 32), '{"score":80}'::jsonb);
+select public.delete_group('SCHLBB', repeat('h', 32));
+reset role;
+do $$ begin
+    assert not exists (select 1 from public.group_flights where group_code = 'SCHLBB'), 'flights gone with the group';
+    assert (select ready is null and group_code is null from public.tracks where id = 'schoolpilot2'), 'readiness gone with the group';
+end $$;
+delete from public.tracks where id in ('schoolpilot1', 'schoolpilot2');
+delete from public.groups where code = 'SCHLAA';
+\echo 'guide and school dashboard ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');

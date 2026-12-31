@@ -9,7 +9,7 @@
 -- which are SECURITY DEFINER and check their own inputs and tokens. Tokens are never stored: only their SHA-256.
 --
 -- Errors are raised as plain exceptions whose message is a short code the app understands:
---   bad_input, bad_token, no_track, no_group, code_taken, not_in_group, no_alert, no_flight, busy
+--   bad_input, bad_token, no_track, no_group, code_taken, not_in_group, no_alert, no_flight, busy, full
 --
 -- busy: too many new tracks or groups in the last hour across the whole service (a simple abuse limit); try later.
 
@@ -106,6 +106,50 @@ create index if not exists flights_shared_idx on public.flights (shared_at);
 alter table public.flights enable row level security;
 revoke all on table public.flights from public;
 revoke all on table public.flights from anon, authenticated;
+
+-- Wave 8, 8.3: the guide and school dashboard. Everything here belongs to a group and goes when the group goes
+-- (ended by the guide, or unused for 14 days), and a pilot's rows go when the pilot leaves the group.
+--   group_flights: flights a pilot chose to show the guide (the same content as a flight page, never public).
+--   group_notes: the guide's comments on such a flight, each pinned to a moment (t seconds from the start) or to none.
+--   group_signoffs: skills the guide signed off for a pilot (a note in a personal log, not a licence).
+--   tracks.ready: the pilot's readiness check of today, if the pilot shares it.
+create table if not exists public.group_flights (
+    id          bigserial primary key,
+    group_code  text not null references public.groups (code) on delete cascade,
+    track_id    text not null references public.tracks (id) on delete cascade,
+    fid         text not null,
+    body        jsonb not null,
+    created_at  timestamptz not null default now(),
+    unique (group_code, track_id, fid)
+);
+create table if not exists public.group_notes (
+    id          bigserial primary key,
+    flight_id   bigint not null references public.group_flights (id) on delete cascade,
+    t           int null,
+    body        text not null,
+    created_at  timestamptz not null default now()
+);
+create table if not exists public.group_signoffs (
+    group_code  text not null references public.groups (code) on delete cascade,
+    track_id    text not null references public.tracks (id) on delete cascade,
+    skill       text not null,
+    note        text not null default '',
+    signed_by   text not null default '',
+    signed_at   timestamptz not null default now(),
+    primary key (group_code, track_id, skill)
+);
+alter table public.tracks add column if not exists ready jsonb null;
+alter table public.tracks add column if not exists ready_at timestamptz null;
+create index if not exists group_flights_track_idx on public.group_flights (track_id);
+create index if not exists group_notes_flight_idx on public.group_notes (flight_id);
+create index if not exists group_signoffs_track_idx on public.group_signoffs (track_id);
+alter table public.group_flights enable row level security;
+alter table public.group_notes enable row level security;
+alter table public.group_signoffs enable row level security;
+revoke all on table public.group_flights, public.group_notes, public.group_signoffs from public;
+revoke all on table public.group_flights, public.group_notes, public.group_signoffs from anon, authenticated;
+revoke all on sequence public.group_flights_id_seq, public.group_notes_id_seq from public;
+revoke all on sequence public.group_flights_id_seq, public.group_notes_id_seq from anon, authenticated;
 
 create index if not exists positions_t_idx on public.positions (t);
 create index if not exists tracks_created_idx on public.tracks (created_at);
@@ -529,6 +573,10 @@ begin
     perform public._garud_check_code(p_code);
     select * into g from public.groups where code = p_code;
     if not found then perform public._garud_fail('no_group'); end if;
+    -- 8.3: what the pilot showed an earlier group does not follow to a new one.
+    delete from public.group_flights where track_id = p_id and group_code <> p_code;
+    delete from public.group_signoffs where track_id = p_id and group_code <> p_code;
+    update public.tracks set ready = null, ready_at = null where id = p_id and group_code is distinct from p_code;
     update public.tracks set
         joined_at = case when group_code is distinct from p_code or joined_at is null then now() else joined_at end,
         group_code = p_code, last_at = now()
@@ -543,6 +591,7 @@ set search_path = public
 as $$
 begin
     perform public._garud_track(p_id, p_token);
+    perform public._garud_forget_pilot(p_id); -- 8.3
     update public.tracks set group_code = null, joined_at = null where id = p_id;
 end $$;
 
@@ -569,6 +618,8 @@ as $$
 begin
     perform public._garud_group(p_code, p_guide_token);
     perform public._garud_check_handle(p_pilot);
+    perform public._garud_forget_pilot(id) from public.tracks
+    where group_code = p_code and public._garud_handle(p_code, id) = p_pilot; -- 8.3
     update public.tracks set group_code = null, joined_at = null
     where group_code = p_code and public._garud_handle(p_code, id) = p_pilot;
     if not found then perform public._garud_fail('not_in_group'); end if;
@@ -590,7 +641,11 @@ begin
                'id', public._garud_handle(p_code, t.id), 'name', t.name, 'state', t.state, 'battery', t.battery,
                'last_at', public._garud_ms(t.last_at), 'joined_at', public._garud_ms(t.joined_at),
                't', public._garud_ms(p.t), 'lat', p.lat, 'lon', p.lon, 'alt', p.alt, 'vario', p.vario, 'speed', p.speed,
-               'alert', public._garud_alert(t.id)
+               'alert', public._garud_alert(t.id),
+               -- 8.3: today's readiness if the pilot shares it, and how much the pilot has shown the guide.
+               'ready', t.ready, 'ready_at', public._garud_ms(t.ready_at),
+               'flights', (select count(*) from public.group_flights f where f.group_code = p_code and f.track_id = t.id),
+               'signed', (select count(*) from public.group_signoffs s where s.group_code = p_code and s.track_id = t.id)
            ) order by t.name, t.id), '[]'::jsonb)
     into pilots
     from public.tracks t
@@ -645,23 +700,18 @@ language sql immutable
 set search_path = public
 as $$ select interval '365 days' $$;
 
--- Puts a flight on the web, or with the right token replaces it (and starts its 12 months again). p_flight is the
--- page's content: an object with equal-length arrays lat and lon (2 to 1500 points, real positions) and, when
--- present, t, alt, v and s of the same length; at most 200 000 characters as text. The pilot and site names are
--- cleaned like every other name. At most 200 new flights an hour and 5000 in all across the service (busy).
-create or replace function public.share_flight(p_id text, p_token text, p_flight jsonb) returns void
-language plpgsql security definer
+-- Checks a flight page's content and returns it with its names cleaned: an object with equal-length arrays lat and
+-- lon (2 to 1500 points, real positions) and, when present, t, alt, v and s of the same length; at most 200 000
+-- characters as text. Used for the public flight page (8.1) and for flights shown to a guide (8.3).
+create or replace function public._garud_flight_body(p_flight jsonb) returns jsonb
+language plpgsql
 set search_path = public
 as $$
 declare
-    h text;
     n int;
     k text;
-    b jsonb;
     bad boolean;
 begin
-    perform public._garud_check_id(p_id);
-    perform public._garud_check_token(p_token);
     if p_flight is null or jsonb_typeof(p_flight) <> 'object' or length(p_flight::text) > 200000 then
         perform public._garud_fail('bad_input');
     end if;
@@ -683,10 +733,26 @@ begin
         bad := true; -- not numbers
     end;
     if bad then perform public._garud_fail('bad_input'); end if;
-
-    b := p_flight
+    return p_flight
         || jsonb_build_object('name', public._garud_clean_name(p_flight ->> 'name'))
         || jsonb_build_object('site', public._garud_clean_name(p_flight ->> 'site'));
+end $$;
+
+-- Puts a flight on the web, or with the right token replaces it (and starts its 12 months again). p_flight is the
+-- page's content: an object with equal-length arrays lat and lon (2 to 1500 points, real positions) and, when
+-- present, t, alt, v and s of the same length; at most 200 000 characters as text. The pilot and site names are
+-- cleaned like every other name. At most 200 new flights an hour and 5000 in all across the service (busy).
+create or replace function public.share_flight(p_id text, p_token text, p_flight jsonb) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    h text;
+    b jsonb;
+begin
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_token(p_token);
+    b := public._garud_flight_body(p_flight);
     h := public._garud_hash(p_token);
     if not exists (select 1 from public.flights where id = p_id) then
         perform public._garud_check_rate('flights', 200);
@@ -729,6 +795,238 @@ begin
     delete from public.flights where id = p_id;
 end $$;
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Wave 8, 8.3: the guide and school dashboard
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- Free text from a guide or pilot: like a name, but up to p_max characters.
+create or replace function public._garud_clean_text(p text, p_max int) returns text
+language sql immutable
+set search_path = public
+as $$ select left(btrim(regexp_replace(regexp_replace(coalesce(p, ''), '[\u202A-\u202E\u2066-\u2069]', '', 'g'),
+                                       '[[:cntrl:]]', ' ', 'g')), p_max) $$;
+
+-- Takes back everything a pilot showed the group they are in: flights (with the guide's comments), sign-offs, readiness.
+create or replace function public._garud_forget_pilot(p_id text) returns void
+language plpgsql
+set search_path = public
+as $$ begin
+    delete from public.group_flights where track_id = p_id;
+    delete from public.group_signoffs where track_id = p_id;
+    update public.tracks set ready = null, ready_at = null where id = p_id;
+end $$;
+
+-- The pilot (by handle) in a guide's group: the track id, or not_in_group.
+create or replace function public._garud_pilot(p_code text, p_pilot text) returns text
+language plpgsql
+set search_path = public
+as $$
+declare v text;
+begin
+    perform public._garud_check_handle(p_pilot);
+    select id into v from public.tracks where group_code = p_code and public._garud_handle(p_code, id) = p_pilot;
+    if not found then perform public._garud_fail('not_in_group'); end if;
+    return v;
+end $$;
+
+-- A group's notes on one shared flight, oldest first.
+create or replace function public._garud_notes(p_flight bigint) returns jsonb
+language sql stable
+set search_path = public
+as $$ select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 't', n.t, 'text', n.body, 'at', public._garud_ms(n.created_at))
+                                order by n.created_at, n.id), '[]'::jsonb)
+      from public.group_notes n where n.flight_id = p_flight $$;
+
+create or replace function public._garud_signoffs(p_code text, p_id text) returns jsonb
+language sql stable
+set search_path = public
+as $$ select coalesce(jsonb_agg(jsonb_build_object('skill', s.skill, 'note', s.note, 'by', s.signed_by,
+                                                   'at', public._garud_ms(s.signed_at)) order by s.signed_at, s.skill), '[]'::jsonb)
+      from public.group_signoffs s where s.group_code = p_code and s.track_id = p_id $$;
+
+-- Pilot: shows one flight to the guide of the group the pilot is in (or replaces it). p_fid is the flight's name on
+-- the phone. At most 40 flights a pilot, 600 a group and 5000 across the service (full, busy).
+create or replace function public.group_share_flight(p_id text, p_token text, p_fid text, p_flight jsonb) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    b jsonb;
+begin
+    r := public._garud_track(p_id, p_token);
+    if r.group_code is null then perform public._garud_fail('not_in_group'); end if;
+    if p_fid is null or p_fid !~ '^[A-Za-z0-9_-]{1,64}$' then perform public._garud_fail('bad_input'); end if;
+    b := public._garud_flight_body(p_flight);
+    if not exists (select 1 from public.group_flights where group_code = r.group_code and track_id = p_id and fid = p_fid) then
+        if (select count(*) from public.group_flights where group_code = r.group_code and track_id = p_id) >= 40
+           or (select count(*) from public.group_flights where group_code = r.group_code) >= 600 then
+            perform public._garud_fail('full');
+        end if;
+        if exists (select 1 from public.group_flights offset 4999 limit 1) then perform public._garud_fail('busy'); end if;
+    end if;
+    insert into public.group_flights (group_code, track_id, fid, body) values (r.group_code, p_id, p_fid, b)
+    on conflict (group_code, track_id, fid) do update set body = excluded.body;
+    update public.groups set last_at = now() where code = r.group_code;
+    update public.tracks set last_at = now() where id = p_id;
+end $$;
+
+-- Pilot: takes one flight back from the guide, or with p_fid null all of them. The guide's comments on it go too.
+create or replace function public.group_unshare_flight(p_id text, p_token text, p_fid text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare r public.tracks;
+begin
+    r := public._garud_track(p_id, p_token);
+    if p_fid is not null and p_fid !~ '^[A-Za-z0-9_-]{1,64}$' then perform public._garud_fail('bad_input'); end if;
+    delete from public.group_flights where track_id = p_id and (p_fid is null or fid = p_fid);
+end $$;
+
+-- Pilot: today's readiness check for the guide to see ({score 0 to 100, word, focus}), or null to take it back.
+create or replace function public.group_set_ready(p_id text, p_token text, p_ready jsonb) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    sc int;
+begin
+    r := public._garud_track(p_id, p_token);
+    if p_ready is null or jsonb_typeof(p_ready) = 'null' then
+        update public.tracks set ready = null, ready_at = null where id = p_id;
+        return;
+    end if;
+    if r.group_code is null then perform public._garud_fail('not_in_group'); end if;
+    if jsonb_typeof(p_ready) <> 'object' or length(p_ready::text) > 1000 then perform public._garud_fail('bad_input'); end if;
+    begin
+        sc := (p_ready ->> 'score')::int;
+    exception when others then perform public._garud_fail('bad_input');
+    end;
+    if sc is not null and sc not between 0 and 100 then perform public._garud_fail('bad_input'); end if;
+    update public.tracks set
+        ready = jsonb_build_object('score', sc, 'word', public._garud_clean_text(p_ready ->> 'word', 30),
+                                   'focus', public._garud_clean_text(p_ready ->> 'focus', 160)),
+        ready_at = now(), last_at = now()
+    where id = p_id;
+end $$;
+
+-- Pilot: what the guide wrote for this pilot: comments by flight, and sign-offs. {code: null} when in no group.
+create or replace function public.group_my(p_id text, p_token text) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    fl jsonb;
+begin
+    r := public._garud_track(p_id, p_token);
+    if r.group_code is null then return jsonb_build_object('code', null); end if;
+    select coalesce(jsonb_agg(jsonb_build_object('fid', f.fid, 'notes', public._garud_notes(f.id)) order by f.id), '[]'::jsonb)
+    into fl from public.group_flights f where f.group_code = r.group_code and f.track_id = p_id;
+    return jsonb_build_object('code', r.group_code, 'flights', fl,
+                              'signoffs', public._garud_signoffs(r.group_code, p_id));
+end $$;
+
+-- Guide: one pilot's shared flights (newest first, without the tracks) and sign-offs.
+create or replace function public.group_pilot(p_code text, p_guide_token text, p_pilot text) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    v text;
+    fl jsonb;
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    v := public._garud_pilot(p_code, p_pilot);
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'id', f.id, 'fid', f.fid, 'start', f.body -> 'start', 'dur', f.body -> 'dur', 'dist', f.body -> 'dist',
+               'maxAlt', f.body -> 'maxAlt', 'maxClimb', f.body -> 'maxClimb', 'site', f.body -> 'site',
+               'date', f.body -> 'date', 'pulse', f.body ? 's', 'sample', coalesce(f.body -> 'sample', 'false'::jsonb),
+               'notes', (select count(*) from public.group_notes n where n.flight_id = f.id)
+           ) order by f.body -> 'start' desc nulls last, f.id desc), '[]'::jsonb)
+    into fl from public.group_flights f where f.group_code = p_code and f.track_id = v;
+    return jsonb_build_object('flights', fl, 'signoffs', public._garud_signoffs(p_code, v));
+end $$;
+
+-- Guide: one shared flight with its track and the comments on it.
+create or replace function public.group_flight(p_code text, p_guide_token text, p_flight bigint) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare f public.group_flights;
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    select * into f from public.group_flights where id = p_flight and group_code = p_code;
+    if not found then perform public._garud_fail('no_flight'); end if;
+    return f.body || jsonb_build_object('id', f.id, 'fid', f.fid, 'pilot', public._garud_handle(p_code, f.track_id),
+                                        'notes', public._garud_notes(f.id));
+end $$;
+
+-- Guide: a comment on a shared flight, pinned to p_t seconds from its start (or to no moment with null). 1 to 500
+-- characters, at most 40 a flight (full). Returns the comment's id.
+create or replace function public.group_add_note(p_code text, p_guide_token text, p_flight bigint, p_t int, p_text text) returns bigint
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    txt text := public._garud_clean_text(p_text, 500);
+    v bigint;
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    if txt = '' or (p_t is not null and p_t not between 0 and 200000) then perform public._garud_fail('bad_input'); end if;
+    perform 1 from public.group_flights where id = p_flight and group_code = p_code for update;
+    if not found then perform public._garud_fail('no_flight'); end if;
+    if (select count(*) from public.group_notes where flight_id = p_flight) >= 40 then perform public._garud_fail('full'); end if;
+    insert into public.group_notes (flight_id, t, body) values (p_flight, p_t, txt) returning id into v;
+    update public.groups set last_at = now() where code = p_code;
+    return v;
+end $$;
+
+-- Guide: removes one comment (a repeat is fine).
+create or replace function public.group_delete_note(p_code text, p_guide_token text, p_note bigint) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    delete from public.group_notes n using public.group_flights f
+    where n.id = p_note and f.id = n.flight_id and f.group_code = p_code;
+end $$;
+
+-- Guide: signs a skill off for a pilot (or changes the note). The skill is a short key such as big_ears; at most
+-- 60 a pilot (full). p_by is the guide's name as the pilot will see it.
+create or replace function public.group_sign(p_code text, p_guide_token text, p_pilot text, p_skill text, p_note text, p_by text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare v text;
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    v := public._garud_pilot(p_code, p_pilot);
+    if p_skill is null or p_skill !~ '^[a-z0-9_]{1,40}$' then perform public._garud_fail('bad_input'); end if;
+    if not exists (select 1 from public.group_signoffs where group_code = p_code and track_id = v and skill = p_skill)
+       and (select count(*) from public.group_signoffs where group_code = p_code and track_id = v) >= 60 then
+        perform public._garud_fail('full');
+    end if;
+    insert into public.group_signoffs (group_code, track_id, skill, note, signed_by)
+    values (p_code, v, p_skill, public._garud_clean_text(p_note, 200), public._garud_clean_name(p_by))
+    on conflict (group_code, track_id, skill) do update set note = excluded.note, signed_by = excluded.signed_by;
+    update public.groups set last_at = now() where code = p_code;
+end $$;
+
+-- Guide: takes a sign-off back (a repeat is fine).
+create or replace function public.group_unsign(p_code text, p_guide_token text, p_pilot text, p_skill text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare v text;
+begin
+    perform public._garud_group(p_code, p_guide_token);
+    v := public._garud_pilot(p_code, p_pilot);
+    delete from public.group_signoffs where group_code = p_code and track_id = v and skill = p_skill;
+end $$;
+
 -- Guide only: ends the group. Pilots stay, with no group.
 create or replace function public.delete_group(p_code text, p_guide_token text) returns void
 language plpgsql security definer
@@ -736,7 +1034,7 @@ set search_path = public
 as $$
 begin
     perform public._garud_group(p_code, p_guide_token);
-    update public.tracks set group_code = null, joined_at = null where group_code = p_code;
+    update public.tracks set group_code = null, joined_at = null, ready = null, ready_at = null where group_code = p_code;
     delete from public.groups where code = p_code;
 end $$;
 
@@ -788,6 +1086,13 @@ revoke all on function
     public._garud_alert(text), public._garud_handle(text, text), public._garud_settled_state(text),
     public._garud_after_cancel(text), public._garud_check_rate(text, int), public._garud_check_handle(text),
     public._garud_cleanup(int), public._garud_flight_keep(),
+    public._garud_flight_body(jsonb), public._garud_clean_text(text, int), public._garud_forget_pilot(text), -- Wave 8, 8.3
+    public._garud_pilot(text, text), public._garud_notes(bigint), public._garud_signoffs(text, text),
+    public.group_share_flight(text, text, text, jsonb), public.group_unshare_flight(text, text, text), -- Wave 8, 8.3
+    public.group_set_ready(text, text, jsonb), public.group_my(text, text), public.group_pilot(text, text, text),
+    public.group_flight(text, text, bigint), public.group_add_note(text, text, bigint, int, text),
+    public.group_delete_note(text, text, bigint), public.group_sign(text, text, text, text, text, text),
+    public.group_unsign(text, text, text, text),
     public.share_flight(text, text, jsonb), public.get_flight(text), public.delete_flight(text, text), -- Wave 8, 8.1
     public.register_track(text, text, text),
     public.push_positions(text, text, jsonb, text, int),
@@ -825,6 +1130,11 @@ grant execute on function
     public.get_group(text, text),
     public.delete_group(text, text),
     public.report_problem(text, text, text, text, text, text), -- Wave 5, R8
+    public.group_share_flight(text, text, text, jsonb), public.group_unshare_flight(text, text, text), -- Wave 8, 8.3
+    public.group_set_ready(text, text, jsonb), public.group_my(text, text), public.group_pilot(text, text, text),
+    public.group_flight(text, text, bigint), public.group_add_note(text, text, bigint, int, text),
+    public.group_delete_note(text, text, bigint), public.group_sign(text, text, text, text, text, text),
+    public.group_unsign(text, text, text, text),
     public.share_flight(text, text, jsonb), public.get_flight(text), public.delete_flight(text, text) -- Wave 8, 8.1
 to anon;
 -- cleanup() is for pg_cron and the owner only (an earlier version granted it to anon: the revoke above takes it back).
