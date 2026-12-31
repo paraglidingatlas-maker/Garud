@@ -97,7 +97,7 @@ fun tourColour(u: TourUrgency, c: BentoColors): Color = when (u) {
  * every 15 s while open, off the main thread. With no service and demo mode on it shows the sample group.
  */
 @Composable
-fun TourGuideScreen(onBack: () -> Unit) {
+fun TourGuideScreen(onBack: () -> Unit, onPilot: (String) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Tour.ensureLoaded(context) } }
     val session by Tour.state.collectAsStateWithLifecycle()
@@ -145,7 +145,7 @@ fun TourGuideScreen(onBack: () -> Unit) {
     TourGuideContent(
         group = group, sample = sample, available = real || sample, offline = offline, problem = problem,
         updatedAt = updatedAt, now = now, me = me, numbers = session.numbers,
-        onBack = onBack,
+        onBack = onBack, onPilot = onPilot,
         onNavigate = { p -> p.last?.let { navigate(context, it.lat, it.lon, p.name) } },
         onCall = { number -> SosActions.dial(context, number) },
         onNumber = { id, number -> Tour.setNumber(context, id, number) },
@@ -176,7 +176,8 @@ fun TourGuideContent(
     group: LiveGroup?, sample: Boolean, available: Boolean, offline: Boolean, problem: String?,
     updatedAt: Long?, now: Long, me: Pair<Double, Double>?, numbers: Map<String, String>,
     onBack: () -> Unit, onNavigate: (LivePilot) -> Unit, onCall: (String) -> Unit,
-    onNumber: (String, String?) -> Unit, onPickedUp: (LivePilot) -> Unit
+    onNumber: (String, String?) -> Unit, onPickedUp: (LivePilot) -> Unit,
+    onPilot: (String) -> Unit = {} // Wave 8, 8.3: the pilot's card (readiness, flights, sign-offs)
 ) {
     val c = LocalBento.current
     var selected by remember { mutableStateOf<String?>(null) }
@@ -223,7 +224,7 @@ fun TourGuideContent(
         problem?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
 
         pick?.let { p ->
-            PilotDetail(p, now, me, numbers[p.id], onNavigate, onCall, onNumber, onPickedUp) { selected = null }
+            PilotDetail(p, now, me, numbers[p.id], onNavigate, onCall, onNumber, onPickedUp, onPilot) { selected = null }
         }
 
         // List or retrieve list.
@@ -274,6 +275,13 @@ private fun PilotRow(p: LivePilot, now: Long, me: Pair<Double, Double>?, retriev
     }
 }
 
+/** Wave 8, 8.3: "Readiness 72 of 100 · 2 flights shown · 1 skill signed". */
+fun schoolLine(p: LivePilot, now: Long): String = listOf(
+    com.paraglidingatlas.garud.data.School.readyLine(p.ready, now),
+    when (p.flights) { 0 -> "no flights shown"; 1 -> "1 flight shown"; else -> "${p.flights} flights shown" },
+    when (p.signed) { 0 -> null; 1 -> "1 skill signed"; else -> "${p.signed} skills signed" }
+).filterNotNull().joinToString(" · ")
+
 /** "2,450 m · +1.8 m/s · 12 s ago · 74% · 3.4 km NE". */
 fun pilotFacts(p: LivePilot, now: Long, me: Pair<Double, Double>?): String {
     val parts = ArrayList<String>()
@@ -290,7 +298,7 @@ fun pilotFacts(p: LivePilot, now: Long, me: Pair<Double, Double>?): String {
 private fun PilotDetail(
     p: LivePilot, now: Long, me: Pair<Double, Double>?, number: String?,
     onNavigate: (LivePilot) -> Unit, onCall: (String) -> Unit, onNumber: (String, String?) -> Unit,
-    onPickedUp: (LivePilot) -> Unit, onClose: () -> Unit
+    onPickedUp: (LivePilot) -> Unit, onPilot: (String) -> Unit, onClose: () -> Unit
 ) {
     val c = LocalBento.current
     val u = TourRules.urgency(p, now)
@@ -319,6 +327,9 @@ private fun PilotDetail(
                 WidePill("Save number", { onNumber(p.id, typed.ifBlank { null }); typing = false })
             } else WidePill(if (number == null) "Add a phone number" else "Change the number", { typing = true })
             if (TourRules.guideCanMarkPickedUp(p.state)) WidePill("Mark picked up", { onPickedUp(p) })
+            // Wave 8, 8.3: what the pilot shows the guide.
+            Body(schoolLine(p, now), if (alarm) Color.White else c.mu, 13.sp)
+            WidePill("Readiness, flights and sign-offs", { onPilot(p.id) })
         }
     }
 }

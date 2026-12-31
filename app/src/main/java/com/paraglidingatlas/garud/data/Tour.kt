@@ -293,7 +293,11 @@ object TourSample {
             pilots += LivePilot("${ID_PREFIX}4", "Leila (sample)", PilotState.LANDED_OK, 88, nowMs - 3 * 60_000,
                 LivePoint(nowMs - 3 * 60_000, lat, lon, 1250.0, 0.0, 0.0), null)
         }
-        return LiveGroup(NAME, pilots.map { p -> overrides[p.id]?.let { p.copy(state = it) } ?: p })
+        // Wave 8, 8.3: what the sample pilots show the guide.
+        return LiveGroup(NAME, pilots.map { p ->
+            (overrides[p.id]?.let { p.copy(state = it) } ?: p).copy(ready = SampleSchool.ready(p.id, nowMs),
+                flights = SampleSchool.flightCount(p.id), signed = SampleSchool.signedCount(p.id))
+        })
     }
 }
 
@@ -442,6 +446,8 @@ object Tour {
         sending?.cancel()
         rejoining?.cancel()
         save(context, TourSession(pilotName = name))
+        // Wave 8, 8.3: the service drops what the pilot showed this group; the choices start again in the next one.
+        SchoolStore.update(context) { it.forGroup("", "") }
         if (api != null) {
             prefs(context).edit().putBoolean(KEY_LEAVE, true).apply()
             sendLeave(context.applicationContext, api)

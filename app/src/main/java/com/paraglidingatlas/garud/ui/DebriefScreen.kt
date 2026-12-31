@@ -271,6 +271,7 @@ fun DebriefContent(
         }
 
         StressSection(f, body, onMoment)
+        GuideNotesSection(s.id, s.startMs, onMoment) // Wave 8, 8.3: comments from the guide of a tour group
         ManoeuvresDebriefTile(f, onManoeuvres) // Wave 7, 7.5 and 7.6
 
         if (s.avgHr != null) {

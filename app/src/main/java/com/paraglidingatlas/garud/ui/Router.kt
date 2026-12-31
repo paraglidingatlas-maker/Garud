@@ -40,6 +40,9 @@ sealed interface Screen {
     data object TourGuide : Screen { override val key = "tourguide" }
     /** Wave 8, 8.2: the end-of-tour report. */
     data object TourReport : Screen { override val key = "tourreport" }
+    /** Wave 8, 8.3: the guide's card of one pilot, and the review of one flight the pilot shows the guide. */
+    data class TourPilot(val pilotId: String) : Screen { override val key = "tourpilot/$pilotId" }
+    data class GuideFlight(val flightId: Long) : Screen { override val key = "guideflight/$flightId" }
     // Wave 4, P3: the Atlas site guide, one site, and the weather for a given place (a site's take-off).
     data object Sites : Screen { override val key = "sites" }
     data class Site(val id: String) : Screen { override val key = "site/$id" }
@@ -124,6 +127,8 @@ sealed interface Screen {
                 "tour" -> Tour // Wave 3, T1
                 "tourguide" -> TourGuide // Wave 3, T1
                 "tourreport" -> TourReport // Wave 8, 8.2
+                "tourpilot" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { TourPilot(key.substringAfter('/')) } // Wave 8, 8.3
+                "guideflight" -> parts.getOrNull(1)?.toLongOrNull()?.let { GuideFlight(it) } // Wave 8, 8.3
                 "sites" -> Sites // Wave 4, P3
                 "site" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Site(key.substringAfter('/')) } // Wave 4, P3
                 "weatherat" -> { // Wave 4, P3

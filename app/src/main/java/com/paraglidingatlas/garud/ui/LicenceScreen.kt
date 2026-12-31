@@ -184,6 +184,7 @@ fun LicenceContent(
 
         LicenceSectionTile("Skills") {
             Body("Tap a skill to set the date you first did it. Your instructor signs each one on the PDF.", c.mu, 13.sp)
+            val signed = rememberSignOffs() // Wave 8, 8.3: signed off by a guide in a tour group
             skills.forEach { s ->
                 val d = dates[s.id]
                 Row(
@@ -195,6 +196,10 @@ fun LicenceContent(
                     Text(d?.let { dayText(it) } ?: hint?.let { "Logged ${dayText(it)}" } ?: "Not yet",
                         color = when { d != null -> c.ok; hint != null -> c.orange; else -> c.mu }, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                }
+                signed[s.id]?.let { so ->
+                    Kicker(signedLine(so), c.ok)
+                    if (so.note.isNotBlank()) Body(so.note, c.mu, 13.sp)
                 }
             }
             if (fed == null) Kicker("Pick your federation for its list.")

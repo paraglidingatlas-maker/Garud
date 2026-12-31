@@ -16,7 +16,7 @@ import java.net.URL
  * Every call runs on [Dispatchers.IO] and never throws: no network or a timeout is `Failed(offline = true)`, a
  * server refusal is `Failed(code)` with the SQL function's code (`bad_token`, `no_group`, ...).
  */
-class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi, WebShareApi {
+class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi, WebShareApi, SchoolApi {
     private val base = baseUrl.trim().trimEnd('/')
 
     override suspend fun registerTrack(id: String, token: String, name: String): LiveResult<Unit> =
@@ -75,6 +75,40 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi, WebSh
 
     override suspend fun deleteFlight(id: String, token: String): LiveResult<Unit> =
         call("delete_flight", LiveJson.args("p_id" to id, "p_token" to token)) { }
+
+    // Wave 8, 8.3: the guide and school dashboard.
+    override suspend fun groupShareFlight(id: String, token: String, fid: String, flight: JSONObject): LiveResult<Unit> =
+        call("group_share_flight", LiveJson.args("p_id" to id, "p_token" to token, "p_fid" to fid, "p_flight" to flight)) { }
+
+    override suspend fun groupUnshareFlight(id: String, token: String, fid: String?): LiveResult<Unit> =
+        call("group_unshare_flight", JSONObject().put("p_id", id).put("p_token", token).put("p_fid", fid ?: JSONObject.NULL)) { }
+
+    override suspend fun groupSetReady(id: String, token: String, ready: PilotReady?): LiveResult<Unit> =
+        call("group_set_ready", JSONObject().put("p_id", id).put("p_token", token)
+            .put("p_ready", ready?.let { SchoolJson.readyOut(it) } ?: JSONObject.NULL)) { }
+
+    override suspend fun groupMy(id: String, token: String): LiveResult<MyGroup> =
+        call("group_my", LiveJson.args("p_id" to id, "p_token" to token)) { SchoolJson.my(it) }
+
+    override suspend fun groupPilot(code: String, guideToken: String, pilotId: String): LiveResult<PilotCard> =
+        call("group_pilot", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_pilot" to pilotId)) { SchoolJson.pilot(it) }
+
+    override suspend fun groupFlight(code: String, guideToken: String, flightId: Long): LiveResult<SharedFlight> =
+        call("group_flight", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_flight" to flightId)) { SchoolJson.flight(it) }
+
+    override suspend fun groupAddNote(code: String, guideToken: String, flightId: Long, tS: Int?, text: String): LiveResult<Long> =
+        call("group_add_note", JSONObject().put("p_code", code).put("p_guide_token", guideToken).put("p_flight", flightId)
+            .put("p_t", tS ?: JSONObject.NULL).put("p_text", text)) { it.trim().toLong() }
+
+    override suspend fun groupDeleteNote(code: String, guideToken: String, noteId: Long): LiveResult<Unit> =
+        call("group_delete_note", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_note" to noteId)) { }
+
+    override suspend fun groupSign(code: String, guideToken: String, pilotId: String, skill: String, note: String, by: String): LiveResult<Unit> =
+        call("group_sign", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_pilot" to pilotId, "p_skill" to skill,
+            "p_note" to note, "p_by" to by)) { }
+
+    override suspend fun groupUnsign(code: String, guideToken: String, pilotId: String, skill: String): LiveResult<Unit> =
+        call("group_unsign", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_pilot" to pilotId, "p_skill" to skill)) { }
 
     private suspend fun <T> call(fn: String, body: JSONObject, parse: (String) -> T): LiveResult<T> = withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null

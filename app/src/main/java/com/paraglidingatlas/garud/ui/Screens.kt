@@ -85,7 +85,10 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Stats -> StatsScreen(onBack = back)
         Screen.Tour -> TourScreen(onBack = back, onGuide = { router.open(Screen.TourGuide) }, onReport = { router.open(Screen.TourReport) }) // Wave 3, T1
         Screen.TourReport -> TourReportScreen(onBack = back, onFlight = { router.open(Screen.Debrief(it)) }) // Wave 8, 8.2
-        Screen.TourGuide -> TourGuideScreen(onBack = back) // Wave 3, T1
+        Screen.TourGuide -> TourGuideScreen(onBack = back, onPilot = { router.open(Screen.TourPilot(it)) }) // Wave 3, T1
+        // Wave 8, 8.3: the guide and school dashboard.
+        is Screen.TourPilot -> key(screen.key) { TourPilotScreen(screen.pilotId, onBack = back, onFlight = { router.open(Screen.GuideFlight(it)) }) }
+        is Screen.GuideFlight -> key(screen.key) { GuideFlightScreen(screen.flightId, onBack = back) }
         // Wave 4, P3: site guide.
         Screen.Sites -> SitesScreen(onBack = back, onSite = { router.open(Screen.Site(it)) })
         is Screen.Site -> key(screen.key) { SiteScreen(screen.id, onBack = back, onWeather = { router.open(Screen.WeatherAt(it)) }) }

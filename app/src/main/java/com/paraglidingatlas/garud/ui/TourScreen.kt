@@ -85,7 +85,7 @@ fun TourScreen(onBack: () -> Unit, onGuide: () -> Unit, onReport: () -> Unit = {
         BentoConfirm(
             title = if (guide) "End the group?" else "Leave the group?",
             text = if (guide) "The group is deleted on the service. Pilots drop out of it and you no longer see them."
-                else "The guide no longer sees you, and live tracking is no longer forced on.",
+                else "The guide no longer sees you or the flights you showed them, and live tracking is no longer forced on. Comments and sign-offs you already have stay on this phone.",
             confirm = if (guide) "End the group" else "Leave",
             dismiss = "Keep it",
             onConfirm = {
@@ -176,6 +176,7 @@ private fun GuidePart(session: TourSession, onGuide: () -> Unit, onShare: () -> 
     WidePill("Share the code", onShare)
     WidePill("Open the guide view", onGuide, strong = true)
     Body("Pilots type the code under Tour, Join a group. You see them on the map once they fly with signal.", c.mu, 13.sp)
+    Body("Open a pilot in the guide view for their readiness, the flights they show you, comments and sign-offs.", c.mu, 13.sp)
     WidePill("End the group", onEnd)
 }
 
@@ -202,6 +203,7 @@ private fun PilotPart(session: TourSession, onLeave: () -> Unit) {
         else -> null
     }
     st?.let { Body(it, if (session.pending != null) c.orange else c.ok, 14.sp, FontWeight.Bold) }
+    SchoolPilotPart(session) // Wave 8, 8.3: what the guide sees of the pilot's flights and readiness
     WidePill("Leave the group", onLeave)
 }
 

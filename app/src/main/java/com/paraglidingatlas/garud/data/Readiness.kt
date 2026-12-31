@@ -371,6 +371,7 @@ object ReadinessStore {
 
     @Synchronized
     fun add(context: Context, check: ReadinessCheck) {
+        SchoolSync.poke(context) // Wave 8, 8.3: a pilot in a tour group may show the guide today's check
         val l = (load(context) + check).sortedBy { it.timeMs }.takeLast(KEEP)
         val f = file(context)
         val tmp = File(f.parentFile, f.name + ".tmp")

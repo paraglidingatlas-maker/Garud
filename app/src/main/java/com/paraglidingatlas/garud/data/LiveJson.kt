@@ -105,7 +105,8 @@ object LiveJson {
             val id = p.optString("id", "").ifEmpty { return@mapNotNull null }
             val last = if (p.has("t") && !p.isNull("t")) pointFrom(p) else null
             LivePilot(id, p.optString("name", ""), PilotState.fromWire(p.optString("state", "")), int(p, "battery"),
-                long(p, "last_at"), last, alertFrom(p.opt("alert")), long(p, "joined_at"))
+                long(p, "last_at"), last, alertFrom(p.opt("alert")), long(p, "joined_at"),
+                SchoolJson.ready(p.opt("ready"), long(p, "ready_at")), p.optInt("flights", 0), p.optInt("signed", 0))
         }
         return LiveGroup(o.optString("name", ""), pilots)
     }

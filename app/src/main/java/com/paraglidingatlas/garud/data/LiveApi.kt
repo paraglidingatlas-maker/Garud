@@ -138,7 +138,11 @@ data class LivePilot(
     val last: LivePoint?,
     val alert: LiveAlert?,
     /** When the pilot joined the group, epoch ms (null from an older server). */
-    val joinedAt: Long? = null
+    val joinedAt: Long? = null,
+    /** Wave 8, 8.3: the readiness check the pilot shares, and how many flights and sign-offs the guide can open. */
+    val ready: PilotReady? = null,
+    val flights: Int = 0,
+    val signed: Int = 0
 )
 
 data class LiveGroup(val name: String, val pilots: List<LivePilot>)
