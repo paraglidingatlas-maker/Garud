@@ -88,10 +88,11 @@ declare
     f regprocedure;
     pub text[] := array['register_track', 'push_positions', 'set_state', 'delete_track', 'get_track', 'raise_alert',
                         'cancel_alert', 'cancel_alerts', 'create_group', 'join_group', 'leave_group',
-                        'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group', 'report_problem'];
+                        'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group', 'report_problem',
+                        'share_flight', 'get_flight', 'delete_flight']; -- Wave 8, 8.1
     seen int := 0;
 begin
-    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports'] loop
+    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights'] loop
         assert not has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
                'anon has a right on ' || t;
         assert not has_table_privilege('authenticated', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
@@ -542,6 +543,85 @@ do $$ begin
 end $$;
 delete from public.reports;
 \echo 'reports ok'
+
+-- ------------------------------------------------------------- Wave 8, 8.1: the flight page on the web
+set role anon;
+select pg_temp.expect_fail('select * from public.flights', 'permission denied for table flights');
+select pg_temp.expect_fail('select public._garud_flight_keep()', 'permission denied for function _garud_flight_keep');
+select public.share_flight('flight000001', repeat('t', 32),
+    '{"ver":1,"name":"  Aninder\u202E  ","site":"Kerio View","lat":[0.5,0.51,0.52],"lon":[35.5,35.51,35.52],"alt":[2100,2150,2200],"s":[10,50,-1]}'::jsonb);
+do $$ declare j jsonb := public.get_flight('flight000001'); begin
+    assert j ->> 'name' = 'Aninder', 'name cleaned: ' || (j ->> 'name');
+    assert j ->> 'site' = 'Kerio View', 'site kept';
+    assert jsonb_array_length(j -> 'lat') = 3, 'points kept';
+    assert (j ->> 'until')::bigint > (j ->> 'shared_at')::bigint, 'until after shared';
+end $$;
+-- The right token replaces it; a wrong one does not.
+select public.share_flight('flight000001', repeat('t', 32), '{"name":"","site":"Bir","lat":[1,2],"lon":[3,4]}'::jsonb);
+do $$ begin assert public.get_flight('flight000001') ->> 'site' = 'Bir', 'replaced'; end $$;
+select pg_temp.expect_fail($q$select public.share_flight('flight000001', repeat('x', 32), '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'bad_token');
+select pg_temp.expect_fail($q$select public.delete_flight('flight000001', repeat('x', 32))$q$, 'bad_token');
+-- Bad input.
+select pg_temp.expect_fail($q$select public.share_flight('BAD', repeat('t', 32), '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', 'short', '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), null)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '[1,2]'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,2]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1],"lon":[3]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,2],"lon":[3]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,91],"lon":[3,4]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,"x"],"lon":[3,4]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,null],"lon":[3,4]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,2],"lon":[3,4],"alt":[5]}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,2],"lon":[3,4],"s":7}'::jsonb)$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32),
+    jsonb_build_object('lat', '[1,2]'::jsonb, 'lon', '[3,4]'::jsonb, 'pad', repeat('x', 200000)))$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.share_flight('flight000002', repeat('t', 32),
+    jsonb_build_object('lat', (select jsonb_agg(1) from generate_series(1, 1501)), 'lon', (select jsonb_agg(1) from generate_series(1, 1501))))$q$, 'bad_input');
+select public.share_flight('flight000002', repeat('t', 32),
+    jsonb_build_object('lat', (select jsonb_agg(1) from generate_series(1, 1500)), 'lon', (select jsonb_agg(1) from generate_series(1, 1500))));
+select pg_temp.expect_fail($q$select public.get_flight('flight000009')$q$, 'no_flight');
+select pg_temp.expect_fail($q$select public.get_flight('nope')$q$, 'bad_input');
+reset role;
+-- At most 200 new an hour; replacing your own is never held back.
+insert into public.flights (id, token_hash, body) select 'flood' || lpad(g::text, 7, '0'), 'x', '{}' from generate_series(1, 198) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.share_flight('flight000003', repeat('t', 32), '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'busy');
+select public.share_flight('flight000001', repeat('t', 32), '{"site":"Again","lat":[1,2],"lon":[3,4]}'::jsonb);
+reset role;
+update public.flights set created_at = now() - interval '2 hours' where id like 'flood%';
+set role anon;
+select public.share_flight('flight000003', repeat('t', 32), '{"lat":[1,2],"lon":[3,4]}'::jsonb);
+reset role;
+-- At most 5000 in all.
+insert into public.flights (id, token_hash, body, created_at)
+    select 'fill' || lpad(g::text, 8, '0'), 'x', '{}', now() - interval '30 days' from generate_series(1, 5000 - (select count(*) from public.flights)) g;
+set role anon;
+select pg_temp.expect_fail($q$select public.share_flight('flight000004', repeat('t', 32), '{"lat":[1,2],"lon":[3,4]}'::jsonb)$q$, 'busy');
+reset role;
+delete from public.flights where id like 'fill%' or id like 'flood%';
+-- Removed by the pilot.
+set role anon;
+select public.delete_flight('flight000003', repeat('t', 32));
+select pg_temp.expect_fail($q$select public.get_flight('flight000003')$q$, 'no_flight');
+select pg_temp.expect_fail($q$select public.delete_flight('flight000003', repeat('t', 32))$q$, 'no_flight');
+reset role;
+-- Kept 12 months from the last share.
+update public.flights set shared_at = now() - interval '366 days', created_at = now() - interval '400 days' where id = 'flight000001';
+update public.flights set shared_at = now() - interval '364 days', created_at = now() - interval '400 days' where id = 'flight000002';
+select public.cleanup();
+do $$ begin
+    assert not exists (select 1 from public.flights where id = 'flight000001'), 'old flight removed';
+    assert exists (select 1 from public.flights where id = 'flight000002'), 'flight of 364 days kept';
+end $$;
+-- Sharing again starts the 12 months again.
+update public.flights set shared_at = now() - interval '300 days' where id = 'flight000002';
+set role anon;
+select public.share_flight('flight000002', repeat('t', 32), '{"lat":[1,2],"lon":[3,4]}'::jsonb);
+reset role;
+do $$ begin assert (select shared_at > now() - interval '1 minute' from public.flights where id = 'flight000002'), 'renewed'; end $$;
+delete from public.flights;
+\echo 'flight pages ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');

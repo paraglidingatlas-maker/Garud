@@ -28,6 +28,8 @@ sealed interface Screen {
     // Wave 2, Agent B (A3, P1).
     data class Replay(val id: String) : Screen { override val key = "replay/$id" }
     data class ShareCard(val id: String) : Screen { override val key = "sharecard/$id" }
+    /** Wave 8, 8.1: put one flight on the web, see its link, remove it. */
+    data class WebShare(val id: String) : Screen { override val key = "webshare/$id" }
     data object Weather : Screen { override val key = "weather" }
     /** Wave 2, A1: one thermal of a flight, by its place in the flight's list of thermals. */
     data class Thermal(val id: String, val index: Int) : Screen { override val key = "thermal/$index/$id" }
@@ -110,6 +112,7 @@ sealed interface Screen {
                 "gear" -> Gear
                 "replay" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { Replay(key.substringAfter('/')) }
                 "sharecard" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { ShareCard(key.substringAfter('/')) }
+                "webshare" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { WebShare(key.substringAfter('/')) } // Wave 8, 8.1
                 "weather" -> Weather
                 "thermal" -> {
                     val i = parts.getOrNull(1)?.toIntOrNull()

@@ -55,7 +55,7 @@ import java.io.File
 
 /** P1: a picture of the flight to share, and the IGC file checked for XContest. */
 @Composable
-fun ShareCardScreen(id: String, onBack: () -> Unit) {
+fun ShareCardScreen(id: String, onBack: () -> Unit, onWebPage: () -> Unit = {}) {
     val context = LocalContext.current
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -80,7 +80,7 @@ fun ShareCardScreen(id: String, onBack: () -> Unit) {
 
     ShareCardContent(
         info = info, missing = missing, image = image, format = format, pulse = pulse, igc = igc,
-        onBack = onBack,
+        onBack = onBack, onWebPage = onWebPage,
         onFormat = { format = it },
         onPulse = { pulse = it },
         onShareImage = {
@@ -109,7 +109,8 @@ fun ShareCardScreen(id: String, onBack: () -> Unit) {
 fun ShareCardContent(
     info: ShareCardInfo?, missing: Boolean, image: Bitmap?, format: ShareCardFormat, pulse: Boolean, igc: IgcReport?,
     onBack: () -> Unit, onFormat: (ShareCardFormat) -> Unit, onPulse: (Boolean) -> Unit,
-    onShareImage: () -> Unit, onCheckIgc: () -> Unit, onShareIgc: () -> Unit
+    onShareImage: () -> Unit, onCheckIgc: () -> Unit, onShareIgc: () -> Unit,
+    onWebPage: () -> Unit = {} // Wave 8, 8.1
 ) {
     val c = LocalBento.current
     Column(
@@ -146,6 +147,11 @@ fun ShareCardContent(
         }
         WidePill("Share image", onShareImage, strong = true)
         Body("No map tiles on the card: the track is drawn to scale on a plain background.", c.mu, 13.sp)
+
+        // Wave 8, 8.1: the flight as a page anyone can open in a browser.
+        Spacer(Modifier.height(4.dp))
+        WidePill("Flight page on the web", onWebPage)
+        Body("A link to this flight's map and height line, for people without Garud. You choose what it shows.", c.mu, 13.sp)
 
         // IGC for XContest: checked first, then shared through the share sheet.
         Spacer(Modifier.height(4.dp))

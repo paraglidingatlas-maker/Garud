@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
             val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle() // Wave 3, S3
 
             LaunchedEffect(Unit) { com.paraglidingatlas.garud.data.Reports.onAppOpen(this@MainActivity) } // Wave 5, R8: crash reports
+            // Wave 8, 8.1: flight pages whose removal from the web waited for signal.
+            LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { com.paraglidingatlas.garud.data.WebShareStore.flush(this@MainActivity, com.paraglidingatlas.garud.data.WebShareStore.api) } } }
             LaunchedEffect(Unit) { com.paraglidingatlas.garud.game.GameSync.start(this@MainActivity) } // G0: the game, on the ground only
             // G0: back on home, the game looks again (gear, limits, contacts may have changed).
             LaunchedEffect(stack.last() == Screen.Home, live.recording) {

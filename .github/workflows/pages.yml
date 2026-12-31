@@ -1,4 +1,4 @@
-# Publishes web/ (the live tracking viewer, Wave 3 S2) to GitHub Pages:
+# Publishes web/ (the live tracking viewer, the flight page and "Get Garud") to GitHub Pages:
 # https://paraglidingatlas-maker.github.io/Garud/live/#<trackId>
 # One-time setup by the owner: repository Settings, Pages, Source "GitHub Actions".
 name: Pages

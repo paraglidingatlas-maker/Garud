@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>A flight · Garud</title>
+<meta property="og:title" content="A paragliding flight, recorded with Garud">
+<meta property="og:description" content="The track, the height and where the pilot's pulse rose.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="../live/config.js"></script>
+<link rel="stylesheet" href="../garud.css">
+<style>
+  #map { height: 54vh; min-height: 300px; border-radius: 22px; overflow: hidden; background: var(--tile); }
+  .head h1 { white-space: normal; }
+  .sub { font-size: 15px; font-weight: 700; color: var(--mu); margin-top: 4px; }
+  .switch { display: none; background: var(--tile); border-radius: 16px; padding: 4px; gap: 0; }
+  .switch.on { display: flex; }
+  .switch button { flex: 1; border: 0; background: transparent; color: var(--mu); font: inherit; font-weight: 800;
+                   font-size: 15px; padding: 10px 8px; border-radius: 12px; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: var(--tx); color: var(--bg); }
+  .legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .legend .bar { flex: 1; height: 8px; border-radius: 4px; }
+  #chartWrap { position: relative; margin-top: 8px; touch-action: pan-y; }
+  #chart { display: block; width: 100%; height: 150px; }
+  #read { font-size: 14px; font-weight: 700; color: var(--mu); min-height: 20px; margin-top: 6px; }
+  #read b { color: var(--tx); font-weight: 800; }
+  .moment { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; color: inherit;
+            font: inherit; text-align: left; padding: 8px 0; cursor: pointer; border-radius: 14px; }
+  .moment .n { width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 14px;
+               display: flex; align-items: center; justify-content: center; flex: none; }
+  .moment .a { flex: 1; min-width: 0; }
+  .moment .big { font-size: 17px; font-weight: 800; }
+  .moment .small { font-size: 14px; color: var(--mu); }
+  .moment .at { font-size: 13px; font-weight: 700; color: var(--mu); }
+  .note { font-size: 12px; color: var(--mu); line-height: 1.45; margin-top: 8px; }
+  .pin { width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 800 12px "Inter Tight", system-ui, sans-serif;
+         display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
+  .end { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid #121418; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
+  .start { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent;
+           border-bottom: 16px solid #121418; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+  #body { display: none; }
+  #body.on { display: grid; gap: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div class="who">
+      <div class="kicker">A flight recorded with Garud</div>
+      <h1 id="site">Loading</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <span id="sampleBadge" class="badge test" style="display:none">SAMPLE FLIGHT</span>
+  </header>
+
+  <div id="msg" class="tile"></div>
+
+  <div id="body">
+    <div id="modes" class="switch" role="group" aria-label="What the colours show">
+      <button id="modePulse" type="button" aria-pressed="true">Pulse</button>
+      <button id="modeClimb" type="button" aria-pressed="false">Climb</button>
+    </div>
+
+    <div id="map" aria-label="Map of the flight"></div>
+
+    <section class="tile">
+      <div class="kicker" id="chartTitle">Height through the flight</div>
+      <div id="chartWrap"><canvas id="chart" role="img" aria-label="Height through the flight"></canvas></div>
+      <div id="read">Move along the line to see each moment.</div>
+      <div class="legend"><span class="kicker" id="legLo"></span><span class="bar" id="legBar"></span><span class="kicker" id="legHi"></span></div>
+    </section>
+
+    <section class="grid">
+      <div class="tile"><div class="kicker">Airtime</div><div class="val" id="airtime">-</div></div>
+      <div class="tile"><div class="kicker">Distance</div><div class="val" id="dist">-</div></div>
+      <div class="tile"><div class="kicker">Highest</div><div class="val" id="maxAlt">-</div></div>
+      <div class="tile"><div class="kicker">Best climb</div><div class="val" id="maxClimb">-</div></div>
+    </section>
+
+    <section class="tile" id="momentsTile" style="display:none">
+      <div class="kicker">Where the pulse rose most · tap one to see it</div>
+      <div id="moments"></div>
+      <div class="note" id="pulseNote"></div>
+    </section>
+
+    <section class="tile get">
+      <div>
+        <div class="get-title">Garud</div>
+        <div class="get-text">The flight companion for paraglider pilots: your flight and your body, side by side.</div>
+      </div>
+      <a class="get-btn" href="../get/">Get Garud</a>
+    </section>
+  </div>
+
+  <footer>
+    <span id="until">The pilot chose to share this flight and can remove it at any time.</span>
+    <br>Map: <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA), data
+    &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, SRTM.
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var cfg = window.GARUD_LIVE || {};
+  var base = (cfg.supabaseUrl || "").trim().replace(/\/+$/, "");
+  var key = (cfg.supabaseKey || "").trim();
+  var id = (location.hash || "").replace(/^#\/?/, "").trim();
+  var $ = function (x) { return document.getElementById(x); };
+
+  function message(text) { var m = $("msg"); m.textContent = text; m.className = text ? "tile on" : "tile"; }
+  function fail(title, text) { $("site").textContent = title; $("body").className = ""; $("until").textContent = ""; message(text); }
+
+  if (!/^[a-z0-9]{12}$/.test(id)) { fail("No flight", "This link has no flight in it. Ask the pilot to share the link again."); return; }
+  if (!base || !key) { fail("Not set up", "The flight service is not set up yet."); return; }
+
+  // ---------- colours ----------
+  function mix(a, b, x) { return [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x]; }
+  function css(c) { return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; }
+  function three(lo, mid, hi) { return function (x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? mix(lo, mid, x / 0.5) : mix(mid, hi, (x - 0.5) / 0.5); }; }
+  var CALM = [43, 143, 214], MID = [155, 81, 224], RAISED = [229, 72, 77];        // the app's own scale
+  var SAFE_LO = [43, 143, 214], SAFE_MID = [140, 147, 158], SAFE_HI = [255, 122, 26]; // colour-blind-safe: blue, grey, orange
+  var LIFT = [14, 159, 126], STILL = [140, 147, 158], SINK = [255, 122, 26];
+  var NONE = [140, 147, 158];
+  var BUCKETS = 16;
+
+  var f = null, mode = "climb", scale = null, map = null, lines = null, cursor = null, pins = [];
+  var hover = -1;
+
+  function levelOf(i) {            // 0..1 on the present scale, or null for no value
+    if (mode === "pulse") { var s = f.s[i]; return (s === null || s === undefined || s < 0) ? null : s / 100; }
+    var v = f.v ? f.v[i] / 10 : 0; // m/s; -3 to +3 across the scale
+    return Math.max(0, Math.min(1, (v + 3) / 6));
+  }
+  function colourOf(i) { var l = levelOf(i); return l === null ? NONE : scale(l); }
+
+  function setMode(m) {
+    mode = m;
+    $("modePulse").setAttribute("aria-pressed", m === "pulse");
+    $("modeClimb").setAttribute("aria-pressed", m === "climb");
+    if (m === "pulse") {
+      scale = f.cs ? three(SAFE_LO, SAFE_MID, SAFE_HI) : three(CALM, MID, RAISED);
+      $("legLo").textContent = "Calm"; $("legHi").textContent = "Raised";
+      $("chartTitle").textContent = "Height through the flight, coloured by pulse";
+    } else {
+      scale = f.cs ? three(SINK, STILL, SAFE_LO) : three(SINK, STILL, LIFT);
+      $("legLo").textContent = "Sink"; $("legHi").textContent = "Climb";
+      $("chartTitle").textContent = "Height through the flight, coloured by climb";
+    }
+    $("legBar").style.background = "linear-gradient(90deg," + css(scale(0)) + "," + css(scale(0.5)) + "," + css(scale(1)) + ")";
+    drawTrack(); drawChart(); drawPins();
+  }
+
+  // ---------- map ----------
+  function drawTrack() {
+    if (lines) lines.remove();
+    lines = L.layerGroup().addTo(map);
+    // A white casing under the colours, so the line reads on any map.
+    L.polyline(f.lat.map(function (la, i) { return [la, f.lon[i]]; }), { color: "#fff", weight: 7, opacity: 0.85, interactive: false }).addTo(lines);
+    // Neighbouring points of the same colour step are drawn as one line.
+    var run = [], runKey = null;
+    function flush() { if (run.length > 1) L.polyline(run, { color: runKey, weight: 4, opacity: 1, interactive: false }).addTo(lines); }
+    for (var i = 0; i < f.lat.length; i++) {
+      var l = levelOf(i);
+      var k = l === null ? css(NONE) : css(scale(Math.round(l * BUCKETS) / BUCKETS));
+      var p = [f.lat[i], f.lon[i]];
+      if (k !== runKey) { run.push(p); flush(); run = [p]; runKey = k; } else run.push(p);
+    }
+    flush();
+  }
+  function icon(html, w, h) { return L.divIcon({ className: "", html: html, iconSize: [w, h], iconAnchor: [w / 2, h / 2] }); }
+  function drawPins() {
+    pins.forEach(function (p) { p.remove(); }); pins = [];
+    if (mode !== "pulse" || !f.moments) return;
+    f.moments.forEach(function (m, n) {
+      var p = L.marker([f.lat[m.i], f.lon[m.i]], { icon: icon('<div class="pin" style="background:' + css(colourOf(m.i)) + '">' + (n + 1) + "</div>", 22, 22), keyboard: false }).addTo(map);
+      p.on("click", function () { show(m.i, false); });
+      pins.push(p);
+    });
+  }
+
+  // ---------- chart ----------
+  var cv = $("chart"), ctx = cv.getContext("2d"), box = { w: 0, h: 0, lo: 0, span: 1 };
+  function xOf(i) { return 4 + (box.w - 8) * (f.t[i] - f.t[0]) / Math.max(1, f.t[f.t.length - 1] - f.t[0]); }
+  function yOf(i) { return box.h - 6 - (f.alt[i] - box.lo) / box.span * (box.h - 22); }
+  function drawChart() {
+    var r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (!w) return;
+    cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var lo = Math.min.apply(null, f.alt), hi = Math.max.apply(null, f.alt);
+    box = { w: w, h: h, lo: lo, span: Math.max(1, hi - lo) };
+    var st = getComputedStyle(document.documentElement);
+    var n = f.alt.length;
+    // A light fill under the line.
+    ctx.beginPath(); ctx.moveTo(xOf(0), h - 6);
+    for (var i = 0; i < n; i++) ctx.lineTo(xOf(i), yOf(i));
+    ctx.lineTo(xOf(n - 1), h - 6); ctx.closePath();
+    ctx.globalAlpha = 0.10; ctx.fillStyle = st.getPropertyValue("--mu"); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (var k = 1; k < n; k++) {
+      ctx.beginPath(); ctx.moveTo(xOf(k - 1), yOf(k - 1)); ctx.lineTo(xOf(k), yOf(k));
+      ctx.strokeStyle = css(colourOf(k)); ctx.stroke();
+    }
+    if (mode === "pulse" && f.moments) f.moments.forEach(function (m, j) {
+      var x = xOf(m.i), y = yOf(m.i);
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.3); ctx.fillStyle = css(colourOf(m.i)); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.lineWidth = 3;
+      ctx.fillStyle = "#fff"; ctx.font = '800 11px "Inter Tight", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(j + 1), x, y + 0.5);
+    });
+    if (hover >= 0) {
+      var hx = xOf(hover);
+      ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, h); ctx.lineWidth = 1.5; ctx.strokeStyle = st.getPropertyValue("--tx"); ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(hx, yOf(hover), 5, 0, 6.3); ctx.fillStyle = st.getPropertyValue("--tx"); ctx.fill();
+    }
+  }
+  function nearest(clientX) {
+    var r = cv.getBoundingClientRect(), x = clientX - r.left;
+    var t = f.t[0] + (x - 4) / Math.max(1, box.w - 8) * (f.t[f.t.length - 1] - f.t[0]);
+    var a = 0, b = f.t.length - 1;
+    while (b - a > 1) { var m = (a + b) >> 1; if (f.t[m] < t) a = m; else b = m; }
+    return Math.abs(f.t[a] - t) <= Math.abs(f.t[b] - t) ? a : b;
+  }
+
+  // ---------- one moment ----------
+  function dur(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h + ":" + ("0" + m).slice(-2); }
+  function num(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); }
+  function pulseWord(l) { return l === null ? "no pulse here" : l < 0.3 ? "pulse calm" : l < 0.6 ? "pulse up a little" : "pulse raised"; }
+  function show(i, pan) {
+    hover = i;
+    var ll = [f.lat[i], f.lon[i]];
+    if (!cursor) cursor = L.marker(ll, { icon: icon('<div class="dot"></div>', 18, 18), interactive: false, zIndexOffset: 500 }).addTo(map);
+    else cursor.setLatLng(ll);
+    if (pan) map.panTo(ll);
+    var r = $("read"); r.textContent = "";
+    var b = document.createElement("b"); b.textContent = dur(f.t[i] - f.t[0]) + " in"; r.appendChild(b);
+    var txt = " · " + num(f.alt[i]) + " m";
+    if (f.v) { var v = f.v[i] / 10; txt += " · " + (v > 0 ? "+" : "") + v.toFixed(1) + " m/s"; }
+    if (f.s) { var s = f.s[i]; txt += " · " + pulseWord(s === null || s < 0 ? null : s / 100); }
+    r.appendChild(document.createTextNode(txt));
+    drawChart();
+  }
+
+  function setVal(elId, v, unit) {
+    var el = $(elId); el.textContent = v;
+    if (unit) { var s = document.createElement("small"); s.textContent = unit; el.appendChild(s); }
+  }
+
+  function render(j) {
+    f = j;
+    var n = f.lat.length;
+    if (!f.t || f.t.length !== n) { f.t = f.lat.map(function (_, i) { return i; }); }
+    if (!f.alt || f.alt.length !== n) { f.alt = f.lat.map(function () { return 0; }); }
+    if (f.v && f.v.length !== n) f.v = null;
+    if (f.s && (f.s.length !== n || !f.s.some(function (x) { return x !== null && x >= 0; }))) f.s = null;
+    if (f.moments) f.moments = f.moments.filter(function (m) { return m && m.i >= 0 && m.i < n; }).slice(0, 5);
+    if (!f.s) f.moments = null;
+
+    var site = f.site || "A flight";
+    $("site").textContent = site;
+    $("sub").textContent = [f.date, f.name].filter(Boolean).join(" · ");
+    document.title = site + (f.name ? " · " + f.name : "") + " · Garud";
+    $("sampleBadge").style.display = f.sample ? "" : "none";
+    message(f.sample ? "This is a sample flight with invented data, made to show what Garud does." : "");
+    $("body").className = "on";
+
+    setVal("airtime", dur(f.dur || (f.t[n - 1] - f.t[0])), "h");
+    setVal("dist", (f.dist || 0).toFixed(1), "km");
+    setVal("maxAlt", num(f.maxAlt || Math.max.apply(null, f.alt)), "m");
+    setVal("maxClimb", "+" + (f.maxClimb || 0).toFixed(1), "m/s");
+
+    map = L.map("map", { zoomControl: true, attributionControl: true });
+    L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17, subdomains: "abc",
+      attribution: "Map: &copy; OpenTopoMap (CC-BY-SA), data &copy; OpenStreetMap contributors, SRTM"
+    }).addTo(map);
+    map.fitBounds(L.latLngBounds(f.lat.map(function (la, i) { return [la, f.lon[i]]; })), { padding: [30, 30], maxZoom: 15 });
+    L.marker([f.lat[0], f.lon[0]], { icon: icon('<div class="start" title="Take-off"></div>', 18, 16), interactive: false }).addTo(map);
+    L.marker([f.lat[n - 1], f.lon[n - 1]], { icon: icon('<div class="end" title="Landing"></div>', 22, 22), interactive: false }).addTo(map);
+
+    if (f.s) {
+      $("modes").className = "switch on";
+      var list = $("moments");
+      (f.moments || []).forEach(function (m, k) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "moment";
+        var dot = document.createElement("span"); dot.className = "n"; dot.textContent = String(k + 1); b.appendChild(dot);
+        var a = document.createElement("span"); a.className = "a";
+        var big = document.createElement("div"); big.className = "big"; big.textContent = m.bpm ? m.bpm + " bpm" : "Pulse raised"; a.appendChild(big);
+        var small = document.createElement("div"); small.className = "small";
+        var phase = String(m.phase || "").replace(/[^a-z \-]/gi, "");
+        small.textContent = (phase ? phase.charAt(0).toUpperCase() + phase.slice(1) + " at " : "At ") + num(f.alt[m.i]) + " m"; a.appendChild(small);
+        b.appendChild(a);
+        var at = document.createElement("span"); at.className = "at"; at.textContent = dur(f.t[m.i] - f.t[0]); b.appendChild(at);
+        b.addEventListener("click", function () { show(m.i, true); $("map").scrollIntoView({ behavior: "smooth", block: "center" }); });
+        list.appendChild(b);
+        m.dot = dot;
+      });
+      $("momentsTile").style.display = "";
+      if (!(f.moments || []).length) { var p = document.createElement("div"); p.className = "small"; p.style.padding = "8px 0"; p.textContent = "The pulse stayed close to the pilot's calm level all flight."; list.appendChild(p); }
+      $("pulseNote").textContent = "The colours show this pilot's pulse against their own calm level, never against anyone else's. "
+        + "They describe the pulse only and are not a health measure." + (f.conf ? " Confidence: " + (f.conf === "medium" ? "medium" : "low") + "." : "");
+    }
+    setMode(f.s ? "pulse" : "climb");
+    if (f.moments) f.moments.forEach(function (m) { if (m.dot) m.dot.style.background = css(three(f.cs ? SAFE_LO : CALM, f.cs ? SAFE_MID : MID, f.cs ? SAFE_HI : RAISED)(f.s[m.i] / 100)); });
+
+    if (f.until) {
+      var d = new Date(f.until);
+      var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      $("until").textContent = "The pilot chose to share this flight and can remove it at any time. Without that it stays here until "
+        + d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear() + ".";
+    }
+
+    $("modePulse").addEventListener("click", function () { if (f.s) setMode("pulse"); });
+    $("modeClimb").addEventListener("click", function () { setMode("climb"); });
+    function point(e) { show(nearest(e.clientX), false); }
+    cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); point(e); });
+    cv.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" || e.buttons) point(e); });
+    window.addEventListener("resize", drawChart);
+    if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawChart);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawChart);
+  }
+
+  $("site").textContent = "Loading";
+  fetch(base + "/rest/v1/rpc/get_flight", {
+    method: "POST",
+    headers: { "apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ p_id: id }),
+    cache: "no-store"
+  }).then(function (r) {
+    return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, j: j }; });
+  }).then(function (res) {
+    if (res.ok && res.j && Array.isArray(res.j.lat) && Array.isArray(res.j.lon) && res.j.lat.length > 1 && res.j.lon.length === res.j.lat.length) {
+      try { render(res.j); } catch (e) { fail("A flight", "This flight could not be shown. Try again later."); }
+    } else if (res.j && res.j.message === "no_flight") {
+      fail("Not shared", "This flight is no longer on the web. The pilot removed it, or it was shared more than 12 months ago.");
+    } else {
+      fail("A flight", "Could not load the flight just now. Try again in a moment.");
+    }
+  }).catch(function () {
+    fail("A flight", "No connection. Check your signal and open the link again.");
+  });
+  window.addEventListener("hashchange", function () { location.reload(); });
+})();
+</script>
+</body>
+</html>

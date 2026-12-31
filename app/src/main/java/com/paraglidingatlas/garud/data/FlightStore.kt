@@ -104,13 +104,17 @@ object FlightStore {
     fun delete(context: Context, id: String) {
         // G0: the game keeps a tombstone, so an award this flight was the evidence for is taken back.
         runCatching { com.paraglidingatlas.garud.game.GameStore.tombstone(context, id) }
+        runCatching { WebShareStore.onFlightDeleted(context, id) } // Wave 8, 8.1: its page on the web goes too
         File(root(context), id).deleteRecursively()
         changed()
     }
 
     /** Removes every sample (fictional) flight, leaving real ones alone. */
     fun deleteDemos(context: Context) {
-        root(context).listFiles()?.filter { DemoFlights.isDemo(it.name) }?.forEach { it.deleteRecursively() }
+        root(context).listFiles()?.filter { DemoFlights.isDemo(it.name) }?.forEach {
+            runCatching { WebShareStore.onFlightDeleted(context, it.name) } // Wave 8, 8.1
+            it.deleteRecursively()
+        }
         changed() // G0
     }
 

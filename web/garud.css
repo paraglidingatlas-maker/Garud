@@ -1,0 +1,44 @@
+/* Shared look of Garud's web pages (flight page, Get Garud). The live viewer keeps its own copy of the basics. */
+:root {
+  --bg: #ECEEF1; --tile: #FFFFFF; --tx: #121418; --mu: #6B7280; --ln: rgba(0,0,0,.08);
+  --ok: #0E9F7E; --sky: #2B8FD6; --warn: #D99A00; --orange: #FF5F00; --red: #D92D20; --hero: #111418;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0A0B0D; --tile: #17191D; --tx: #F2F3F5; --mu: #8D939E; --ln: rgba(255,255,255,.12);
+    --ok: #3DDBB0; --sky: #5AB4F2; --warn: #FFD24D; --hero: #1E232A;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--tx); }
+body { font-family: "Inter Tight", system-ui, sans-serif; font-weight: 500; padding: 14px 14px 28px;
+       padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+.tile { background: var(--tile); border-radius: 22px; padding: 14px 16px; }
+.kicker { font-size: 12px; font-weight: 700; color: var(--mu); letter-spacing: .02em; }
+header { display: flex; align-items: flex-end; gap: 12px; }
+header .who { flex: 1; min-width: 0; }
+h1 { margin: 2px 0 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.badge { font-size: 12px; font-weight: 800; color: var(--orange); background: rgba(255,95,0,.16);
+         padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+.test { color: var(--sky); background: rgba(43,143,214,.16); }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 620px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+.val { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-top: 4px; }
+.val small { font-size: 14px; font-weight: 700; color: var(--mu); letter-spacing: 0; margin-left: 3px; }
+#msg { display: none; font-size: 15px; font-weight: 700; }
+#msg.on { display: block; }
+footer { font-size: 12px; color: var(--mu); line-height: 1.45; }
+footer a { color: var(--mu); }
+.leaflet-container { font-family: inherit; }
+.dot { width: 18px; height: 18px; border-radius: 50%; background: var(--orange); border: 3px solid #fff;
+       box-shadow: 0 1px 6px rgba(0,0,0,.4); }
+
+/* The "Get Garud" tile: the same on every page. */
+.get { display: flex; align-items: center; gap: 14px; background: var(--hero); color: #F2F3F5; }
+.get > div { flex: 1; min-width: 0; }
+.get-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.get-text { font-size: 14px; color: #B5BAC3; line-height: 1.35; margin-top: 2px; }
+.get-btn { flex: none; background: var(--orange); color: #fff; font-weight: 800; font-size: 16px; text-decoration: none;
+           padding: 14px 18px; border-radius: 18px; white-space: nowrap; }
+@media (max-width: 420px) { .get { flex-direction: column; align-items: stretch; } .get-btn { text-align: center; } }

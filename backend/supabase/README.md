@@ -1,7 +1,7 @@
 # Garud live service (Supabase)
 
-The small online part of Garud: live positions for the share link (S2), crash and SOS alerts (S3) and tour groups
-(T1). One file, `schema.sql`, holds everything. The app and the web viewer talk to it with plain HTTPS calls to
+The small online part of Garud: live positions for the share link (S2), crash and SOS alerts (S3), tour groups
+(T1), crash reports (R8) and flight pages on the web (8.1). One file, `schema.sql`, holds everything. The app and the web viewer talk to it with plain HTTPS calls to
 `https://<project>.supabase.co/rest/v1/rpc/<function>`; no Supabase SDK.
 
 ## How to apply it
@@ -39,6 +39,7 @@ caller's token. Tokens are never stored, only their SHA-256.
 | `tracks` | One row per phone: id, token hash, pilot name (at most 40 characters, control and bidirectional override characters removed), when it joined its group, state (`ground`, `flying`, `landed_ok`, `need_pickup`, `picked_up`, `sos`, `crash`), battery %, group code, when it was made and last used. |
 | `positions` | Live points: track id, time, latitude, longitude, height, climb, speed. |
 | `groups` | Tour groups: join code, guide token hash, name, when made and last used. |
+| `flights` | Wave 8, 8.1: flights a pilot put on the web (the flight page, `web/flight/`): id (the link), token hash, the page's content as JSON (track of at most 1500 points, heights, climb, and the pulse level and moments if the pilot left them on; name and site cleaned), when made and when last shared. |
 | `alerts` | Crash and SOS alerts: track, kind, time, position, when cancelled, and the state before it (kept for reference). |
 
 ## Functions
@@ -61,13 +62,16 @@ caller's token. Tokens are never stored, only their SHA-256.
 | `get_group(p_code, p_guide_token)` | guide | Every pilot's handle (as `id`), name, state, battery, when they joined (`joined_at`), last position and active alert. |
 | `delete_group(p_code, p_guide_token)` | guide | Ends the group; the pilots stay, without a group. |
 | `report_problem(p_install, p_kind, p_app, p_os, p_device, p_text)` | anyone (Wave 5, R8) | Stores a crash report or feedback (`kind` crash or feedback, text up to 20 000 characters) in `reports`. At most 10 an hour per install, 1000 an hour and 5000 a day in all, and none while `reports` holds 50 000 rows or more (`busy`). The app removes positions, numbers and names first; `install` is a random id, not the live identity. |
+| `share_flight(p_id, p_token, p_flight)` | phone (Wave 8, 8.1) | Puts a flight page on the web, or with the right token replaces it and starts its 12 months again. `p_flight` needs equal-length arrays `lat` and `lon` (2 to 1500 real positions); `t`, `alt`, `v`, `s`, when present, the same length; at most 200 000 characters. At most 200 new pages an hour and 5000 in all (`busy`). |
+| `get_flight(p_id)` | anyone with the id | The page's content plus `shared_at` and `until` (epoch ms); error `no_flight`. |
+| `delete_flight(p_id, p_token)` | phone | "Remove from the web"; error `no_flight` when already gone. |
 | `cleanup()` | owner only (pg_cron, SQL editor) | Retention, see below. Not callable with the publishable key. |
 
 State rules: a push does not overwrite `crash` or `sos` while the alert is active, and a push saying `ground` does
 not overwrite `landed_ok`, `need_pickup` or `picked_up` (a push saying `flying`, a new take-off, does).
 
 Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001", "message": "<code>"}`. Codes:
-`bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`, `busy`.
+`bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`, `no_flight`, `busy`.
 
 ## Retention
 
@@ -75,6 +79,7 @@ Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001",
   deletes everything older).
 - A track left in `crash` or `sos` with no open alert (for example its alert aged out) is set back to `ground`.
 - Crash reports and feedback older than **90 days** are deleted (Wave 5, R8).
+- Flight pages (Wave 8, 8.1) are deleted **365 days** after they were last shared, or at once by the pilot.
 - Groups and tracks not used for **14 days** are deleted. A phone whose track was removed registers it again with
   the same id the next time it sends, so its link keeps working.
 
@@ -104,11 +109,11 @@ Everything (in the SQL editor):
 
 ```sql
 select cron.unschedule('garud-cleanup');  -- only if pg_cron is on
-drop table if exists public.alerts, public.positions, public.tracks, public.groups cascade;
+drop table if exists public.alerts, public.positions, public.tracks, public.groups, public.reports, public.flights cascade;
 ```
 
 Then run `schema.sql` again for a clean start. To delete only the data and keep the setup:
 
 ```sql
-truncate public.alerts, public.positions, public.tracks, public.groups;
+truncate public.alerts, public.positions, public.tracks, public.groups, public.flights;
 ```

@@ -58,6 +58,13 @@
   .up { color: var(--ok); } .down { color: var(--orange); }
   #msg { display: none; font-size: 15px; font-weight: 700; }
   #msg.on { display: block; }
+  .get { display: flex; align-items: center; gap: 14px; background: var(--hero); color: #F2F3F5; }
+  .get > div { flex: 1; min-width: 0; }
+  .get-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .get-text { font-size: 14px; color: #B5BAC3; line-height: 1.35; margin-top: 2px; }
+  .get-btn { flex: none; background: var(--orange); color: #fff; font-weight: 800; font-size: 16px; text-decoration: none;
+             padding: 14px 18px; border-radius: 18px; white-space: nowrap; }
+  @media (max-width: 420px) { .get { flex-direction: column; align-items: stretch; } .get-btn { text-align: center; } }
   footer { font-size: 12px; color: var(--mu); line-height: 1.45; }
   footer a { color: var(--mu); }
   .leaflet-container { font-family: inherit; }
@@ -96,6 +103,15 @@
   </section>
   <div class="tile"><div class="kicker">Last update</div><div class="val" id="ago" style="font-size:24px">-</div>
     <div class="kicker" id="pos" style="margin-top:6px"></div></div>
+
+  <!-- Wave 8, 8.1: the same "Get Garud" tile as on the flight page. -->
+  <section class="tile get">
+    <div>
+      <div class="get-title">Garud</div>
+      <div class="get-text">The flight companion for paraglider pilots: your flight and your body, side by side.</div>
+    </div>
+    <a class="get-btn" href="../get/">Get Garud</a>
+  </section>
 
   <footer>
     Positions come from the pilot's phone when it has signal, so they can be minutes old. If you think the pilot is

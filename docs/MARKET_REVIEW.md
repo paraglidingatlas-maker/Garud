@@ -66,7 +66,7 @@ here is built until the owner picks it; picked items move into `docs/ROADMAP.md`
 
 | # | Addition | What | Effort |
 |---|---|---|---|
-| 8.1 | Flight page on the web | A shared flight with its stress map, opened in any browser, with "Get Garud"; same button on the live and tour viewers | M |
+| 8.1 | Flight page on the web (built 31 Dec 2026) | A shared flight with its stress map, opened in any browser, with "Get Garud"; same button on the live and tour viewers | M |
 | 8.2 | End-of-tour report (built 31 Dec 2026) | For each tour client: flights, stress progress, best moment, and a request for a testimonial (fixes the missing testimonials) | S to M |
 | 8.3 | Guide and school dashboard | Roster, students' flights and readiness, instructor sign-off and comments pinned to the track | L |
 | 8.4 | Accounts and cloud sync | Email sign-in on Supabase, logbook in the cloud (EU), delete in the app and on the web (Play requires both) | M |

@@ -16,7 +16,7 @@ import java.net.URL
  * Every call runs on [Dispatchers.IO] and never throws: no network or a timeout is `Failed(offline = true)`, a
  * server refusal is `Failed(code)` with the SQL function's code (`bad_token`, `no_group`, ...).
  */
-class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi {
+class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi, WebShareApi {
     private val base = baseUrl.trim().trimEnd('/')
 
     override suspend fun registerTrack(id: String, token: String, name: String): LiveResult<Unit> =
@@ -68,6 +68,13 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi {
     suspend fun reportProblem(install: String, kind: String, app: String, os: String, device: String, text: String): LiveResult<Unit> =
         call("report_problem", LiveJson.args("p_install" to install, "p_kind" to kind, "p_app" to app, "p_os" to os,
             "p_device" to device, "p_text" to text)) { }
+
+    // Wave 8, 8.1: the flight page on the web.
+    override suspend fun shareFlight(id: String, token: String, flight: JSONObject): LiveResult<Unit> =
+        call("share_flight", LiveJson.args("p_id" to id, "p_token" to token, "p_flight" to flight)) { }
+
+    override suspend fun deleteFlight(id: String, token: String): LiveResult<Unit> =
+        call("delete_flight", LiveJson.args("p_id" to id, "p_token" to token)) { }
 
     private suspend fun <T> call(fn: String, body: JSONObject, parse: (String) -> T): LiveResult<T> = withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null

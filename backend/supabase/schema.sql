@@ -9,7 +9,7 @@
 -- which are SECURITY DEFINER and check their own inputs and tokens. Tokens are never stored: only their SHA-256.
 --
 -- Errors are raised as plain exceptions whose message is a short code the app understands:
---   bad_input, bad_token, no_track, no_group, code_taken, not_in_group, no_alert, busy
+--   bad_input, bad_token, no_track, no_group, code_taken, not_in_group, no_alert, no_flight, busy
 --
 -- busy: too many new tracks or groups in the last hour across the whole service (a simple abuse limit); try later.
 
@@ -89,6 +89,23 @@ revoke all on table public.reports from public;
 revoke all on table public.reports from anon, authenticated;
 revoke all on sequence public.reports_id_seq from public;
 revoke all on sequence public.reports_id_seq from anon, authenticated;
+
+-- Wave 8, 8.1: flights a pilot chose to put on the web (the flight page, web/flight/). One row per shared flight:
+-- a random 12-character id (the link), the SHA-256 of the phone's write token, and the page's content as the phone
+-- built it (track thinned to at most 1500 points, heights, climb, and the pulse colours if the pilot left them on).
+-- Removed by the pilot at any time, and by cleanup 12 months after it was last shared.
+create table if not exists public.flights (
+    id          text primary key,
+    token_hash  text not null,
+    body        jsonb not null,
+    created_at  timestamptz not null default now(),
+    shared_at   timestamptz not null default now()
+);
+create index if not exists flights_created_idx on public.flights (created_at);
+create index if not exists flights_shared_idx on public.flights (shared_at);
+alter table public.flights enable row level security;
+revoke all on table public.flights from public;
+revoke all on table public.flights from anon, authenticated;
 
 create index if not exists positions_t_idx on public.positions (t);
 create index if not exists tracks_created_idx on public.tracks (created_at);
@@ -261,6 +278,8 @@ declare n int;
 begin
     if p_table = 'tracks' then
         select count(*) into n from public.tracks where created_at > now() - interval '1 hour';
+    elsif p_table = 'flights' then -- Wave 8, 8.1
+        select count(*) into n from public.flights where created_at > now() - interval '1 hour';
     elsif p_table = 'reports' then -- Wave 5, R8
         select count(*) into n from public.reports where created_at > now() - interval '1 hour';
     else
@@ -616,6 +635,100 @@ begin
     end if;
 end $$;
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Wave 8, 8.1: the flight page on the web
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- How long a shared flight stays on the web after it was last shared.
+create or replace function public._garud_flight_keep() returns interval
+language sql immutable
+set search_path = public
+as $$ select interval '365 days' $$;
+
+-- Puts a flight on the web, or with the right token replaces it (and starts its 12 months again). p_flight is the
+-- page's content: an object with equal-length arrays lat and lon (2 to 1500 points, real positions) and, when
+-- present, t, alt, v and s of the same length; at most 200 000 characters as text. The pilot and site names are
+-- cleaned like every other name. At most 200 new flights an hour and 5000 in all across the service (busy).
+create or replace function public.share_flight(p_id text, p_token text, p_flight jsonb) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    h text;
+    n int;
+    k text;
+    b jsonb;
+    bad boolean;
+begin
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_token(p_token);
+    if p_flight is null or jsonb_typeof(p_flight) <> 'object' or length(p_flight::text) > 200000 then
+        perform public._garud_fail('bad_input');
+    end if;
+    if jsonb_typeof(p_flight -> 'lat') is distinct from 'array' or jsonb_typeof(p_flight -> 'lon') is distinct from 'array' then
+        perform public._garud_fail('bad_input');
+    end if;
+    n := jsonb_array_length(p_flight -> 'lat');
+    if n < 2 or n > 1500 or jsonb_array_length(p_flight -> 'lon') <> n then perform public._garud_fail('bad_input'); end if;
+    foreach k in array array['t', 'alt', 'v', 's'] loop
+        if p_flight ? k and (jsonb_typeof(p_flight -> k) <> 'array' or jsonb_array_length(p_flight -> k) <> n) then
+            perform public._garud_fail('bad_input');
+        end if;
+    end loop;
+    begin
+        select exists (select 1 from jsonb_array_elements_text(p_flight -> 'lat') x where x is null or x::double precision not between -90 and 90)
+            or exists (select 1 from jsonb_array_elements_text(p_flight -> 'lon') x where x is null or x::double precision not between -180 and 180)
+        into bad;
+    exception when others then
+        bad := true; -- not numbers
+    end;
+    if bad then perform public._garud_fail('bad_input'); end if;
+
+    b := p_flight
+        || jsonb_build_object('name', public._garud_clean_name(p_flight ->> 'name'))
+        || jsonb_build_object('site', public._garud_clean_name(p_flight ->> 'site'));
+    h := public._garud_hash(p_token);
+    if not exists (select 1 from public.flights where id = p_id) then
+        perform public._garud_check_rate('flights', 200);
+        if exists (select 1 from public.flights offset 4999 limit 1) then perform public._garud_fail('busy'); end if;
+    end if;
+    insert into public.flights (id, token_hash, body) values (p_id, h, b)
+    on conflict (id) do nothing;
+    if not found then
+        update public.flights set body = b, shared_at = now() where id = p_id and token_hash = h;
+        if not found then perform public._garud_fail('bad_token'); end if;
+    end if;
+end $$;
+
+-- What the flight page shows. No token: knowing the 12-character id is the permission to read.
+create or replace function public.get_flight(p_id text) returns jsonb
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare r public.flights;
+begin
+    perform public._garud_check_id(p_id);
+    select * into r from public.flights where id = p_id;
+    if not found then perform public._garud_fail('no_flight'); end if;
+    return r.body || jsonb_build_object('shared_at', public._garud_ms(r.shared_at),
+                                        'until', public._garud_ms(r.shared_at + public._garud_flight_keep()));
+end $$;
+
+-- "Remove from the web": the page stops working at once. no_flight when it is already gone.
+create or replace function public.delete_flight(p_id text, p_token text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare r public.flights;
+begin
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_token(p_token);
+    select * into r from public.flights where id = p_id for update;
+    if not found then perform public._garud_fail('no_flight'); end if;
+    if r.token_hash <> public._garud_hash(p_token) then perform public._garud_fail('bad_token'); end if;
+    delete from public.flights where id = p_id;
+end $$;
+
 -- Guide only: ends the group. Pilots stay, with no group.
 create or replace function public.delete_group(p_code text, p_guide_token text) returns void
 language plpgsql security definer
@@ -648,6 +761,8 @@ begin
         select id from public.tracks where last_at < idle limit p_limit));
     delete from public.reports where id = any(array( -- Wave 5, R8
         select id from public.reports where created_at < now() - interval '90 days' limit p_limit));
+    delete from public.flights where id = any(array( -- Wave 8, 8.1
+        select id from public.flights where shared_at < now() - public._garud_flight_keep() limit p_limit));
     update public.tracks set state = 'ground' where id = any(array(
         select tr.id from public.tracks tr
         where tr.state in ('crash', 'sos')
@@ -672,7 +787,8 @@ revoke all on function
     public._garud_ts(bigint), public._garud_track(text, text), public._garud_group(text, text),
     public._garud_alert(text), public._garud_handle(text, text), public._garud_settled_state(text),
     public._garud_after_cancel(text), public._garud_check_rate(text, int), public._garud_check_handle(text),
-    public._garud_cleanup(int),
+    public._garud_cleanup(int), public._garud_flight_keep(),
+    public.share_flight(text, text, jsonb), public.get_flight(text), public.delete_flight(text, text), -- Wave 8, 8.1
     public.register_track(text, text, text),
     public.push_positions(text, text, jsonb, text, int),
     public.set_state(text, text, text),
@@ -708,7 +824,8 @@ grant execute on function
     public.remove_pilot(text, text, text),
     public.get_group(text, text),
     public.delete_group(text, text),
-    public.report_problem(text, text, text, text, text, text) -- Wave 5, R8
+    public.report_problem(text, text, text, text, text, text), -- Wave 5, R8
+    public.share_flight(text, text, jsonb), public.get_flight(text), public.delete_flight(text, text) -- Wave 8, 8.1
 to anon;
 -- cleanup() is for pg_cron and the owner only (an earlier version granted it to anon: the revoke above takes it back).
 

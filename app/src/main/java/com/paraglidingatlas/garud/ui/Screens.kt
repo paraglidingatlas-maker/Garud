@@ -45,6 +45,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onEdit = { router.open(Screen.EditFlight(screen.id)) }, // Wave 5, R7
             onManoeuvres = { router.open(Screen.Manoeuvres(screen.id)) }, // Wave 7, 7.5 and 7.6
             onScarePlan = { router.open(Screen.Confidence) }, // Wave 7, 7.3
+            onWebPage = { router.open(Screen.WebShare(screen.id)) }, // Wave 8, 8.1
             onScreen = open) // G1
         // Keyed, so stepping to the next finding starts the screen (and its map) afresh.
         is Screen.Finding -> key(screen.key) {
@@ -74,7 +75,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         is Screen.Retrieve -> RetrieveScreen(screen.id, onBack = back)
         Screen.Gear -> GearScreen(onBack = back)
         is Screen.Replay -> ReplayScreen(screen.id, onBack = back)
-        is Screen.ShareCard -> ShareCardScreen(screen.id, onBack = back)
+        is Screen.ShareCard -> ShareCardScreen(screen.id, onBack = back, onWebPage = { router.open(Screen.WebShare(screen.id)) })
+        is Screen.WebShare -> key(screen.key) { WebShareScreen(screen.id, onBack = back) } // Wave 8, 8.1
         Screen.Weather -> WeatherScreen(onBack = back)
         // Wave 2, A1 and A2. Keyed, so stepping to the next thermal starts the screen (and its map) afresh.
         is Screen.Thermal -> key(screen.key) {

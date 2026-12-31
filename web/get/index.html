@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Get Garud</title>
+<meta name="description" content="Garud is a flight companion for paraglider pilots: your flight and your body, side by side.">
+<meta property="og:title" content="Garud, the flight companion for paraglider pilots">
+<meta property="og:description" content="Your flight and your body, side by side.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../garud.css">
+<script src="config.js"></script>
+<style>
+  .hero { background: linear-gradient(135deg, #16325F, #0A1630); color: #F2F3F5; border-radius: 26px; padding: 26px 22px;
+          display: flex; gap: 18px; align-items: center; }
+  .hero svg { width: 96px; height: 96px; flex: none; }
+  .hero h1 { font-size: 40px; }
+  .hero p { margin: 6px 0 0; font-size: 17px; font-weight: 700; color: #C9D3E6; line-height: 1.3; }
+  ul { margin: 6px 0 0; padding-left: 20px; font-size: 16px; line-height: 1.5; }
+  .state { font-size: 17px; font-weight: 800; margin-top: 4px; }
+  .text { font-size: 15px; line-height: 1.45; margin: 6px 0 0; }
+  .btn { display: none; margin-top: 12px; background: var(--orange); color: #fff; font-weight: 800; font-size: 16px;
+         text-decoration: none; padding: 14px 18px; border-radius: 18px; text-align: center; }
+  .btn.on { display: block; }
+  .btn.plain { background: var(--bg); color: var(--tx); }
+  @media (max-width: 420px) { .hero { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <svg viewBox="0 0 108 108" role="img" aria-label="Garud">
+      <g transform="translate(0 4.5) translate(54 49.5) scale(1.15) translate(-54 -49.5)">
+        <path fill="#FF6A10" d="M54,30 C55.6,32.5 56.6,35.5 56.8,39 C60,40.5 63,41 67,40 C73,38.5 79,36 85,32 C83,38 79,43.5 73,47.5 C68,51 62,53.5 58.5,57 L62,67 L58,65 L54,69 L50,65 L46,67 L49.5,57 C46,53.5 40,51 35,47.5 C29,43.5 25,38 23,32 C29,36 35,38.5 41,40 C45,41 48,40.5 51.2,39 C51.4,35.5 52.4,32.5 54,30 Z"/>
+      </g>
+    </svg>
+    <div>
+      <h1>Garud</h1>
+      <p>The flight companion for paraglider pilots: your flight and your body, side by side.</p>
+    </div>
+  </section>
+
+  <section class="tile">
+    <div class="kicker">What it does</div>
+    <ul>
+      <li>Records your flight on an Android phone: vario with sound, glide, wind, map, airspace.</li>
+      <li>Shows afterwards where your pulse rose, with a chest strap, against your own calm level.</li>
+      <li>Helps you decide before take-off: your limits, the forecast and how current you are.</li>
+      <li>Live tracking, SOS and a tour mode for guided groups.</li>
+    </ul>
+  </section>
+
+  <section class="tile">
+    <div class="kicker">Where to get it</div>
+    <div class="state" id="state">Garud is being tested and is not on Google Play yet.</div>
+    <p class="text" id="text">It is made by Paragliding Atlas. The public version for Android comes after the test flights.</p>
+    <a class="btn" id="play" href="#" rel="noopener">Get it on Google Play</a>
+    <a class="btn" id="test" href="#" rel="noopener">Download the Android test version</a>
+    <a class="btn plain on" id="atlas" href="https://paraglidingatlas.com" rel="noopener">Visit Paragliding Atlas</a>
+  </section>
+
+  <footer>Garud describes your flight and your pulse. It is not a medical device and not an emergency service.</footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var g = window.GARUD_GET || {};
+  function link(id, url) {
+    if (!/^https:\/\//.test(url || "")) return false;
+    var a = document.getElementById(id); a.href = url; a.className = "btn on"; return true;
+  }
+  if (link("play", g.playUrl)) {
+    document.getElementById("state").textContent = "Garud is on Google Play.";
+    document.getElementById("text").textContent = "For Android phones. Made by Paragliding Atlas.";
+  } else if (link("test", g.testUrl)) {
+    document.getElementById("text").textContent = "It is made by Paragliding Atlas. You can try the test version on an Android phone now; the public version comes after the test flights.";
+  }
+})();
+</script>
+</body>
+</html>

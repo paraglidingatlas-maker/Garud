@@ -53,6 +53,7 @@ fun DebriefScreen(
     onEdit: () -> Unit = {}, // Wave 5, R7: site, wing and notes
     onManoeuvres: () -> Unit = {}, // Wave 7, 7.5 and 7.6: manoeuvres and collapse-like moments of this flight
     onScarePlan: () -> Unit = {}, // Wave 7, 7.3: the return-after-a-scare plan (confidence screen)
+    onWebPage: () -> Unit = {}, // Wave 8, 8.1: the flight page on the web
     onScreen: (Screen) -> Unit = {} // G1
 ) {
     val context = LocalContext.current
@@ -91,13 +92,16 @@ fun DebriefScreen(
         onManoeuvres = onManoeuvres, // Wave 7, 7.5 and 7.6
         onScarePlan = onScarePlan, // Wave 7, 7.3
         onScreen = onScreen, // G1
+        onWebPage = onWebPage, // Wave 8, 8.1
         judgement = judgement // G0, E1
     )
 
     if (confirmDelete) {
         BentoConfirm(
             title = "Delete this flight?",
-            text = "The track and heart rate data are removed from this phone. This cannot be undone.",
+            text = "The track and heart rate data are removed from this phone. This cannot be undone." +
+                // Wave 8, 8.1
+                if (com.paraglidingatlas.garud.data.WebShareStore.get(context, id) != null) " Its page on the web is removed too." else "",
             confirm = "Delete flight",
             dismiss = "Keep it",
             onConfirm = {
@@ -130,7 +134,8 @@ fun DebriefContent(
     onScarePlan: () -> Unit = {}, // Wave 7, 7.3
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     judgement: com.paraglidingatlas.garud.game.Judgement? = null, // G0, E1
-    onScreen: (Screen) -> Unit = {} // G1
+    onScreen: (Screen) -> Unit = {}, // G1
+    onWebPage: () -> Unit = {} // Wave 8, 8.1
 ) {
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -298,6 +303,7 @@ fun DebriefContent(
 
         if (!imported) VoiceNotesCard(f, latest) // Wave 5, R5
         Spacer(Modifier.height(4.dp))
+        WidePill("Flight page on the web", onWebPage) // Wave 8, 8.1
         WidePill("Share IGC track", onShareIgc)
         WidePill("Share full data (CSV)", onShareCsv)
         WidePill("Delete flight", onDelete, color = c.pulse)

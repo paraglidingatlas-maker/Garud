@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.86** (`test-86`, commit 732a1ee, competition setup and sample task, chat 17; sent as a file in chat 17). Before it **0.1.84** (`test-84`, commit e0048ff, starter Garud, chat 17). Before it **0.1.74** (`test-74`, commit d986f39, G1: trophies, passport, discovery, Good Calls, ground log; sent as a file in chat 13). Before it **0.1.69** (`test-69`, commit 1d6c933, G0 with review and screen fixes; sent as a file in chat 12). Before it **0.1.53** (`test-53`, commit 39231fa): same as 0.1.50 with the Night flight icon back (owner, chat 11). Before it **0.1.50** (`test-50`, commit aedae7a, Waves 6 and 7): Bluetooth vario, altimeter setting (Auto/QNH/take-off height), thermal assistant, choose your flight pages, battery planner and low-power mode, PureTrack (needs a key), readiness from a watch or ring (Health Connect), go or no-go with personal limits, currency check, flyable for you, fear and confidence trend with a return-after-a-scare plan, licence logbook PDF, SIV and manoeuvre log, collapse-like moments; 655 unit tests. Before it 0.1.45 (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: 0.1.93** (`test-93`, chat 19: flight page on the web, 8.1; before it 0.1.91, Wave 8 tour report and accessibility, and 0.1.88, build 3). Older: **0.1.86** (`test-86`, commit 732a1ee, competition setup and sample task, chat 17; sent as a file in chat 17). Before it **0.1.84** (`test-84`, commit e0048ff, starter Garud, chat 17). Before it **0.1.74** (`test-74`, commit d986f39, G1: trophies, passport, discovery, Good Calls, ground log; sent as a file in chat 13). Before it **0.1.69** (`test-69`, commit 1d6c933, G0 with review and screen fixes; sent as a file in chat 12). Before it **0.1.53** (`test-53`, commit 39231fa): same as 0.1.50 with the Night flight icon back (owner, chat 11). Before it **0.1.50** (`test-50`, commit aedae7a, Waves 6 and 7): Bluetooth vario, altimeter setting (Auto/QNH/take-off height), thermal assistant, choose your flight pages, battery planner and low-power mode, PureTrack (needs a key), readiness from a watch or ring (Health Connect), go or no-go with personal limits, currency check, flyable for you, fear and confidence trend with a return-after-a-scare plan, licence logbook PDF, SIV and manoeuvre log, collapse-like moments; 655 unit tests. Before it 0.1.45 (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -767,7 +767,50 @@ XContest uses. The request text for the owner to send is in section 4 of that fi
 vali.fai-civl.org could not be read from the cloud box, so the official pages are unconfirmed (marked in the file).
 Waiting on: the owner sending the request, and CIVL's answer.
 
-**Next (chat 19, started by the owner because chat 18 was at the chain limit, depth 8 of 8):** the owner has already
+**Chat 19, 31 Dec 2026: 8.1 flight page on the web, built (build 0.1.93; one chat, medium effort, no workflow).**
+- **What it is.** From a flight's debrief (or its Share card screen), "Flight page on the web" opens a new screen
+  (`ui/WebShareScreen.kt`, `Screen.WebShare`). The pilot presses "Put this flight on the web" and gets a link,
+  `https://paraglidingatlas-maker.github.io/Garud/flight/#<12 characters>`, to share, copy or open. Anyone with the
+  link sees the page in a browser: the track on a map, the height line, four numbers (airtime, distance, highest,
+  best climb), and a "Get Garud" button. With pulse on the flight the track and the line are coloured by pulse
+  (the app's blue, violet, red; blue, grey, orange if the pilot uses colour-blind-safe colours) with up to five
+  numbered "where the pulse rose most" moments; a Pulse / Climb switch changes the colours. With no pulse the
+  page colours by climb, so it works without a strap. A sample flight's page says "Sample flight".
+- **Where a shared flight is stored (decided here):** in the owner's Supabase project, new table `flights`, as the
+  page's content built on the phone (track thinned to at most 1200 points, heights, climb, pulse level 0 to 100,
+  moments). Nothing is sent until the pilot presses the button. Two switches: "Show my name" and "Show where my
+  pulse rose" (both on when there is a name and a pulse; "Update the page" changes them later and keeps the link).
+  **Removing:** "Remove from the web" on the same screen (the link stops at once); deleting the flight removes its
+  page too; without signal the removal waits and runs when the app next opens (`WebShareStore.flush`); and the
+  service removes a page by itself 12 months after it was last put up. The phone keeps each page's id and write
+  token in the "garud.webshare" preferences file, which is in no backup and not in the export zip, so a page made
+  on a phone that is then lost or reset can only run out after its 12 months (or be deleted by the owner in Supabase).
+- **Public words:** the page says "pulse", "calm" and "raised", never "stress", "tense" or "fear" (the limit from the
+  edge research), and "not a health measure".
+- **Service:** migration `garud_flight_pages` applied to the live project (the owner's "build" was the go-ahead;
+  it only adds): `share_flight`, `get_flight`, `delete_flight`, limits 200 new pages an hour, 5000 in all, 200 000
+  characters a page, error `no_flight`. Mirrored in `backend/supabase/schema.sql`, tested in `test.sql` on local
+  PostgreSQL 16, and checked from outside with curl on the live project (share, read, wrong token refused, delete,
+  table closed).
+- **Web:** `web/flight/index.html` (the page), `web/garud.css` (shared look), `web/get/` ("Get Garud": what Garud
+  is, "being tested, not on Google Play yet", a link to paraglidingatlas.com; `web/get/config.js` has `playUrl` and
+  `testUrl`, both empty, which turn on a Google Play button or an "Android test version" button). The live viewer has
+  the same "Get Garud" tile. There is **no tour viewer on the web** (the guide's view is in the app), so no button
+  there. `web/index.html` now opens `get/` instead of `live/`.
+- 876 unit tests pass (10 new, `WebShareTest`), lint clean. The pages were looked at in a browser with invented data
+  (phone width light and dark, wide, the "no longer shared" state); the share screen with Paparazzi (removed again).
+  **Not checked:** a real phone putting a real flight up end to end (the phone-to-service call is the same code path
+  as live tracking, and the service was checked with curl); link previews in WhatsApp and similar show a fixed title
+  and no picture.
+- **Open for the owner:** (1) whether "Get Garud" may offer the Android test version to anyone with a link
+  (fill `testUrl`), or stays as it is until Google Play; (2) the 12 months; (3) pulse shown by default.
+- Build tools this chat: as in "Build tools in a cloud chat"; PostgreSQL 16 was already in the box
+  (`service postgresql start`, then `test.sql` as user postgres).
+
+**Next (after 8.1):** his phone report on 0.1.84 to 0.1.93, fixes first. Then by his word, in the order offered: 8.4 accounts and cloud
+sync (high effort; would also let a pilot remove web pages from a new phone), 8.5 Pro (needs his decision on free against paid). The CIVL letter waits for him.
+
+**Done in chat 19, kept for the record. The plan was (chat 19 was started by the owner, chat 18 being at the chain limit):** the owner has already
 said "Build web flight page" (Wave 8, 8.1 in `docs/MARKET_REVIEW.md`): a shared flight opened in any browser with its
 stress map and a "Get Garud" button, and the same button on the live and tour viewers. Tell him in one line how heavy
 it is, then build it; do not ask again. One chat, medium effort, no workflow. Starting points: `web/` holds the live
