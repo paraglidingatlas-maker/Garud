@@ -935,7 +935,39 @@ the four pieces left; one chat, medium effort, no workflow). Everything in `docs
   season story against 500 real hours. Nothing from it goes into the public repository except the thinned demo
   tracks.
 
-**Next (chat 24):**
+**Chat 24, 31 Dec 2026 (ran by itself from the handover): the demo flights, built. Spec: `docs/specs/demo.md`.**
+- CI for Spanish and Norwegian was green (builds 0.1.108 and 0.1.109).
+- **What it is:** every build now comes with the owner's own logbook as demo data: **367 real flights, 2020 to 2026,
+  about 476 h**, under "Aninder Singh (IPPI 5)", wing blank. Added by itself on the first start, in the background,
+  newest first; marked Sample; removed and brought back in Settings, Demo. They replace the three invented sample
+  flights (`DemoFlights.addSamples` is gone; the simulated flight stays).
+- **Rules:** still ids `demo-`, so every sample rule holds (no trophies, currency, gear, passport, cloud). Real
+  track, invented pulse (`DemoPulse`), said so on the debrief. No IGC file kept, so no IGC share or XContest upload
+  of a demo flight. A demo flight's web page carries his name, not the phone owner's. Never added while recording.
+- **How:** `tools/demo/build_demo.py <library> app/src/main/assets/demo/flights.zip` trims each recording to its
+  moving part and keeps a fix every 3 s (the landing rule needs 20 fixes a minute, so not 4). 21 of the 388 files
+  hold no flight and are left out. Asset 6.4 MB in the app; about 36 MB on the phone once read in
+  (`data/DemoLibrary.kt`, state in preferences `demo_library`). Seven new texts, in all five language files.
+  `DemoLibraryTest` reads the real asset. 913 tests pass.
+- **Found on the way, not fixed:** an imported IGC with a fix every 4 s or slower never gets a landing event
+  (`EventDetector.landed` wants 20 fixes in the last minute; should count time covered). About 220 of his files end
+  at touch-down, so they have no landing event either; their airtime is the whole trimmed recording.
+- **The library** stays private (`garud-flight-library`, attach with `add_repo`). Not yet used as a test set for
+  thermals, XC score, trophies and the season story against his 480 real hours: a good next use.
+- Build tools this chat: SDK via cmdline-tools into `/opt/android` and the mirror init script, as before; about
+  five minutes.
+
+**Next (chat 25):**
+1. His phone report on the demo build (checklist at the end of `docs/specs/demo.md`), and on 0.1.84 onwards.
+2. Small fix offered: landing detection for slow loggers (above).
+3. Use the library as a test set (thermal finding, XC score, trophies, season story on real flights).
+4. The rest of the old list: picture check of more screens in the longest languages, the Atlas site guide and web
+   pages in other languages (say first whether it is worth it), more of the app into `:shared`.
+5. Still his: the two email templates and first sign-in, the CIVL letter, a second-agent security review of 8.3
+   (offer once), the release steps (Play account, privacy policy page, email sender, Health Connect form), a native
+   reader for each language.
+
+**Older next line (chat 24), done or carried over above:**
 1. Check the CI runs for Spanish and Norwegian; fix if red.
 2. Build the demo data from the owner's library as above: spec first, then the build, then tell him in a few lines.
 3. Then the rest of the old list below: the picture check of more screens in the longest language (now also
