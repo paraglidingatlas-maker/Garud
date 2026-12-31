@@ -959,7 +959,27 @@ the four pieces left; one chat, medium effort, no workflow). Everything in `docs
 - Build tools this chat: SDK via cmdline-tools into `/opt/android` and the mirror init script, as before; about
   five minutes.
 
-**Next (chat 25):**
+- Build **0.1.110** is the demo flights build (green); sent to the owner as a file in the chat (his rule now, section 2).
+  0.1.111 is a docs push, same app.
+
+**Next (chat 25), the owner's word, 31 Dec 2026: "finish points 1 and 2 and then we'll re-evaluate our strategy and take
+a good look on how we stand according to industry standards". Do not ask again; build, then report.**
+- **Point 1, landing for slow loggers:** `EventDetector.landed` (shared `FlightEvents.kt`) refuses a landing with
+  fewer than 20 fixes in the last 60 s, so an IGC with a fix every 4 s or slower never lands. Count time covered
+  instead (for example at least 6 fixes and no gap over 15 s in the window), keep live recording at 1 s behaving as
+  now, add tests (`EventsTest`, `FlightImportTest`). Also think about a recording that simply ends in the air or at
+  touch-down (about 220 of his files): no landing event today, the airtime is the whole recording.
+- **Point 2, his 480 hours as a test set:** attach `garud-flight-library` (`add_repo`, read), build the full 1 s
+  tracks with `tools/demo/build_demo.py <library> <zip outside the repo> 1`, and run thermal finding, the XC score,
+  trophies (game engine) and the season story over them from a test kept out of the repo or reading a path given by
+  an environment variable. Look for wrong take-offs, thermals missed or invented, odd scores, crashes, slow spots;
+  fix what is wrong; write what was found in `docs/specs/demo.md` or a short `docs/research/` note. Nothing from the
+  library goes into this public repository except the thinned demo asset.
+- **Then stop and report**, and prepare for his strategy review: where Garud stands against industry standards
+  (rival apps, release readiness, quality, testing). Offer it; he will say how he wants it.
+- Send any new build as a file in the chat.
+
+**Older list for chat 25, after the above:**
 1. His phone report on the demo build (checklist at the end of `docs/specs/demo.md`), and on 0.1.84 onwards.
 2. Small fix offered: landing detection for slow loggers (above).
 3. Use the library as a test set (thermal finding, XC score, trophies, season story on real flights).
