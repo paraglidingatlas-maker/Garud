@@ -2,6 +2,19 @@
 
 Read `docs/PROJECT_BRIEF.md` first; it is the source of truth. Follow its section 2 (how the owner works).
 
+## The strategy overview is part of every chat (owner, 31 Dec 2026)
+
+`docs/STRATEGY.md` is the standing overview: the aim, where Garud stands, the numbered steps, the owner's own steps,
+decisions, and a change log. Read it after the brief at the start of every chat. Whenever something in it changes (a step
+done or started, a new build, a feature added or dropped, an owner decision), update the file in the same commit as
+the work: the state column, "Where Garud stands", the "Last updated" line and one line in the change log. Steps may be
+added, removed or reordered as needed; say so in the change log and tell the owner in one line.
+
+Then refresh his page, so his link never changes: `pip install markdown`, `python3 tools/strategy_page.py <scratch>/index.html`,
+and republish that file to the artifact with slug `5189fdc5-5319-48d7-82b0-46266cb0b115` (`get_artifact` for the
+version, then `publish_files` with `slug` and `base_version`). Link: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
+End each report to him with the step just done and the step that is next.
+
 ## Switch to a new chat before a chat gets long (owner, 2 Dec 2026)
 
 Hand over to a fresh chat as soon as any of these is true: the chat has been summarised or compacted once;
@@ -55,3 +68,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 24 | Garud Flight Companion 24 | 31 Dec 2026 (takes over from chat 23 after French, Italian, Spanish and Norwegian; builds the demo data from the owner's own flight library, private repo `garud-flight-library`) |
 | 25 | Garud Flight Companion 25 | 31 Dec 2026 (takes over from chat 24 after the demo flights, build 0.1.110; fixes landing detection for slow loggers and runs the owner's library as a test set, then the strategy review) |
 | 26 | Garud Flight Companion 26 | 31 Dec 2026 (takes over from chat 25 after landing for slow loggers and the owner's 367 flights as a test set, build 0.1.113; runs the strategy review the owner asked for) |
+| 27 | Garud Flight Companion 27 | 31 Dec 2026 (takes over from chat 26 after the strategy review, the feature-gap list and the standing overview `docs/STRATEGY.md`; starts step 1, work with XCTrack. Chat 27 is at the chain limit: chat 28 must be started by the owner) |

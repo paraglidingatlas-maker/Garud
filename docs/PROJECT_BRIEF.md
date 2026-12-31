@@ -1026,6 +1026,21 @@ his page: https://claude.ai/artifact/KaKrdvksmm9HddcqPpRHTg (rebuild from the fi
   outside-data box): both links untested, check first. FLARM / FANET listed once for completeness only; his
   decision to drop it stands. The page is rebuilt with `build_gaps.py` logic (markdown to one HTML page; lost with
   the scratchpad, simple to redo).
+- **Owner's direction after the review (31 Dec 2026):** the aim is one app that combines everything so pilots switch
+  to it. He chose to start closing the gaps now instead of the freeze the review advised; phone checks run alongside.
+  He asked for a standing strategy overview updated in every chat: **`docs/STRATEGY.md`** (rule in `CLAUDE.md`; his
+  page https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg, built by `tools/strategy_page.py`). Steps 1 to 13 are there.
+  Told him honestly: full switch is realistic for new Android pilots, possible for club pilots over one to two years,
+  unlikely for competition pilots for years.
+- **Next (chat 27): step 1, work with XCTrack. Do not ask again; start.** First find out from XCTrack's own manual
+  (xctrack.org/manual: tracklogs, connections, the "External data display" widget and `$XCTOD`, intents on events)
+  (a) where XCTrack writes its IGC files and whether another app may read that folder on Android 11+ (likely needs
+  the pilot to pick the folder once through the system picker; Garud's import already takes a folder), and
+  (b) how `$XCTOD` data gets into XCTrack (Bluetooth, UDP or TCP sensor connection) and whether Garud can serve
+  its pulse that way on the same phone. Build what is possible (auto pick-up after landing: new files in the chosen
+  folder are imported and the debrief offered; pulse out if the link allows), tests, build, send the file, checklist.
+  Tell him plainly if (b) is not possible. Then step 2. Chat 27 sits at the chain limit (depth 8 of 8): for chat 28
+  give him the link and steps as `CLAUDE.md` says.
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do
