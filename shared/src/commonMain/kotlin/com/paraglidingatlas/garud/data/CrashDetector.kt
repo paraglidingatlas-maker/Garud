@@ -200,7 +200,7 @@ class CrashDetector(var thresholdG: Double = DEFAULT_G) {
         if (pts.size < MIN_ALTS) return false
         val la = pts.sumOf { it.lat!! } / pts.size
         val lo = pts.sumOf { it.lon!! } / pts.size
-        val k = cos(Math.toRadians(la))
+        val k = cos(toRadians(la))
         return pts.all {
             val dn = (it.lat!! - la) * M_PER_DEG
             val de = (it.lon!! - lo) * M_PER_DEG * k

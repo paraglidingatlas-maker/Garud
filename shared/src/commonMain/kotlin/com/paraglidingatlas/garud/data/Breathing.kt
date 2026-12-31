@@ -59,6 +59,6 @@ class BreathingTimer(minutes: Int, val inS: Int = 4, val holdS: Int = 4, val out
     companion object {
         const val SMALL = 0.45f
         val CHOICES = listOf(2, 3, 5)
-        private fun ease(p: Float): Float = (0.5 - 0.5 * kotlin.math.cos(Math.PI * p.coerceIn(0f, 1f))).toFloat()
+        private fun ease(p: Float): Float = (0.5 - 0.5 * kotlin.math.cos(kotlin.math.PI * p.coerceIn(0f, 1f))).toFloat()
     }
 }

@@ -15,12 +15,12 @@ data class Wind(val east: Double, val north: Double, val atMs: Long) {
     val speed: Double get() = hypot(east, north)
 
     /** Where the wind blows from, in degrees (0 = north, 90 = east), as pilots say it. */
-    val fromDeg: Double get() = (Math.toDegrees(atan2(east, north)) + 180.0 + 360.0) % 360.0
+    val fromDeg: Double get() = (toDegrees(atan2(east, north)) + 180.0 + 360.0) % 360.0
 }
 
 /** Ground speed and track together give the ground velocity. Track in degrees, 0 = north. */
 fun velocity(speed: Double, trackDeg: Double): Pair<Double, Double> {
-    val a = Math.toRadians(trackDeg)
+    val a = toRadians(trackDeg)
     return speed * sin(a) to speed * cos(a)
 }
 
@@ -134,12 +134,12 @@ class WindEstimator(private val windowMs: Long = 90_000) {
 
         /** Initial bearing from one point to another, degrees from north. */
         fun bearing(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-            val p1 = Math.toRadians(lat1)
-            val p2 = Math.toRadians(lat2)
-            val dl = Math.toRadians(lon2 - lon1)
+            val p1 = toRadians(lat1)
+            val p2 = toRadians(lat2)
+            val dl = toRadians(lon2 - lon1)
             val y = sin(dl) * cos(p2)
             val x = cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl)
-            return (Math.toDegrees(atan2(y, x)) + 360) % 360
+            return (toDegrees(atan2(y, x)) + 360) % 360
         }
     }
 }

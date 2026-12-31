@@ -18,7 +18,7 @@ class AccelPeaks {
     fun add(tMs: Long, x: Float, y: Float, z: Float): AccelPeak? {
         val g = (sqrt((x * x + y * y + z * z).toDouble()) / G).toFloat()
         if (g.isNaN()) return null
-        val s = Math.floorDiv(tMs, 1000L)
+        val s = tMs.floorDiv(1000L)
         var done: AccelPeak? = null
         if (s != second) {
             if (second != Long.MIN_VALUE) done = AccelPeak(second * 1000, peak, low)

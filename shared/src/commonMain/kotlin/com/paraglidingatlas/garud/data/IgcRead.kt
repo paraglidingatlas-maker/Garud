@@ -1,8 +1,5 @@
 package com.paraglidingatlas.garud.data
 
-import java.util.Calendar
-import java.util.TimeZone
-
 // Wave 4, I4-score
 
 /**
@@ -51,14 +48,11 @@ object IgcRead {
     private const val DAY_MS = 86_400_000L
 
     /** Midnight UTC of the HFDTE date, epoch ms; null if it cannot be read. */
-    internal fun dateOf(line: String): Long? {
+    fun dateOf(line: String): Long? {
         val digits = Regex("(\\d{6})").find(line.substring(5))?.value ?: return null
         val d = digits.substring(0, 2).toInt(); val mo = digits.substring(2, 4).toInt(); val y = digits.substring(4, 6).toInt()
         if (d !in 1..31 || mo !in 1..12) return null
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-        cal.clear()
-        cal.set(if (y < 80) 2000 + y else 1900 + y, mo - 1, d, 0, 0, 0)
-        return cal.timeInMillis
+        return UtcTime.toMs(if (y < 80) 2000 + y else 1900 + y, mo, d)
     }
 
     /** DDMMmmm[NS] or DDDMMmmm[EW] at [at]. */

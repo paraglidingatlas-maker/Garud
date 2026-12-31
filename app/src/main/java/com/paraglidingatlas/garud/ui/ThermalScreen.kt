@@ -192,7 +192,7 @@ fun ThermalContent(
         }
         val core = remember(a, circle) {
             if (a.coreX == null || a.coreY == null) null
-            else Circles.toLatLon(a, a.coreX, a.coreY, circle?.let { (it.startMs + it.endMs) / 2 } ?: ((a.startMs + a.endMs) / 2))
+            else Circles.toLatLon(a, a.coreX!!, a.coreY!!, circle?.let { (it.startMs + it.endMs) / 2 } ?: ((a.startMs + a.endMs) / 2))
         }
         val mid = f.samples[(a.from + a.to) / 2]
         val zoom = remember(f, a) { mapZoom(f.samples.subList(a.from, a.to + 1)) }
@@ -292,7 +292,7 @@ private fun CirclePlan(a: ThermalAnalysis, k: ThermalCircle?, modifier: Modifier
         var x0 = Double.MAX_VALUE; var x1 = -Double.MAX_VALUE; var y0 = Double.MAX_VALUE; var y1 = -Double.MAX_VALUE
         fun take(x: Double, y: Double) { x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y) }
         for (i in from..to) take(a.xs[i], a.ys[i])
-        if (a.coreX != null && a.coreY != null) take(a.coreX, a.coreY)
+        if (a.coreX != null && a.coreY != null) take(a.coreX!!, a.coreY!!)
         val span = maxOf(x1 - x0, y1 - y0, 30.0) * 1.35
         val cx = (x0 + x1) / 2; val cy = (y0 + y1) / 2
         val scale = (size.minDimension / span).toFloat()
@@ -315,12 +315,12 @@ private fun CirclePlan(a: ThermalAnalysis, k: ThermalCircle?, modifier: Modifier
             drawCircle(c.tx.copy(alpha = 0.45f), (k.radiusM * scale).toFloat(), o,
                 style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))))
             drawCircle(c.tx, 4.5.dp.toPx(), o)
-            if (a.coreX != null && a.coreY != null) drawLine(c.orange, o, p(a.coreX, a.coreY), 2.dp.toPx(), StrokeCap.Round,
+            if (a.coreX != null && a.coreY != null) drawLine(c.orange, o, p(a.coreX!!, a.coreY!!), 2.dp.toPx(), StrokeCap.Round,
                 PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
         }
         // The likely core.
         if (a.coreX != null && a.coreY != null) {
-            val q = p(a.coreX, a.coreY)
+            val q = p(a.coreX!!, a.coreY!!)
             drawCircle(Color.White, 11.dp.toPx(), q)
             drawCircle(c.orange, 8.dp.toPx(), q)
             drawCircle(Color.White, 3.dp.toPx(), q)

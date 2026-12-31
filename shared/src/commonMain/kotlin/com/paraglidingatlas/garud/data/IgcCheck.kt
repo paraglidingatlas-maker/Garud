@@ -1,6 +1,5 @@
 package com.paraglidingatlas.garud.data
 
-import java.util.Locale
 
 /** What [IgcCheck] found. The file is fit to upload when [problems] is empty; [warnings] are worth knowing. */
 data class IgcReport(val problems: List<String>, val warnings: List<String>, val fixes: Int) {
@@ -67,7 +66,7 @@ object IgcCheck {
     }
 
     /** HFDTEddmmyy or HFDTEDATE:ddmmyy[,nn]. */
-    internal fun validDate(line: String): Boolean {
+    fun validDate(line: String): Boolean {
         val digits = line.removePrefix("HFDTE").removePrefix("DATE").removePrefix(":").take(6)
         if (digits.length != 6 || !digits.all { it.isDigit() }) return false
         val d = digits.substring(0, 2).toInt()
@@ -76,7 +75,7 @@ object IgcCheck {
     }
 
     /** Seconds of the UTC day of a B record, or null when any part is malformed. */
-    internal fun parseB(line: String): Int? {
+    fun parseB(line: String): Int? {
         if (line.length < 35) return null
         val hh = num(line, 1, 3) ?: return null
         val mm = num(line, 3, 5) ?: return null
@@ -107,7 +106,7 @@ object IgcCheck {
 
     private fun hms(daySeconds: Int): String {
         val s = daySeconds % 86_400
-        return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+        return zeroPad(s / 3600, 2) + ":" + zeroPad((s % 3600) / 60, 2) + ":" + zeroPad(s % 60, 2)
     }
 
     private fun gapText(s: Int): String =

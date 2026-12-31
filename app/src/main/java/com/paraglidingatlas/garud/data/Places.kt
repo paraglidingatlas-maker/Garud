@@ -8,8 +8,6 @@ import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.abs
 
-/** A named point: a landing field, a goal, a take-off. Altitude in metres above sea level. */
-data class Place(val name: String, val lat: Double, val lon: Double, val alt: Double)
 
 /**
  * The pilot's saved places and the goal for the next flight, kept on the phone.

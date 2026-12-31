@@ -1,9 +1,5 @@
 package com.paraglidingatlas.garud.data
 
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -24,9 +20,9 @@ object Igc {
 
     fun write(samples: List<Sample>, pilot: String = DEFAULT_PILOT, glider: String = DEFAULT_GLIDER): String {
         val sb = StringBuilder()
-        val first = samples.firstOrNull()?.t ?: System.currentTimeMillis()
+        val first = samples.firstOrNull()?.t ?: nowMs()
         sb.append(A_RECORD).append("\r\n")
-        sb.append("HFDTE").append(utc("ddMMyy", first)).append("\r\n")
+        sb.append("HFDTE").append(UtcTime.of(first).ddMMyy).append("\r\n")
         sb.append(PILOT_KEY).append(clean(pilot, DEFAULT_PILOT)).append("\r\n")
         sb.append(GLIDER_KEY).append(clean(glider, DEFAULT_GLIDER)).append("\r\n")
         sb.append(GLIDER_ID_KEY).append("\r\n") // Wave 5, R7: left blank
@@ -46,7 +42,7 @@ object Igc {
 
     /** Printable ASCII only (IGC is ASCII; CR, LF and non-ASCII would break the file), at most 60 characters. */
     fun clean(text: String, fallback: String): String {
-        val folded = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+        val folded = foldAccents(text)
         val ascii = folded.filter { it in ' '..'~' }.trim().take(60).trim()
         return ascii.ifEmpty { fallback }
     }
@@ -76,14 +72,14 @@ object Igc {
 
     fun bRecord(s: Sample): String {
         val pressureAlt = (s.baroAlt ?: s.gpsAlt).roundToInt()
-        return "B" + utc("HHmmss", s.t) +
+        return "B" + UtcTime.of(s.t).hhmmss +
             coord(s.lat, 2, if (s.lat >= 0) 'N' else 'S') +
             coord(s.lon, 3, if (s.lon >= 0) 'E' else 'W') +
             "A" + alt(pressureAlt) + alt(s.gpsAlt.roundToInt())
     }
 
     /** Degrees and decimal minutes: DDMMmmm for latitude, DDDMMmmm for longitude. */
-    internal fun coord(value: Double, degDigits: Int, hemisphere: Char): String {
+    fun coord(value: Double, degDigits: Int, hemisphere: Char): String {
         val a = abs(value)
         var deg = floor(a).toInt()
         var thousandthsOfMinute = ((a - deg) * 60_000).roundToInt()
@@ -91,16 +87,10 @@ object Igc {
             thousandthsOfMinute -= 60_000
             deg += 1
         }
-        return String.format(Locale.US, "%0${degDigits}d%05d", deg, thousandthsOfMinute) + hemisphere
+        return zeroPad(deg, degDigits) + zeroPad(thousandthsOfMinute, 5) + hemisphere
     }
 
-    internal fun alt(metres: Int): String =
-        if (metres >= 0) String.format(Locale.US, "%05d", metres.coerceAtMost(99_999))
-        else String.format(Locale.US, "-%04d", (-metres).coerceAtMost(9_999))
-
-    private fun utc(pattern: String, ms: Long): String {
-        val f = SimpleDateFormat(pattern, Locale.US)
-        f.timeZone = TimeZone.getTimeZone("UTC")
-        return f.format(Date(ms))
-    }
+    fun alt(metres: Int): String =
+        if (metres >= 0) zeroPad(metres.coerceAtMost(99_999), 5)
+        else "-" + zeroPad((-metres).coerceAtMost(9_999), 4)
 }

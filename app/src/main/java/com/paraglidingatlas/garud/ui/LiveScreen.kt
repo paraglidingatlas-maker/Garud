@@ -695,8 +695,8 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                     Text(
                         when {
                             g.arrivalM == null -> "No progress into this wind"
-                            g.arrivalM >= 0 -> "Arrive ${u.height(g.arrivalM)} above ${goal.name}"
-                            else -> "${u.height(g.arrivalM)} short of ${goal.name}"
+                            g.arrivalM!! >= 0 -> "Arrive ${u.height(g.arrivalM!!)} above ${goal.name}"
+                            else -> "${u.height(g.arrivalM!!)} short of ${goal.name}"
                         } + if (l.assumedSink) " · at trim" else "",
                         color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -770,7 +770,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWing(at: Offset
  */
 @Composable
 private fun GoalHorizon(leg: Glide.Leg, modifier: Modifier) {
-    val reach = leg.arrivalM != null && leg.arrivalM >= 0
+    val reach = leg.arrivalM != null && leg.arrivalM!! >= 0
     val profile = LocalSafety.current.goalProfile
     Box(modifier) {
     if (profile != null) Text("terrain beta", color = Color.White.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,

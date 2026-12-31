@@ -23,17 +23,17 @@ object TaskGeo {
     /** The point [distM] from ([lat], [lon]) along [bearingDeg] on the sphere. */
     fun dest(lat: Double, lon: Double, bearingDeg: Double, distM: Double): DoubleArray {
         val d = distM / R_EARTH
-        val b = Math.toRadians(bearingDeg)
-        val la1 = Math.toRadians(lat); val lo1 = Math.toRadians(lon)
+        val b = toRadians(bearingDeg)
+        val la1 = toRadians(lat); val lo1 = toRadians(lon)
         val la2 = asin(sin(la1) * cos(d) + cos(la1) * sin(d) * cos(b))
         val lo2 = lo1 + atan2(sin(b) * sin(d) * cos(la1), cos(d) - sin(la1) * sin(la2))
-        return doubleArrayOf(Math.toDegrees(la2), ((Math.toDegrees(lo2) + 540) % 360) - 180)
+        return doubleArrayOf(toDegrees(la2), ((toDegrees(lo2) + 540) % 360) - 180)
     }
 
     /** The point a fraction [f] of the way from [a] to [b] along the great circle. */
     fun along(a: DoubleArray, b: DoubleArray, f: Double): DoubleArray {
-        val la1 = Math.toRadians(a[0]); val lo1 = Math.toRadians(a[1])
-        val la2 = Math.toRadians(b[0]); val lo2 = Math.toRadians(b[1])
+        val la1 = toRadians(a[0]); val lo1 = toRadians(a[1])
+        val la2 = toRadians(b[0]); val lo2 = toRadians(b[1])
         val x1 = cos(la1) * cos(lo1); val y1 = cos(la1) * sin(lo1); val z1 = sin(la1)
         val x2 = cos(la2) * cos(lo2); val y2 = cos(la2) * sin(lo2); val z2 = sin(la2)
         val dot = (x1 * x2 + y1 * y2 + z1 * z2).coerceIn(-1.0, 1.0)
@@ -41,7 +41,7 @@ object TaskGeo {
         if (w < 1e-12) return doubleArrayOf(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
         val s1 = sin((1 - f) * w) / sin(w); val s2 = sin(f * w) / sin(w)
         val x = s1 * x1 + s2 * x2; val y = s1 * y1 + s2 * y2; val z = s1 * z1 + s2 * z2
-        return doubleArrayOf(Math.toDegrees(atan2(z, sqrt(x * x + y * y))), Math.toDegrees(atan2(y, x)))
+        return doubleArrayOf(toDegrees(atan2(z, sqrt(x * x + y * y))), toDegrees(atan2(y, x)))
     }
 
     /** Fraction along a→b of the point closest to [c] (distance along a short arc to a point has one minimum). */
@@ -151,7 +151,7 @@ object TaskGeo {
 
     /** East and north metres of ([lat], [lon]) from ([lat0], [lon0]): flat, for the few hundred metres of a goal line. */
     fun local(lat0: Double, lon0: Double, lat: Double, lon: Double): DoubleArray =
-        doubleArrayOf(Math.toRadians(lon - lon0) * R_EARTH * cos(Math.toRadians(lat0)), Math.toRadians(lat - lat0) * R_EARTH)
+        doubleArrayOf(toRadians(lon - lon0) * R_EARTH * cos(toRadians(lat0)), toRadians(lat - lat0) * R_EARTH)
 
     /** The two ends of a goal line: through the goal, square to the last leg, 2 × radius long. */
     fun goalLine(task: FlightTask): Pair<DoubleArray, DoubleArray>? {
@@ -334,7 +334,7 @@ class TaskProgress(val task: FlightTask) {
     private fun lineCrossing(a: DoubleArray, b: DoubleArray, from: Double, t: Long): Pair<Double, Long>? {
         val g = task.points.last()
         val p = task.points[task.points.size - 2].place
-        val brg = Math.toRadians(WindEstimator.bearing(p.lat, p.lon, g.place.lat, g.place.lon))
+        val brg = toRadians(WindEstimator.bearing(p.lat, p.lon, g.place.lat, g.place.lon))
         val dx = sin(brg); val dy = cos(brg)
         val start = TaskGeo.along(a, b, from)
         val sa = TaskGeo.local(g.place.lat, g.place.lon, start[0], start[1])

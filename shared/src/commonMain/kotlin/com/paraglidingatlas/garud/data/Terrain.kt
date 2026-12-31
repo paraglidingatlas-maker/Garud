@@ -26,19 +26,19 @@ object TerrainTiles {
 
     /** The tile row (with fraction) for a latitude at zoom [z]. */
     fun y(lat: Double, z: Int = ZOOM): Double {
-        val r = Math.toRadians(lat.coerceIn(-85.0511, 85.0511))
+        val r = toRadians(lat.coerceIn(-85.0511, 85.0511))
         return (1.0 - ln(tan(r) + 1.0 / cos(r)) / PI) / 2.0 * (1 shl z)
     }
 
     /** The latitude of the top edge of tile row [y] (fractional rows give points inside a tile). */
-    fun lat(y: Double, z: Int = ZOOM): Double = Math.toDegrees(atan(sinh(PI * (1 - 2 * y / (1 shl z)))))
+    fun lat(y: Double, z: Int = ZOOM): Double = toDegrees(atan(sinh(PI * (1 - 2 * y / (1 shl z)))))
 
     fun lon(x: Double, z: Int = ZOOM): Double = x / (1 shl z) * 360.0 - 180.0
 
     /** The tiles (x, y) covering a box [radiusKm] around a point. */
     fun around(lat: Double, lon: Double, radiusKm: Double, z: Int = ZOOM): List<Pair<Int, Int>> {
         val dLat = radiusKm / 111.2
-        val dLon = radiusKm / (111.2 * cos(Math.toRadians(lat)).coerceAtLeast(0.1))
+        val dLon = radiusKm / (111.2 * cos(toRadians(lat)).coerceAtLeast(0.1))
         val x0 = floor(x(lon - dLon, z)).toInt(); val x1 = floor(x(lon + dLon, z)).toInt()
         val y0 = floor(y(lat + dLat, z)).toInt(); val y1 = floor(y(lat - dLat, z)).toInt()
         val n = 1 shl z
@@ -114,9 +114,9 @@ object Terrain {
 
     /** The point [distM] metres from (lat, lon) along [bearingDeg] (flat approximation, fine for a few km). */
     fun along(lat: Double, lon: Double, bearingDeg: Double, distM: Double): DoubleArray {
-        val b = Math.toRadians(bearingDeg)
+        val b = toRadians(bearingDeg)
         val dLat = distM * cos(b) / 111_195.0
-        val dLon = distM * kotlin.math.sin(b) / (111_195.0 * cos(Math.toRadians(lat)).coerceAtLeast(0.01))
+        val dLon = distM * kotlin.math.sin(b) / (111_195.0 * cos(toRadians(lat)).coerceAtLeast(0.01))
         return doubleArrayOf(lat + dLat, lon + dLon)
     }
 

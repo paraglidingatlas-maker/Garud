@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Garud"
 include(":app")
+include(":shared")

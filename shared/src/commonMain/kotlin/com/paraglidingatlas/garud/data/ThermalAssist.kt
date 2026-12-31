@@ -28,7 +28,7 @@ data class AssistView(
 ) {
     val coreDistM: Double? get() = if (coreX != null && coreY != null) hypot(coreX, coreY) else null
     /** Bearing from the glider to the core, degrees from north. */
-    val coreBearingDeg: Double? get() = if (coreX != null && coreY != null) (Math.toDegrees(atan2(coreX, coreY)) + 360) % 360 else null
+    val coreBearingDeg: Double? get() = if (coreX != null && coreY != null) (toDegrees(atan2(coreX, coreY)) + 360) % 360 else null
 }
 
 /** When the assistant takes the vario ring's place on the Thermal page (a setting). */
@@ -89,7 +89,7 @@ object ThermalAssist {
      */
     fun toScreen(x: Double, y: Double, trackDeg: Double?, northUp: Boolean): Pair<Double, Double> {
         if (northUp || trackDeg == null) return x to y
-        val t = Math.toRadians(trackDeg)
+        val t = toRadians(trackDeg)
         return (x * cos(t) - y * sin(t)) to (x * sin(t) + y * cos(t))
     }
 
@@ -97,7 +97,7 @@ object ThermalAssist {
     fun coreLine(v: AssistView?, height: (Double) -> String): String {
         val d = v?.coreDistM ?: return "No full circle yet"
         if (d < 10.0) return "Core within ${height(10.0)}"
-        val rounded = if (d < 100) Math.round(d / 5.0) * 5.0 else Math.round(d / 10.0) * 10.0
+        val rounded = if (d < 100) kotlin.math.round(d / 5.0) * 5.0 else kotlin.math.round(d / 10.0) * 10.0
         return "Core ${height(rounded)} ${compassWords(v.coreBearingDeg ?: 0.0)}"
     }
 

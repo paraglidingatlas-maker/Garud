@@ -145,7 +145,7 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
                     val started = task.sssIndex == null || s.startMs != null
                     val line = when {
                         nx == null -> s.speedSectionMs?.let { "Speed section ${countdown(it)}" } ?: "Task complete"
-                        !started && s.gateInMs != null && s.gateInMs > 0 -> "Start opens in ${countdown(s.gateInMs)}"
+                        !started && s.gateInMs != null && s.gateInMs!! > 0 -> "Start opens in ${countdown(s.gateInMs!!)}"
                         !started -> "Start open" + if (task.startDir == StartDir.EXIT && s.insideStart) " · you are in the cylinder" else ""
                         else -> "Left on route ${u.dist(s.leftM)} ${u.dist}"
                     }

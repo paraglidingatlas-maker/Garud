@@ -160,7 +160,7 @@ fun StfDebriefTile(result: StfFlight?, generic: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StfShare("Best glide (MC 0)", result.shareMc0, c.ok, Modifier.weight(1f))
                 if (result.shareAvgClimb != null && result.avgClimb != null)
-                    StfShare("MC ${String.format(Locale.US, "%.1f", result.avgClimb)} (your climbs)", result.shareAvgClimb, c.sky, Modifier.weight(1f))
+                    StfShare("MC ${String.format(Locale.US, "%.1f", result.avgClimb)} (your climbs)", result.shareAvgClimb!!, c.sky, Modifier.weight(1f))
                 else Column(Modifier.weight(1f)) { Kicker("Your climbs"); Body("No thermals found", c.mu, 14.sp) }
             }
             Kicker("Share of glide time within 5 ${u.speed} of the speed to fly")

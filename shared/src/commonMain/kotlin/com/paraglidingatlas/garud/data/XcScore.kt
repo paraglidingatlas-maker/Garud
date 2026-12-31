@@ -50,7 +50,7 @@ object XcRules {
     fun distM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val df = lat2 - lat1
         val dg = lon2 - lon1
-        val cosfm = cos(Math.toRadians((lat1 + lat2) / 2))
+        val cosfm = cos(toRadians((lat1 + lat2) / 2))
         val cos2fm = 2 * cosfm * cosfm - 1
         val cos3fm = cosfm * (2 * cos2fm - 1)
         val cos4fm = 2 * cos2fm * cos2fm - 1
@@ -152,7 +152,7 @@ object XcScorer {
         val x = DoubleArray(n); val y = DoubleArray(n); val z = DoubleArray(n)
         init {
             for (i in 0 until n) {
-                val la = Math.toRadians(pts[i].lat); val lo = Math.toRadians(pts[i].lon)
+                val la = toRadians(pts[i].lat); val lo = toRadians(pts[i].lon)
                 x[i] = cos(la) * cos(lo); y[i] = cos(la) * sin(lo); z[i] = sin(la)
             }
         }

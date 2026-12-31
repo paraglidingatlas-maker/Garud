@@ -237,7 +237,7 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     val sinceStart = status?.startMs?.let { ((live.fixMs.takeIf { t -> t > 0 } ?: System.currentTimeMillis()) - it) / 1000 }
     val endMs = status?.essMs
     val taskSpeed = if (status?.startMs != null && task?.startLeftM != null) {
-        val secs = ((endMs ?: live.fixMs) - status.startMs) / 1000.0
+        val secs = ((endMs ?: live.fixMs) - status.startMs!!) / 1000.0
         if (secs >= 20) ((task.startLeftM - status.leftM) / secs).coerceAtLeast(0.0) else null
     } else null
     val spaces by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()

@@ -27,7 +27,7 @@ jobs:
         env:
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
           ORG_GRADLE_PROJECT_garud.puretrackKey: ${{ secrets.PURETRACK_KEY }} # Wave 6, 6.6: empty until PureTrack issues one
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        run: gradle --no-daemon :shared:jvmTest :shared:linuxX64Test testDebugUnitTest assembleDebug
 
       - name: Name the app file
         run: cp app/build/outputs/apk/debug/app-debug.apk "garud-0.1.${{ github.run_number }}.apk"

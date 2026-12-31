@@ -43,8 +43,8 @@ data class ThermalCircle(
     val clockwise: Boolean
 ) {
     /** Where this circle says the core was: the centre moved [roughOffsetM] towards [liftDeg]. */
-    val coreX: Double get() = cx + roughOffsetM * sin(Math.toRadians(liftDeg))
-    val coreY: Double get() = cy + roughOffsetM * cos(Math.toRadians(liftDeg))
+    val coreX: Double get() = cx + roughOffsetM * sin(toRadians(liftDeg))
+    val coreY: Double get() = cy + roughOffsetM * cos(toRadians(liftDeg))
 }
 
 /**
@@ -129,7 +129,7 @@ object Circles {
 
     /** The air's movement (east, north, m/s) from a logged wind point: "from 270" means the air moves east. */
     fun airMove(w: WindPoint): Pair<Double, Double> {
-        val a = Math.toRadians(w.fromDeg)
+        val a = toRadians(w.fromDeg)
         return -w.speedMs * sin(a) to -w.speedMs * cos(a)
     }
 
@@ -252,7 +252,7 @@ object Circles {
         if (r.isEmpty() || r.first < 0 || r.last > s.lastIndex || r.last - r.first < 2) return null
         val o = s[r.first]
         val ref = o.t
-        val k = M_PER_DEG * cos(Math.toRadians(o.lat))
+        val k = M_PER_DEG * cos(toRadians(o.lat))
         val xs = ArrayList<Double>(r.last - r.first + 1)
         val ys = ArrayList<Double>(r.last - r.first + 1)
         val lag = lagMs(o)
@@ -271,7 +271,7 @@ object Circles {
         for (j in 1 until xs.size) {
             val dx = xs[j] - xs[j - 1]; val dy = ys[j] - ys[j - 1]
             if (hypot(dx, dy) < 0.3) continue
-            val h = Math.toDegrees(atan2(dx, dy))
+            val h = toDegrees(atan2(dx, dy))
             prev?.let { cum += WindEstimator.angleDiff(it, h) }
             prev = h
             if (abs(cum) >= 359.9) {
@@ -298,12 +298,12 @@ object Circles {
             score = (100 * (1 - meanAmp / maxOf(meanM, 0.5))).roundToInt().coerceIn(0, 100)
             var ve = 0.0; var vn = 0.0
             for (c in circles) {
-                ve += c.amp * sin(Math.toRadians(c.liftDeg)); vn += c.amp * cos(Math.toRadians(c.liftDeg))
+                ve += c.amp * sin(toRadians(c.liftDeg)); vn += c.amp * cos(toRadians(c.liftDeg))
             }
             val sumAmp = circles.sumOf { it.amp }
             steadiness = if (sumAmp > 1e-9) hypot(ve, vn) / sumAmp else 0.0
             shiftM = meanOffset
-            shiftDeg = (Math.toDegrees(atan2(ve, vn)) + 360) % 360
+            shiftDeg = (toDegrees(atan2(ve, vn)) + 360) % 360
         }
 
         val e = s[r.last]
@@ -350,7 +350,7 @@ object Circles {
         val x = solve3(m, rhs) ?: return null
         val amp = hypot(x[1], x[2])
         // cos(θ − φ) = cos θ cos φ + sin θ sin φ, and θ is measured from north towards east.
-        val deg = (Math.toDegrees(atan2(x[2], x[1])) + 360) % 360
+        val deg = (toDegrees(atan2(x[2], x[1])) + 360) % 360
         return Triple(x[0], amp, deg)
     }
 
@@ -395,7 +395,7 @@ object Circles {
 
     /** The sector (0 = north, clockwise in 45 degree steps) a point at [dx] east, [dy] north of a centre lies in. */
     fun sectorOf(dx: Double, dy: Double): Int {
-        val b = (Math.toDegrees(atan2(dx, dy)) + 360) % 360
+        val b = (toDegrees(atan2(dx, dy)) + 360) % 360
         return ((b + 22.5) / 45).toInt() % SECTORS
     }
 
@@ -423,7 +423,7 @@ object Circles {
         val dt = (atMs - a.refMs) / 1000.0
         val gx = x + a.windEast * dt
         val gy = y + a.windNorth * dt
-        val k = M_PER_DEG * cos(Math.toRadians(a.originLat))
+        val k = M_PER_DEG * cos(toRadians(a.originLat))
         return (a.originLat + gy / M_PER_DEG) to (a.originLon + gx / k)
     }
 }

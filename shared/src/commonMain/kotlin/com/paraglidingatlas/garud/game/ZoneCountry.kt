@@ -290,7 +290,7 @@ object ZoneCountry {
         val m = HashMap<String, String>(600)
         for (line in TABLE) {
             val parts = line.split(' ')
-            for (z in parts.drop(1)) m.putIfAbsent(z, parts[0])
+            for (z in parts.drop(1)) if (z !in m) m[z] = parts[0]
         }
         m
     }

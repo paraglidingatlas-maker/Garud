@@ -70,6 +70,8 @@ android {
 }
 
 dependencies {
+    // Wave 8, 8.8: the flight model, the flying maths and the IGC code, shared with a future iPhone app.
+    implementation(project(":shared"))
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.15.0")
@@ -88,6 +90,7 @@ dependencies {
     // project's compileSdk 35 and AGP 8.7.3. Move to 1.1.0 when the toolchain is raised (lead's decision).
     implementation("androidx.health.connect:connect-client:1.1.0-alpha12")
 
+    testImplementation(project(":shared"))
     testImplementation("junit:junit:4.13.2")
     // The real org.json for unit tests (Android's copy is only a stub on the JVM).
     testImplementation("org.json:json:20240303")
