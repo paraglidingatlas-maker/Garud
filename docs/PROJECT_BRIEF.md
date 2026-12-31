@@ -902,7 +902,50 @@ the four pieces left; one chat, medium effort, no workflow). Everything in `docs
   Kotlin/Native compiler to `~/.konan` (a few minutes); `gradle.properties` has
   `kotlin.native.ignoreDisabledTargets=true` so the iPhone targets do not fail the build on Linux.
 
-**Next (chat 23): carry on with Wave 8 without waiting for the owner** (his standing word, above), then report to
+**Chat 23, 31 Dec 2026 (ran by itself from the handover, then the owner wrote in).**
+- **8.6 languages finished:** French (3,006 texts, build 0.1.106), Italian (3,012, build 0.1.107), Spanish (3,034)
+  and Norwegian bokmål (3,015) are in `app/src/main/assets/lang/`, each written by Claude, none yet read by a native
+  pilot. Terms per language are listed in `docs/specs/8.6.md`. No code changed. The Android SDK was not installed in
+  this chat's cloud box: the `LanguageTest` rules were run in Python (`holes`, number formats, spaces, em-dash, the
+  three sentence starts) and CI ran the real tests on each push (green for French and Italian; check the runs for
+  Spanish and Norwegian first thing).
+- **Owner, new decision (31 Dec 2026): "from now on all builds will come with demo data and you can use my user as
+  the first one".** He sent his whole flight library and answered the questions:
+  1. Publishing his real flights in the public app: yes. 2. Name shown: **Aninder Singh**. 3. Places to hide: none.
+  4. Which flights: **all of them**. 5. Wing: leave blank. 6. Licence: **IPPI 5**. 7. Invented pulse: only on the
+  demo flights (marked as invented, as today's samples are). 8. How the demo opens: "you decide". 9. Library storage:
+  he thought private repositories cost money and said public; told him private is free, made it private, he can
+  switch it.
+- **The library:** private repository `paraglidingatlas-maker/garud-flight-library` (attach it with `add_repo`, read
+  access is enough). 388 IGC files, 2020 to 2026, one folder per year, all from a MipFly vario (Aeromigo export of
+  31 Dec 2026, with its `flights.json` index: start, end, fixes, max height, take-off position per flight). No pulse
+  and no wing name in any file ("not recorded"). 121 files have a G record. Take-offs: about 75 at Bir, about 140
+  around Oslo (several sites), Bassano, Krushevo, Sopot, Mexico (19.9, -103.7), Interlaken, Tenerife, Granada,
+  Mallorca and others. Raw recording time is 735 h because nine files run 19 to 24 h (vario left on): trim those to
+  the flight. 28 files start at 0,0 (no fix yet): skip the leading points. He counts about 500 h and 400 flights.
+- **Plan told to the owner for the demo (not built yet, chat 24 builds it):** all 388 flights appear in the demo
+  logbook under "Aninder Singh", IPPI 5, tracks thinned (a point every few seconds) so the app grows by about
+  10 MB, not 40; the left-on recordings trimmed; invented pulse only on these demo flights and marked so; present
+  from the first start, removable in Settings (Demo), replacing the three invented sample flights. Still to settle
+  in a short spec (`docs/specs/demo.md`) before building: whether demo flights stay marked "Sample" and never count
+  for trophies (today's rule; keep it unless he says otherwise), how the existing sample-flight code
+  (`Add sample flights`, demo mode, the simulated flight) changes, the asset format (thinned IGC against a compact
+  binary), start-up time with 388 flights in the logbook, and that cloud sync never copies them.
+- **Use of the full library outside the app:** a test set for thermal finding, the XC score, trophies and the
+  season story against 500 real hours. Nothing from it goes into the public repository except the thinned demo
+  tracks.
+
+**Next (chat 24):**
+1. Check the CI runs for Spanish and Norwegian; fix if red.
+2. Build the demo data from the owner's library as above: spec first, then the build, then tell him in a few lines.
+3. Then the rest of the old list below: the picture check of more screens in the longest language (now also
+   French and Spanish, which run long), the Atlas site guide and web pages in other languages (say first whether
+   it is worth it), more of the app into `:shared`.
+4. Still his: phone report (0.1.84 onwards), the two email templates and first sign-in, the CIVL letter, a
+   second-agent security review of 8.3 (offer once), the release steps (Play account, privacy policy page, email
+   sender, Health Connect form). A native reader for each language when he has one.
+
+**Older next line (chat 23), done or carried over above: carry on with Wave 8 without waiting for the owner** (his standing word, above), then report to
 him in a few lines:
 1. **French, Italian, Spanish, then Norwegian** language files. Read `tools/l10n/numbered.txt` (3,146 numbered
    English texts), write "N|translation" lines in batches of about 600 into scratch files, build each file with

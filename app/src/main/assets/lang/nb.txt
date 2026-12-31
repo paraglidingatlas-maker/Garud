@@ -1,0 +1,3017 @@
+# Garud, language "nb". English text, a tab, the translation. \n is a line break.
+# A text left out stays English. Keep {0}, {1} and %d-style marks; they may move.
+Recovered a flight that was cut short	Hentet tilbake en flytur som ble avbrutt
+Recording resumed after Android stopped it	Opptaket ble gjenopptatt etter at Android stoppet det
+Accounts are not set up in this build.	Kontoer er ikke satt opp i denne versjonen.
+No signal. Try again when the phone is online.	Ingen dekning. Prøv igjen når telefonen er på nett.
+Too many codes were asked for just now. Wait a few minutes and try again.	Det ble bedt om for mange koder nå. Vent noen minutter og prøv igjen.
+Sign-in by email is not open to every address yet. Garud works without an account.	Innlogging med e-post er ikke åpen for alle adresser ennå. Garud virker uten konto.
+Too many tries. Wait a few minutes.	For mange forsøk. Vent noen minutter.
+That code is wrong or too old. Check it, or ask for a new one.	Koden er feil eller for gammel. Sjekk den, eller be om en ny.
+That email address was not accepted.	E-postadressen ble ikke godtatt.
+New accounts are closed for now.	Nye kontoer er stengt inntil videre.
+You were signed out. Sign in again.	Du ble logget ut. Logg inn igjen.
+Your room in the cloud is full.	Plassen din i skyen er full.
+The cloud service is full for now. Your flights stay on the phone.	Skytjenesten er full akkurat nå. Flyturene dine blir på telefonen.
+Some files could not be removed yet. Try again in a moment.	Noen filer kunne ikke fjernes ennå. Prøv igjen om litt.
+The service refused ({0}).	Tjenesten avviste ({0}).
+Ground	Bakken
+ above ground	 over bakken
+flight level {0}	flygenivå {0}
+Other	Annet
+Restricted	Restriksjonsområde
+Danger	Fareområde
+Prohibited	Forbudsområde
+Airway	Luftled
+Alert area	Varslingsområde
+Warning area	Advarselsområde
+Protected area	Verneområde
+Gliding sector	Seilflysektor
+ACC sector	ACC-sektor
+Sport area	Sportsområde
+Low overflight restriction	Lavflygingsrestriksjon
+VFR sector	VFR-sektor
+FIS sector	FIS-sektor
+Airspace	Luftrom
+Unnamed	Uten navn
+Inside airspace: {0} ({1})	Inne i luftrom: {0} ({1})
+Inside airspace: {0}	Inne i luftrom: {0}
+from ground	fra bakken
+at your height	i din høyde
+Airspace {0}: {1}, 	Luftrom {0}: {1}, 
+under 100 metres	under 100 meter
+No OpenAIP key	Ingen OpenAIP-nøkkel
+OpenAIP refused the key (HTTP {0}). Check the key in settings	OpenAIP avviste nøkkelen (HTTP {0}). Sjekk nøkkelen i innstillingene
+OpenAIP answered HTTP {0}. Try again later	OpenAIP svarte HTTP {0}. Prøv igjen senere
+old ({0})	gammel ({0})
+QNH old	QNH gammel
+No barometer: GPS height	Ingen barometer: GPS-høyde
+Auto: set from GPS on the ground	Auto: satt fra GPS på bakken
+Take-off {0} m	Start {0} m
+No take-off height set: Auto	Starthøyde ikke satt: Auto
+Location is off: turn it on to keep recording	Posisjon er av: slå den på for å fortsette opptaket
+No GPS fix for {0}	Ingen GPS-posisjon på {0}
+No GPS since the recording was picked back up	Ingen GPS siden opptaket ble gjenopptatt
+Barometer stopped: climb from GPS	Barometeret stoppet: stig fra GPS
+Added 1 flight	La til 1 flytur
+Added {0} flights	La til {0} flyturer
+, {0} already here	, {0} fantes fra før
+1 could not be read	1 kunne ikke leses
+{0} could not be read	{0} kunne ikke leses
+a name too long or empty	et navn som er for langt eller tomt
+an absolute path	en absolutt sti
+a name with odd characters	et navn med rare tegn
+a path that leaves its folder	en sti som går ut av mappen sin
+Too many files for a Garud export.	For mange filer til å være en Garud-eksport.
+Not restored: the zip has {0} ({1}).	Ikke gjenopprettet: zip-filen har {0} ({1}).
+Not restored: {0} is larger than Garud ever writes.	Ikke gjenopprettet: {0} er større enn noe Garud skriver.
+Not restored: a flight folder has an odd name ({0}).	Ikke gjenopprettet: en flyturmappe har et rart navn ({0}).
+Not restored: the zip has a path that leaves its folder ({0}).	Ikke gjenopprettet: zip-filen har en sti som går ut av mappen sin ({0}).
+Not restored: the zip unpacks to more than Garud can take.	Ikke gjenopprettet: zip-filen pakkes ut til mer enn Garud kan ta imot.
+Not restored: the file is not a zip Garud can read.	Ikke gjenopprettet: filen er ikke en zip Garud kan lese.
+the goal	målet
+readiness check	dagsformsjekk
+readiness checks	dagsformsjekker
+the gear log	utstyrsloggen
+Gear log on this phone kept.	Utstyrsloggen på denne telefonen er beholdt.
+Battery {0}%	Batteri {0} %
+, about {0} left	, omtrent {0} igjen
+Battery may run out in {0}. Low-power mode?	Batteriet kan gå tomt om {0}. Strømsparing?
+{0} copied up	{0} kopiert opp
+{0} brought down	{0} hentet ned
+{0} removed from the cloud	{0} fjernet fra skyen
+Everything is in the cloud.	Alt er i skyen.
+The cloud service is full for now: {0} left on the phone only.	Skytjenesten er full akkurat nå: {0} ligger bare på telefonen.
+Your room in the cloud is full: {0} left on the phone only.	Plassen din i skyen er full: {0} ligger bare på telefonen.
+{0} left on the phone only (too big, or refused).	{0} ligger bare på telefonen (for store, eller avvist).
+Waiting for Wi-Fi. Press "Sync now" to copy over mobile data.	Venter på Wi-Fi. Trykk «Synkroniser nå» for å kopiere over mobildata.
+This account no longer exists. Your flights are still on this phone.	Denne kontoen finnes ikke lenger. Flyturene dine er fortsatt på denne telefonen.
+You were signed out. Sign in again to keep copying flights to the cloud.	Du ble logget ut. Logg inn igjen for å fortsette å kopiere flyturer til skyen.
+Looking at the cloud…	Ser i skyen…
+The sync stopped on a fault. It tries again the next time Garud opens.	Synkroniseringen stoppet på en feil. Den prøver igjen neste gang Garud åpnes.
+No signal: the sync goes on the next time Garud is open and online.	Ingen dekning: synkroniseringen fortsetter neste gang Garud er åpen og på nett.
+The sync stopped: 	Synkroniseringen stoppet: 
+Removing from the cloud…	Fjerner fra skyen…
+Copying up {0} of {1}…	Kopierer opp {0} av {1}…
+Bringing down {0} of {1}…	Henter ned {0} av {1}…
+Copying your settings…	Kopierer innstillingene dine…
+Sign in first.	Logg inn først.
+Not while a flight is being recorded.	Ikke mens en flytur tas opp.
+The settings in the cloud could not be read.	Innstillingene i skyen kunne ikke leses.
+There are no settings in the cloud yet.	Det er ingen innstillinger i skyen ennå.
+Removing your files…	Fjerner filene dine…
+Your account and everything in the cloud are deleted. Your flights are still on this phone.	Kontoen din og alt i skyen er slettet. Flyturene dine er fortsatt på denne telefonen.
+Not recorded on this flight: the lowest g each second is kept from this version of Garud on.	Ikke registrert på denne flyturen: laveste g hvert sekund lagres fra og med denne versjonen av Garud.
+Beta: a guide, you decide. The phone feels the harness, not the wing.	Beta: en veiledning, du bestemmer. Telefonen kjenner selen, ikke vingen.
+unloaded to {0} g	avlastet til {0} g
+straight again in {0} s	rett igjen etter {0} s
+no clear recovery in the data	ingen tydelig gjenoppretting i dataene
+pulse +{0}	puls +{0}
+a surge	et forskyt
+a turn you did not start	en sving du ikke startet selv
+Unloading, then {0}, sink {1} m/s below the moment before	Avlastning, så {0}, synk {1} m/s mer enn øyeblikket før
+, while circling	, mens du sirklet
+. Confidence {0}.	. Sikkerhet {0}.
+Confidence	Selvtillit
+Fatigue	Tretthet
+Pulse at launch	Puls på start
+Pulse in rough air	Puls i urolig luft
+{0} confidence · {1} flights	sikkerhet {0} · {1} flyturer
+Pulse also rises with altitude, cold, heat and the season, not only with nerves.	Pulsen stiger også med høyde, kulde, varme og årstid, ikke bare med nerver.
+on the ground	på bakken
+ over resting	 over hvile
+{0} {1} over the last {2} flights	{0} {1} over de siste {2} flyturene
+flights with pulse	flyturer med puls
+rated flights	vurderte flyturer
+{0}: {1} of {2} {3} so far	{0}: {1} av {2} {3} så langt
+Sample site	Eksempelsted
+No flights in your logbook yet	Ingen flyturer i loggboken ennå
+{0} in 90 days	{0} på 90 dager
+First flight in {0} days: ground handle first and pick a calm hour	Første flytur på {0} dager: ta bakkehåndtering først og velg en rolig time
+New wing since your last flight: {0} on it so far	Ny vinge siden forrige flytur: {0} på den så langt
+New wing: {0} on it so far	Ny vinge: {0} på den så langt
+Wing changed since your last flight (that was on {0})	Vingen er byttet siden forrige flytur (den var på {0})
+First time at this site: get the site briefing	Første gang på dette stedet: få en stedsbrif
+{0} days ago	{0} dager siden
+Last flight {0} · {1} flight, 	Forrige flytur {0} · {1} flytur, 
+Last flight {0} · {1} flights, 	Forrige flytur {0} · {1} flyturer, 
+Sample goal	Eksempelmål
+Sample task	Eksempeloppgave
+Sample launch	Eksempelstart
+Sample start	Eksempel-startsylinder
+Sample TP1	Eksempel VP1
+Sample ESS	Eksempel ESS
+Sample airspace	Eksempelluftrom
+, pulse {0} bpm	, puls {0} bpm
+Best climb	Beste stig
+%+.1f m/s averaged over a minute from %s m%s.	%+.1f m/s i snitt over ett minutt fra %s m%s.
+Pulse peak	Pulstopp
+{0} bpm at {1} m above landing	{0} bpm på {1} m over landingen
+, while low. Worth replaying how that low point developed.	, mens du var lavt. Verdt å se igjen hvordan det lave punktet oppsto.
+Longest glide	Lengste glid
+%.1f km at about 1:%d, losing %d m.	%.1f km med omtrent 1:%d, tapte %d m.
+The file is empty.	Filen er tom.
+Too large for an IGC file.	For stor til å være en IGC-fil.
+Not an IGC file.	Ikke en IGC-fil.
+No date line (HFDTE) in the file.	Ingen datolinje (HFDTE) i filen.
+No valid track points.	Ingen gyldige sporpunkter.
+No track points (B records).	Ingen sporpunkter (B-linjer).
+Too short to be a flight ({0} points).	For kort til å være en flytur ({0} punkter).
+Could not open the file.	Kunne ikke åpne filen.
+Could not save it: phone storage full?	Kunne ikke lagre: er telefonens lager fullt?
+Atlas site	Atlas-sted
+Saved place	Lagret sted
+From your logbook	Fra loggboken din
+take off	start
+Take-off at {0}	Start kl. {0}
+No flights here yet	Ingen flyturer her ennå
+1 flight, {0}, in {1}	1 flytur, {0}, i {1}
+{0} flights, best {1}, last in {2}	{0} flyturer, beste {1}, siste i {2}
+No signal: showing the last forecast	Ingen dekning: viser forrige varsel
+No forecast yet: it needs signal once	Ingen varsel ennå: det trenger dekning én gang
+Set the date	Sett datoen
+Overdue	Over tiden
+Due today	Forfaller i dag
+Due in {0} or {1}	Forfaller om {0} eller {1}
+Due in {0}	Forfaller om {0}
+Due in {0} of flying	Forfaller om {0} flyging
+1 day	1 dag
+Wing	Vinge
+Line check	Linesjekk
+Harness	Sele
+Yearly check	Årlig sjekk
+Reserve	Nødskjerm
+Repack	Ompakking
+Inside your limits	Innenfor grensene dine
+Close to a limit	Nær en grense
+Care	Vær forsiktig
+Outside your limits	Utenfor grensene dine
+Readiness {0} today	Dagsform {0} i dag
+, lower than usual	, lavere enn vanlig
+{0}: no forecast	{0}: ingen varsel
+Thermals {0}, your limit {1}	Termikk {0}, din grense {1}
+Cloud base {0} above take-off, your limit {1}	Skybase {0} over start, din grense {1}
+Rain chance {0}%, your limit {1}	Regnsjanse {0} %, din grense {1}
+{0} {1}, your limit {2}	{0} {1}, din grense {2}
+Wind at 	Vind i 
+Thermals	Termikk
+Cloud base	Skybase
+Rain chance	Regnsjanse
+Wind	Vind
+Gusts	Vindkast
+Gust spread	Kastforskjell
+Wind at 1500 m	Vind i 1500 m
+No hours left to judge {0}	Ingen timer igjen å vurdere {0}
+Nothing inside your limits {0}	Ingenting innenfor grensene dine {0}
+Association of Paragliding Pilots and Instructors	Association of Paragliding Pilots and Instructors (APPI)
+e.g. APPI Pilot	f.eks. APPI Pilot
+British Hang Gliding and Paragliding Association	Det britiske hang- og paragliderforbundet (BHPA)
+e.g. Club Pilot	f.eks. Club Pilot
+e.g. A-Schein	f.eks. A-Schein
+e.g. Brevet de pilote	f.eks. Brevet de pilote
+United States Hang Gliding and Paragliding Association	Det amerikanske hang- og paragliderforbundet (USHPA)
+Other or none	Annet eller ingen
+Your licence level	Lisensnivået ditt
+This is a personal logbook made by Garud; check with your federation whether they accept it.	Dette er en personlig loggbok laget av Garud; sjekk med forbundet ditt om de godtar den.
+Forward launch	Forlengs start
+Reverse launch	Baklengs start
+Top landing	Topplanding
+Slope landing	Landing i skråning
+Ridge soaring	Hangflyging
+Thermalling	Termikkflyging
+Big ears	Store ører
+Speed bar	Speedbar
+Cross-country flight	Distanseflyging
+Flights at a new site	Flyturer på et nytt sted
+SIV course	SIV-kurs
+Spiral dive	Spiral
+B-line stall or spiral dive	B-stall eller spiral
+Rapid descent (B-line stall or spiral dive)	Rask nedstigning (B-stall eller spiral)
+Page {0} of {1}	Side {0} av {1}
+Personal log made by Garud	Personlig logg laget av Garud
+PILOT LOGBOOK	PILOTENS LOGGBOK
+Pilot name not set	Pilotnavn ikke satt
+Federation: other	Forbund: annet
+Federation not set	Forbund ikke satt
+Level {0}	Nivå {0}
+Licence no. {0}	Lisensnr. {0}
+Instructor or school: {0}	Instruktør eller skole: {0}
+Made {0}	Laget {0}
+Flights	Flyturer
+Airtime	Flytid
+Longest flight	Lengste flytur
+Highest altitude	Største høyde
+Cross-country distance	Distanse
+{0} over the scored flights	{0} over flyturene med poeng
+Best cross-country	Beste distansetur
+First and last flight	Første og siste flytur
+TAKE-OFFS BY SITE	STARTER PER STED
+and {0} more sites	og {0} steder til
+MANOEUVRES LOGGED	MANØVRER I LOGGEN
+{0} · first {1}	{0} · første {1}
+Date	Dato
+Site	Sted
+Distance	Distanse
+Notes	Notater
+No flights yet.	Ingen flyturer ennå.
+Skills	Ferdigheter
+Skill	Ferdighet
+First done	Første gang
+Instructor signature	Instruktørens signatur
+Not yet	Ikke ennå
+Mean wind at take-off	Middelvind på start
+Gust spread (gust minus mean)	Kastforskjell (kast minus middelvind)
+Thermal strength	Termikkstyrke
+Lowest cloud base above take-off	Laveste skybase over start
+Defaults for {0} wings	Standardverdier for {0}-vinger
+All set by you	Alt satt av deg
+{0} set by you, the rest {1} defaults	{0} satt av deg, resten {1}-standard
+Live service not set up yet	Direktetjenesten er ikke satt opp ennå
+1 point sent	1 punkt sendt
+{0} points sent	{0} punkter sendt
+, battery {0}% to {1}%	, batteri {0} % til {1} %
+Live tracking: {0}{1}	Direktesporing: {0}{1}
+d MMM yyyy	d. MMM yyyy
+d MMMM yyyy	d. MMMM yyyy
+Asymmetric collapse	Asymmetrisk innklapp
+Frontal collapse	Frontinnklapp
+Full stall	Fullstall
+Spin	Spinn
+Accelerated collapse	Innklapp med speed
+Reserve throw	Nødskjermkast
+Turning {0}°/s with {1} m/s sink for {2} s	Svinger {0}°/s med {1} m/s synk i {2} s
+, g not recorded	, g ikke registrert
+Steady {0} m/s sink flying straight for {1} s	Jevnt {0} m/s synk rett fram i {1} s
+A sharp event, then {0} m/s steady descent with almost no forward speed for {1} s	En brå hendelse, så jevn nedstigning på {0} m/s nesten uten fart framover i {1} s
+peak {0} g	topp {0} g
+, avg {0} g	, snitt {0} g
+sink up to {0} m/s	synk opptil {0} m/s
+, avg {0}	, snitt {0}
+pulse {0} to {1}	puls {0} til {1}
+, back within 10 bpm after {0} s	, tilbake innenfor 10 bpm etter {0} s
+, not back within 10 bpm in the data	, ikke tilbake innenfor 10 bpm i dataene
+Location	Posisjon
+Not allowed: Garud cannot record	Ikke tillatt: Garud kan ikke ta opp
+Switched off: turn it on in quick settings	Slått av: slå den på i hurtiginnstillingene
+Allowed and on	Tillatt og på
+GPS accuracy	GPS-nøyaktighet
+No GPS until location is allowed and on	Ingen GPS før posisjon er tillatt og på
+No fix after 60 s: try under open sky	Ingen posisjon etter 60 s: prøv under åpen himmel
+Looking for satellites	Leter etter satellitter
+± {0} m: give it a minute	± {0} m: gi den et minutt
+± {0} m: too rough	± {0} m: for grovt
+None: climb from GPS, slower	Ingen: stig fra GPS, tregere
+Not reading yet	Leser ikke ennå
+Working	Virker
+Chest strap	Pulsbelte
+Connected · {0} bpm	Tilkoblet · {0} bpm
+Connected, no pulse yet	Tilkoblet, ingen puls ennå
+Not connected: no body data	Ikke tilkoblet: ingen kroppsdata
+ · charging	 · lader
+Battery	Batteri
+Level not known	Nivå ukjent
+{0}%{1}: charge before you fly	{0} %{1}: lad før du flyr
+{0}%{1}: enough for a short flight	{0} %{1}: nok til en kort flytur
+ · low-power mode on	 · strømsparing på
+Battery plan	Batteriplan
+Measured from your first flight{0}	Målt fra din første flytur{0}
+At your usual rate: about {0}{1}	Med ditt vanlige forbruk: omtrent {0}{1}
+Battery saving	Batterisparing
+Garud may run with the screen off	Garud får kjøre med skjermen av
+Android may stop the recording with the screen off	Android kan stoppe opptaket med skjermen av
+Notifications	Varsler
+Allowed	Tillatt
+Off: you will not see that recording is on	Av: du ser ikke at opptaket er på
+Currency	Flytrening
+ (+{0} more)	 (+{0} til)
+{0} connected, no data yet	{0} tilkoblet, ingen data ennå
+{0} not connected, phone barometer	{0} ikke tilkoblet, telefonens barometer
+None: phone barometer	Ingen: telefonens barometer
+Altimeter	Høydemåler
+: get a new one	: hent en ny
+{0} to fix	{0} må fikses
+, {0} to check	, {0} bør sjekkes
+{0} to check	{0} bør sjekkes
+All green	Alt grønt
+PureTrack is not set up in this build yet	PureTrack er ikke satt opp i denne versjonen ennå
+Shared with PureTrack: your device id, name, position, height, climb, speed and battery, only while a real flight is being recorded with this switched on. Anyone viewing PureTrack's public map can see it. Simulated flights are never sent.	Deles med PureTrack: enhets-ID, navn, posisjon, høyde, stig, fart og batteri, bare mens en ekte flytur tas opp med dette slått på. Alle som ser på PureTracks offentlige kart kan se det. Simulerte flyturer sendes aldri.
+Better than usual	Bedre enn vanlig
+Usual	Som vanlig
+Worse than usual	Dårligere enn vanlig
+Sleep	Søvn
+Reactions	Reaksjon
+Pulse and variability	Puls og variabilitet
+Keep the first flight short and simple.	Hold den første flyturen kort og enkel.
+Do the breathing routine before launch.	Gjør pusteøvelsen før start.
+Pick a calm window and land early.	Velg et rolig vindu og land tidlig.
+Normal day. Fly your plan.	Vanlig dag. Fly planen din.
+from {0}, last night	fra {0}, i natt
+quality {0} of 5	kvalitet {0} av 5
+ (usual {0} h)	 (vanlig {0} t)
+ (from {0})	 (fra {0})
+ (usual {0} ms)	 (vanlig {0} ms)
+variability {0} ms	variabilitet {0} ms
+Building your baseline ({0} of {1})	Bygger grunnlinjen din ({0} av {1})
+{0} ms, {1} lapse	{0} ms, {1} glipp
+{0} ms, {1} lapses	{0} ms, {1} glipper
+, {0} false start	, {0} tjuvstart
+, {0} false starts	, {0} tjuvstarter
+Take-off	Start
+Thermal {0}	Termikk {0}
+TEST ONLY. 	KUN TEST. 
+Landed safely at {0}.	Landet trygt kl. {0}.
+Near {0}.	Nær {0}.
+Position: {0}.	Posisjon: {0}.
+Altitude {0}.	Høyde {0}.
+Sent from Garud.	Sendt fra Garud.
+Talk it through	Snakk det gjennom
+With an instructor or a pilot you trust: what happened, and what you would do next time.	Med en instruktør eller en pilot du stoler på: hva som skjedde, og hva du ville gjort neste gang.
+Ground handling session	Økt med bakkehåndtering
+Time with the wing on the ground brings back the feel for it.	Tid med vingen på bakken gir følelsen tilbake.
+Calm-air flights at a familiar site	Flyturer i rolig luft på et kjent sted
+Morning or evening air, at a site you know well.	Morgen- eller kveldsluft, på et sted du kjenner godt.
+Short local flights in light thermals	Korte lokale turer i svak termikk
+Stay near take-off and the landing field.	Hold deg nær start og landingen.
+Back to your normal flying	Tilbake til vanlig flyging
+When your confidence ratings are back near your usual.	Når selvtillitsvurderingene dine er tilbake nær det vanlige.
+Most pilots have a scare at some point. Go at your own pace; an instructor can help you set the steps.	De fleste piloter får en støkk en gang. Ta det i ditt eget tempo; en instruktør kan hjelpe deg å sette opp trinnene.
+{0} of {1} steps done	{0} av {1} trinn gjort
+Your usual confidence {0} of 5 ({1}).	Din vanlige selvtillit {0} av 5 ({1}).
+No rated flights before the scare.	Ingen vurderte flyturer før støkken.
+After	Etter
+Since the scare	Siden støkken
+No rated flights since the scare yet.	Ingen vurderte flyturer siden støkken ennå.
+Your ratings are back near your usual.	Vurderingene dine er tilbake nær det vanlige.
+Your ratings are still below your usual. That is fine: take the time you need.	Vurderingene dine er fortsatt under det vanlige. Det er helt greit: ta den tiden du trenger.
+No readiness check today	Ingen dagsformsjekk i dag
+Readiness check done	Dagsformsjekk gjort
+Readiness {0} of 100	Dagsform {0} av 100
+That is as many as the service keeps. Remove one first.	Tjenesten lagrer ikke flere. Fjern en først.
+The pilot took this flight back.	Piloten trakk denne flyturen tilbake.
+This pilot is no longer in the group.	Denne piloten er ikke lenger i gruppen.
+This group no longer exists on the service.	Denne gruppen finnes ikke lenger hos tjenesten.
+The service said no ({0}). Try again.	Tjenesten sa nei ({0}). Prøv igjen.
+Waiting for signal	Venter på dekning
+The guide's group does not list this phone. Leave and join again.	Guidens gruppe kjenner ikke denne telefonen. Forlat gruppen og bli med på nytt.
+The service is full for now: some flights were not sent.	Tjenesten er full akkurat nå: noen flyturer ble ikke sendt.
+All parts as usual. Fly your plan.	Alt som vanlig. Fly planen din.
+Sleep was short: keep the first flight simple.	Kort søvn: hold den første flyturen enkel.
+Reactions a little slower than usual.	Litt tregere reaksjon enn vanlig.
+Good patience here: you stayed with the weak climb until it turned on.	God tålmodighet her: du ble i det svake stiget til det tok seg opp.
+You left this climb 300 m below the others. Next time take it to the top before the crossing.	Du forlot dette stiget 300 m under de andre. Ta det til topps før kryssingen neste gang.
+Centres well, both directions	Sentrerer godt, begge veier
+Sample guide	Eksempelguide
+Kerio View (sample)	Kerio View (eksempel)
+Post	Innlegg
+Story	Historie
+Power lines	Kraftlinjer
+Turbulence	Turbulens
+Cloud suck	Skysug
+Wildlife	Dyreliv
+Restricted area	Restriksjonsområde
+Crops	Avlinger
+Take care	Vær varsom
+TEST ONLY, not a real emergency. 	KUN TEST, ikke en ekte nødssituasjon. 
+SOS from Garud: I need help (paragliding).	SOS fra Garud: jeg trenger hjelp (paragliding).
+\nPosition: 	\nPosisjon: 
+ min old)	 min gammel)
+\nAltitude: 	\nHøyde: 
+\nPosition: not known (no GPS fix).	\nPosisjon: ukjent (ingen GPS-posisjon).
+\nSent 	\nSendt 
+Task	Oppgave
+Imported task	Importert oppgave
+Scanned task	Skannet oppgave
+Terrain: Mapzen Terrain Tiles on AWS (SRTM, GMTED and others)	Terreng: Mapzen Terrain Tiles på AWS (SRTM, GMTED og andre)
+Join my Garud group	Bli med i Garud-gruppen min
+Crash detected	Krasj oppdaget
+Needs pickup	Trenger henting
+No update	Ingen oppdatering
+Flying	Flyr
+Landed OK	Landet OK
+Picked up	Hentet
+On the ground	På bakken
+No update yet	Ingen oppdatering ennå
+{0} s ago	{0} s siden
+{0} min ago	{0} min siden
+{0} h ago	{0} t siden
+crash detected	krasj oppdaget
+needs pickup	trenger henting
+Alert: 	Alarm: 
+Tour: 	Tur: 
+Sample group: Kerio Valley	Eksempelgruppe: Kerio Valley
+Amani (sample)	Amani (eksempel)
+Wanjiru (sample)	Wanjiru (eksempel)
+Tom (sample)	Tom (eksempel)
+Leila (sample)	Leila (eksempel)
+No group with that code. Check it with the guide.	Ingen gruppe med den koden. Sjekk den med guiden.
+The service did not accept this phone. Leave and join again.	Tjenesten godtok ikke denne telefonen. Forlat gruppen og bli med på nytt.
+Tour group	Turgruppe
+Could not make a free code. Try again.	Kunne ikke lage en ledig kode. Prøv igjen.
+A code has 6 letters and numbers, for example K7P2QX.	En kode har 6 bokstaver og tall, for eksempel K7P2QX.
+Type your name, so the guide knows who you are.	Skriv navnet ditt, så guiden vet hvem du er.
+Your pulse was calmer on the later flights than on the first ones.	Pulsen din var roligere på de senere flyturene enn på de første.
+Your pulse ran higher on the later flights than on the first ones.	Pulsen din lå høyere på de senere flyturene enn på de første.
+Your pulse stayed at about the same level through the tour.	Pulsen din holdt seg på omtrent samme nivå gjennom turen.
+A pilot	En pilot
+About the tour	Om turen
+You may publish this with my first name.	Du kan publisere dette med fornavnet mitt.
+Please keep this private; do not publish it.	Hold dette privat; ikke publiser det.
+The tour{0} is over. Thank you for flying with me. 	Turen{0} er over. Takk for at du fløy med meg. 
+In Garud, open Tour, then My tour report: your flights, your progress and your best flight are there, 	I Garud åpner du Tur, så Min turrapport: der ligger flyturene dine, framgangen din og din beste flytur, 
+and you can send me a few words on how it was.	og du kan sende meg noen ord om hvordan det var.
+Kerio Valley, sample tour	Kerio Valley, eksempeltur
+No thermals	Ingen termikk
+Weak	Svak
+Moderate	Moderat
+Strong	Sterk
+Looks flyable	Ser flybart ut
+Windy	Mye vind
+Gusty	Kastete
+Rain likely	Regn sannsynlig
+just now	akkurat nå
+{0} min old	{0} min gammelt
+{0} h old	{0} t gammelt
+{0} days old	{0} dager gammelt
+Sample flights never count for trophies.	Eksempelflyturer teller aldri for troféer.
+Trophies wait until the conditions at take-off are checked.	Troféer venter til forholdene på start er sjekket.
+This flight's positions came from a mock location app, so it does not count for trophies.	Posisjonene på denne flyturen kom fra en app for falsk posisjon, så den teller ikke for troféer.
+Flights in the sample tour group never count for trophies.	Flyturer i eksempelturgruppen teller aldri for troféer.
+No part of this flight counts for trophies: it looks like a ride up, a short hop or a drive.	Ingen del av denne flyturen teller for troféer: den ser ut som en tur opp med heis, et kort hopp eller en kjøretur.
+From your history: a flight on {0}	Fra historikken din: en flytur {0}
+A flight on {0}	En flytur {0}
+Logged in your ground log on {0}	Ført i bakkeloggen din {0}
+A Good Call on {0}	En God avgjørelse {0}
+Signed in your licence logbook on {0}: 	Signert i lisensloggboken din {0}: 
+Set on {0}	Satt {0}
+This flight started outside your limits	Denne flyturen startet utenfor grensene dine
+, so it does not count for trophies.	, så den teller ikke for troféer.
+1 site	1 sted
+ and 1 more	 og 1 til
+ and {0} more	 og {0} til
+Found in your history: 	Funnet i historikken din: 
+Before you fly	Før du flyr
+In the air	I lufta
+After landing	Etter landing
+Over months	Over måneder
+Start, pre-flight check and armed mode	Start, førstartsjekk og armert modus
+Start flight on home. The check runs first when it is on.	Start flytur på hjem. Sjekken kjører først når den er på.
+SOS and your SOS contact	SOS og SOS-kontakten din
+Calls for help with your position, from home and in flight.	Ber om hjelp med posisjonen din, fra hjem og i lufta.
+Crash detection (beta)	Krasjdeteksjon (beta)
+Off until you switch it on in Settings.	Av til du slår den på i Innstillinger.
+Airspace and terrain (beta)	Luftrom og terreng (beta)
+Warnings in flight; save the map for an area before you go.	Advarsler i lufta; lagre kartet for et område før du drar.
+Go or no-go, your limits, flyable for you	Go eller no-go, grensene dine, flybart for deg
+The forecast against the limits you set.	Værvarselet mot grensene du har satt.
+Currency check	Flytrening
+How recently you flew, in the pre-flight check and on home.	Hvor nylig du har fløyet, i førstartsjekken og på hjem.
+Live tracking, retrieve and PureTrack	Direktesporing, henting og PureTrack
+Your position for your retrieve while you fly.	Posisjonen din til hentingen mens du flyr.
+Weather	Vær
+Wind and the thermal window for your site.	Vind og termikkvinduet for stedet ditt.
+Site guide with its hazards	Flystedguide med farer
+Take-offs, landings and hazards of the Atlas sites.	Starter, landinger og farer på Atlas-stedene.
+Readiness and breathing	Dagsform og pust
+A short check of sleep and reactions, and a calm breath.	En kort sjekk av søvn og reaksjon, og en rolig pust.
+Gear log and reserve repack	Utstyrslogg og ompakking av nødskjerm
+Your wing, harness and reserve, and when each is due.	Vingen, selen og nødskjermen din, og når hver av dem forfaller.
+Logbook, import and backup	Loggbok, import og sikkerhetskopi
+Every flight, your vario's files and a backup you keep.	Hver flytur, filene fra varioen din og en kopi du tar vare på selv.
+Return after a scare	Tilbake etter en støkk
+"I had a scare" on the debrief, and a plan back.	«Jeg fikk en støkk» i gjennomgangen, og en plan tilbake.
+Tour mode	Turmodus
+Join your guide's group on a tour.	Bli med i guidens gruppe på en tur.
+Findings	Funn
+Short notes on what happened in a flight, and when.	Korte notater om hva som skjedde på en flytur, og når.
+Replay and share card	Avspilling og delekort
+Play a flight back and make a picture to share.	Spill av en flytur og lag et bilde å dele.
+Thermals and centring	Termikk og sentrering
+Each thermal of a flight, where the lift was and how you centred.	Hver termikkboble på en flytur, hvor løftet var og hvordan du sentrerte.
+Thermal assistant	Termikkassistent
+The Thermal page shows where the lift was while you circle.	Termikksiden viser hvor løftet var mens du sirkler.
+Time split	Tidsfordeling
+How a flight split into climbing, gliding and the rest.	Hvordan en flytur fordelte seg på stig, glid og resten.
+Monthly stats	Månedsstatistikk
+Your flights, hours and sites month by month.	Flyturene, timene og stedene dine måned for måned.
+Stress map and tensest moments	Stresskart og mest anspente øyeblikk
+Where your pulse rose in a flight, on the map.	Hvor pulsen steg på en flytur, på kartet.
+Your ratings and your pulse	Vurderingene dine og pulsen din
+How your own ratings compare with your pulse.	Hvordan dine egne vurderinger stemmer med pulsen.
+Fear and confidence trend	Utvikling i frykt og selvtillit
+How your rated flights felt, over months.	Hvordan de vurderte flyturene føltes, over måneder.
+Speed to fly	Optimal fart
+The speed for your glides, on the Glide page and the debrief.	Farten for glidene dine, på Glid-siden og i gjennomgangen.
+Cross-country score and XContest	Distansepoeng og XContest
+The score of a flight, the season score and the upload.	Poengene for en flytur, sesongpoengene og opplastingen.
+Tasks and final glide	Oppgaver og sluttglid
+Set a task; the final glide shows in the air.	Sett en oppgave; sluttglidet vises i lufta.
+Choose your flight pages	Velg flysidene dine
+Which pages you see in the air, and in what order.	Hvilke sider du ser i lufta, og i hvilken rekkefølge.
+Voice announcements	Talemeldinger
+Garud says take-off, landing and more out loud.	Garud sier start, landing og mer høyt.
+Drink and fatigue reminders	Påminnelser om drikke og tretthet
+A reminder to drink, and one after hours in the air.	En påminnelse om å drikke, og en etter timer i lufta.
+Low-power mode	Strømsparing
+Longer flights on one charge.	Lengre flyturer på én lading.
+Bluetooth vario	Bluetooth-vario
+Your vario's pressure and sound through Garud.	Trykket og lyden fra varioen din gjennom Garud.
+Watch or ring	Klokke eller ring
+Sleep, pulse and variability from your watch or ring.	Søvn, puls og variabilitet fra klokken eller ringen din.
+Manoeuvres and SIV log	Manøvrer og SIV-logg
+Big ears, spirals and the rest, tagged on your flights.	Store ører, spiraler og resten, merket på flyturene dine.
+Licence logbook	Lisensloggbok
+Your licence skills, signed off as you go.	Ferdighetene i lisensen din, signert etter hvert.
+Glove and sunlight mode	Hanske- og sollysmodus
+Bigger buttons and high contrast in flight.	Større knapper og høy kontrast i lufta.
+Progress and trophies	Framgang og troféer
+What you have done, with the date and the flight.	Det du har gjort, med dato og flytur.
+Atlas passport	Atlas-pass
+A stamp for each Atlas site you fly.	Et stempel for hvert Atlas-sted du flyr på.
+Good Calls	Gode avgjørelser
+Days you decided not to fly, and why.	Dager du bestemte deg for ikke å fly, og hvorfor.
+Ground log	Bakkelogg
+Ground handling, reserve practice and gear checks.	Bakkehåndtering, nødskjermtrening og utstyrssjekker.
+New	Ny
+Earns nothing	Gir ingenting
+Green items only	Bare grønne punkter
+Green and amber items	Grønne og gule punkter
+Held until the incident steps are done	Holdt tilbake til trinnene etter hendelsen er gjort
+Waits for the conditions at take-off	Venter på forholdene på start
+Sample: never counts	Eksempel: teller aldri
+Mock location: never counts	Falsk posisjon: teller aldri
+From your history	Fra historikken din
+Imported within 92 days	Importert innen 92 dager
+Recorded with Garud	Tatt opp med Garud
+Reserve throw logged	Nødskjermkast i loggen
+Scare marked	Støkk merket
+Crash alarm went off	Krasjalarmen gikk
+Reserve clinic	Nødskjermkurs
+Simulator or zip line	Simulator eller zipline
+Throw on an SIV course	Kast på et SIV-kurs
+"Know your handle" drill at home	Øvelsen «Kjenn håndtaket ditt» hjemme
+Reserve practice	Nødskjermtrening
+Ground handling	Bakkehåndtering
+Walked down	Gikk ned
+Gear check	Utstyrssjekk
+Wind too strong	For sterk vind
+Wind off the slope	Vind på skrå eller bakfra
+Strong thermals	Sterk termikk
+Overdevelopment	Overutvikling
+Low cloud	Lave skyer
+Rain or showers	Regn eller byger
+Rough air reported	Meldt om urolig luft
+Others struggling	Andre sliter
+Busy launch	Trangt på start
+Not feeling right	Føler meg ikke bra
+Tired	Sliten
+Not flying today	Flyr ikke i dag
+Waited, packed up	Ventet, pakket sammen
+Ground handled	Bakkehåndterte
+Came back later	Kom tilbake senere
+Conditions changing	Forholdene endrer seg
+Getting rough	Det ble urolig
+Tired or cold	Sliten eller kald
+Felt uneasy	Følte meg urolig
+Getting late	Det ble sent
+Busy air	Trangt i lufta
+Conditions at take-off not checked yet	Forholdene på start er ikke sjekket ennå
+Conditions at take-off unknown	Forholdene på start er ukjente
+Take-off {0}: {1}	Start {0}: {1}
+Furthest	Lengst
+Pre-flight check	Førstartsjekk
+Readiness check	Dagsformsjekk
+Rated how it felt	Vurderte hvordan det føltes
+{0} {1} {2} of {3} flights, up from {4} of {5} last season.	{0} {1} {2} av {3} flyturer, opp fra {4} av {5} forrige sesong.
+{0} h {1} min	{0} t {1} min
+{0}: {1} of {2} site	{0}: {1} av {2} sted
+{0}: {1} of {2} sites	{0}: {1} av {2} steder
+Atlas passport: {0} stamp	Atlas-pass: {0} stempel
+Atlas passport: {0} stamps	Atlas-pass: {0} stempler
+{0} year ago today	{0} år siden i dag
+{0} years ago today	{0} år siden i dag
+Flown	Fløyet
+Under 3 minutes, or under 50 m of height and 1 km of track	Under 3 minutter, eller under 50 m høyde og 1 km spor
+A ride up: ended 100 m or more above take-off without a dip	En tur opp: endte 100 m eller mer over start uten et dykk
+A minute or more without a break above 110 km/h	Ett minutt eller mer uten pause over 110 km/t
+Within 30 m of the ground for most of it, mostly at 60 km/h or more	Innen 30 m fra bakken det meste av tiden, stort sett i 60 km/t eller mer
+Craft	Håndverk
+Judgement	Vurderingsevne
+Journeys	Reiser
+Student	Elev
+New pilot	Ny pilot
+Club pilot	Klubbpilot
+Cross-country pilot	Distansepilot
+Competition pilot	Konkurransepilot
+a flight	en flytur
+ground handling	bakkehåndtering
+a gear check	en utstyrssjekk
+reserve practice	nødskjermtrening
+a walk down	en tur ned til fots
+a site briefing	en stedsbrif
+a Good Call	en God avgjørelse
+Active weeks this season: {0}	Aktive uker denne sesongen: {0}
+A week counts with any one of: a flight not outside your limits, {0} minutes of ground handling, 	En uke teller med ett av disse: en flytur som ikke er utenfor grensene dine, {0} minutter bakkehåndtering, 
+a gear check, reserve practice, a site briefing or a Good Call. An empty week takes nothing away.	en utstyrssjekk, nødskjermtrening, en stedsbrif eller en God avgjørelse. En tom uke tar ikke bort noe.
+Paused for {0} since {1}. Nothing is lost while you are away; 	På pause i {0} siden {1}. Ingenting går tapt mens du er borte; 
+the count carries on when you are back.	tellingen fortsetter når du er tilbake.
+This week: 	Denne uken: 
+10 ground handling sessions	10 økter med bakkehåndtering
+10 hours of ground handling	10 timer med bakkehåndtering
+Reserve throw practised (clinic, simulator or SIV)	Nødskjermkast øvd (kurs, simulator eller SIV)
+"Know your handle" drill, 3 times	Øvelsen «Kjenn håndtaket ditt», 3 ganger
+An SIV course	Et SIV-kurs
+A full gear check	En full utstyrssjekk
+Personal limits set or reviewed	Personlige grenser satt eller gjennomgått
+Briefings of 3 Atlas sites read	Brifer for 3 Atlas-steder lest
+3 Good Calls, each with a reason	3 Gode avgjørelser, hver med en grunn
+10 flights rated in the debrief	10 flyturer vurdert i gjennomgangen
+14 mornings with a readiness check	14 morgener med dagsformsjekk
+Done 	Gjort 
+Gained {0}	Steg {0}
+In reach of goal	Målet innen rekkevidde
+Last thermal {0}	Siste termikk {0}
+Level	Flatt
+Climbing {0}	Stiger {0}
+Sinking {0}	Synker {0}
+Goal {0}, out of reach	Mål {0}, utenfor rekkevidde
+arrive {0} above	ankommer {0} over
+arrive at goal height	ankommer i målhøyde
+Goal {0}, {1}	Mål {0}, {1}
+Score {0}	Poeng {0}
+ flat triangle	 flat trekant
+ FAI triangle	 FAI-trekant
+Wind calm	Vindstille
+Wind {0} from {1}	Vind {0} fra {1}
+{0} Tap the battery.	{0} Trykk på batteriet.
+Battery may run out in {0}.	Batteriet kan gå tomt om {0}.
+one minute	ett minutt
+two minutes	to minutter
+Crash detected. Cancel within {0}	Krasj oppdaget. Avbryt innen {0}
+Alert cancelled	Alarm avbrutt
+Crash alarm stopped	Krasjalarm stoppet
+Crash alarm	Krasjalarm
+Crash detection (beta): the countdown and the alert	Krasjdeteksjon (beta): nedtellingen og alarmen
+I'm OK	Jeg er OK
+TEST: crash detected	TEST: krasj oppdaget
+Alert at zero unless you tap I'm OK	Alarm ved null om du ikke trykker Jeg er OK
+TEST: crash alert	TEST: krasjalarm
+Crash alert	Krasjalarm
+{0}: no alert was sent online.	{0}: ingen alarm ble sendt på nett.
+Sending the alert to your live link…	Sender alarmen til direktelenken din…
+No signal. Trying to send the alert every 30 seconds.	Ingen dekning. Prøver å sende alarmen hvert 30. sekund.
+The live service refused the alert. Trying again.	Direktetjenesten avviste alarmen. Prøver igjen.
+TEST alert sent to your live link.	TEST-alarm sendt til direktelenken din.
+Alert sent to your live link.	Alarm sendt til direktelenken din.
+Could not send the alert online.	Kunne ikke sende alarmen på nett.
+Vario lost, using phone	Vario mistet, bruker telefonen
+Vario lost, climb from GPS	Vario mistet, stig fra GPS
+Bluetooth is off	Bluetooth er av
+Bluetooth permission needed	Trenger Bluetooth-tillatelse
+Search failed ({0})	Søket mislyktes ({0})
+Device not found	Fant ikke enheten
+Could not open the serial link	Kunne ikke åpne seriekoblingen
+This device sends no vario data Garud can read	Denne enheten sender ingen variodata Garud kan lese
+Recording resumed	Opptaket gjenopptatt
+Scan failed ({0})	Skanningen mislyktes ({0})
+Heart rate strap	Pulsbelte
+Live · not set up	Direkte · ikke satt opp
+Live	Direkte
+Live · no signal	Direkte · ingen dekning
+Live · {0} queued	Direkte · {0} i kø
+Not sending	Sender ikke
+Sending: {0} points this flight	Sender: {0} punkter denne flyturen
+No signal: {0} points waiting	Ingen dekning: {0} punkter venter
+PureTrack refused this app's key. Points are kept.	PureTrack avviste appens nøkkel. Punktene tas vare på.
+Flight recording	Opptak av flytur
+Recording problems	Problemer med opptaket
+Recording stopped by Android: open Garud to continue	Opptaket ble stoppet av Android: åpne Garud for å fortsette
+Your flight so far is kept. Open Garud within 15 min to carry on in the same flight.	Flyturen så langt er tatt vare på. Åpne Garud innen 15 min for å fortsette på samme flytur.
+Tap Land and save again within 5 s to save	Trykk Land og lagre igjen innen 5 s for å lagre
+That was not a flight, so nothing was kept. Disarm here or in the app.	Det var ikke en flytur, så ingenting ble lagret. Avarmer her eller i appen.
+Disarm here or in the app.	Avarmer her eller i appen.
+Open the app to stop and save.	Åpne appen for å stoppe og lagre.
+Disarm	Avarmer
+Land and save	Land og lagre
+Still armed: recording starts at take-off	Fortsatt armert: opptaket starter ved start
+Garud is armed: recording starts at take-off	Garud er armert: opptaket starter ved start
+Garud is recording your flight	Garud tar opp flyturen din
+Android did not allow it while Garud was in the background	Android tillot det ikke mens Garud var i bakgrunnen
+location is not allowed for Garud	posisjon er ikke tillatt for Garud
+Armed for 4 h without take-off: stopped	Armert i 4 t uten start: stoppet
+Saving the last flight	Lagrer forrige flytur
+Picking the recording back up	Gjenopptar opptaket
+Could not start recording: {0}	Kunne ikke starte opptaket: {0}
+Could not carry on the recording: {0}	Kunne ikke fortsette opptaket: {0}
+Still saving the last flight. Try again in a moment.	Lagrer fortsatt forrige flytur. Prøv igjen om litt.
+High for 20 minutes. Drink and check your hands are warm.	Høyt i 20 minutter. Drikk og sjekk at hendene er varme.
+{0}. Check how tired you are.	{0}. Kjenn etter hvor sliten du er.
+Drink	Drikk
+1 hour	1 time
+Outside saved airspace area	Utenfor det lagrede luftromsområdet
+Airspace data is {0} days old	Luftromsdata er {0} dager gamle
+No airspace saved for this area. Save it on the Goal screen.	Ingen luftrom lagret for dette området. Lagre det på Mål-skjermen.
+Terrain close	Terreng nært
+Terrain close ahead	Terreng nært foran
+Landed	Landet
+Garud voice test. Climbing two point one.	Garud stemmetest. Stiger to komma én.
+Final glide	Sluttglid
+Start open	Start åpen
+Start: you are in the cylinder	Start: du er i sylinderen
+Goal	Mål
+End of speed section	Slutt på fartsetappen
+Turnpoint {0} reached	Vendepunkt {0} nådd
+Tour group alerts	Alarmer fra turgruppen
+Crash, SOS and pickup requests from pilots in your tour group (beta)	Krasj, SOS og ønsker om henting fra piloter i turgruppen din (beta)
+Tour group (beta): do not rely on it	Turgruppe (beta): ikke stol på den
+Check the email address.	Sjekk e-postadressen.
+Type the code from the email: digits only.	Skriv koden fra e-posten: bare sifre.
+No browser on this phone could open the page.	Ingen nettleser på denne telefonen kunne åpne siden.
+Remove this page from the web?	Fjerne denne siden fra nettet?
+{0}, {1}. The link stops working for everyone who has it. The flight stays in your logbook.	{0}, {1}. Lenken slutter å virke for alle som har den. Flyturen blir i loggboken din.
+Flight	Flytur
+Remove from the web	Fjern fra nettet
+Keep it	Behold den
+Sign out on this phone?	Logge ut på denne telefonen?
+Copying to the cloud stops. Your flights stay on this phone and in the cloud, and you can sign in again at any time.	Kopieringen til skyen stopper. Flyturene dine blir på denne telefonen og i skyen, og du kan logge inn igjen når som helst.
+Sign out	Logg ut
+Stay signed in	Forbli innlogget
+Delete your account and everything in the cloud?	Slette kontoen din og alt i skyen?
+Every flight copy, your settings copy and your flight pages on the web are removed for good, and the account is closed. 	Hver flyturkopi, kopien av innstillingene og flysidene dine på nettet fjernes for godt, og kontoen stenges. 
+The flights on this phone stay. This cannot be undone.	Flyturene på denne telefonen blir. Dette kan ikke angres.
+Delete it all	Slett alt
+Keep my account	Behold kontoen min
+Not deleted yet. 	Ikke slettet ennå. 
+Settings	Innstillinger
+Account and cloud	Konto og sky
+You do not need an account	Du trenger ikke konto
+Garud works fully without one. An account keeps a second copy of your logbook in the cloud, so a lost or new phone gets your flights back.	Garud virker fullt ut uten. En konto holder en ekstra kopi av loggboken din i skyen, så en mistet eller ny telefon får flyturene tilbake.
+Copied after you sign in: every real flight as the export zip keeps it (track, data, notes, voice notes), and, if you leave it on, your settings, gear log, places and tasks. 	Kopieres etter innlogging: hver ekte flytur slik eksport-zipen lagrer den (spor, data, notater, talenotater), og, om du lar det stå på, innstillinger, utstyrslogg, steder og oppgaver. 
+Stored in the EU, private to your account: no other pilot can open it. Live tracking links and tour groups are not copied.	Lagret i EU, privat for kontoen din: ingen annen pilot kan åpne det. Lenker til direktesporing og turgrupper kopieres ikke.
+No flight or setting is sent before you sign in. The flights and settings on this phone are copied into the account you sign in to. 	Ingen flytur eller innstilling sendes før du logger inn. Flyturene og innstillingene på denne telefonen kopieres til kontoen du logger inn på. 
+You can delete the account and everything in the cloud at any time, here or on the web.	Du kan slette kontoen og alt i skyen når som helst, her eller på nettet.
+Your email	E-posten din
+Garud emails you a one-time code. No password.	Garud sender deg en engangskode på e-post. Ingen passord.
+Code sent to	Kode sendt til
+The code from the email	Koden fra e-posten
+digits	sifre
+It can take a minute and may land in spam. Ask for a new one if it does not come.	Det kan ta et minutt, og den kan havne i søppelpost. Be om en ny hvis den ikke kommer.
+Working…	Jobber…
+Send me a code	Send meg en kode
+Sign in	Logg inn
+Send a new code	Send en ny kode
+Use another email	Bruk en annen e-post
+Signed in as	Innlogget som
+Not copied yet	Ikke kopiert ennå
+{0} flights	{0} flyturer
+ in the cloud	 i skyen
+ · last copied {0}	 · sist kopiert {0}
+Sync now	Synkroniser nå
+How it copies	Slik kopieres det
+Only on Wi-Fi	Bare på Wi-Fi
+Mobile data is not used, except for "Sync now"	Mobildata brukes ikke, unntatt ved «Synkroniser nå»
+Mobile data is used too	Mobildata brukes også
+Copy my settings too	Kopier innstillingene mine også
+Settings, SOS contact, gear, places, tasks	Innstillinger, SOS-kontakt, utstyr, steder, oppgaver
+Only flights are copied	Bare flyturer kopieres
+Copies when Garud is open, never while a flight is being recorded. A flight you delete here while signed in is removed from the cloud at the next copy. 	Kopierer når Garud er åpen, aldri mens en flytur tas opp. En flytur du sletter her mens du er innlogget, fjernes fra skyen ved neste kopiering. 
+Sample flights are never copied.	Eksempelflyturer kopieres aldri.
+Get my settings from the cloud	Hent innstillingene mine fra skyen
+Your flight pages on the web	Flysidene dine på nettet
+On the web until {0}	På nettet til {0}
+Open the page	Åpne siden
+Delete my account and cloud data	Slett kontoen min og skydataene
+Deleting removes every copy in the cloud and closes the account. Flights on this phone stay. The same can be done without the app:	Sletting fjerner hver kopi i skyen og stenger kontoen. Flyturer på denne telefonen blir. Det samme kan gjøres uten appen:
+Open the account page on the web	Åpne kontosiden på nettet
+Your account	Kontoen din
+Sign in (optional)	Logg inn (valgfritt)
+Signed in. Your flights are copied to the cloud when Garud is open.	Innlogget. Flyturene dine kopieres til skyen når Garud er åpen.
+A second copy of your logbook in the cloud, for a lost or new phone. Garud works without it.	En ekstra kopi av loggboken din i skyen, for en mistet eller ny telefon. Garud virker uten.
+Send to retrieve	Send til henting
+Need pickup	Trenger henting
+An alert from this phone is still open. Cancel it first, then tell your guide how it went.	En alarm fra denne telefonen er fortsatt åpen. Avbryt den først, og si så til guiden hvordan det gikk.
+No signal yet: Garud keeps trying to tell your guide.	Ingen dekning ennå: Garud fortsetter å prøve å si fra til guiden.
+Your guide sees: {0}. 	Guiden din ser: {0}. 
+Tell your guide how it went. 	Si til guiden hvordan det gikk. 
+Saved	Lagret
+Too short or not recorded. Hold the phone near your mouth and try again.	For kort eller ikke tatt opp. Hold telefonen nær munnen og prøv igjen.
+The microphone would not start. Try again.	Mikrofonen ville ikke starte. Prøv igjen.
+● Recording · {0} s left · tap to stop	● Tar opp · {0} s igjen · trykk for å stoppe
+Microphone not allowed, so no note was recorded. You can allow it in the phone's app settings.	Mikrofon ikke tillatt, så ingen notat ble tatt opp. Du kan tillate den i telefonens appinnstillinger.
+Up to 20 seconds. Garud asks for the microphone once, only to record your notes.	Opptil 20 sekunder. Garud ber om mikrofonen én gang, bare for å ta opp notatene dine.
+Up to 20 seconds, pinned to the moment.	Opptil 20 sekunder, festet til øyeblikket.
+Add voice note here	Legg til talenotat her
+Record a voice note	Ta opp et talenotat
+Delete this voice note?	Slette dette talenotatet?
+The recording is removed from this phone.	Opptaket fjernes fra denne telefonen.
+Delete note	Slett notat
+Voice notes	Talenotater
+None yet	Ingen ennå
+Voice notes along the flight	Talenotater langs flyturen
+At landing	Ved landing
+ into the flight	 ut i flyturen
+Say what you noticed while it is fresh: the thermal you missed, how the landing felt.	Si hva du la merke til mens det er ferskt: termikken du mistet, hvordan landingen føltes.
+Stop	Stopp
+Play	Spill av
+Delete	Slett
+Just landed	Nettopp landet
+Position for your driver	Posisjon til sjåføren din
+{0} note	{0} notat
+{0} notes	{0} notater
+ Restricted	 Restriksjon
+ Controlled	 Kontrollert
+ Other	 Annet
+Airspace beta: do not rely on it	Luftrom beta: ikke stol på det
+Tap an area for its limits	Trykk på et område for grensene
+Tap here to close	Trykk her for å lukke
+No QNH: it needs signal. Type it from the airfield or weather report.	Ingen QNH: det trenger dekning. Skriv den inn fra flyplassen eller værmeldingen.
+No Atlas site or saved place with a height within 500 m.	Ingen Atlas-sted eller lagret sted med høyde innen 500 m.
+No terrain saved here. Save the map for this area on the Goal screen first.	Ingen terreng lagret her. Lagre kartet for dette området på Mål-skjermen først.
+terrain here	terreng her
+No position yet: a typed height is kept with where you are. Open the pre-flight check outside, then type it again.	Ingen posisjon ennå: en høyde du skriver inn lagres sammen med hvor du er. Åpne førstartsjekken ute, og skriv den inn på nytt.
+No position yet: open the pre-flight check outside, then try again.	Ingen posisjon ennå: åpne førstartsjekken ute, og prøv igjen.
+In flight	I lufta
+Set to	Satt til
+Now {0}	Nå {0}
+The barometer gives the height, set from the average GPS height over the first minute with a good fix.	Barometeret gir høyden, satt fra gjennomsnittlig GPS-høyde over det første minuttet med god posisjon.
+Set again only on the ground, so the height does not jump with GPS noise in the air.	Settes på nytt bare på bakken, så høyden ikke hopper med GPS-støy i lufta.
+From Open-Meteo, 	Fra Open-Meteo, 
+Getting QNH…	Henter QNH…
+Get QNH here	Hent QNH her
+Sea level pressure for where you are, from Open-Meteo's forecast. Older than 6 h shows old, and a recording then uses Auto.	Trykk ved havnivå der du er, fra Open-Meteos varsel. Eldre enn 6 t vises som gammel, og et opptak bruker da Auto.
+Take-off height	Starthøyde
+Take-off height above sea level, {0}	Starthøyde over havet, {0}
+From {0}	Fra {0}
+Looking…	Leter…
+Nearest Atlas site or saved place	Nærmeste Atlas-sted eller lagrede sted
+From the terrain map	Fra terrengkartet
+Set on the ground before take-off, used for the whole flight. Kept with where you set it: used only when you start within 1 km of it.	Settes på bakken før start og brukes hele flyturen. Lagres med stedet der du satte den: brukes bare når du starter innen 1 km derfra.
+What it changes	Hva det endrer
+The height on the flight screen and in the voice, glide to goal, back to take-off, terrain and airspace.	Høyden på flyskjermen og i stemmen, glid til mål, tilbake til start, terreng og luftrom.
+Airspace given in flight levels always uses the standard setting. The IGC file keeps the standard 1013.25 hPa, as the IGC rules require.	Luftrom oppgitt i flygenivå bruker alltid standardinnstillingen. IGC-filen beholder standard 1013,25 hPa, slik IGC-reglene krever.
+Without a barometer or a Bluetooth vario, the height is GPS height.	Uten barometer eller Bluetooth-vario er høyden GPS-høyde.
+Armed  {0}	Armert  {0}
+Armed	Armert
+Recording starts at take-off	Opptaket starter ved start
+Saves by itself a minute after landing.	Lagrer av seg selv ett minutt etter landing.
+After landing, hold to land and save.	Etter landing: hold for å lande og lagre.
+Stops by itself after 4 h without take-off.	Stopper av seg selv etter 4 t uten start.
+GPS fix	GPS-posisjon
+Waiting for GPS	Venter på GPS
+Ground speed	Bakkefart
+Start now	Start nå
+Hold to disarm	Hold for å avarmere
+Arm on launch, not before the lift or the drive up.	Armer på start, ikke før heisen eller kjøreturen opp.
+Could not start	Kunne ikke starte
+Open Garud and start again. If it happens again, check location and battery saving for Garud.	Åpne Garud og start på nytt. Skjer det igjen, sjekk posisjon og batterisparing for Garud.
+Recording	Opptak
+Off for Garud: recording keeps going with the screen off	Av for Garud: opptaket fortsetter med skjermen av
+On: Android may stop a recording	På: Android kan stoppe et opptak
+Battery settings	Batteriinnstillinger
+Fix battery saving	Fiks batterisparing
+Pre-flight check before a flight	Førstartsjekk før en flytur
+GPS, battery and strap checked before Start	GPS, batteri og belte sjekkes før Start
+Stop by itself after landing when armed	Stopp av seg selv etter landing når armert
+Saves a minute after landing; a flight started by hand never stops by itself	Lagrer ett minutt etter landing; en flytur startet for hånd stopper aldri av seg selv
+Simulated flight, armed	Simulert flytur, armert
+Settings restored.	Innstillinger gjenopprettet.
+No settings were in the cloud copy.	Det var ingen innstillinger i skykopien.
+SOS contact is now {0}.	SOS-kontakten er nå {0}.
+Could not write the zip. Try another place, or free some space.	Kunne ikke skrive zip-filen. Prøv et annet sted, eller frigjør plass.
+Could not read that file.	Kunne ikke lese den filen.
+Your flights	Flyturene dine
+Backup and export	Sikkerhetskopi og eksport
+Exporting	Eksporterer
+Starting…	Starter…
+1 flight	1 flytur
+Restoring	Gjenoppretter
+Reading the zip…	Leser zip-filen…
+{0} flights read	{0} flyturer lest
+Nothing restored	Ingenting gjenopprettet
+Restored	Gjenopprettet
+. Settings restored.	. Innstillinger gjenopprettet.
+Not done	Ikke gjort
+Export all	Eksporter alt
+One zip with every flight as Garud keeps it (track, IGC, data, notes, voice notes), your settings 	Én zip med hver flytur slik Garud lagrer den (spor, IGC, data, notater, talenotater), innstillingene dine 
+without keys or tokens, the gear log, saved places, readiness checks and saved tasks. 	uten nøkler og tokens, utstyrsloggen, lagrede steder, dagsformsjekker og lagrede oppgaver. 
+Keep it on a computer or a cloud drive.	Ta vare på den på en datamaskin eller i en skylagring.
+Include sample flights	Ta med eksempelflyturer
+The invented flights go in too	De oppdiktede flyturene blir også med
+Left out	Utelatt
+Export all flights	Eksporter alle flyturer
+Restore from a zip	Gjenopprett fra en zip
+Adds the flights from a Garud zip that are not on this phone yet. A flight already here is never changed.	Legger til flyturene fra en Garud-zip som ikke er på denne telefonen ennå. En flytur som allerede er her, endres aldri.
+Restore settings too	Gjenopprett innstillinger også
+Settings from the zip; places, tasks and readiness checks added, gear only if empty here	Innstillinger fra zip-filen; steder, oppgaver og dagsformsjekker legges til, utstyr bare hvis det er tomt her
+Off: settings stay as they are	Av: innstillingene blir som de er
+Android backup	Android-sikkerhetskopi
+Android's own backup keeps your settings, saved places, saved tasks, the gear log and readiness checks, 	Androids egen sikkerhetskopi tar vare på innstillinger, lagrede steder, lagrede oppgaver, utstyrsloggen og dagsformsjekker, 
+and moves them to a new phone. It does not keep flights: Android allows only 25 MB per app.	og flytter dem til en ny telefon. Den tar ikke vare på flyturer: Android tillater bare 25 MB per app.
+To keep your flights, export the zip. Live tracking links and tour groups are not backed up.	For å ta vare på flyturene eksporterer du zip-filen. Lenker til direktesporing og turgrupper sikkerhetskopieres ikke.
+Import flights (IGC files)	Importer flyturer (IGC-filer)
+Bring in flights from XCTrack, SeeYou Navigator, Flymaster and other varios. Export every flight as one zip.	Hent inn flyturer fra XCTrack, SeeYou Navigator, Flymaster og andre varioer. Eksporter alle flyturer som én zip.
+Set: Garud may run with the screen off	Satt: Garud får kjøre med skjermen av
+Not set yet	Ikke satt ennå
+Android should not stop a recording to save battery.	Android bør ikke stoppe et opptak for å spare batteri.
+Android may stop a long recording with the screen off. A stopped recording is picked back up when you open Garud, with a gap.	Android kan stoppe et langt opptak med skjermen av. Et stoppet opptak tas opp igjen når du åpner Garud, med et hull.
+Settings > Battery > Background usage limits > Never sleeping apps: add Garud.	Innstillinger > Batteri > Grenser for bakgrunnsbruk > Apper som aldri sover: legg til Garud.
+Other phones	Andre telefoner
+Some phones call it App battery usage or Battery optimisation; the choice is the same.	Noen telefoner kaller det Appens batteribruk eller Batterioptimalisering; valget er det samme.
+Open battery settings	Åpne batteriinnstillingene
+Open Garud's app info	Åpne appinfo for Garud
+Garud uses the battery only while recording or armed.	Garud bruker batteriet bare under opptak eller når den er armert.
+Low power?	Strømsparing?
+Battery may run out. Tap for low-power mode	Batteriet kan gå tomt. Trykk for strømsparing
+Battery {0} percent	Batteri {0} prosent
+, low-power mode on	, strømsparing på
+GPS every 2 s instead of every second (the IGC file stays valid), live points every 60 s at least, the map uses only tiles already on the phone, and the flight screen is dimmer. Crash detection keeps working but reacts a little slower.	GPS hvert 2. s i stedet for hvert sekund (IGC-filen er fortsatt gyldig), direktepunkter minst hvert 60. s, kartet bruker bare fliser som allerede er på telefonen, og flyskjermen er mørkere. Krasjdeteksjonen virker fortsatt, men reagerer litt tregere.
+On for every flight until you turn it off	På for hver flytur til du slår den av
+Off	Av
+Garud measures the battery in flight and, from your first flight on, says before take-off how long it should last.	Garud måler batteriet i lufta og sier, fra og med din første flytur, før start hvor lenge det bør vare.
+In flight the top row shows the battery and the time left. At 20% and 10% you see and hear it once each. 	I lufta viser øverste rad batteriet og tiden som er igjen. Ved 20 % og 10 % ser og hører du det én gang hver. 
+If the battery may run out within 2 h or before sunset, Garud offers low-power mode once.	Hvis batteriet kan gå tomt innen 2 t eller før solnedgang, tilbyr Garud strømsparing én gang.
+Send to PureTrack	Send til PureTrack
+While a real flight is recorded	Mens en ekte flytur tas opp
+Device id	Enhets-ID
+Add this id in your PureTrack account (Add tracker) so your flights show under your name. 	Legg til denne ID-en i PureTrack-kontoen din (Add tracker), så flyturene vises under navnet ditt. 
+Positions go at your live-tracking interval and wait on the phone without signal.	Posisjoner går med intervallet for direktesporing og venter på telefonen uten dekning.
+PureTrack is the live map retrieve teams and competitions watch. It needs a key for the app, which this build does not have yet.	PureTrack er direktekartet som hentelag og konkurranser følger med på. Det trenger en nøkkel for appen, som denne versjonen ikke har ennå.
+At your usual rate a full battery lasts about {0} ({1} flight).	Med ditt vanlige forbruk varer et fullt batteri omtrent {0} ({1} flytur).
+At your usual rate a full battery lasts about {0} ({1} flights).	Med ditt vanlige forbruk varer et fullt batteri omtrent {0} ({1} flyturer).
+Today	I dag
+Your flight	Flyturen din
+Start flight	Start flytur
+Readiness	Dagsform
+Pulse	Puls
+Variability	Variabilitet
+Thermal window	Termikkvindu
+Focus	Fokus
+Checklist	Sjekkliste
+Breathe	Pust
+This month	Denne måneden
+Last flight	Forrige flytur
+Strap	Belte
+Tour	Tur
+Progress	Framgang
+Morning	Morgen
+At launch	På start
+Reserve pin	Nødskjermsplint
+Helmet on	Hjelm på
+Radio on	Radio på
+Strap on	Belte på
+Body and air	Kropp og luft
+Good to fly	Klar til å fly
+Ready when you are	Klar når du er det
+Body rested. Air works best from 12:00. (sample)	Kroppen er uthvilt. Lufta virker best fra 12:00. (eksempel)
+Readiness needs a few mornings of strap data.	Dagsform trenger noen morgener med data fra beltet.
+No flights yet	Ingen flyturer ennå
+Latest flight · {0}	Siste flytur · {0}
+Go flying	Dra og fly
+Nice flight	Fin flytur
+Time	Tid
+Avg pulse	Snittpuls
+Open debrief →	Åpne gjennomgangen →
+Simulated flight	Simulert flytur
+GPS · barometer · strap	GPS · barometer · belte
+ · {0}/{1} checks	 · {0}/{1} sjekker
+Start\nflight	Start\nflytur
+Simulated	Simulert
+Ready	Klar
+6 above your week · sample	6 over uken din · eksempel
+Tap to check	Trykk for å sjekke
+Looking for the strap	Leter etter beltet
+Connect a strap	Koble til et belte
+A bit high · breathe out	Litt høy · pust ut
+Calm	Rolig
+Pulse · demo strap	Puls · demobelte
+Pulse, live	Puls, direkte
+▲ 5 vs usual (sample)	▲ 5 mot vanlig (eksempel)
+From your last flight	Fra forrige flytur
+Wind at launch · sample	Vind på start · eksempel
+Gusts 18 · within limits	Kast 18 · innenfor grensene
+No forecast yet. Set a goal or allow location, with signal.	Ingen varsel ennå. Sett et mål eller tillat posisjon, med dekning.
+Wind NE	Vind NØ
+Thermals today · sample	Termikk i dag · eksempel
+No forecast yet. Tap to load it.	Ingen varsel ennå. Trykk for å laste det.
+Focus today	Fokus i dag
+Pulse peaked at {0} last flight. Keep it under 130 on launch.	Pulsen toppet på {0} forrige flytur. Hold den under 130 på start.
+Keep your pulse under 130 on launch. Breathe out on the run.	Hold pulsen under 130 på start. Pust ut i løpet.
+Before launch · {0}/{1}	Før start · {0}/{1}
+Breathe in	Pust inn
+Breathe out	Pust ut
+Calm down	Ro ned
+4 in · 4 hold · 6 out	4 inn · 4 hold · 6 ut
+Last flight · sample	Forrige flytur · eksempel
+Demo strap	Demobelte
+Searching…	Søker…
+Not connected	Ikke tilkoblet
+Tap to set up	Trykk for å sette opp
+Airtime, 30 days · {0} flight	Flytid, 30 dager · {0} flytur
+Airtime, 30 days · {0} flights	Flytid, 30 dager · {0} flyturer
+Back	Tilbake
+Calm down · 4 in, 4 hold, 6 out	Ro ned · 4 inn, 4 hold, 6 ut
+Breathing	Pust
+How long	Hvor lenge
+Tick sound	Tikkelyd
+A soft tick at each change	Et mykt tikk ved hvert skifte
+Vibration	Vibrasjon
+A short buzz at each change	En kort vibrasjon ved hvert skifte
+Again	En gang til
+Connect a strap to see your pulse before and after.	Koble til et belte for å se pulsen før og etter.
+Done	Ferdig
+Breath {0} · {1} left	Pust {0} · {1} igjen
+Breathing circle	Pustesirkel
+Well done	Bra jobbet
+Pulse {0} → {1} bpm	Puls {0} → {1} bpm
+in · hold · out	inn · hold · ut
+Pulse at start {0} bpm	Puls ved start {0} bpm
+Fear and confidence	Frykt og selvtillit
+Loading…	Laster…
+Over your flights	Over flyturene dine
+Not enough flights yet	Ikke nok flyturer ennå
+A guide, you decide. Sample flights do not count.	En veiledning, du bestemmer. Eksempelflyturer teller ikke.
+Sample data: invented flights, to show the screen. Rate your flights after landing to see your own.	Eksempeldata: oppdiktede flyturer, for å vise skjermen. Vurder flyturene dine etter landing for å se dine egne.
+Trends	Utvikling
+{0} Pulse at launch is read over your resting pulse that day when it is known.	{0} Puls på start leses over hvilepulsen din den dagen når den er kjent.
+Nothing is said from fewer than {0} flights. Ratings: your last {1} rated flights. 	Ingenting sies ut fra færre enn {0} flyturer. Vurderinger: de siste {1} vurderte flyturene dine. 
+Pulse: your last {0} flights with a strap.	Puls: de siste {0} flyturene dine med belte.
+How it felt	Hvordan det føltes
+Had a scare? Open the flight's debrief and tap “I had a scare”. A step-by-step plan back to your normal flying shows here.	Fikk du en støkk? Åpne flyturens gjennomgang og trykk «Jeg fikk en støkk». En plan trinn for trinn tilbake til vanlig flyging vises her.
+Recent flights	Nylige flyturer
+Last flight: {0} bpm over your resting pulse	Forrige flytur: {0} bpm over hvilepulsen din
+No rated flights yet. Rate a flight on its debrief.	Ingen vurderte flyturer ennå. Vurder en flytur i gjennomgangen.
+No flights with a chest strap yet.	Ingen flyturer med pulsbelte ennå.
+{0} over your last {1} flights. Tap a flight to see it.	{0} over de siste {1} flyturene dine. Trykk på en flytur for å se den.
+confidence {0}, stress {1}, fatigue {2}	selvtillit {0}, stress {1}, tretthet {2}
+launch {0} bpm	start {0} bpm
+rough air {0} bpm	urolig luft {0} bpm
+Not rated	Ikke vurdert
+Return after a scare · flight of {0}	Tilbake etter en støkk · flytur {0}
+All steps done	Alle trinn gjort
+not done	ikke gjort
+Done {0}	Gjort {0}
+Before and after	Før og etter
+Remove this plan	Fjern denne planen
+Remove the plan?	Fjerne planen?
+The scare mark and the ticked steps are removed. The flight stays in your logbook.	Støkkmerket og de avkryssede trinnene fjernes. Flyturen blir i loggboken din.
+Remove plan	Fjern planen
+I had a scare on this flight	Jeg fikk en støkk på denne flyturen
+Opens a step-by-step plan back to your normal flying	Åpner en plan trinn for trinn tilbake til vanlig flyging
+\nGarud detected a likely crash.	\nGarud oppdaget en sannsynlig krasj.
+{0} seconds to the alert	{0} sekunder til alarmen
+seconds to the alert	sekunder til alarmen
+Your phone felt a hard impact and has been still since. If you are fine, tap I'm OK.	Telefonen kjente et hardt slag og har ligget stille siden. Er alt bra, trykk Jeg er OK.
+Position %.5f, %.5f	Posisjon %.5f, %.5f
+SOS text (TEST ONLY)	SOS-melding (KUN TEST)
+SOS text	SOS-melding
+Hold to text {0}	Hold for å sende melding til {0}
+No emergency contact saved. Share the position with any app, or call 112.	Ingen nødkontakt lagret. Del posisjonen med en hvilken som helst app, eller ring 112.
+Share position with any app	Del posisjon med en app
+Call 112	Ring 112
+Garud cannot send texts by itself: you or a passer-by press send. It does not alert rescue services.	Garud kan ikke sende meldinger selv: du eller en forbipasserende trykker send. Den varsler ikke redningstjenesten.
+Beeping every 10 seconds so you can be found, until I'm OK.	Piper hvert 10. sekund så du kan bli funnet, til Jeg er OK.
+TEST: SIMULATED CRASH	TEST: SIMULERT KRASJ
+CRASH DETECTED	KRASJ OPPDAGET
+Crash detection	Krasjdeteksjon
+Alarm after a hard impact and no movement	Alarm etter et hardt slag og ingen bevegelse
+Impact	Slag
+Countdown	Nedtelling
+After take-off, an impact over {0} g followed by 45 seconds of stillness (within 3 minutes) starts a loud alarm 	Etter start utløser et slag over {0} g fulgt av 45 sekunder i ro (innen 3 minutter) en høy alarm 
+and a {0} second countdown. If you do not tap I'm OK, the alert goes to your live link (when the 	og en nedtelling på {0} sekunder. Trykker du ikke Jeg er OK, går alarmen til direktelenken din (når 
+live service is set up), the SOS text to your contact opens ready to send, and the phone beeps every 10 seconds.	direktetjenesten er satt opp), SOS-meldingen til kontakten din åpnes klar til sending, og telefonen piper hvert 10. sekund.
+It does not call rescue services or send texts by itself. It can miss a crash and can go off by mistake. 	Den ringer ikke redningstjenesten og sender ikke meldinger selv. Den kan overse en krasj og kan gå av ved en feil. 
+While recording it reads the accelerometer about 50 times a second: a little more battery.	Under opptak leser den akselerometeret omtrent 50 ganger i sekundet: litt mer batteri.
+Notifications are off for Garud. I'm OK from the lock screen needs them: allow notifications, or 	Varsler er av for Garud. Jeg er OK fra låseskjermen trenger dem: tillat varsler, eller 
+open the app to stop the alarm.	åpne appen for å stoppe alarmen.
+Allow notifications	Tillat varsler
+I'm OK from the lock screen needs notifications on for Garud.	Jeg er OK fra låseskjermen trenger at varsler er på for Garud.
+Test the alarm	Test alarmen
+Simulate a crash	Simuler en krasj
+Simulated flight started. The crash comes in about 30 seconds.	Simulert flytur startet. Krasjen kommer om omtrent 30 sekunder.
+Turn crash detection on first.	Slå på krasjdeteksjon først.
+Not while a flight is recording.	Ikke mens en flytur tas opp.
+Simulate a crash starts a simulated flight that crashes about half a minute in, so you can see the whole 	Simuler en krasj starter en simulert flytur som krasjer etter omtrent et halvt minutt, så du kan se hele 
+chain. The alert is sent as TEST and the SOS text starts with TEST ONLY. Real flights are never simulated.	kjeden. Alarmen sendes som TEST og SOS-meldingen starter med KUN TEST. Ekte flyturer simuleres aldri.
+{0}: the alarm and the SOS text work, no alert goes online.	{0}: alarmen og SOS-meldingen virker, ingen alarm går på nett.
+ left out	 utelatt
+Cut the recording here	Kutt opptaket her
+Recording cut at {0}. The logbook, gear hours and the cross-country score use the part before it.	Opptaket er kuttet ved {0}. Loggboken, utstyrstimene og distansepoengene bruker delen før.
+Undo the cut	Angre kuttet
+Too short to cut.	For kort til å kutte.
+Forgot to stop after landing? Pick where the flight ended.	Glemte du å stoppe etter landing? Velg hvor flyturen sluttet.
+Height through the recording	Høyde gjennom opptaket
+Where to cut the recording	Hvor opptaket skal kuttes
+Cut at {0}	Kutt ved {0}
+At the last landing ({0})	Ved siste landing ({0})
+Move the mark: keep at least a minute and leave something out.	Flytt merket: behold minst ett minutt og utelat noe.
+The IGC file keeps the full recording	IGC-filen beholder hele opptaket
+Cut at {0}?	Kutte ved {0}?
+Everything after {0} is left out of the logbook, gear hours and the cross-country score. You can undo it here.	Alt etter {0} holdes utenfor loggboken, utstyrstimene og distansepoengene. Du kan angre det her.
+Cut the recording	Kutt opptaket
+Keep it all	Behold alt
+Delete this flight?	Slette denne flyturen?
+The track and heart rate data are removed from this phone. This cannot be undone.	Sporet og pulsdataene fjernes fra denne telefonen. Dette kan ikke angres.
+ Its page on the web is removed too.	 Siden på nettet fjernes også.
+Delete flight	Slett flytur
+Logbook	Loggbok
+Debrief	Gjennomgang
+This flight could not be opened.	Denne flyturen kunne ikke åpnes.
+Back to logbook	Tilbake til loggboken
+Sample	Eksempel
+Max alt	Maks høyde
+Sample flight. The track and heart rate are invented, to show what a debrief looks like.	Eksempelflytur. Sporet og pulsen er oppdiktet, for å vise hvordan en gjennomgang ser ut.
+One finding	Ett funn
+{0} findings	{0} funn
+ · tap one to see that moment	 · trykk på ett for å se øyeblikket
+Confidence low · one flight, no personal baseline yet	Lav sikkerhet · én flytur, ingen personlig grunnlinje ennå
+Altitude	Høyde
+No heart rate was recorded. Connect a chest strap before the next flight.	Ingen puls ble tatt opp. Koble til et pulsbelte før neste flytur.
+Heart rate through the flight	Puls gjennom flyturen
+Average pulse	Snittpuls
+Highest pulse	Høyeste puls
+Variability (RMSSD)	Variabilitet (RMSSD)
+Whole-flight figure. It only means something next to your own other flights.	Tall for hele flyturen. Det betyr bare noe ved siden av dine egne andre flyturer.
+Too few clean beats	For få rene slag
+Flight page on the web	Flyside på nettet
+Share IGC track	Del IGC-spor
+Share full data (CSV)	Del alle data (CSV)
+Imported from {0}{1}. No pulse: the file has none.	Importert fra {0}{1}. Ingen puls: filen har ingen.
+an IGC file	en IGC-fil
+One	Én
+Two	To
+Three	Tre
+Four	Fire
+Five	Fem
+Share flight	Del flytur
+No site or wing yet	Ingen sted eller vinge ennå
+Edit	Rediger
+New for you	Nytt for deg
+Show me	Vis meg
+Later	Senere
+No thanks	Nei takk
+Edit flight	Rediger flytur
+e.g. Kerio View	f.eks. Kerio View
+Nearest	Nærmeste
+e.g. Advance Iota 2 26	f.eks. Advance Iota 2 26
+Your wings	Vingene dine
+Also used as the glider in the IGC file you share.	Brukes også som vinge i IGC-filen du deler.
+Conditions, what went well, what to work on	Forhold, hva som gikk bra, hva du vil jobbe med
+Save	Lagre
+Garud needs Bluetooth permission to find a vario. Allow “Nearby devices” in the phone's app settings.	Garud trenger Bluetooth-tillatelse for å finne en vario. Tillat «Enheter i nærheten» i telefonens appinnstillinger.
+Connected · climb and pressure from the vario	Tilkoblet · stig og trykk fra varioen
+Connected, waiting for data	Tilkoblet, venter på data
+Connecting	Kobler til
+Looking for varios	Leter etter varioer
+Turn the vario on, in Bluetooth mode	Slå på varioen, i Bluetooth-modus
+Phone barometer · {0} saved	Telefonens barometer · {0} lagret
+Phone barometer in use	Telefonens barometer er i bruk
+Climb	Stig
+Pressure	Trykk
+Pressure altitude	Trykkhøyde
+Vario battery {0}%	Variobatteri {0} %
+Demo mode is on: a simulated flight uses its own invented climb, not the vario.	Demomodus er på: en simulert flytur bruker sitt eget oppdiktede stig, ikke varioen.
+Disconnect	Koble fra
+Stop searching	Stopp søket
+Connect to {0}	Koble til {0}
+Search for varios	Søk etter varioer
+Forget {0}	Glem {0}
+Found	Funnet
+Paired · classic Bluetooth	Paret · klassisk Bluetooth
+Connect	Koble til
+A vario on classic Bluetooth shows here once paired in the phone's Bluetooth settings.	En vario på klassisk Bluetooth vises her når den er paret i telefonens Bluetooth-innstillinger.
+What it does	Hva den gjør
+While the vario is connected, Garud takes its pressure and climb instead of the phone's barometer.	Mens varioen er tilkoblet, bruker Garud dens trykk og stig i stedet for telefonens barometer.
+If it goes quiet for 3 s the phone takes over, and the flight screen says so.	Blir den stille i 3 s, tar telefonen over, og flyskjermen sier fra.
+Works with XC Tracer, BlueFly, Skytraxx, Flytec, Openvario and others that send LK8EX1, LXWP0, PRS, XCTRC, POV or PTAS1.	Virker med XC Tracer, BlueFly, Skytraxx, Flytec, Openvario og andre som sender LK8EX1, LXWP0, PRS, XCTRC, POV eller PTAS1.
+{0} connected	{0} tilkoblet
+Connecting to {0}	Kobler til {0}
+Searching	Søker
+{0} saved, not connected	{0} lagret, ikke tilkoblet
+Use a vario's pressure and climb instead of the phone's barometer.	Bruk trykk og stig fra en vario i stedet for telefonens barometer.
+Connect a vario	Koble til en vario
+The height the flight screen shows. The IGC file keeps the standard setting.	Høyden flyskjermen viser. IGC-filen beholder standardinnstillingen.
+Altimeter setting	Høydemålerinnstilling
+Used	I bruk
+Features	Funksjoner
+Everything Garud can do	Alt Garud kan
+Demo mode: everything is shown and nothing is marked new. Sample flights never count.	Demomodus: alt vises og ingenting er merket som nytt. Eksempelflyturer teller aldri.
+Nothing is locked. Garud introduces features as you use it, one a day at most; all of them are here from day one.	Ingenting er låst. Garud presenterer funksjoner etter hvert som du bruker den, høyst én om dagen; alle er her fra dag én.
+Try it in a simulated flight	Prøv det i en simulert flytur
+Go back to home and press Start simulated flight. It plays a flight with invented data, so you can see every page in the air.	Gå tilbake til hjem og trykk Start simulert flytur. Den spiller en flytur med oppdiktede data, så du kan se hver side i lufta.
+Turn on demo mode in Settings, then press Start simulated flight on home. It plays a flight with invented data; sample flights never count.	Slå på demomodus i Innstillinger, og trykk så Start simulert flytur på hjem. Den spiller en flytur med oppdiktede data; eksempelflyturer teller aldri.
+Every feature, what it does and where to find it.	Hver funksjon, hva den gjør og hvor du finner den.
+Send feedback	Send tilbakemelding
+Sent. Thank you.	Sendt. Takk.
+Saved. It will be sent when Garud can reach the server.	Lagret. Den sendes når Garud når serveren.
+Your message	Meldingen din
+What happened, what you expected, or an idea	Hva som skjedde, hva du ventet, eller en idé
+Leave out names and numbers. Coordinates and phone numbers are removed.	Utelat navn og numre. Koordinater og telefonnumre fjernes.
+Include the app log	Ta med appens logg
+Shown below: this is what is sent	Vist under: dette er det som sendes
+Helps find a fault	Hjelper med å finne en feil
+Reading the log…	Leser loggen…
+This build cannot send yet: your message is kept on the phone and sent once it can.	Denne versjonen kan ikke sende ennå: meldingen din ligger på telefonen og sendes når den kan.
+Sending…	Sender…
+The log is empty.	Loggen er tom.
+The log could not be read.	Loggen kunne ikke leses.
+Change	Endre
+You rated stress {0} of 5. No pulse on this flight to compare with.	Du vurderte stress til {0} av 5. Ingen puls på denne flyturen å sammenligne med.
+Confidence {0} of 5 · fatigue {1} of 5	Selvtillit {0} av 5 · tretthet {1} av 5
+How did it feel?	Hvordan føltes det?
+Rate it before you look at the numbers. 1 is low, 5 is high.	Vurder det før du ser på tallene. 1 er lavt, 5 er høyt.
+Note (optional)	Notat (valgfritt)
+One line on the flight	Én linje om flyturen
+Pick all three to save	Velg alle tre for å lagre
+Skip	Hopp over
+Cancel	Avbryt
+Finding {0} of {1}	Funn {0} av {1}
+Finding	Funn
+This finding could not be opened.	Dette funnet kunne ikke åpnes.
+Back to debrief	Tilbake til gjennomgangen
+{0} into the flight	{0} ut i flyturen
+No strap on this flight	Ikke noe belte på denne flyturen
+{0} minutes around it	{0} minutter rundt
+Altitude around the moment	Høyde rundt øyeblikket
+Climb around the moment	Stig rundt øyeblikket
+Pulse around the moment	Puls rundt øyeblikket
+‹ Previous	‹ Forrige
+Next ›	Neste ›
+Map data © OpenStreetMap contributors, SRTM · Map style © OpenTopoMap (CC-BY-SA)	Kartdata © OpenStreetMap-bidragsytere, SRTM · Kartstil © OpenTopoMap (CC-BY-SA)
+Share flight pages	Del flysider
+Flight pages	Flysider
+Pick the pages you swipe through in flight and their order. Task only shows while a task is set. 	Velg sidene du sveiper gjennom i lufta og rekkefølgen. Oppgave vises bare når en oppgave er satt. 
+At least one page stays on.	Minst én side er alltid på.
+Switch pages by itself	Bytt side av seg selv
+Circling opens Thermal, the glide goes back	Sirkling åpner Termikk, glidet går tilbake
+Off: pages change only when you do it	Av: sider byttes bare når du gjør det
+Phone held sideways	Telefonen holdt sidelengs
+Flight screen sideways, either way round	Flyskjermen sidelengs, begge veier
+Off: the flight screen stays upright	Av: flyskjermen står oppreist
+With the switch on, circling takes you to the Thermal page; 20 seconds into the glide you are back on the page 	Med bryteren på tar sirkling deg til Termikk-siden; 20 sekunder ut i glidet er du tilbake på siden 
+you came from, or on Glide. A page you swipe to yourself is left alone. Sideways turns only the flight screen.	du kom fra, eller på Glid. En side du sveiper til selv, får stå. Sidelengs snur bare flyskjermen.
+Preview with sample numbers, circling. Swipe or tap the tabs. No task in the preview.	Forhåndsvisning med eksempeltall, i sirkling. Sveip eller trykk på fanene. Ingen oppgave i forhåndsvisningen.
+Competition setup	Konkurranseoppsett
+Task, a page of race boxes (time to start, next turnpoint, end of speed, task speed, glide to goal, 	Oppgave, en side med konkurransebokser (tid til start, neste vendepunkt, slutt på fartsetappe, oppgavefart, glid til mål, 
+arrival, altitude, nearest airspace), Thermal, Glide and Map. Change any of it afterwards.	ankomst, høyde, nærmeste luftrom), Termikk, Glid og Kart. Endre hva du vil etterpå.
+Reset to the standard pages	Tilbakestill til standardsidene
+Use the competition setup?	Bruke konkurranseoppsettet?
+It replaces your page order and the boxes on Custom 1. Custom 2 and 3 keep their boxes, switched off.	Det erstatter siderekkefølgen din og boksene på Egen 1. Egen 2 og 3 beholder boksene sine, slått av.
+Use it	Bruk det
+Keep mine	Behold mitt
+Reset flight pages?	Tilbakestille flysidene?
+Back to the pages Garud started with. The custom pages go back to their standard boxes.	Tilbake til sidene Garud startet med. De egne sidene går tilbake til standardboksene.
+Reset	Tilbakestill
+Move {0} up	Flytt {0} opp
+Move {0} down	Flytt {0} ned
+Edit boxes	Rediger bokser
+Climb, vario ring or thermal assistant, pulse	Stig, varioring eller termikkassistent, puls
+Glide ratio, speed to fly, goal or take-off	Glidetall, optimal fart, mål eller start
+Only while a task is set	Bare når en oppgave er satt
+Map with track, goal and airspace	Kart med spor, mål og luftrom
+One huge climb number, 30 s average, altitude	Ett kjempestort stigtall, 30 s snitt, høyde
+Climb, height, speed, the way back, time and wind	Stig, høyde, fart, veien tilbake, tid og vind
+1 box	1 boks
+{0} boxes	{0} bokser
+Name on the tab	Navn på fanen
+Tap a box, then choose what it shows, how wide and how high. Boxes fill the rows in order; the page holds four normal rows.	Trykk på en boks, og velg hva den viser, hvor bred og hvor høy. Bokser fyller radene i rekkefølge; siden rommer fire vanlige rader.
+Add a box	Legg til en boks
+Remove	Fjern
+Earlier	Tidligere
+Box {0}: {1}	Boks {0}: {1}
+Width	Bredde
+Third	Tredjedel
+Half	Halv
+Two thirds	To tredjedeler
+Whole row	Hel rad
+Height	Høyde
+Short	Lav
+Tall	Høy
+Shows	Viser
+Save and share	Lagre og del
+Keep these pages under a name, for example one setup for competitions and one for evening flights. 	Ta vare på disse sidene under et navn, for eksempel ett oppsett for konkurranser og ett for kveldsturer. 
+Up to {0}; saving a name again replaces it.	Opptil {0}; lagrer du et navn på nytt, erstattes det.
+Name	Navn
+Competition	Konkurranse
+Save these pages	Lagre disse sidene
+My setup	Mitt oppsett
+Saved as "{0}".	Lagret som «{0}».
+Use	Bruk
+Send these pages to another pilot	Send disse sidene til en annen pilot
+Close	Lukk
+Load a setup someone sent	Last inn et oppsett noen har sendt
+Paste the message here	Lim inn meldingen her
+No Garud setup in this text. Paste the whole message.	Ikke noe Garud-oppsett i denne teksten. Lim inn hele meldingen.
+Use the pasted setup	Bruk det innlimte oppsettet
+Loaded. Your pages above now follow it.	Lastet inn. Sidene dine over følger det nå.
+Use "{0}"?	Bruke «{0}»?
+It replaces your page order, the boxes and the names of the custom pages. Save the present pages first if you want them back.	Det erstatter siderekkefølgen din, boksene og navnene på de egne sidene. Lagre sidene du har nå først hvis du vil ha dem tilbake.
+Now using "{0}".	Bruker nå «{0}».
+ (with a task)	 (med en oppgave)
+Choose flight pages	Velg flysider
+When circling	Ved sirkling
+Always	Alltid
+North up	Nord opp
+North at the top	Nord øverst
+Off: track up, the way you fly points up	Av: kurs opp, retningen du flyr peker opp
+On the Thermal page it takes the vario ring's place while you circle; the ring comes back after 20 s of gliding. 	På Termikk-siden tar den varioringens plass mens du sirkler; ringen kommer tilbake etter 20 s glid. 
+Always in place of the vario ring on the Thermal page. 	Alltid i stedet for varioringen på Termikk-siden. 
+Off: the Thermal page keeps its vario ring. 	Av: Termikk-siden beholder varioringen. 
+It shows your last circles from above with the drift taken out, coloured by climb, and where the lift was strongest. 	Den viser de siste sirklene dine ovenfra med avdriften tatt bort, farget etter stig, og hvor løftet var sterkest. 
+The climb number is never covered.	Stigtallet dekkes aldri.
+circle once	ta en sirkel
+no strap	ikke noe belte
+below	under
+no goal set	ikke noe mål
+no progress	ingen framdrift
+above goal	over mål
+short	for kort
+no task	ingen oppgave
+charging	lader
+about {0} left	omtrent {0} igjen
+task flown	oppgave fløyet
+since start	siden start
+Open	Åpen
+no start gate	ingen startport
+start opens in	start åpner om
+start is open	start er åpen
+speed section done	fartsetappen ferdig
+to end of speed	til slutt på fartsetappen
+to goal	til mål
+no height to use	ingen høyde å bruke
+out of glide	utenfor glid
+needed to goal	trengs til mål
+after the start	etter starten
+none yet	ingen ennå
+average	snitt
+none saved near	ingen lagret i nærheten
+Inside	Inne
+check height	sjekk høyden
+within glide	innenfor glid
+tight	knapt
+Sink	Synk
+30 s average	30 s snitt
+No boxes on this page yet. Choose them in Settings, Flight pages.	Ingen bokser på denne siden ennå. Velg dem i Innstillinger, Flysider.
+Choose	Velg
+Alt	Høyde
+Avg	Snitt
+Spd	Fart
+Air	Luft
+Glide	Glid
+Over T/O	Over start
+Arrive	Ankomst
+Next	Neste
+Alt set	H.innst.
+Left	Igjen
+Need	Trengs
+Last	Siste
+Airsp.	Luftrom
+Beta · a guide, you decide	Beta · en veiledning, du bestemmer
+Flyable for you	Flybart for deg
+Refresh	Oppdater
+Demo mode: the forecasts are samples.	Demomodus: varslene er eksempler.
+Sample forecasts	Eksempelvarsler
+Open-Meteo forecast, {0}	Open-Meteo-varsel, {0}
+ · updating…	 · oppdaterer…
+Loading the forecasts…	Laster varslene…
+No forecast yet	Ingen varsel ennå
+No readiness check today: today is judged on the weather and your limits only.	Ingen dagsformsjekk i dag: dagen vurderes bare ut fra været og grensene dine.
+Reading your places…	Leser stedene dine…
+No places yet. Fly once, save a take-off, or open the site guide.	Ingen steder ennå. Fly én gang, lagre en start, eller åpne flystedguiden.
+Your limits	Grensene dine
+Beta. Best window and verdict per day from your limits ({0}); readiness counts for today only. 	Beta. Beste vindu og dom per dag ut fra grensene dine ({0}); dagsform teller bare for i dag. 
+A forecast is a model: a guide, you decide.	Et varsel er en modell: en veiledning, du bestemmer.
+No forecast for this place yet	Ingen varsel for dette stedet ennå
+Give the place a name.	Gi stedet et navn.
+Those coordinates could not be read. Try 0.6705, 35.5160	Koordinatene kunne ikke leses. Prøv 0.6705, 35.5160
+Type the height of the place in metres above sea level.	Skriv stedets høyde i meter over havet.
+Landing field	Landingsjorde
+Coordinates	Koordinater
+Height above sea level, m	Høyde over havet, m
+The glide maths needs the height of the goal itself, not your height above it.	Glidberegningen trenger høyden på selve målet, ikke høyden din over det.
+Save and fly to it	Lagre og fly dit
+Save place only	Lagre bare stedet
+Trophies (in testing)	Troféer (under testing)
+Game check	Spillsjekk
+What the trophy engine found. Nothing here is shown to pilots yet.	Hva trofémotoren fant. Ingenting her vises til piloter ennå.
+Looking at your flights…	Ser på flyturene dine…
+Nothing yet. It runs on the ground only, never while recording.	Ingenting ennå. Den kjører bare på bakken, aldri under opptak.
+Run again	Kjør igjen
+Stage the game judges with now	Trinnet spillet dømmer med nå
+Rules	Regler
+Version {0}	Versjon {0}
+Engine started	Motoren startet
+Last run	Siste kjøring
+Running…	Kjører…
+Earned	Oppnådd
+Nothing earned yet.	Ingenting oppnådd ennå.
+Waiting	Venter
+Held or pending flight {0}	Flytur på vent {0}
+Ground facts	Bakkefakta
+SOS contact	SOS-kontakt
+Set	Satt
+Not set	Ikke satt
+Retrieve contact	Hentekontakt
+Own limits	Egne grenser
+Set by you	Satt av deg
+Defaults	Standard
+Reserve packed	Nødskjerm pakket
+{0}, every {1} days	{0}, hver {1}. dag
+No date	Ingen dato
+Licence skills dated	Lisensferdigheter med dato
+Installed	Installert
+Unknown	Ukjent
+Flights, newest first	Flyturer, nyeste først
+{0} older flights not listed	{0} eldre flyturer er ikke listet
+ground fact	bakkefakta
+from your history	fra historikken din
+rule retired	regel trukket tilbake
+Segments: {0} kept	Segmenter: {0} beholdt
+, {0} dropped ({1})	, {0} forkastet ({1})
+ · airtime {0}	 · flytid {0}
+Judged (	Dømt (
+Pending	Venter
+Game limits: 	Spillgrenser: 
+Game verdict: 	Spillets dom: 
+first flight at a new site	første flytur på et nytt sted
+decision screen before take-off	beslutningsskjerm før start
+landed within 30 min of sunset	landet innen 30 min før solnedgang
+Trophies and learning	Troféer og læring
+Show trophies	Vis troféer
+Progress and trophies shown	Framgang og troféer vises
+Introduce features as I go	Presenter funksjoner etter hvert
+One card a day at most	Høyst ett kort om dagen
+No cards and no "New" marks	Ingen kort og ingen «Ny»-merker
+"Your flying", at the top of Settings, sets the order features are introduced in and caps the limits the trophy engine judges with.	«Flygingen din», øverst i Innstillinger, bestemmer rekkefølgen funksjoner presenteres i og setter tak på grensene trofémotoren dømmer med.
+Reset introductions	Tilbakestill presentasjoner
+Reset introductions?	Tilbakestille presentasjoner?
+Cards you have seen, put off or said no to can come back, one a day at most. Your flights and trophies stay as they are.	Kort du har sett, utsatt eller sagt nei til kan komme tilbake, høyst ett om dagen. Flyturene og troféene dine blir som de er.
+Club	Klubb
+Comp	Konk
+Gear	Utstyr
+Next check	Neste sjekk
+Nothing dated yet	Ingenting med dato ennå
+Add when the reserve was packed and the last checks below.	Legg inn når nødskjermen ble pakket og de siste sjekkene under.
+No wing entered yet	Ingen vinge lagt inn ennå
+Hours on this wing	Timer på denne vingen
+%.0f h before Garud + %.1f h logged	%.0f t før Garud + %.1f t logget
+Real flights only; sample and simulated flights are left out. Make, model and hours before Garud are set in Settings.	Bare ekte flyturer; eksempel- og simulerte flyturer er utelatt. Merke, modell og timer før Garud settes i Innstillinger.
+Flying it since (blank: every flight)	Fløyet den siden (tomt: alle flyturer)
+Last line check	Siste linesjekk
+Checked today	Sjekket i dag
+Line check every 100 hours or 2 years, whichever comes first.	Linesjekk hver 100. time eller hvert 2. år, det som kommer først.
+Last check	Siste sjekk
+Checked once a year: buckles, stitching, back protector.	Sjekkes én gang i året: spenner, sømmer, ryggbeskyttelse.
+Date packed	Pakkedato
+Packed today	Pakket i dag
+Repack every	Pakk om hver
+{0} days	{0} dager
+Reminders only. Follow the maker's manual and your packer's advice.	Bare påminnelser. Følg produsentens håndbok og rådene fra pakkeren din.
+Wing changed in settings	Vingen er endret i innstillingene
+Is this a new wing?	Er dette en ny vinge?
+The log counts for {0}. Settings now says {1}.	Loggen teller for {0}. Innstillinger sier nå {1}.
+Yes, start counting from now	Ja, begynn å telle fra nå
+No, just rename	Nei, bare gi nytt navn
+Until you answer, hours and the line check stay as they were.	Til du svarer, blir timene og linesjekken som de var.
+Make	Merke
+e.g. Advance	f.eks. Advance
+Model	Modell
+e.g. Lightness 3	f.eks. Lightness 3
+New wing?	Ny vinge?
+Tap to say	Trykk for å svare
+Not set up	Ikke satt opp
+Tap to add dates	Trykk for å legge inn datoer
+Screen locked. Hold the unlock button to unlock	Skjermen er låst. Hold opplåsingsknappen for å låse opp
+Lock the screen	Lås skjermen
+Glove mode	Hanskemodus
+Bigger SOS, sound, lock and page buttons	Større SOS-, lyd-, låse- og sideknapper
+Volume keys change page	Volumtastene bytter side
+Up: next page. Down: previous. Only while recording	Opp: neste side. Ned: forrige. Bare under opptak
+Off: they change the volume	Av: de endrer volumet
+High contrast in flight	Høy kontrast i lufta
+Black and white, for bright sun	Svart og hvitt, for sterk sol
+Colour-blind-safe colours	Farger som passer for fargeblinde
+Blue for lift and calm, orange for sink and tense	Blått for løft og ro, oransje for synk og anspent
+Off: green, orange and red	Av: grønt, oransje og rødt
+Lock the flight screen with Lock in the top row. Locked, only SOS and Hold to unlock work.	Lås flyskjermen med Lås i øverste rad. Låst virker bare SOS og Hold for å låse opp.
+Out of date	Utdatert
+No window	Ikke noe vindu
+Needs a forecast	Trenger et varsel
+Reading your logbook…	Leser loggboken din…
+Forecast out of date	Varselet er utdatert
+No hours left today	Ingen timer igjen i dag
+Tomorrow · 	I morgen · 
+Go or no-go · beta	Go eller no-go · beta
+A guide, you decide	En veiledning, du bestemmer
+Tap for go or no-go	Trykk for go eller no-go
+Flyable for you: your places, three days	Flybart for deg: stedene dine, tre dager
+Wind, gusts, thermals, cloud base and rain you fly in. Go or no-go judges each hour against them.	Vind, kast, termikk, skybase og regn du flyr i. Go eller no-go vurderer hver time mot dem.
+Goal: {0}	Mål: {0}
+Demo mode: the forecast is a sample.	Demomodus: varselet er et eksempel.
+No place to judge yet. Set a goal, allow location, or open the site guide, and come back.	Ikke noe sted å vurdere ennå. Sett et mål, tillat posisjon, eller åpne flystedguiden, og kom tilbake.
+Loading the forecast for {0}…	Laster varselet for {0}…
+No forecast yet.	Ingen varsel ennå.
+The saved forecast does not cover today.	Det lagrede varselet dekker ikke i dag.
+Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or 	Trykk på en time for å se grunnene. Grønn: innenfor alle grensene dine. Gul: innen 15 % av én, eller dagsform eller 
+currency to think about. Red: a limit broken.	flytrening å tenke på. Rød: en grense er brutt.
+Readiness, today	Dagsform, i dag
+Not checked in demo mode.	Sjekkes ikke i demomodus.
+Site guide	Flystedguide
+Nothing to flag.	Ingenting å melde.
+Sample forecast	Eksempelvarsel
+Open-Meteo forecast, updated 	Open-Meteo-varsel, oppdatert 
+Hour by hour	Time for time
+Flyable for you: all your places	Flybart for deg: alle stedene dine
+Beta. A forecast is a model, not the air on the hill: a guide, you decide. {0}.	Beta. Et varsel er en modell, ikke lufta i bakken: en veiledning, du bestemmer. {0}.
+Tomorrow	I morgen
+Day after	I overmorgen
+Inside all your limits.	Innenfor alle grensene dine.
+no forecast	ingen varsel
+ · limit 	 · grense 
+Landed 	Landet 
+ · sample	 · eksempel
+No position yet. Turn on location and stand where the phone can see the sky.	Ingen posisjon ennå. Slå på posisjon og stå der telefonen ser himmelen.
+Garud needs location permission to mark where you are.	Garud trenger posisjonstillatelse for å merke hvor du er.
+Set a goal or mark where you are first.	Sett et mål eller merk hvor du er først.
+Type a place	Skriv inn et sted
+Name this place	Gi dette stedet et navn
+Before take-off	Før start
+Flying to	Flyr til
+No goal set	Ingen mål satt
+Take-off only	Bare start
+{0} {1} from here	{0} {1} herfra
+Clear goal	Fjern målet
+The Glide page then shows the way back to take-off. Set a goal to see the goal horizon: whether you reach it, and with how much height.	Glid-siden viser da veien tilbake til start. Sett et mål for å se målhorisonten: om du når det, og med hvor mye høyde.
+Add a goal or landing field	Legg til et mål eller landingssted
+Finding your position…	Finner posisjonen din…
+Use where I am now	Bruk der jeg er nå
+Pick on the map	Velg på kartet
+Type coordinates	Skriv inn koordinater
+Task: turnpoints, start and goal	Oppgave: vendepunkter, start og mål
+Saved places	Lagrede steder
+Where past flights landed	Der tidligere flyturer landet
+Map without signal	Kart uten dekning
+Save the map for {0} km around {1} while you still have signal. 	Lagre kartet {0} km rundt {1} mens du fortsatt har dekning. 
+where you are	der du er
+Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it.	Kartfliser du ser på lagres også på telefonen. Terreng og luftrom lagres sammen med kartet.
+Save map for this area	Lagre kart for dette området
+Long-press to mark a place	Trykk lenge for å merke et sted
+Centre on me	Sentrer på meg
+Warns in flight near controlled and restricted airspace within {0} km of 	Advarer i lufta nær kontrollert luftrom og restriksjonsområder innen {0} km fra 
+. Data from OpenAIP. {0}. Check the official charts and NOTAMs.	. Data fra OpenAIP. {0}. Sjekk de offisielle kartene og NOTAM.
+Save airspace for this area	Lagre luftrom for dette området
+Airspace data is	Luftromsdata er
+Saving map tiles: {0} of {1}	Lagrer kartfliser: {0} av {1}
+Map saved for {0} km around {1}.	Kart lagret {0} km rundt {1}.
+Saved, but {0} tiles failed. Try again with better signal.	Lagret, men {0} fliser feilet. Prøv igjen med bedre dekning.
+Delete this call?	Slette denne avgjørelsen?
+The call at {0} on {1} goes from your list.	Avgjørelsen ved {0} den {1} fjernes fra listen din.
+this place	dette stedet
+Keep	Behold
+Add a Good Call	Legg til en God avgjørelse
+A Good Call is a no-go you log with a reason and a place. One a day and three a week count; every call 	En God avgjørelse er en no-go du fører med en grunn og et sted. Én om dagen og tre i uken teller; hver avgjørelse 
+stays in your list.	blir i listen din.
+No calls yet. On the go or no-go screen, "I'm not flying today" logs one.	Ingen avgjørelser ennå. På go eller no-go-skjermen fører «Jeg flyr ikke i dag» en.
+I'm not flying today	Jeg flyr ikke i dag
+Demo mode: this call is kept as a sample and never counts.	Demomodus: denne avgjørelsen lagres som eksempel og teller aldri.
+Where	Hvor
+Another place	Et annet sted
+Site name	Stedsnavn
+Or type a name	Eller skriv et navn
+What I saw	Det jeg så
+In my words	Med mine ord
+Cycles getting stronger	Syklusene ble sterkere
+What I decided	Det jeg bestemte
+Or in my words	Eller med mine ord
+Packed up at 12	Pakket sammen klokka 12
+What I'll watch next time	Det jeg vil følge med på neste gang
+The windsock at the landing	Vindpølsa på landingen
+A place and what you saw are needed.	Det trengs et sted og hva du så.
+No place	Ikke noe sted
+Saw: {0}	Så: {0}
+Decided: {0}	Bestemte: {0}
+Next time: {0}	Neste gang: {0}
+The forecast you had said inside your limits for {0}.	Varselet du hadde sa innenfor grensene dine for {0}.
+From 18:00 tomorrow: what the forecast said for {0}, looking back.	Fra 18:00 i morgen: hva varselet sa for {0}, sett i ettertid.
+The look back needs signal once.	Tilbakeblikket trenger dekning én gang.
+No forecast values for {0}.	Ingen varselverdier for {0}.
+The forecast for {0}, for learning	Varselet for {0}, til læring
+At the time	Den gangen
+Looking back	I ettertid
+Wind aloft	Høydevind
+not given	ikke oppgitt
+A forecast is a model, not the air on the hill. What you saw on the day is the part only you have.	Et varsel er en modell, ikke lufta i bakken. Det du så den dagen er den delen bare du har.
+No-go days logged with a reason	No-go-dager ført med en grunn
+None logged yet: a no-go with a reason	Ingen ført ennå: en no-go med en grunn
+1 logged, with what you saw	1 ført, med det du så
+{0} logged, with what you saw	{0} ført, med det du så
+Lines and risers	Liner og bæreremmer
+Reserve handle	Nødskjermhåndtak
+Full check	Full sjekk
+Delete this entry?	Slette denne oppføringen?
+{0} on {1} goes from your ground log.	{0} den {1} fjernes fra bakkeloggen din.
+Could not save to the phone. Try again.	Kunne ikke lagre på telefonen. Prøv igjen.
+Nothing logged yet. Ground handling, reserve practice, a walk down and gear checks go here.	Ingenting ført ennå. Bakkehåndtering, nødskjermtrening, en tur ned til fots og utstyrssjekker hører hjemme her.
+Logged	Ført
+Add to the log	Legg til i loggen
+Demo mode: entries are kept as samples and never count.	Demomodus: oppføringer lagres som eksempler og teller aldri.
+Minutes	Minutter
+Or type the minutes	Eller skriv minuttene
+What kind	Hva slags
+What you checked	Hva du sjekket
+Hiked up and chose not to launch.	Gikk opp og valgte å ikke starte.
+Place	Sted
+Training slope	Treningsbakke
+When	Når
+Yesterday	I går
+Landed early by choice	Landet tidlig etter eget valg
+Kept in your logbook	Lagret i loggboken din
+Reason	Grunn
+Wind picking up at the landing	Vinden økte på landingen
+Save reason	Lagre grunnen
+A reason helps when you read this later.	En grunn hjelper når du leser dette senere.
+Airtime or ground time · season {0}	Flytid eller bakketid · sesong {0}
+Pause for	Pause i
+Back from {0}	Tilbake fra {0}
+Southern hemisphere season	Sesong på den sørlige halvkule
+1 July to 30 June	1. juli til 30. juni
+Season goals · {0}	Sesongmål · {0}
+Pick up to three things to work on this season, on the ground or in your routine.	Velg opptil tre ting å jobbe med denne sesongen, på bakken eller i rutinen din.
+ · chosen in {0}	 · valgt i {0}
+Choose a goal	Velg et mål
+For {0}s	For: {0}
+No end date: a goal not reached carries into the next season with what it has.	Ingen sluttdato: et mål som ikke nås, følger med til neste sesong med det det har.
+Garud reads three things from Health Connect, never writes anything, and keeps them on this phone: your sleep sessions (how long you slept last night), your overnight heart rate variability (RMSSD) and your resting pulse. They go into the readiness check before you fly, compared only with your own usual values from the same watch or ring. Nothing is sent anywhere.	Garud leser tre ting fra Health Connect, skriver aldri noe, og beholder dem på denne telefonen: søvnøktene dine (hvor lenge du sov i natt), hjertefrekvensvariabiliteten din om natten (RMSSD) og hvilepulsen din. De går inn i dagsformsjekken før du flyr, sammenlignet bare med dine egne vanlige verdier fra samme klokke eller ring. Ingenting sendes noe sted.
+Nothing was allowed. Garud reads nothing from Health Connect.	Ingenting ble tillatt. Garud leser ingenting fra Health Connect.
+Could not open it on this phone.	Kunne ikke åpne det på denne telefonen.
+Health Connect would not open.	Health Connect ville ikke åpne.
+Checking	Sjekker
+Looking for Health Connect	Leter etter Health Connect
+Not on this phone	Ikke på denne telefonen
+Health Connect needs Android 9 or later.	Health Connect trenger Android 9 eller nyere.
+Health Connect needed	Health Connect trengs
+Install or update Health Connect, then link it here.	Installer eller oppdater Health Connect, og koble det til her.
+Not linked	Ikke koblet
+Link it to use last night's sleep, variability and resting pulse.	Koble det til for å bruke nattens søvn, variabilitet og hvilepuls.
+Linked	Koblet
+Nothing from last night yet. Wear the watch or ring to bed and let its app sync.	Ingenting fra i natt ennå. Ha klokken eller ringen på om natten og la appen dens synkronisere.
+Last night from {0}	I natt fra {0}
+Get Health Connect	Hent Health Connect
+Link Health Connect	Koble til Health Connect
+Read again	Les på nytt
+Change or unlink in Health Connect	Endre eller koble fra i Health Connect
+What is read and why	Hva som leses og hvorfor
+Samsung Health, Garmin Connect, Oura, Fitbit and other apps write to Health Connect: turn sharing on in 	Samsung Health, Garmin Connect, Oura, Fitbit og andre apper skriver til Health Connect: slå på deling i 
+that app too. Your strap and your watch keep separate usual values, since they measure differently.	den appen også. Beltet og klokken din har hver sine vanlige verdier, siden de måler ulikt.
+Readiness is beta: a guide, you decide.	Dagsform er beta: en veiledning, du bestemmer.
+Resting	Hvile
+Linked: last night from {0}	Koblet: i natt fra {0}
+Sleep, overnight variability and resting pulse from your watch or ring, for the readiness check.	Søvn, variabilitet om natten og hvilepuls fra klokken eller ringen din, til dagsformsjekken.
+Link a watch or ring	Koble til en klokke eller ring
+Link a watch in settings	Koble til en klokke i innstillingene
+Use {0} from {1}	Bruk {0} fra {1}
+Use last night from {0}: {1}	Bruk i natt fra {0}: {1}
+Health data	Helsedata
+You can remove Garud's access at any time in Health Connect.	Du kan fjerne Garuds tilgang når som helst i Health Connect.
+Location is switched off. Turn it on in the phone's quick settings, then try again.	Posisjon er slått av. Slå den på i telefonens hurtiginnstillinger, og prøv igjen.
+Garud needs precise location to record a flight. Allow it in the phone's settings.	Garud trenger nøyaktig posisjon for å ta opp en flytur. Tillat det i telefonens innstillinger.
+Garud needs precise location to record a flight. Tap Start again to allow it.	Garud trenger nøyaktig posisjon for å ta opp en flytur. Trykk Start igjen for å tillate det.
+Demo mode on	Demomodus på
+Light or dark	Lys eller mørk
+Start simulated flight	Start simulert flytur
+Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “{0}”.	Pilene flytter en flis, ⤢ endrer størrelsen, ✕ fjerner den. Lagret for «{0}».
+Add a tile	Legg til en flis
+Reset this layout	Tilbakestill dette oppsettet
+Open phone settings	Åpne telefonens innstillinger
+No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files.	Ingen flyturer ennå. Start en ute med fri sikt til himmelen, eller importer IGC-filene fra varioen din.
+All flights ({0}) ›	Alle flyturer ({0}) ›
+Import	Importer
+Glide page shows it	Glid-siden viser det
+Tap to set one	Trykk for å sette et
+Map	Kart
+Check readiness	Sjekk dagsformen
+Strap: {0}	Belte: {0}
+Strap: searching…	Belte: søker…
+Connect heart rate strap	Koble til pulsbelte
+Settings: wing, units, voice, demo	Innstillinger: vinge, enheter, stemme, demo
+ In demo mode the numbers are invented.	 I demomodus er tallene oppdiktet.
+A one-line answer for the day: is your body ready, and when is the air best.	Et svar på én linje for dagen: er kroppen klar, og når er lufta best.
+Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data.	Dagsform sammenligner morgenens hvilepuls, variabilitet og søvn med dine egne vanlige verdier. Den trenger noen morgener med data fra beltet.
+Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off.	Pulsen din fra pulsbeltet, direkte. På start betyr rolig puls en roligere start.
+Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested.	Variabilitet (RMSSD) er hvor mye avstanden mellom slagene varierer. Høyere enn vanlig betyr som regel uthvilt.
+Last night's sleep from your watch or ring, through Health Connect (Settings, Watch or ring).	Nattens søvn fra klokken eller ringen din, gjennom Health Connect (Innstillinger, Klokke eller ring).
+Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour.	Vinden nå fra Open-Meteo-varselet for målet ditt eller der du er. Trykk for time for time.
+When thermals are workable today, and the best part of the day, from the forecast. A rough guess.	Når termikken er brukbar i dag, og den beste delen av dagen, ut fra varselet. Et grovt anslag.
+One thing to work on today, taken from your last flights.	Én ting å jobbe med i dag, hentet fra de siste flyturene dine.
+Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down.	Pust inn på 4, hold i 4, ut på 6. To eller tre runder før start får pulsen ned.
+Your airtime over the last 30 days, by week.	Flytiden din de siste 30 dagene, per uke.
+Each hour today against your own limits: green inside, yellow close, red outside. Beta: a guide, you decide.	Hver time i dag mot dine egne grenser: grønn innenfor, gul nær, rød utenfor. Beta: en veiledning, du bestemmer.
+{0} flight	{0} flytur
+Count {0} for {1}?	Telle {0} for {1}?
+this flight	denne flyturen
+these flights	disse flyturene
+One imported flight names another glider, or none. 	Én importert flytur oppgir en annen vinge, eller ingen. 
+{0} imported flights name another glider, or none. 	{0} importerte flyturer oppgir en annen vinge, eller ingen. 
+Counted flights add to this wing's hours in the gear log, whatever their date. 	Flyturer som telles, legges til timene for denne vingen i utstyrsloggen, uansett dato. 
+Leave out flights already in "Hours before Garud" in Settings, or they count twice.	Utelat flyturer som allerede ligger i «Timer før Garud» i Innstillinger, ellers teller de dobbelt.
+Count {0}	Tell {0}
+Import flights	Importer flyturer
+IGC files from your vario or app	IGC-filer fra varioen eller appen din
+XCTrack, SeeYou Navigator, Flymaster and most other varios write IGC files. Each one becomes a flight 	XCTrack, SeeYou Navigator, Flymaster og de fleste andre varioer skriver IGC-filer. Hver av dem blir en flytur 
+in your logbook, with thermals, airtime and score. The original file is kept as it is.	i loggboken din, med termikk, flytid og poeng. Originalfilen beholdes som den er.
+Imported flights have no pulse. Flights already in the logbook are skipped.	Importerte flyturer har ingen puls. Flyturer som allerede er i loggboken, hoppes over.
+Choose IGC files	Velg IGC-filer
+Choose a folder	Velg en mappe
+A folder is searched with its sub-folders for files ending in .igc.	En mappe søkes gjennom med undermappene etter filer som slutter på .igc.
+Looking for IGC files…	Leter etter IGC-filer…
+Importing	Importerer
+Nothing found	Fant ingenting
+1 flight imported	1 flytur importert
+{0} flights imported	{0} flyturer importert
+{0} already in the logbook	{0} er allerede i loggboken
+{0} not readable	{0} kan ikke leses
+No IGC files were found there.	Fant ingen IGC-filer der.
+Every file read.	Alle filer lest.
+{0} for {1}: its glider type matches. 	{0} for {1}: vingetypen stemmer. 
+1 flight counts	1 flytur teller
+{0} flights count	{0} flyturer teller
+If they are already in "Hours before Garud", lower that in Settings so they do not count twice.	Ligger de allerede i «Timer før Garud», senk det tallet i Innstillinger så de ikke teller dobbelt.
+Imported	Importert
+Already in the logbook	Allerede i loggboken
+Not readable	Kan ikke leses
+Import more files	Importer flere filer
+Import a folder	Importer en mappe
+and {0} more	og {0} til
+The PDF could not be made. Try again.	PDF-en kunne ikke lages. Prøv igjen.
+Pilot logbook	Pilotens loggbok
+Share logbook PDF	Del loggbok-PDF
+Your licence	Lisensen din
+Your name	Navnet ditt
+{0} of {1} skills	{0} av {1} ferdigheter
+Making the PDF…	Lager PDF-en…
+Make PDF	Lag PDF
+As on your licence	Som på lisensen din
+Federation	Forbund
+Licence level	Lisensnivå
+Licence number	Lisensnummer
+Optional	Valgfritt
+Instructor or school	Instruktør eller skole
+Tap a skill to set the date you first did it. Your instructor signs each one on the PDF.	Trykk på en ferdighet for å sette datoen du gjorde den første gang. Instruktøren din signerer hver av dem på PDF-en.
+Logged {0}	Ført {0}
+Pick your federation for its list.	Velg forbundet ditt for å få listen.
+Totals	Totalt
+No flights yet. Sample flights do not count.	Ingen flyturer ennå. Eksempelflyturer teller ikke.
+First and last	Første og siste
+Take-offs by site	Starter per sted
+and {0} more on the PDF	og {0} til i PDF-en
+Manoeuvres logged	Manøvrer i loggen
+Real flights only; sample flights are left out. Cross-country distance counts the flights with a score.	Bare ekte flyturer; eksempelflyturer er utelatt. Distanse teller flyturene med poeng.
+The date you first did it.	Datoen du gjorde den første gang.
+Type a date to save	Skriv en dato for å lagre
+Clear the date	Fjern datoen
+No federation set	Ikke noe forbund satt
+Your federation, licence and skills, the totals from your logbook, and a PDF for your instructor.	Forbundet, lisensen og ferdighetene dine, totalene fra loggboken, og en PDF til instruktøren din.
+Open licence logbook	Åpne lisensloggboken
+{0} flight · {1} h airtime · 	{0} flytur · {1} t flytid · 
+{0} flights · {1} h airtime · 	{0} flyturer · {1} t flytid · 
+The conditions you fly in. Each starts at a default for {0} wings (the class in your wing 	Forholdene du flyr i. Hver starter på en standardverdi for {0}-vinger (klassen i 
+settings); change any to your own. Go or no-go marks an hour red past a limit and yellow within 15% of it.	vingeinnstillingene); endre dem du vil. Go eller no-go merker en time rød over en grense og gul innen 15 % av den.
+, at most	, høyst
+, at least	, minst
+Set by you · default {0}	Satt av deg · standard {0}
+Default for {0}	Standard for {0}
+Lower	Lavere
+Higher	Høyere
+Back to the default	Tilbake til standard
+Thermals: none, weak, moderate or strong, the rough guess from the forecast. Cloud base: above take-off.	Termikk: ingen, svak, moderat eller sterk, det grove anslaget fra varselet. Skybase: over start.
+All back to the {0} defaults	Alt tilbake til {0}-standard
+Beta: a guide, you decide. The defaults are starting points, not advice for you.	Beta: en veiledning, du bestemmer. Standardverdiene er utgangspunkter, ikke råd til deg.
+Rec  	Opp  
+No GPS	Ingen GPS
+Sound	Lyd
+Sound on	Lyd på
+Muted	Lydløs
+Hold to unlock	Hold for å låse opp
+Hold to land and save	Hold for å lande og lagre
+No GPS fix yet: the text will say the position is not known.	Ingen GPS-posisjon ennå: meldingen vil si at posisjonen er ukjent.
+Simulated flight. 	Simulert flytur. 
+Climb 	Stig 
+Sink 	Synk 
+, 30 second average 	, snitt over 30 sekunder 
+Climbing	Stiger
+Strong sink	Kraftig synk
+30 s average  	30 s snitt  
+Climb from GPS	Stig fra GPS
+high · breathe out	høy · pust ut
+working	aktiv
+calm	rolig
+Pulse · 	Puls · 
+Wind: circle once	Vind: ta en sirkel
+Wind {0} {1} from {2}	Vind {0} {1} fra {2}
+Glide over ground	Glid over bakken
+last 30 s	siste 30 s
+glide · last 30 s	glid · siste 30 s
+Glide shows once you are on a straight glide	Glid vises når du er på et rett glid
+No progress into this wind	Ingen framdrift mot denne vinden
+Arrive {0} above {1}	Ankommer {0} over {1}
+{0} short of {1}	{0} for kort til {1}
+ · at trim	 · på trim
+Each {0} forward costs {1} of height	Hver {0} framover koster {1} høyde
+Climb · 30 s	Stig · 30 s
+Sink · 30 s	Synk · 30 s
+Ground speed · 30 s	Bakkefart · 30 s
+terrain beta	terreng beta
+Goal · {0}	Mål · {0}
+Waiting for GPS.	Venter på GPS.
+In reach	Innen rekkevidde
+Tight	Knapt
+Out of reach	Utenfor rekkevidde
+Head {0}	Kurs {0}
+Straight ahead	Rett fram
+Turn {0}° right	Sving {0}° til høyre
+Turn {0}° left	Sving {0}° til venstre
+Take-off {0} {1} · {2}	Start {0} {1} · {2}
+Take-off: waiting for GPS	Start: venter på GPS
+Over take-off	Over start
+Within glide	Innenfor glid
+Out of glide	Utenfor glid
+ · {0} short	 · {0} for kort
+Back to take-off	Tilbake til start
+ · still air	 · stille luft
+ · with wind	 · med vind
+{0} short	{0} for kort
+Follow me	Følg meg
+Who can see it: anyone you give the link to (and your guide when you are in a tour group). What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. Nothing else is sent. Stop sharing deletes it at once. Even with live tracking off, a crash alert (if crash detection is on) or an SOS (when tracking is on or you are in a tour group) sends your name and position to the live service.	Hvem kan se det: alle du gir lenken til (og guiden din når du er i en turgruppe). Hva som sendes: navn, posisjon, høyde, stig, fart, batteri og status, bare mens en flytur tas opp med direktesporing på. Posisjoner slettes etter 3 dager, og en ubrukt lenke etter 14 dager. Ingenting annet sendes. Stopp deling sletter det med en gang. Selv med direktesporing av sender en krasjalarm (hvis krasjdeteksjon er på) eller en SOS (når sporing er på eller du er i en turgruppe) navnet og posisjonen din til direktetjenesten.
+Live tracking (beta)	Direktesporing (beta)
+Live tracking: 	Direktesporing: 
+{0}. Not an emergency service.	{0}. Ikke en nødtjeneste.
+{0}. The switch is kept for when it is.	{0}. Bryteren beholdes til den er det.
+Live tracking	Direktesporing
+Off. Nothing is sent	Av. Ingenting sendes
+On, waiting for the service	På, venter på tjenesten
+Sends your position every {0} s while recording	Sender posisjonen din hvert {0}. s under opptak
+Shown on your link and to a tour guide	Vises på lenken din og for en turguide
+A point every	Et punkt hvert
+More often shows the flight better and uses a little more battery.	Oftere viser flyturen bedre og bruker litt mer batteri.
+Share link	Del lenke
+Stop sharing and make a new link	Stopp deling og lag en ny lenke
+Stop sharing?	Stoppe deling?
+Your track is deleted from the server and the old link stops working. You get a new link to share.	Sporet ditt slettes fra serveren og den gamle lenken slutter å virke. Du får en ny lenke å dele.
+Stop sharing	Stopp deling
+Keep the link	Behold lenken
+New link made. The old link no longer works.	Ny lenke laget. Den gamle lenken virker ikke lenger.
+Last sent 	Sist sendt 
+no signal	ingen dekning
+Follow my flight on Garud	Følg flyturen min på Garud
+Follow my paragliding flight live on Garud (beta, not an emergency service): {0}	Følg paragliderturen min direkte på Garud (beta, ikke en nødtjeneste): {0}
+Share live link	Del direktelenke
+  ·  {0} {1}  ·  {2} {3} max	  ·  {0} {1}  ·  {2} {3} maks
+No flights yet. Record one, or import IGC files from your vario.	Ingen flyturer ennå. Ta opp en, eller importer IGC-filer fra varioen din.
+Search	Søk
+Site, wing, note or date	Sted, vinge, notat eller dato
+All years	Alle år
+All sites	Alle steder
+All wings	Alle vinger
+With pulse	Med puls
+Samples shown	Eksempler vises
+Samples hidden	Eksempler skjult
+No flights match.	Ingen flyturer passer.
+Manoeuvres	Manøvrer
+Sample flight. The motion, the collapse-like moments and the big ears are invented.	Eksempelflytur. Bevegelsene, øyeblikkene som ligner innklapp og de store ørene er oppdiktet.
+g felt	g kjent
+g not recorded	g ikke registrert
+Tap to pick a moment	Trykk for å velge et øyeblikk
+Tag this moment	Merk dette øyeblikket
+One suggestion · confirm or remove	Ett forslag · bekreft eller fjern
+{0} suggestions · confirm or remove	{0} forslag · bekreft eller fjern
+Confirm	Bekreft
+Not this	Ikke dette
+Show	Vis
+Found from climb, turn rate and g · a guide, you decide	Funnet ut fra stig, svinghastighet og g · en veiledning, du bestemmer
+Logged on this flight	Ført på denne flyturen
+Nothing logged yet. Confirm a suggestion, or pick a moment on the chart and tag it.	Ingenting ført ennå. Bekreft et forslag, eller velg et øyeblikk i grafen og merk det.
+Part of an SIV course	Del av et SIV-kurs
+Marked in the SIV log	Merket i SIV-loggen
+Remove {0}?	Fjerne {0}?
+It comes off this flight's log. The flight itself is not changed.	Det fjernes fra loggen for denne flyturen. Selve flyturen endres ikke.
+What was it?	Hva var det?
+What it was	Hva det var
+Add	Legg til
+Say what it was, so the log reads well	Si hva det var, så loggen blir god å lese
+Collapse-like moments	Øyeblikk som ligner innklapp
+None found on this flight.	Ingen funnet på denne flyturen.
+Show and tag it	Vis og merk
+Altitude and g through the flight, with the manoeuvres marked	Høyde og g gjennom flyturen, med manøvrene merket
+Manoeuvres and collapse-like moments	Manøvrer og øyeblikk som ligner innklapp
+collapse-like moments not recorded	øyeblikk som ligner innklapp er ikke registrert
+no collapse-like moments	ingen øyeblikk som ligner innklapp
+1 collapse-like moment	1 øyeblikk som ligner innklapp
+{0} collapse-like moments	{0} øyeblikk som ligner innklapp
+Tense moment {0} of {1}	Anspent øyeblikk {0} av {1}
+Tense moment	Anspent øyeblikk
+This moment could not be opened.	Dette øyeblikket kunne ikke åpnes.
+{0}, pulse {1} bpm	{0}, puls {1} bpm
+, stress from pulse {0} of 100	, stress fra puls {0} av 100
+Confidence {0} · {1}	Sikkerhet {0} · {1}
+Altitude around the moment, coloured by stress	Høyde rundt øyeblikket, farget etter stress
+Trophies are off. Turn on Show trophies in Settings to see your passport.	Troféer er av. Slå på Vis troféer i Innstillinger for å se passet ditt.
+Loading the site guide…	Laster flystedguiden…
+A stamp for each Atlas site you fly from: a take-off within 5 km of one of its take-offs, or near the 	Et stempel for hvert Atlas-sted du flyr fra: en start innen 5 km fra en av stedets starter, eller nær 
+site's area when it has none yet. Flights from your history count too.	stedets område når det ikke har noen ennå. Flyturer fra historikken din teller også.
+Sample flights never stamp the passport.	Eksempelflyturer stempler aldri passet.
+Working out your stamps…	Regner ut stemplene dine…
+Other Atlas regions	Andre Atlas-regioner
+Map of where you have flown	Kart over hvor du har fløyet
+The Atlas newsletter	Atlas-nyhetsbrevet
+Coming soon	Kommer snart
+Ask about the tour	Spør om turen
+Site briefing	Stedsbrif
+Listen to the episode with {0}	Hør episoden med {0}
+Listen to the episode about this site	Hør episoden om dette stedet
+Fly it with the Atlas	Fly det med Atlas
+Flown 	Fløyet 
+, from your history	, fra historikken din
+Atlas sites, episodes and tours	Atlas-steder, episoder og turer
+Season story	Sesonghistorie
+A flight	En flytur
+On this day	På denne dagen
+Season 	Sesong 
+Trophies are off. Turn on Show trophies in Settings to see your season.	Troféer er av. Slå på Vis troféer i Innstillinger for å se sesongen din.
+Working out your season…	Regner ut sesongen din…
+Sample flights are left out.	Eksempelflyturer er utelatt.
+Nothing this season yet. Your flights, stamps and Good Calls show here.	Ingenting denne sesongen ennå. Flyturene, stemplene og de Gode avgjørelsene dine vises her.
+Sites	Steder
+Atlas stamps	Atlas-stempler
+Decided not to fly and logged why: {0}.	Bestemte meg for ikke å fly og førte hvorfor: {0}.
+Best moments	Beste øyeblikk
+What changed	Hva som endret seg
+Share the season	Del sesongen
+{0} in the air on {1}.	{0} i lufta {1}.
+{0} {1} free distance on {2}.	{0} {1} fri distanse {2}.
+Season {0}	Sesong {0}
+Good Calls: {0}	Gode avgjørelser: {0}
+My season	Min sesong
+Share	Del
+Where you have flown	Hvor du har fløyet
+Your take-offs and stamps	Startene og stemplene dine
+No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure.	Ingen barometer: en langsom start i sterk vind kan bli oversett. Start for hånd for å være sikker.
+Garud needs precise location to record a flight.	Garud trenger nøyaktig posisjon for å ta opp en flytur.
+Demo mode is on: the flight is simulated, the rows are this phone's.	Demomodus er på: flyturen er simulert, radene er denne telefonens.
+Allow location	Tillat posisjon
+Fix	Fiks
+Normal power	Normal strømbruk
+Use low power	Bruk strømsparing
+Allow	Tillat
+Arm simulated flight: start at take-off	Armer simulert flytur: starter ved start
+Arm: start at take-off	Armer: starter ved start
+Armed, GPS and the barometer run and recording starts by itself at take-off, keeping the minute before.	Armert går GPS og barometer, og opptaket starter av seg selv ved start og tar med minuttet før.
+Home	Hjem
+Looking through your flights…	Ser gjennom flyturene dine…
+The trophy list could not be read. It comes back with the next update.	Trofélisten kunne ikke leses. Den kommer tilbake med neste oppdatering.
+Nothing in your cabinet yet.	Ingenting i skapet ditt ennå.
+Ground handling, reserve practice, gear checks	Bakkehåndtering, nødskjermtrening, utstyrssjekker
+How your flying feels over time	Hvordan flygingen din føles over tid
+SIV log	SIV-logg
+Courses and manoeuvres	Kurs og manøvrer
+Licence	Lisens
+Skills signed and the logbook PDF	Signerte ferdigheter og loggbok-PDF-en
+Flights and airtime by month	Flyturer og flytid per måned
+Season score	Sesongpoeng
+Your XC season score and best flight, on the stats page	XC-sesongpoengene dine og beste flytur, på statistikksiden
+Days you decided not to fly, and why	Dager du bestemte deg for ikke å fly, og hvorfor
+Skills you practise and courses you take.	Ferdigheter du øver på og kurs du tar.
+Decisions, routines and an honest log. Private, never compared.	Avgjørelser, rutiner og en ærlig logg. Privat, sammenlignes aldri.
+Places and milestones, noticed after they happen.	Steder og milepæler, lagt merke til etter at de har skjedd.
+{0} earned	{0} oppnådd
+Show fewer	Vis færre
+Show all {0}	Vis alle {0}
+Next · 	Neste · 
+Before launch	Før start
+Before launch · step {0} of 3	Før start · trinn {0} av 3
+Sleep last night	Søvn i natt
+Hours of sleep	Timer søvn
+How well did you sleep?	Hvor godt sov du?
+Sleep quality {0} of 5	Søvnkvalitet {0} av 5
+Poor	Dårlig
+Very good	Veldig godt
+Skip sleep	Hopp over søvn
+Move the slider if the hours are not right.	Flytt glidebryteren hvis timene ikke stemmer.
+Reaction test · 60 seconds	Reaksjonstest · 60 sekunder
+Tap when it turns orange	Trykk når den blir oransje
+The box turns orange at random moments. Tap it as fast as you can. Tapping too early counts as a false start.	Boksen blir oransje på tilfeldige tidspunkter. Trykk så fort du kan. Trykker du for tidlig, teller det som tjuvstart.
+Start test	Start testen
+Skip reactions	Hopp over reaksjon
+Too early	For tidlig
+Reaction test done	Reaksjonstest ferdig
+Tap now	Trykk nå
+Wait for orange	Vent på oransje
+Tap!	Trykk!
+Wait…	Vent…
+{0} s left	{0} s igjen
+{0} reactions	{0} reaksjoner
+No pulse came from the strap. Check it is on and try again, or skip.	Det kom ingen puls fra beltet. Sjekk at det er på og prøv igjen, eller hopp over.
+Resting pulse · demo strap, sample	Hvilepuls · demobelte, eksempel
+Resting pulse · 60 seconds	Hvilepuls · 60 sekunder
+Sit still, breathe normally	Sitt stille, pust normalt
+Sit down and keep still for a minute	Sett deg ned og sitt stille i ett minutt
+The strap measures your resting pulse and the variability between beats.	Beltet måler hvilepulsen din og variabiliteten mellom slagene.
+No strap connected	Ikke noe belte tilkoblet
+Put the strap on and connect it, or skip this part.	Ta på beltet og koble det til, eller hopp over denne delen.
+Connect strap	Koble til belte
+Skip pulse	Hopp over puls
+Stop and skip	Stopp og hopp over
+Confidence {0}	Sikkerhet {0}
+ · from your last {0} checks	 · fra de siste {0} sjekkene dine
+Readiness today	Dagsform i dag
+Nothing measured	Ingenting målt
+Take it easy	Ta det rolig
+Good to go	Klar til å dra
+Every part was skipped, so nothing was saved.	Alle deler ble hoppet over, så ingenting ble lagret.
+Focus for today	Fokus for i dag
+Compared with your usual	Sammenlignet med ditt vanlige
+Skipped	Hoppet over
+Breathing routine	Pusteøvelse
+Compared only with your own earlier checks. A guide for the day, not a medical test.	Sammenlignet bare med dine egne tidligere sjekker. En veiledning for dagen, ikke en medisinsk test.
+Better	Bedre
+Worse	Dårligere
+{0} reactions, {1} slower than half a second, {2} false start.	{0} reaksjoner, {1} tregere enn et halvt sekund, {2} tjuvstart.
+{0} reactions, {1} slower than half a second, {2} false starts.	{0} reaksjoner, {1} tregere enn et halvt sekund, {2} tjuvstarter.
+Replay	Avspilling
+Follow	Følg
+End	Slutt
+Drag the bar or the chart to any moment. The map follows the glider until you move it.	Dra linjen eller grafen til et hvilket som helst øyeblikk. Kartet følger vingen til du flytter det.
+Altitude through the flight, with the replay position	Høyde gjennom flyturen, med avspillingsposisjonen
+Replay position	Avspillingsposisjon
+Share card	Delekort
+Garud closed unexpectedly last time	Garud lukket seg uventet sist
+Send the report to the developer? It holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers.	Sende rapporten til utvikleren? Den inneholder hva som gikk galt i appen, app- og Android-versjonen og telefonmodellen. Ingen posisjon, navn eller numre.
+Send once	Send én gang
+Always send	Send alltid
+Don't send	Ikke send
+Crash reports	Krasjrapporter
+Send crash reports	Send krasjrapporter
+Sent by themselves	Sendes av seg selv
+Never sent	Sendes aldri
+Asks after a crash	Spør etter en krasj
+A report holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers.	En rapport inneholder hva som gikk galt i appen, app- og Android-versjonen og telefonmodellen. Ingen posisjon, navn eller numre.
+Retrieve	Henting
+No messaging app found	Fant ingen meldingsapp
+Landed safely	Landet trygt
+Copied	Kopiert
+The text	Teksten
+Retrieve driver	Hentesjåfør
+Text {0}	Send melding til {0}
+Who picks you up? Saved for next time.	Hvem henter deg? Lagres til neste gang.
+e.g. Joseph	f.eks. Joseph
+Phone number	Telefonnummer
+Same as SOS contact ({0})	Samme som SOS-kontakten ({0})
+Save driver	Lagre sjåfør
+Type a full phone number, with the country code (+254…).	Skriv et fullt telefonnummer, med landskode (+254…).
+Share position (WhatsApp and others)	Del posisjon (WhatsApp og andre)
+Copy the text	Kopier teksten
+Garud sends nothing by itself. Your messaging app opens with the text ready; you press send.	Garud sender ingenting selv. Meldingsappen din åpnes med teksten klar; du trykker send.
+Beta: do not rely on it	Beta: ikke stol på det
+Airspace needs an OpenAIP key: add one in Settings.	Luftrom trenger en OpenAIP-nøkkel: legg inn en i Innstillinger.
+Saving airspace…	Lagrer luftrom…
+Airspace saved: {0} areas within {1} km of {2}. {3}.	Luftrom lagret: {0} områder innen {1} km fra {2}. {3}.
+Airspace not saved: {0}. The last saved copy is kept.	Luftrom ikke lagret: {0}. Den forrige lagrede kopien beholdes.
+Saving terrain: {0} of {1}	Lagrer terreng: {0} av {1}
+Terrain saved for height above ground. {0}.	Terreng lagret for høyde over bakken. {0}.
+Terrain saved, but {0} tiles failed. Try again with better signal.	Terreng lagret, men {0} fliser feilet. Prøv igjen med bedre dekning.
+Airspace saved today	Luftrom lagret i dag
+Airspace saved yesterday	Luftrom lagret i går
+Airspace saved {0} days ago	Luftrom lagret for {0} dager siden
+Your guide	Guiden din
+Tour · sample pilot	Tur · eksempelpilot
+Tour · pilot	Tur · pilot
+Open this from the guide view of your group.	Åpne dette fra guidevisningen for gruppen din.
+Check done	Sjekk gjort
+Checked {0} · against the pilot's own usual	Sjekket {0} · mot pilotens eget vanlige
+No check today, or the pilot does not show it.	Ingen sjekk i dag, eller piloten viser den ikke.
+Flights the pilot shows you	Flyturer piloten viser deg
+Reading…	Leser…
+None yet. The pilot chooses under Tour, "What your guide sees". Flights flown in this group then arrive when the pilot's phone has signal.	Ingen ennå. Piloten velger under Tur, «Hva guiden din ser». Flyturer fløyet i denne gruppen kommer da når pilotens telefon har dekning.
+Skills you have seen	Ferdigheter du har sett
+Take back	Trekk tilbake
+Sign off	Signer
+A few words (optional)	Noen ord (valgfritt)
+Clean, held for 30 s	Rent, holdt i 30 s
+Sign off as {0}	Signer som {0}
+A sign-off is a note in the pilot's own logbook in Garud, with your name and the date. It is not a licence or a rating.	En signering er et notat i pilotens egen loggbok i Garud, med navnet ditt og datoen. Det er ikke en lisens eller en rettighet.
+Signed {0}	Signert {0}
+1 comment	1 kommentar
+{0} comments	{0} kommentarer
+Flight review	Gjennomgang av flytur
+Open this from a pilot in the guide view of your group.	Åpne dette fra en pilot i guidevisningen for gruppen din.
+Reading the flight…	Leser flyturen…
+Sample flight: invented, so you can try the comments.	Eksempelflytur: oppdiktet, så du kan prøve kommentarene.
+Highest	Høyest
+The track · green where it climbed	Sporet · grønt der det steg
+Height · touch or drag to pick a moment	Høyde · trykk eller dra for å velge et øyeblikk
+pulse raised	puls forhøyet
+pulse a little up	puls litt opp
+pulse calm	puls rolig
+No moment picked: a comment is for the whole flight.	Ikke noe øyeblikk valgt: en kommentar gjelder hele flyturen.
+Pulse against the pilot's own calm · not a health measure	Puls mot pilotens egen ro · ikke et helsemål
+Pulse level through the flight	Pulsnivå gjennom flyturen
+Comment at {0}	Kommentar ved {0}
+Comment on the whole flight	Kommentar til hele flyturen
+What you saw, and what to try next time	Hva du så, og hva som kan prøves neste gang
+Saving…	Lagrer…
+Add the comment	Legg til kommentaren
+Not at a moment: clear the pick	Ikke ved et øyeblikk: fjern valget
+The pilot reads it on this flight in their own Garud, at the moment you picked.	Piloten leser den på denne flyturen i sin egen Garud, ved øyeblikket du valgte.
+Whole flight	Hele flyturen
+The flown track from above	Det fløyne sporet ovenfra
+Height through the flight. Touch to pick a moment.	Høyde gjennom flyturen. Trykk for å velge et øyeblikk.
+What your guide sees	Hva guiden din ser
+Your guide can comment on your flights and sign skills off if you show them. Both are off until you switch them on.	Guiden din kan kommentere flyturene dine og signere ferdigheter hvis du viser dem. Begge er av til du slår dem på.
+My flights in this group	Mine flyturer i denne gruppen
+On: flights go when the phone has signal	På: flyturer går når telefonen har dekning
+On: the guide has {0}	På: guiden har {0}
+My readiness check	Min dagsformsjekk
+On: today's score and focus point	På: dagens poeng og fokuspunkt
+A flight goes with its track, heights, climb and your pulse level, to the guide only. Switch it off or leave the group and the guide's copy is removed. Nothing is sent while you fly.	En flytur går med spor, høyder, stig og pulsnivået ditt, bare til guiden. Slå det av eller forlat gruppen, og guidens kopi fjernes. Ingenting sendes mens du flyr.
+1 comment from a guide, on the flight's debrief	1 kommentar fra en guide, i flyturens gjennomgang
+{0} comments from a guide, on the flights' debriefs	{0} kommentarer fra en guide, i flyturenes gjennomganger
+1 skill signed off, in your licence logbook	1 ferdighet signert, i lisensloggboken din
+{0} skills signed off, in your licence logbook	{0} ferdigheter signert, i lisensloggboken din
+From your guide	Fra guiden din
+At {0} · tap to see the moment	Ved {0} · trykk for å se øyeblikket
+The whole flight	Hele flyturen
+Your flying	Flygingen din
+How you fly	Hvordan du flyr
+Student and New start with a short home screen, one simple flight page and the basic settings. 	Elev og Ny starter med en kort hjemskjerm, én enkel flyside og de grunnleggende innstillingene. 
+Comp starts with the competition flight pages. The others start with everything. A home screen or flight pages you have arranged yourself are kept. 	Konk starter med konkurransesidene. De andre starter med alt. En hjemskjerm eller flysider du har satt opp selv, beholdes. 
+Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot, with the full app.	Auto: distansepilot ved 90 flyturer og 20 timer i loggboken, ellers ny pilot, med hele appen.
+Gear log: wing hours, line check, reserve repack	Utstyrslogg: vingetimer, linesjekk, ompakking av nødskjerm
+Body weight, kg	Kroppsvekt, kg
+Born (year)	Født (år)
+Resting pulse, bpm	Hvilepuls, bpm
+Highest pulse, bpm	Makspuls, bpm
+Pulse values are optional. They help compare a flight with your own body.	Pulsverdiene er valgfrie. De hjelper med å sammenligne en flytur med din egen kropp.
+Units	Enheter
+Speed	Fart
+Sound and voice	Lyd og stemme
+Vario sound	Variolyd
+Beeps in lift, low tone in strong sink	Pip i løft, lav tone i kraftig synk
+Voice	Stemme
+On. Take-off and landing for now	På. Start og landing inntil videre
+Off. Nothing is spoken in flight	Av. Ingenting sies i lufta
+Every	Hvert
+What to say	Hva som skal sies
+Cross-country score	Distansepoeng
+Adds "Score 23 kilometres", an estimate	Legger til «Poeng 23 kilometer», et anslag
+Quiet in strong climbs	Stille i sterke stig
+Waits while climbing over +1.5 m/s	Venter mens du stiger over +1,5 m/s
+Voice over the vario	Stemme over varioen
+Turns the beeps right down while speaking	Skrur pipene helt ned mens den snakker
+Test voice	Test stemmen
+Voice not available on this phone. Check that a text-to-speech engine is installed in the phone's settings.	Stemme er ikke tilgjengelig på denne telefonen. Sjekk at en tekst-til-tale-motor er installert i telefonens innstillinger.
+Muted in flight means silent: no beeps and no voice.	Lydløs i lufta betyr stille: ingen pip og ingen stemme.
+Reminders	Påminnelser
+Every {0} min of airtime	Hvert {0}. min flytid
+Every, minutes	Hvert, minutter
+After {0} h in the air	Etter {0} t i lufta
+After, hours	Etter, timer
+Stored now; shown and spoken in flight once reminders are built.	Lagret nå; vises og sies i lufta når påminnelsene er bygget.
+Driver's name	Sjåførens navn
+Driver's number	Sjåførens nummer
+Use SOS contact ({0})	Bruk SOS-kontakten ({0})
+Gets your landing spot from “Send to retrieve” after a flight.	Får landingsstedet ditt fra «Send til henting» etter en flytur.
+Demo mode	Demomodus
+Readings, strap and flights are invented	Målinger, belte og flyturer er oppdiktet
+Uses the real GPS, barometer and strap	Bruker ekte GPS, barometer og belte
+Remove sample flights	Fjern eksempelflyturer
+Add sample flights	Legg til eksempelflyturer
+Show the welcome cards again	Vis velkomstkortene igjen
+Show fewer settings	Vis færre innstillinger
+More settings	Flere innstillinger
+Wing and polar, external vario and altimeter, low-power mode, airspace and terrain, live tracking, 	Vinge og polar, ekstern vario og høydemåler, strømsparing, luftrom og terreng, direktesporing, 
+watch or ring, in-flight controls and flight pages.	klokke eller ring, betjening i lufta og flysider.
+Airspace and terrain	Luftrom og terreng
+{0}. Check the official charts and NOTAMs.	{0}. Sjekk de offisielle kartene og NOTAM.
+Airspace warnings	Luftromsadvarsler
+Needs an OpenAIP key	Trenger en OpenAIP-nøkkel
+Banner and voice when you get close	Banner og stemme når du nærmer deg
+Include class E, F and G	Ta med klasse E, F og G
+Warns about these too	Advarer om disse også
+Drawn on the map only	Bare tegnet på kartet
+Terrain warnings	Terrengadvarsler
+“Terrain close” when low with rising ground ahead	«Terreng nært» når du er lavt med stigende terreng foran
+Off. Height above ground still shows	Av. Høyde over bakken vises fortsatt
+OpenAIP key	OpenAIP-nøkkel
+Optional: the app has its own	Valgfritt: appen har sin egen
+From openaip.net, API clients	Fra openaip.net, API clients
+Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map.	Sies selv med stemmen av, aldri når lydløs. Luftrom lagres på Mål-skjermen; terreng lagres sammen med kartet.
+Height above ground (AGL ~) is uncorrected on this phone: Android before 14 cannot turn GPS height into height above sea level, so it can be off by tens of metres.	Høyde over bakken (AGL ~) er ukorrigert på denne telefonen: Android før 14 kan ikke gjøre GPS-høyde om til høyde over havet, så den kan bomme med titalls meter.
+Wing and polar	Vinge og polar
+A typical EN-B polar until you enter yours	En typisk EN-B-polar til du legger inn din egen
+Generic EN-B	Generisk EN-B
+Best glide	Beste glid
+Min sink {0} {1} at {2} {3}	Minste synk {0} {1} ved {2} {3}
+e.g. Iota 2	f.eks. Iota 2
+Size	Størrelse
+Hours before Garud	Timer før Garud
+Class	Klasse
+Polar: airspeed in km/h and sink in m/s at three points, from the wing's manual or a test report.	Polar: lufthastighet i km/t og synk i m/s i tre punkter, fra vingens håndbok eller en testrapport.
+Min sink	Minste synk
+Full bar	Full speed
+Polar measured at, kg all-up (blank: my weight)	Polar målt ved, kg totalvekt (tomt: min vekt)
+Speed to fly: MacCready (m/s)	Optimal fart: MacCready (m/s)
+0 is best glide. Auto uses the last thermal's average climb. The Glide page shows the airspeed to fly, as a number only.	0 er beste glid. Auto bruker snittstiget i siste termikk. Glid-siden viser lufthastigheten du bør fly, bare som et tall.
+These points do not make a polar: speeds must rise from min sink to full bar. Using the generic one.	Disse punktene gir ingen polar: farten må øke fra minste synk til full speed. Bruker den generiske.
+Use generic EN-B again	Bruk generisk EN-B igjen
+sink m/s	synk m/s
+Polar curve	Polarkurve
+Language	Språk
+Garud speaks	Garud snakker
+Phone	Telefonen
+A flight is being recorded: the language changes the next time Garud opens.	En flytur tas opp: språket endres neste gang Garud åpnes.
+Garud closes and opens again to change language. Translations are new: where one reads wrong, tell us with Send feedback.	Garud lukkes og åpnes igjen for å bytte språk. Oversettelsene er nye: si fra med Send tilbakemelding der noe leses feil.
+Sample flight · {0}	Eksempelflytur · {0}
+hours : minutes	timer : minutter
+Max altitude	Maks høyde
+Average pulse {0} bpm	Snittpuls {0} bpm
+My flight	Min flytur
+Share card preview	Forhåndsvisning av delekort
+Drawing…	Tegner…
+Average pulse line	Linje med snittpuls
+Adds "Average pulse {0} bpm" to the card	Legger «Snittpuls {0} bpm» til kortet
+Share image	Del bilde
+No map tiles on the card: the track is drawn to scale on a plain background.	Ingen kartfliser på kortet: sporet tegnes i riktig målestokk på en ensfarget bakgrunn.
+A link to this flight's map and height line, for people without Garud. You choose what it shows.	En lenke til kartet og høydelinjen for denne flyturen, for folk uten Garud. Du velger hva den viser.
+Share IGC for XContest	Del IGC for XContest
+IGC file checked · {0} track points	IGC-fil sjekket · {0} sporpunkter
+IGC file has problems	IGC-filen har problemer
+The file looks right for upload.	Filen ser riktig ut for opplasting.
+XContest has no upload from apps: save this file and upload it at xcontest.org.	XContest tar ikke imot opplasting fra apper: lagre denne filen og last den opp på xcontest.org.
+The file has no security record, so XContest will show it as not validated.	Filen har ingen sikkerhetssignatur, så XContest viser den som ikke validert.
+Save or share the IGC file	Lagre eller del IGC-filen
+Share it anyway	Del likevel
+Not yet checked by the Atlas guide	Ikke sjekket av Atlas-guiden ennå
+This site is no longer in the guide.	Dette stedet er ikke lenger i guiden.
+No height on record for {0}.	Ingen registrert høyde for {0}.
+{0} is the goal.	{0} er målet.
+{0} is the goal. It is a reported landing: check it yourself before you rely on it.	{0} er målet. Det er en innmeldt landing: sjekk den selv før du stoler på den.
+No browser on this phone to open the link.	Ingen nettleser på denne telefonen til å åpne lenken.
+No landing on record for this site yet.	Ingen registrert landing for dette stedet ennå.
+No take-offs or landings on record for this site yet.	Ingen registrerte starter eller landinger for dette stedet ennå.
+Checked by the Atlas guide	Sjekket av Atlas-guiden
+Facts from paraglidingatlas.com. Ask locally before you fly.	Fakta fra paraglidingatlas.com. Spør lokalt før du flyr.
+Best from 	Best fra 
+Back wind from 	Bakvind fra 
+No best direction on record	Ingen beste retning registrert
+Season	Sesong
+Not on record	Ikke registrert
+Rating	Vurdering
+▲ take-off   ■ 	▲ start   ■ 
+reported landing	innmeldt landing
+   ! hazard	   ! fare
+Reported landing	Innmeldt landing
+Hazards	Farer
+Rules and advice	Regler og råd
+Local contacts	Lokale kontakter
+From the podcast	Fra podkasten
+ · needs internet	 · trenger internett
+with {0}	med {0}
+Atlas tour page	Atlas-turside
+Set landing as goal	Sett landingen som mål
+Add take-offs and landings to my places	Legg starter og landinger til stedene mine
+Weather here	Vær her
+Sources: {0}	Kilder: {0}
+ · faces {0}	 · vender mot {0}
+Added {0} place to your places.	La {0} sted til stedene dine.
+Added {0} places to your places.	La {0} steder til stedene dine.
+You are at {0}	Du er ved {0}
+Atlas site guide	Atlas flystedguide
+Hazards, landings, weather	Farer, landinger, vær
+Works offline	Virker uten nett
+Guide version {0}, updated {1}	Guideversjon {0}, oppdatert {1}
+Facts from paraglidingatlas.com, checked on the ground by the Atlas guide. Always ask locally before you fly.	Fakta fra paraglidingatlas.com, sjekket på stedet av Atlas-guiden. Spør alltid lokalt før du flyr.
+Facts from paraglidingatlas.com. Some sites are not yet checked on the ground by the Atlas guide: always ask locally before you fly.	Fakta fra paraglidingatlas.com. Noen steder er ikke sjekket på stedet av Atlas-guiden ennå: spør alltid lokalt før du flyr.
+Facts from paraglidingatlas.com. Not yet checked on the ground by the Atlas guide: always ask locally before you fly.	Fakta fra paraglidingatlas.com. Ikke sjekket på stedet av Atlas-guiden ennå: spør alltid lokalt før du flyr.
+Season: {0}	Sesong: {0}
+No site details yet.	Ingen detaljer om stedet ennå.
+No take-off position yet	Ingen startposisjon ennå
+{0} take-off	{0} start
+{0} take-offs	{0} starter
+{0} landings	{0} landinger
+{0} reported landing	{0} innmeldt landing
+{0} reported landings	{0} innmeldte landinger
+Nothing logged yet. Open a flight's debrief, then Manoeuvres, to tag big ears, spirals, collapses, 	Ingenting ført ennå. Åpne en flyturs gjennomgang, så Manøvrer, for å merke store ører, spiraler, innklapp, 
+a reserve throw and more. Garud suggests some by itself; you confirm them.	et nødskjermkast og mer. Garud foreslår noen selv; du bekrefter dem.
+Only sample flights have tags so far. They are invented and are left out once you log your own.	Bare eksempelflyturer har merker så langt. De er oppdiktet og utelates når du fører dine egne.
+SIV course flights	Flyturer på SIV-kurs
+By manoeuvre	Per manøver
+last {0}	sist {0}
+Send your position	Send posisjonen din
+Type a full phone number, with the country code if they are abroad (+47…).	Skriv et fullt telefonnummer, med landskode hvis de er i utlandet (+47…).
+Emergency contact	Nødkontakt
+Saved.	Lagret.
+No contacts app found. Type the number instead.	Fant ingen kontaktapp. Skriv nummeret i stedet.
+Removed.	Fjernet.
+Safety	Sikkerhet
+No contact saved	Ingen kontakt lagret
+What SOS does	Hva SOS gjør
+Holding SOS in flight opens your messaging app with a text to this contact: your position, a map link, height and time. You press send.	Holder du SOS i lufta, åpnes meldingsappen din med en tekst til denne kontakten: posisjonen din, en kartlenke, høyde og klokkeslett. Du trykker send.
+Garud does not call rescue services and sends nothing by itself. Without mobile signal the text cannot go. In an emergency, call the local emergency number (112 works from most phones).	Garud ringer ikke redningstjenesten og sender ingenting selv. Uten mobildekning kan ikke teksten gå. I en nødssituasjon ringer du det lokale nødnummeret (112 virker fra de fleste telefoner).
+Who to text	Hvem som skal få melding
+Save contact	Lagre kontakt
+Pick from contacts	Velg fra kontakter
+Test: open the text now	Test: åpne teksten nå
+The test text starts with “TEST ONLY” and uses where the phone is now.	Testteksten starter med «KUN TEST» og bruker der telefonen er nå.
+Remove contact	Fjern kontakt
+No emergency contact saved. Share your position instead, or set a contact on the ground under SOS.	Ingen nødkontakt lagret. Del posisjonen din i stedet, eller sett en kontakt på bakken under SOS.
+Garud sends nothing by itself and does not alert rescue services.	Garud sender ingenting selv og varsler ikke redningstjenesten.
+An SOS alert	En SOS-alarm
+A crash alert	En krasjalarm
+{0} from this phone is open on your live link.	{0} fra denne telefonen er åpen på direktelenken din.
+Cancelling the alert…	Avbryter alarmen…
+I'm OK: cancel the alert	Jeg er OK: avbryt alarmen
+Alert cancelled.	Alarm avbrutt.
+Could not cancel it yet. Garud tries again when there is signal.	Kunne ikke avbryte den ennå. Garud prøver igjen når det er dekning.
+Without signal Garud keeps trying every 30 seconds.	Uten dekning fortsetter Garud å prøve hvert 30. sekund.
+Speed to fly · airspeed	Optimal fart · lufthastighet
+Circling	Sirkler
+Fly straight	Fly rett fram
+{0} min of straight glide	{0} min rett glid
+Not enough straight gliding in this flight to compare with the speed to fly.	Ikke nok rett glid på denne flyturen til å sammenligne med optimal fart.
+Best glide (MC 0)	Beste glid (MC 0)
+MC {0} (your climbs)	MC {0} (stigene dine)
+Your climbs	Stigene dine
+No thermals found	Fant ingen termikk
+Share of glide time within 5 {0} of the speed to fly	Andel av glidetiden innen 5 {0} fra optimal fart
+Too fast {0}	For fort {0}
+Near {0}	Nær {0}
+Too slow {0}	For sakte {0}
+Height it cost, estimate	Høyden det kostet, anslag
+Against best-glide speed over the same ground	Mot farten for beste glid over samme strekning
+Generic EN-B polar: enter your wing in Settings for better numbers.	Generisk EN-B-polar: legg inn vingen din i Innstillinger for bedre tall.
+No wind measured on this flight, so ground speed stood in for airspeed.	Ingen vind målt på denne flyturen, så bakkefart ble brukt i stedet for lufthastighet.
+Last 12 months	Siste 12 måneder
+No flights in the last 12 months yet. Each flight you record adds to these bars.	Ingen flyturer de siste 12 månedene ennå. Hver flytur du tar opp legges til i disse søylene.
+No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one.	Ingen ekte flyturer ennå, så dette er eksempelflyturene. Ekte flyturer erstatter dem her så snart du har en.
+Airtime by month	Flytid per måned
+most {0}	mest {0}
+Airtime from take-off to landing. Searching: turning without gain, short turns and S-turns.	Flytid fra start til landing. Leting: svinger uten høydegevinst, korte svinger og S-svinger.
+Airtime by month, split into climbing, gliding and searching	Flytid per måned, fordelt på stig, glid og leting
+Airtime · {0} flight	Flytid · {0} flytur
+Airtime · {0} flights	Flytid · {0} flyturer
+{0} flight · climbing {1} · gliding {2} · searching {3}	{0} flytur · stig {1} · glid {2} · leting {3}
+{0} flights · climbing {1} · gliding {2} · searching {3}	{0} flyturer · stig {1} · glid {2} · leting {3}
+Garud needs Bluetooth permission to find a chest strap. Allow “Nearby devices” in the phone's app settings.	Garud trenger Bluetooth-tillatelse for å finne et pulsbelte. Tillat «Enheter i nærheten» i telefonens appinnstillinger.
+Heart rate	Puls
+Invented pulse while demo mode is on	Oppdiktet puls mens demomodus er på
+Connected · recording every beat	Tilkoblet · tar opp hvert slag
+Looking for your strap	Leter etter beltet ditt
+Keep it on and the phone close	Ha det på og telefonen nær
+Tap Search when the strap is on	Trykk Søk når beltet er på
+Demo mode is on	Demomodus er på
+The pulse here is invented. Turn demo mode off to connect a real strap.	Pulsen her er oppdiktet. Slå av demomodus for å koble til et ekte belte.
+Turn demo mode off	Slå av demomodus
+Try again	Prøv igjen
+Search for strap	Søk etter belte
+Before you connect	Før du kobler til
+Wet the two electrode pads on the strap. Dry pads give no signal.	Fukt de to elektrodene på beltet. Tørre elektroder gir ikke signal.
+Wear it snug, just under the chest muscles, logo the right way up.	Ha det stramt, rett under brystmusklene, med logoen riktig vei.
+Close any other app using the strap, then tap Search. Garud connects to the nearest one.	Lukk andre apper som bruker beltet, og trykk Søk. Garud kobler til det nærmeste.
+What it records	Hva det tar opp
+Pulse every second, and the time between each beat. That gives variability, a sign of stress and recovery.	Puls hvert sekund, og tiden mellom hvert slag. Det gir variabilitet, et tegn på stress og restitusjon.
+Works with any standard Bluetooth heart rate strap. For variability, pick one that sends beat-to-beat data, such as a Polar H10.	Virker med alle standard Bluetooth-pulsbelter. For variabilitet velger du ett som sender data slag for slag, som Polar H10.
+Tense	Anspent
+Altitude through the flight	Høyde gjennom flyturen
+Where you tensed up	Der du spente deg
+Track	Spor
+Tensest moments	Mest anspente øyeblikk
+ · tap one to see it	 · trykk på ett for å se det
+Working it out…	Regner ut…
+No pulse on this flight. Pair a strap to see where you tensed up.	Ingen puls på denne flyturen. Par et belte for å se hvor du spente deg.
+Your pulse stayed close to your calm level all flight.	Pulsen din holdt seg nær det rolige nivået ditt hele flyturen.
+Stress from pulse, against your calm pulse of {0} bpm and a top of {1} bpm. 	Stress fra puls, mot den rolige pulsen din på {0} bpm og en topp på {1} bpm. 
+Above 2 500 m about 1 bpm per 300 m is taken off for height (an estimate).	Over 2 500 m trekkes omtrent 1 bpm per 300 m fra for høyden (et anslag).
+Task 	Oppgave 
+ {0} had no height and were left out.	 {0} hadde ingen høyde og ble utelatt.
+ Pick them below to build the task.	 Velg dem under for å bygge oppgaven.
+No waypoints with a height could be read from that file.	Ingen veipunkter med høyde kunne leses fra den filen.
+Read {0}: {1} points.	Leste {0}: {1} punkter.
+ {0} point{1} left out: position out of range.	 {0} punkt utelatt: posisjon utenfor området.
+ Check it, then make it active.	 Sjekk den, og gjør den aktiv.
+ Goal height unknown: type it so the final glide can work.	 Målhøyden er ukjent: skriv den inn så sluttglidet kan virke.
+That file could not be opened.	Den filen kunne ikke åpnes.
+That file is over 2 MB: too big for a task or waypoint file.	Den filen er over 2 MB: for stor til å være en oppgave- eller veipunktfil.
+Point the camera at the task QR code	Pek kameraet mot oppgavens QR-kode
+Garud needs the camera only to read a task QR code. Allow it in the phone's app settings.	Garud trenger kameraet bare for å lese en oppgave-QR-kode. Tillat det i telefonens appinnstillinger.
+Add turnpoints first.	Legg til vendepunkter først.
+Map saved around the task.	Kart lagret rundt oppgaven.
+A task needs a take-off and at least one more point.	En oppgave trenger en start og minst ett punkt til.
+Active: the Task page shows it in flight.	Aktiv: Oppgave-siden viser den i lufta.
+No active task: the in-flight screen has three pages again.	Ingen aktiv oppgave: flyskjermen har tre sider igjen.
+Add {0} waypoints?	Legge til {0} veipunkter?
+They all go into saved places and show on the Map page. Places with the same name are replaced.	Alle går inn i lagrede steder og vises på Kart-siden. Steder med samme navn erstattes.
+Add {0}	Legg til {0}
+height unknown	høyde ukjent
+That is not an XCTrack task or a SeeYou waypoint file.	Det er ikke en XCTrack-oppgave eller en SeeYou-veipunktfil.
+Active task	Aktiv oppgave
+Editing · active is {0}	Redigerer · aktiv er {0}
+No active task	Ingen aktiv oppgave
+Active	Aktiv
+Optimised	Optimalisert
+Centres	Sentre
+Points	Punkter
+Add a take-off, turnpoints and a goal, or import an XCTrack task.	Legg til en start, vendepunkter og et mål, eller importer en XCTrack-oppgave.
+Save changes	Lagre endringer
+Make active	Gjør aktiv
+Clear active	Fjern aktiv
+Task name	Oppgavenavn
+Day 1	Dag 1
+Turnpoints · tap one to change it	Vendepunkter · trykk på ett for å endre det
+line {0} m	linje {0} m
+Move up	Flytt opp
+Add turnpoints	Legg til vendepunkter
+Hide saved places	Skjul lagrede steder
+From saved places	Fra lagrede steder
+No saved places yet. Add some on the Goal screen or import a .cup file.	Ingen lagrede steder ennå. Legg til noen på Mål-skjermen eller importer en .cup-fil.
+Open a file	Åpne en fil
+Scan QR	Skann QR
+XCTrack tasks (.xctsk) and QR codes, and SeeYou waypoints (.cup), which go into saved places.	XCTrack-oppgaver (.xctsk) og QR-koder, og SeeYou-veipunkter (.cup), som går inn i lagrede steder.
+Race: the time runs from the last gate before you start.	Race: tiden går fra siste port før du starter.
+Elapsed time: the time runs from when you start.	Elapsed time: tiden går fra du starter.
+No start point yet: tap a turnpoint and make it the start for gates to count.	Ikke noe startpunkt ennå: trykk på et vendepunkt og gjør det til start for at porter skal telle.
+Deadline, UTC (optional)	Tidsfrist, UTC (valgfritt)
+Final glide margin	Margin på sluttglid
+The Task page's final glide is an estimate from your polar, the MacCready setting and the wind, 	Sluttglidet på Oppgave-siden er et anslag ut fra polaren din, MacCready-innstillingen og vinden, 
+with this much height kept over the goal.	med så mye høyde spart over mål.
+Save the map around every turnpoint of this task while you still have signal.	Lagre kartet rundt hvert vendepunkt i denne oppgaven mens du fortsatt har dekning.
+Save map for this task	Lagre kart for denne oppgaven
+Saved tasks	Lagrede oppgaver
+{0} points · 	{0} punkter · 
+Start gates, UTC (e.g. 12:00, 12:15)	Startporter, UTC (f.eks. 12:00, 12:15)
+Turnpoint	Vendepunkt
+The last point is the goal.	Det siste punktet er målet.
+Give the turnpoint a name.	Gi vendepunktet et navn.
+Type its height in metres above sea level.	Skriv høyden i meter over havet.
+Type the radius in metres.	Skriv radiusen i meter.
+The radius needs to be at least {0} m.	Radiusen må være minst {0} m.
+Long-press to add a turnpoint	Trykk lenge for å legge til et vendepunkt
+Added {0} waypoint to saved places.	La {0} veipunkt til lagrede steder.
+Added {0} waypoints to saved places.	La {0} veipunkter til lagrede steder.
+First: {0}	Først: {0}
+Task complete	Oppgaven fullført
+In goal	I mål
+to the goal line	til mållinjen
+out to the start edge	ut til startkanten
+to the cylinder edge	til sylinderkanten
+Speed section {0}	Fartsetappe {0}
+Start opens in {0}	Start åpner om {0}
+ · you are in the cylinder	 · du er i sylinderen
+Left on route {0} {1}	Igjen på ruta {0} {1}
+Final glide to goal · estimate	Sluttglid til mål · anslag
+In goal.	I mål.
+Goal height unknown.	Målhøyden er ukjent.
+Final glide shows after the start.	Sluttglid vises etter starten.
+No glide estimate yet.	Ikke noe glidanslag ennå.
+No progress	Ingen framdrift
+into this wind	mot denne vinden
+short of	for kort til
+ goal + {0}	 mål + {0}
+ · no wind yet	 · ingen vind ennå
+Task · {0}	Oppgave · {0}
+Not in goal	Ikke i mål
+Speed section	Fartsetappe
+short of goal, along the optimised route from where the track ends	for kort til mål, langs den optimaliserte ruta fra der sporet slutter
+not reached	ikke nådd
+Set one up	Sett opp en
+Turnpoints, start gate and goal for the Task page.	Vendepunkter, startport og mål for Oppgave-siden.
+No start gate	Ingen startport
+Track up	Kurs opp
+No wind yet	Ingen vind ennå
+Thermal assistant: circling needed	Termikkassistent: du må sirkle
+Thermal {0} of {1}	Termikk {0} av {1}
+Thermal	Termikk
+This thermal could not be opened.	Denne termikken kunne ikke åpnes.
+Started {0} · {1} into the flight	Startet {0} · {1} ut i flyturen
+Average climb	Snittstig
+Circles	Sirkler
+No wind drift to take out	Ingen vindavdrift å ta bort
+Wind drift taken out: {0} {1} from {2}	Vindavdrift tatt bort: {0} {1} fra {2}
+The score and the strong side come from how the climb rose and fell round each circle. How far off the core was is a rough figure.	Poengene og den sterke siden kommer av hvordan stiget økte og falt rundt hver sirkel. Hvor langt unna kjernen du var, er et grovt tall.
+Circle {0} of {1}	Sirkel {0} av {1}
+From above	Ovenfra
+drifting with the wind	driver med vinden
+Likely core (rough)	Sannsynlig kjerne (grovt)
+Centre of the circle	Sirkelens sentrum
+‹ Circle	‹ Sirkel
+Circle ›	Sirkel ›
+Climb per circle	Stig per sirkel
+First	Første
+Tap a bar to see that circle	Trykk på en søyle for å se den sirkelen
+This climb was shorter than one full turn, so there are no circles to step through.	Dette stiget var kortere enn én hel sving, så det er ingen sirkler å bla gjennom.
+Core	Kjerne
+On the map: the track over the ground, as flown	På kartet: sporet over bakken, slik det ble fløyet
+, and the core where it was half-way through the circle.	, og kjernen der den var halvveis i sirkelen.
+‹ Thermal	‹ Termikk
+Thermal ›	Termikk ›
+Stronger side	Sterkeste side
+Off the core, roughly	Unna kjernen, omtrent
+Turning	Svingretning
+Right	Høyre
+Climb on each side of the circle	Stig på hver side av sirkelen
+The circles of the thermal seen from above	Sirklene i termikken sett ovenfra
+Strong lift {0} {1}	Sterkt løft {0} {1}
+Gliding	Glir
+Airtime {0}	Flytid {0}
+Too short to split.	For kort til å fordele.
+Searching: turning without gain, short turns and S-turns	Leting: svinger uten høydegevinst, korte svinger og S-svinger
+Climbing, gliding and searching time	Tid i stig, glid og leting
+None found	Ingen funnet
+{0} · tap one to see its circles	{0} · trykk på en for å se sirklene
+No circling climbs found on this flight.	Fant ingen sirklende stig på denne flyturen.
+under one turn	under én sving
+ · centring {0} of 100	 · sentrering {0} av 100
+Centring 0 to 100: how even the climb was round your circles	Sentrering 0 til 100: hvor jevnt stiget var rundt sirklene dine
+Average climb of each circle	Snittstig for hver sirkel
+{0} circle	{0} sirkel
+{0} circles	{0} sirkler
+This group no longer exists on the service. End it here and start a new one.	Denne gruppen finnes ikke lenger hos tjenesten. Avslutt den her og start en ny.
+The service said no ({0}).	Tjenesten sa nei ({0}).
+No signal: not marked yet. Try again.	Ingen dekning: ikke merket ennå. Prøv igjen.
+Tour · sample	Tur · eksempel
+Tour · guide	Tur · guide
+Your group	Gruppen din
+No group yet	Ingen gruppe ennå
+Start a group on the Tour screen first.	Start en gruppe på Tur-skjermen først.
+Turn demo mode on to see the sample group.	Slå på demomodus for å se eksempelgruppen.
+Invented pilots over the Kerio Valley, moving so you can see how the guide view works.	Oppdiktede piloter over Kerio Valley, i bevegelse så du kan se hvordan guidevisningen virker.
+No signal: showing the last positions	Ingen dekning: viser de siste posisjonene
+, read {0}	, lest {0}
+Reading the group…	Leser gruppen…
+Sample: moves every 2 s	Eksempel: flytter seg hvert 2. s
+Updated {0} · every 15 s	Oppdatert {0} · hvert 15. s
+By urgency	Etter hast
+Retrieve list	Henteliste
+Where this phone is is not known, so the list is not in order of distance.	Det er ukjent hvor denne telefonen er, så listen er ikke sortert etter avstand.
+Nobody needs picking up.	Ingen trenger henting.
+No pilots yet. They appear once they join and fly with signal.	Ingen piloter ennå. De dukker opp når de blir med og flyr med dekning.
+Navigate	Naviger
+no flights shown	ingen flyturer vist
+1 flight shown	1 flytur vist
+{0} flights shown	{0} flyturer vist
+1 skill signed	1 ferdighet signert
+{0} skills signed	{0} ferdigheter signert
+No position yet.	Ingen posisjon ennå.
+Call {0}	Ring {0}
+Phone number (kept on this phone only)	Telefonnummer (lagres bare på denne telefonen)
+Save number	Lagre nummer
+Add a phone number	Legg til et telefonnummer
+Change the number	Endre nummeret
+Mark picked up	Merk som hentet
+Readiness, flights and sign-offs	Dagsform, flyturer og signeringer
+My tour	Min tur
+{0}: tour	{0}: tur
+{0} flights on {1} days, {2} in the air, 	{0} flyturer på {1} dager, {2} i lufta, 
+{0} {1}, highest {2} {3}\n	{0} {1}, høyest {2} {3}\n
+Furthest flight	Lengste flytur i distanse
+Highest flight	Høyeste flytur
+Tour report	Turrapport
+Reading your flights…	Leser flyturene dine…
+No tour flights yet	Ingen turflyturer ennå
+Flights you record while you are in a tour group are gathered here: your flights, how your pulse 	Flyturer du tar opp mens du er i en turgruppe samles her: flyturene dine, hvordan pulsen 
+settled over the days, and your best flight. Join a group under Tour, then fly.	roet seg over dagene, og din beste flytur. Bli med i en gruppe under Tur, og fly.
+Sample tour	Eksempeltur
+Your flights as guide of	Flyturene dine som guide for
+Your tour	Turen din
+Tour {0}	Tur {0}
+in the air	i lufta
+Your best flight · 	Din beste flytur · 
+Your progress	Framgangen din
+Stress from pulse on a scale of 1 (calm) to 5, one mark per flight, oldest first. It describes your pulse 	Stress fra puls på en skala fra 1 (rolig) til 5, ett merke per flytur, eldste først. Det beskriver pulsen din 
+against your own calm pulse; it is not a health measure.	mot din egen rolige puls; det er ikke et helsemål.
+Fly with a chest strap on at least two flights of a tour and this shows how your pulse settled over the days.	Fly med pulsbelte på minst to flyturer på en tur, så viser dette hvordan pulsen roet seg over dagene.
+Your own confidence rating went from {0} to {1} out of 5.	Din egen selvtillitsvurdering gikk fra {0} til {1} av 5.
+Share my tour report	Del turrapporten min
+How was the tour?	Hvordan var turen?
+A few words to your guide: what you learned, what you would tell a pilot who is thinking of coming. 	Noen ord til guiden din: hva du lærte, hva du ville sagt til en pilot som vurderer å bli med. 
+You choose the app it is sent with, and nothing is sent until you tap the button.	Du velger appen det sendes med, og ingenting sendes før du trykker på knappen.
+Your words	Dine ord
+The week in two or three sentences	Uken i to eller tre setninger
+They may publish this	De kan publisere dette
+With your first name only	Bare med fornavnet ditt
+Off: for your guide's eyes only	Av: bare for guiden din
+Send to my guide	Send til guiden min
+Write a few words first	Skriv noen ord først
+Ask the group for their reports	Be gruppen om rapportene deres
+Sends a short message telling your pilots where their report is and that they can send you a few words.	Sender en kort melding som forteller pilotene dine hvor rapporten deres er, og at de kan sende deg noen ord.
+Stress from pulse {0} of 5	Stress fra puls {0} av 5
+End the group?	Avslutte gruppen?
+Leave the group?	Forlate gruppen?
+The group is deleted on the service. Pilots drop out of it and you no longer see them.	Gruppen slettes hos tjenesten. Pilotene faller ut av den og du ser dem ikke lenger.
+The guide no longer sees you or the flights you showed them, and live tracking is no longer forced on. Comments and sign-offs you already have stay on this phone.	Guiden ser ikke lenger deg eller flyturene du viste, og direktesporing er ikke lenger tvunget på. Kommentarer og signeringer du allerede har, blir på denne telefonen.
+End the group	Avslutt gruppen
+Leave	Forlat
+Share the group code	Del gruppekoden
+Groups	Grupper
+Groups need the small online service that live tracking uses. It is switched on in a later build.	Grupper trenger den lille nettjenesten som direktesporing bruker. Den slås på i en senere versjon.
+See the sample group	Se eksempelgruppen
+Four invented pilots over the Kerio Valley, moving on the map, so you can see what a guide sees.	Fire oppdiktede piloter over Kerio Valley, i bevegelse på kartet, så du kan se hva en guide ser.
+My tour report	Min turrapport
+Your flights in a tour group, your progress and your best flight, with a few words for your guide.	Flyturene dine i en turgruppe, framgangen din og din beste flytur, med noen ord til guiden din.
+Talking to the service…	Snakker med tjenesten…
+You are the guide of	Du er guide for
+Join code	Kode for å bli med
+Share the code	Del koden
+Open the guide view	Åpne guidevisningen
+Pilots type the code under Tour, Join a group. You see them on the map once they fly with signal.	Pilotene skriver koden under Tur, Bli med i en gruppe. Du ser dem på kartet når de flyr med dekning.
+Open a pilot in the guide view for their readiness, the flights they show you, comments and sign-offs.	Åpne en pilot i guidevisningen for dagsform, flyturene de viser deg, kommentarer og signeringer.
+You are in	Du er i
+A tour group	En turgruppe
+as {0} · code {1}	som {0} · kode {1}
+While you are in this group	Mens du er i denne gruppen
+Live tracking is on for every flight, so the guide sees where you are. Leave the group to stop it.	Direktesporing er på for hver flytur, så guiden ser hvor du er. Forlat gruppen for å stoppe det.
+After landing, tap Landed OK or Need pickup on the flight's debrief. SOS also tells the guide.	Etter landing trykker du Landet OK eller Trenger henting i flyturens gjennomgang. SOS sier også fra til guiden.
+Waiting for signal to send: {0}	Venter på dekning for å sende: {0}
+Guide sees: {0}	Guiden ser: {0}
+Leave the group	Forlat gruppen
+Start a tour group	Start en turgruppe
+You get a code to give your pilots. You then see each of them on a map, with who needs picking up first.	Du får en kode å gi til pilotene dine. Så ser du hver av dem på et kart, med hvem som trenger henting først.
+Group name	Gruppenavn
+Kerio Valley, Jan 2027	Kerio Valley, jan. 2027
+Start a group	Start en gruppe
+Join a group	Bli med i en gruppe
+Code from your guide	Kode fra guiden din
+As the guide knows you	Slik guiden kjenner deg
+Joining…	Blir med…
+Join	Bli med
+While you are in a group, live tracking is on for every flight. You can leave at any time.	Mens du er i en gruppe, er direktesporing på for hver flytur. Du kan forlate den når som helst.
+Crash	Krasj
+Start or join	Start eller bli med
+Tour (beta)	Tur (beta)
+A guide sees every pilot in the group on one map.	En guide ser alle pilotene i gruppen på ett kart.
+Trophy	Trofé
+Trophies are switched off. Turn on Show trophies in Settings to see them.	Troféer er slått av. Slå på Vis troféer i Innstillinger for å se dem.
+This trophy is not in your cabinet.	Dette troféet er ikke i skapet ditt.
+ · from your history	 · fra historikken din
+No longer offered. It stays in your cabinet.	Tilbys ikke lenger. Det blir i skapet ditt.
+What earned it	Hva som ga det
+Open the flight	Åpne flyturen
+Tiers	Nivåer
+The image shows the trophy and its date, never the flight's numbers.	Bildet viser troféet og datoen, aldri tallene fra flyturen.
+{0} · a trophy in Garud	{0} · et trofé i Garud
+My trophy	Mitt trofé
+Progress · {0} {1}	Framgang · {0} {1}
+Your cabinet	Skapet ditt
+Newest	Nyeste
+Open Progress	Åpne Framgang
+Trophies	Troféer
+Earned on this flight	Oppnådd på denne flyturen
+Where you are	Der du er
+Last take-off	Siste start
+Forecast	Varsel
+No place for a forecast yet. Set a goal, or allow location, and come back.	Ikke noe sted for et varsel ennå. Sett et mål, eller tillat posisjon, og kom tilbake.
+Now · {0}	Nå · {0}
+Updated {0}	Oppdatert {0}
+ · stale, {0}	 · utdatert, {0}
+ · gusts {0}	 · kast {0}
+Rain	Regn
+Updating…	Oppdaterer…
+Sunrise {0} · sunset {1}	Soloppgang {0} · solnedgang {1}
+Best {0} to {1}	Best {0} til {1}
+No flyable window	Ikke noe flybart vindu
+No more daylight hours today.	Ingen flere dagslystimer i dag.
+Heights are above sea level; wind levels under the ground are left out. Cloud base is 125 m for each degree 	Høyder er over havet; vindnivåer under bakken er utelatt. Skybasen er 125 m for hver grad 
+between temperature and dew point, above the forecast's ground height ({0} {1}). Thermal strength is a rough guess from the boundary layer depth and CAPE. 	mellom temperatur og duggpunkt, over varselets bakkehøyde ({0} {1}). Termikkstyrke er et grovt anslag ut fra grenselagets dybde og CAPE. 
+Labels are a first look, not a go: judge the air on the hill.	Merkelappene er et første blikk, ikke et klarsignal: vurder lufta i bakken.
+Weather data by Open-Meteo.com (CC BY 4.0)	Værdata fra Open-Meteo.com (CC BY 4.0)
+rain {0}%	regn {0} %
+Cloud base {0} {1}	Skybase {0} {1}
+ · low cloud {0}%	 · lave skyer {0} %
+Wind · {0}	Vind · {0}
+Gusts {0} · {1}	Kast {0} · {1}
+Stale · {0}	Utdatert · {0}
+Wind 	Vind 
+Thermals today · {0}	Termikk i dag · {0}
+No flyable window today	Ikke noe flybart vindu i dag
+, gusts {0}	, kast {0}
+ · best {0} to {1}	 · best {0} til {1}
+ · stale	 · utdatert
+On the web. Share the link below.	På nettet. Del lenken under.
+The page is updated.	Siden er oppdatert.
+Link copied.	Lenke kopiert.
+Remove this flight from the web?	Fjerne denne flyturen fra nettet?
+The link stops working for everyone who has it. The flight stays in your logbook.	Lenken slutter å virke for alle som har den. Flyturen blir i loggboken din.
+Removed from the web.	Fjernet fra nettet.
+No signal: the page is removed as soon as Garud is open with signal.	Ingen dekning: siden fjernes så snart Garud er åpen med dekning.
+The service is busy just now. Try again in an hour.	Tjenesten er opptatt akkurat nå. Prøv igjen om en time.
+The service refused the flight ({0}). Nothing was put on the web.	Tjenesten avviste flyturen ({0}). Ingenting ble lagt på nettet.
+My flight at {0}, {1}: 	Flyturen min ved {0}, {1}: 
+My flight: 	Flyturen min: 
+Share the link	Del lenken
+On the web since {0}	På nettet siden {0}
+Anyone with this link can open the page. It is not listed anywhere. It is removed by itself on {0} unless you update it.	Alle med denne lenken kan åpne siden. Den er ikke listet noe sted. Den fjernes av seg selv {0} hvis du ikke oppdaterer den.
+Copy the link	Kopier lenken
+What goes on the web	Hva som legges på nettet
+This flight's track on a map, its height line and climb, the date, and "{0}" as the site.	Sporet for denne flyturen på et kart, høydelinjen og stiget, datoen, og «{0}» som sted.
+Anyone with the link can open it in a browser, without Garud. The page is not listed anywhere, and nothing is sent before you press the button.	Alle med lenken kan åpne den i en nettleser, uten Garud. Siden er ikke listet noe sted, og ingenting sendes før du trykker på knappen.
+This is a sample flight. Its page says so.	Dette er en eksempelflytur. Siden sier det.
+What the page shows	Hva siden viser
+Your choice	Ditt valg
+Show my name	Vis navnet mitt
+"{0}" under the site name	«{0}» under stedsnavnet
+Your name is not shown: none is set in Settings.	Navnet ditt vises ikke: det er ikke satt noe i Innstillinger.
+Show where my pulse rose	Vis hvor pulsen min steg
+Pulse colours and the highest moments	Pulsfarger og de høyeste øyeblikkene
+No pulse on this flight: the page colours the track by climb.	Ingen puls på denne flyturen: siden farger sporet etter stig.
+Put this flight on the web	Legg denne flyturen på nettet
+Update the page	Oppdater siden
+You can remove it at any time from this screen. Deleting the flight removes its page too. Without that the page is removed by itself after 12 months.	Du kan fjerne den når som helst fra denne skjermen. Sletter du flyturen, fjernes siden også. Ellers fjernes siden av seg selv etter 12 måneder.
+Welcome · {0} of 4	Velkommen · {0} av 4
+What Garud does	Hva Garud gjør
+Your flight, your body, one debrief	Flyturen din, kroppen din, én gjennomgang
+Records your flight	Tar opp flyturen din
+Track, climb and height from the phone's GPS and barometer.	Spor, stig og høyde fra telefonens GPS og barometer.
+Measures your body	Måler kroppen din
+Pulse and variability from a chest strap, before launch and in the air.	Puls og variabilitet fra et pulsbelte, før start og i lufta.
+Turns both into a debrief	Gjør begge deler til en gjennomgang
+After you land: thermals, glides, calm and stress, one thing to work on.	Etter landing: termikk, glid, ro og stress, én ting å jobbe med.
+Your flights stay on your phone	Flyturene dine blir på telefonen din
+Saved on this phone, not in an account. You choose what to share.	Lagret på denne telefonen, ikke i en konto. Du velger hva du deler.
+Works with your vario too: import its IGC files into the logbook.	Virker med varioen din også: importer IGC-filene dens til loggboken.
+Permissions	Tillatelser
+What Garud asks for, and why	Hva Garud ber om, og hvorfor
+Precise location	Nøyaktig posisjon
+To record your track and climb. Only while recording.	For å ta opp sporet og stiget ditt. Bare under opptak.
+Shows that recording is on. Android needs it to keep recording with the screen off.	Viser at opptaket er på. Android trenger det for å fortsette opptaket med skjermen av.
+Bluetooth for the chest strap is asked later, on the strap screen.	Bluetooth for pulsbeltet spør vi om senere, på belteskjermen.
+Before your first flight	Før din første flytur
+Two things to set	To ting å sette
+Generic polar until set	Generisk polar til den er satt
+Your polar	Polaren din
+Look around first	Se deg rundt først
+No flying day needed	Du trenger ingen flydag
+Try a simulated flight	Prøv en simulert flytur
+An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo.	En oppdiktet flytur, spilt i sanntid. Den slår på demomodus: slå den av i Innstillinger, Demo.
+Adding…	Legger til…
+Sample flights added	Eksempelflyturer lagt til
+Add sample flights to look around	Legg til eksempelflyturer for å se deg rundt
+Three invented flights marked Sample in the logbook. Remove them in Settings, Demo.	Tre oppdiktede flyturer merket Eksempel i loggboken. Fjern dem i Innstillinger, Demo.
+Garud starts at your size	Garud starter i din størrelse
+You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings.	Du starter med en kort hjemskjerm og én flyside: stig, høyde, fart og veien tilbake. Ingenting er låst: legg til resten når du vil, eller endre dette i Innstillinger.
+You start with the competition flight pages: the task, a page of race boxes, thermal, glide and map. Change any of it in Settings, Flight pages.	Du starter med konkurransesidene: oppgaven, en side med konkurransebokser, termikk, glid og kart. Endre hva du vil i Innstillinger, Flysider.
+Student and new pilot start with a short home screen and one simple flight page. Competition pilots start with the race pages. The others start with everything. Change it any time in Settings.	Elev og ny pilot starter med en kort hjemskjerm og én enkel flyside. Konkurransepiloter starter med konkurransesidene. De andre starter med alt. Endre det når som helst i Innstillinger.
+In school, flying with an instructor.	På skole, flyr med instruktør.
+Licensed, mostly at my home sites.	Har lisens, mest på hjemmestedene mine.
+Regular flying, thermals, short cross-country.	Flyr jevnlig, termikk, korte distanseturer.
+Long flights away from take-off.	Lange flyturer bort fra start.
+Tasks, start gates and goal.	Oppgaver, startporter og mål.
+FAI {0} {1}, close {2} {1}	FAI {0} {1}, lukker {2} {1}
+Cross-country	Distanse
+Sample · {0}	Eksempel · {0}
+Too short to score.	For kort til å gi poeng.
+ · gap {0} {1}	 · åpning {0} {1}
+not flown	ikke fløyet
+Upload to XContest	Last opp til XContest
+Save or share the IGC for XContest	Lagre eller del IGC-en for XContest
+No scored flights in the last 12 months yet. Sample flights are not counted.	Ingen flyturer med poeng de siste 12 månedene ennå. Eksempelflyturer telles ikke.
+Best flight	Beste flytur
+Best {0} of {1} flight, last 12 months	Beste {0} av {1} flytur, siste 12 måneder
+Best {0} of {1} flights, last 12 months	Beste {0} av {1} flyturer, siste 12 måneder
+Under one full turn, so there are no circles to compare.	Under én hel sving, så det er ingen sirkler å sammenligne.
+Climb was about even all round your circles.	Stiget var omtrent jevnt hele veien rundt sirklene dine.
+The stronger side moved round from circle to circle.	Den sterkeste siden flyttet seg fra sirkel til sirkel.
+Lift was stronger to the {0}, roughly {1} off your circles.	Løftet var sterkere mot {0}, omtrent {1} unna sirklene dine.
+No full circles	Ingen hele sirkler
+Well centred	Godt sentrert
+Fairly centred	Ganske godt sentrert
+Off the core	Unna kjernen
+Custom 1	Egen 1
+Boxes 1	Bokser 1
+Custom 2	Egen 2
+Boxes 2	Bokser 2
+Custom 3	Egen 3
+Boxes 3	Bokser 3
+Simple	Enkel
+Height above ground	Høyde over bakken
+Airspeed (estimate)	Lufthastighet (anslag)
+Glide ratio	Glidetall
+Flight time	Flytid
+Clock	Klokke
+Distance to take-off	Avstand til start
+Height over take-off	Høyde over start
+Goal distance	Avstand til mål
+Goal arrival	Ankomst mål
+XC score	XC-poeng
+Next turnpoint	Neste vendepunkt
+Way back	Veien tilbake
+Time to start	Tid til start
+Distance to end of speed	Avstand til slutt på fartsetappen
+Task distance left	Oppgavedistanse igjen
+Glide needed to goal	Glid som trengs til mål
+Task speed	Oppgavefart
+Last thermal	Siste termikk
+Nearest airspace	Nærmeste luftrom
+My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n	Mine Garud-flysider. I Garud: Innstillinger, Flysider, Last inn et oppsett, og lim inn hele denne meldingen.\n
+Faster	Fortere
+Slower	Saktere
+On speed	Riktig fart
+landing approach	innflyging til landing
+baseline: your resting pulse in settings	grunnlinje: hvilepulsen din i innstillingene
+baseline: this flight only	grunnlinje: bare denne flyturen
+no tense stretch	ingen anspent strekning
+tense for {0} min	anspent i {0} min
+You rated stress {0} of 5. Your pulse said {1} of 5 ({2}).	Du vurderte stress til {0} av 5. Pulsen din sa {1} av 5 ({2}).
+Your feeling and your pulse agree.	Følelsen din og pulsen din stemmer overens.
+Close: one step apart.	Nær: ett trinn fra hverandre.
+It felt more stressful than your pulse showed.	Det føltes mer stressende enn pulsen viste.
+Your pulse ran higher than it felt.	Pulsen lå høyere enn det føltes.
+Your ratings match your pulse on {0} of the last {1} flights.	Vurderingene dine stemmer med pulsen på {0} av de siste {1} flyturene.
+baseline: your last {0} flight	grunnlinje: den siste flyturen din ({0})
+baseline: your last {0} flights	grunnlinje: de siste {0} flyturene dine
+End of speed	Slutt på fartsetappen
+Exit	Ut
+Enter	Inn
+Cylinder	Sylinder
+Line	Linje
+Opens when circling	Åpnes ved sirkling
+Always on the Thermal page	Alltid på Termikk-siden
+No full circle yet	Ingen hel sirkel ennå
+Core within {0}	Kjerne innen {0}
+Core {0} {1}	Kjerne {0} {1}
+Estimated. XContest decides the official score.	Anslag. XContest avgjør de offisielle poengene.
+Free flight	Fri distanse
+Flat triangle	Flat trekant
+FAI triangle	FAI-trekant
+Courses	Kurs
+Licence skills	Lisensferdigheter
+Good calls	Gode avgjørelser
+Good habits	Gode vaner
+Safety setup	Sikkerhetsoppsett
+Honest log	Ærlig logg
+Firsts	Første ganger
+Places	Steder
+Time in the air	Tid i lufta
+{n} h of ground handling	{n} t bakkehåndtering
+Ground handling logged in the ground log.	Bakkehåndtering ført i bakkeloggen.
+Hands on the handle	Hånden på håndtaket
+Reserve practice logged: a clinic, a simulator, SIV or a drill at home.	Nødskjermtrening ført: et kurs, en simulator, SIV eller en øvelse hjemme.
+A flight tagged as part of an SIV course.	En flytur merket som del av et SIV-kurs.
+Signed off: {each}	Signert: {each}
+Signed in your licence logbook.	Signert i lisensloggboken din.
+Thermalling practised: {n} flights	Termikkflyging øvd: {n} flyturer
+Flights with at least one thermal, inside your limits.	Flyturer med minst én termikk, innenfor grensene dine.
+Good calls: {n}	Gode avgjørelser: {n}
+Decided not to fly and logged why. One a day and three a week count.	Bestemte deg for ikke å fly og førte hvorfor. Én om dagen og tre i uken teller.
+Own call	Egen avgjørelse
+Stayed down on a day the forecast said inside your limits.	Ble på bakken en dag varselet sa innenfor grensene dine.
+Landed by choice	Landet etter eget valg
+Landed early by choice and said why.	Landet tidlig etter eget valg og sa hvorfor.
+Went up, looked, and walked down without launching.	Gikk opp, så an, og gikk ned uten å starte.
+Limits set	Grenser satt
+Go or no-go limits set by you.	Go eller no-go-grenser satt av deg.
+Reserve ready	Nødskjermen klar
+Repacked within your interval.	Pakket om innenfor intervallet ditt.
+Gear care	Stell av utstyr
+A gear check logged.	En utstyrssjekk ført.
+Check first: {n} flights	Sjekk først: {n} flyturer
+The pre-flight check before {n} flights.	Førstartsjekken før {n} flyturer.
+Breathe first	Pust først
+The breathing routine before 10 flights.	Pusteøvelsen før 10 flyturer.
+Baseline built	Grunnlinje bygget
+Readiness checks on 14 mornings.	Dagsformsjekker på 14 morgener.
+SOS contact set	SOS-kontakt satt
+Someone to text if things go wrong.	Noen å sende melding til hvis noe går galt.
+Retrieve contact set	Hentekontakt satt
+Someone to fetch you after landing.	Noen som henter deg etter landing.
+Crash detection on	Krasjdeteksjon på
+Garud can raise the alarm if you crash.	Garud kan slå alarm hvis du krasjer.
+Offline map saved	Kart uten nett lagret
+Terrain or airspace saved for flying without signal.	Terreng eller luftrom lagret for flyging uten dekning.
+SOS contact, retrieve contact, crash detection and an offline map.	SOS-kontakt, hentekontakt, krasjdeteksjon og et kart uten nett.
+Briefed: {site}	Brifet: {site}
+Read the site guide before your first flight at {site}.	Leste stedsguiden før din første flytur på {site}.
+Honest log: {n} flights	Ærlig logg: {n} flyturer
+Said how {n} flights felt after landing.	Sa hvordan {n} flyturer føltes etter landing.
+Season opener	Sesongåpning
+After two months off, ground handling before the first flight back.	Etter to måneder uten flyging: bakkehåndtering før den første flyturen.
+First flight with Garud	Første flytur med Garud
+Your first flight recorded with Garud, not outside your limits.	Din første flytur tatt opp med Garud, ikke utenfor grensene dine.
+Flown from {site}.	Fløyet fra {site}.
+A flight in {site}.	En flytur i {site}.
+{n} sites	{n} steder
+Take-offs more than a kilometre apart.	Starter mer enn en kilometer fra hverandre.
+{n} countries	{n} land
+Flown in {n} countries, inside your limits.	Fløyet i {n} land, innenfor grensene dine.
+First 100 m thermal	Første termikk på 100 m
+A thermal with 100 m of gain, inside your limits.	En termikk med 100 m høydegevinst, innenfor grensene dine.
+First hour	Første time
+One flight of an hour, inside your limits.	Én flytur på en time, innenfor grensene dine.
+First 10 km	Første 10 km
+10 km of free distance in one flight, inside your limits.	10 km fri distanse på én flytur, innenfor grensene dine.
+{n} flying days	{n} flydager
+Days with a flight not outside your limits.	Dager med en flytur som ikke er utenfor grensene dine.
+{n} hours in the air	{n} timer i lufta
+Airtime of flights not outside your limits.	Flytid på flyturer som ikke er utenfor grensene dine.
+A year with Garud	Et år med Garud
+A year since you started with Garud.	Et år siden du begynte med Garud.
+Flew with a tour	Fløy med en tur
+A flight with a tour group.	En flytur med en turgruppe.
+Your licence logbook	Lisensloggboken din
+Sign off your licence skills as you learn them, with the date.	Signer lisensferdighetene dine etter hvert som du lærer dem, med dato.
+Findings for your flights	Funn for flyturene dine
+Your {min} min flight has findings: short notes on what happened, and when.	Flyturen din på {min} min har funn: korte notater om hva som skjedde, og når.
+Replay your flight	Spill av flyturen din
+Play your {min} min flight back on the map, and make a picture to share.	Spill av flyturen din på {min} min på kartet, og lag et bilde å dele.
+Set a task before you fly; the final glide shows in the air.	Sett en oppgave før du flyr; sluttglidet vises i lufta.
+Your cross-country score	Distansepoengene dine
+Every flight gets a cross-country score, and your season adds up. Upload to XContest from the debrief.	Hver flytur får distansepoeng, og sesongen din legges sammen. Last opp til XContest fra gjennomgangen.
+Pick which pages you see in the air, and in what order.	Velg hvilke sider du ser i lufta, og i hvilken rekkefølge.
+Your thermals	Termikken din
+Thermals in your {min} min flight: {thermals}. See where the lift was and how you centred.	Termikk på flyturen din på {min} min: {thermals}. Se hvor løftet var og hvordan du sentrerte.
+On your next flight	På neste flytur
+When you circle, the Thermal page opens by itself and shows where the lift was.	Når du sirkler, åpnes Termikk-siden av seg selv og viser hvor løftet var.
+See how your {min} min flight split into climbing, gliding and the rest.	Se hvordan flyturen din på {min} min fordelte seg på stig, glid og resten.
+You have flown in {n} months. See your flights, hours and sites month by month.	Du har fløyet i {n} måneder. Se flyturene, timene og stedene dine måned for måned.
+Your stress map	Stresskartet ditt
+Your pulse was recorded on your {min} min flight. See where it rose, on the map.	Pulsen din ble tatt opp på flyturen på {min} min. Se hvor den steg, på kartet.
+{n} rated flights with pulse. See how your own ratings compare with it.	{n} vurderte flyturer med puls. Se hvordan dine egne vurderinger stemmer med den.
+Your confidence trend	Utviklingen i selvtilliten din
+You have rated {n} flights. See how they felt over the months.	Du har vurdert {n} flyturer. Se hvordan de føltes over månedene.
+Your {km} km flight had glides. The debrief and the Glide page show the speed for them.	Flyturen din på {km} km hadde glid. Gjennomgangen og Glid-siden viser farten for dem.
+Your flight covered {km} km of free distance. See its cross-country score.	Flyturen din dekket {km} km fri distanse. Se distansepoengene.
+You flew {km} km. Set a task before your next flight; the final glide shows in the air.	Du fløy {km} km. Sett en oppgave før neste flytur; sluttglidet vises i lufta.
+After {n} flights: pick which pages you see in the air, and in what order.	Etter {n} flyturer: velg hvilke sider du ser i lufta, og i hvilken rekkefølge.
+Garud can say take-off, landing and your height out loud. Choose what it says in Settings.	Garud kan si start, landing og høyden din høyt. Velg hva den sier i Innstillinger.
+Your longest flight was {h} h. Garud can remind you to drink, and after hours in the air.	Den lengste flyturen din var {h} t. Garud kan minne deg på å drikke, og si fra etter timer i lufta.
+Flights of {h} h use a lot of battery. Low-power mode records longer on one charge.	Flyturer på {h} t bruker mye batteri. Strømsparing tar opp lenger på én lading.
+Your vario and Garud	Varioen din og Garud
+You imported {n} flights. Garud can also use a Bluetooth vario in the air.	Du importerte {n} flyturer. Garud kan også bruke en Bluetooth-vario i lufta.
+{n} readiness checks without pulse. A watch or ring can add sleep, pulse and variability.	{n} dagsformsjekker uten puls. En klokke eller ring kan legge til søvn, puls og variabilitet.
+Your SIV log	SIV-loggen din
+Tag big ears, spirals and the rest on your flights, and see them in one place.	Merk store ører, spiraler og resten på flyturene dine, og se dem på ett sted.
+{n} flights logged. Sign off your licence skills as you go.	{n} flyturer logget. Signer lisensferdighetene dine etter hvert.
+Your Atlas passport	Atlas-passet ditt
+Your flight from an Atlas site is stamped in your passport.	Flyturen din fra et Atlas-sted er stemplet i passet ditt.
+Your ground log	Bakkeloggen din
+Ground handling, reserve practice and gear checks count too. Log them here.	Bakkehåndtering, nødskjermtrening og utstyrssjekker teller også. Før dem her.
+kilometre	kilometer
+kilometres	kilometer
+north	nord
+north-east	nordøst
+east	øst
+south-east	sørøst
+south	sør
+south-west	sørvest
+west	vest
+north-west	nordvest
+done	gjort
+estimate	anslag
+above	over
+Next TP	Neste VP
+To go	Igjen
+Count it	Tell den
+Count them	Tell dem
+{0} above	{0} over
+{0} below	{0} under
+pulse	puls
+flight	flytur
+flights	flyturer
+Progress · {0} trophy	Framgang · {0} trofé
+Progress · {0} trophies	Framgang · {0} troféer
+points	poeng
