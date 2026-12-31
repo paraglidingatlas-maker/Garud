@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 6, 6.7: one sleep session from Health Connect, with the awake time inside it. */
 data class SleepSpan(val startMs: Long, val endMs: Long, val awakeMs: Long, val app: String) {
@@ -100,21 +101,21 @@ object HealthNights {
     fun appName(pkg: String): String = KNOWN[pkg] ?: pkg
 
     private val KNOWN = mapOf(
-        "com.sec.android.app.shealth" to "Samsung Health",
-        "com.garmin.android.apps.connectmobile" to "Garmin Connect",
-        "com.ouraring.oura" to "Oura",
-        "com.fitbit.FitbitMobile" to "Fitbit",
-        "com.google.android.apps.fitness" to "Google Fit",
+        "com.sec.android.app.shealth" to tr("Samsung Health"),
+        "com.garmin.android.apps.connectmobile" to tr("Garmin Connect"),
+        "com.ouraring.oura" to tr("Oura"),
+        "com.fitbit.FitbitMobile" to tr("Fitbit"),
+        "com.google.android.apps.fitness" to tr("Google Fit"),
         "com.whoop.android" to "WHOOP",
-        "com.huawei.health" to "Huawei Health",
-        "com.mc.miband1" to "Notify for Mi Band",
-        "com.xiaomi.wearable" to "Mi Fitness",
-        "com.huami.watch.hmwatchmanager" to "Zepp",
-        "com.withings.wiscale2" to "Withings",
-        "com.polar.polarflow" to "Polar Flow",
-        "com.suunto.android" to "Suunto",
+        "com.huawei.health" to tr("Huawei Health"),
+        "com.mc.miband1" to tr("Notify for Mi Band"),
+        "com.xiaomi.wearable" to tr("Mi Fitness"),
+        "com.huami.watch.hmwatchmanager" to tr("Zepp"),
+        "com.withings.wiscale2" to tr("Withings"),
+        "com.polar.polarflow" to tr("Polar Flow"),
+        "com.suunto.android" to tr("Suunto"),
         "com.coros.coros" to "COROS",
-        "com.google.android.apps.healthdata" to "Health Connect"
+        "com.google.android.apps.healthdata" to tr("Health Connect")
     )
 
     /** Hours and minutes, "7:20". */

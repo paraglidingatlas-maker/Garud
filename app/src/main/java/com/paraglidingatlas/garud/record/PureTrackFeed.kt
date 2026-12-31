@@ -29,6 +29,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 6, 6.6: what the PureTrack sender is doing, for its settings section. */
 data class PureTrackStatus(
@@ -41,11 +42,11 @@ data class PureTrackStatus(
 
     val text: String
         get() = when (kind) {
-            Kind.OFF -> "Not sending"
+            Kind.OFF -> tr("Not sending")
             Kind.NOT_SET_UP -> PureTrack.NOT_SET_UP
-            Kind.SENDING -> "Sending: $sent points this flight"
-            Kind.NO_SIGNAL -> "No signal: $queued points waiting"
-            Kind.REFUSED -> "PureTrack refused this app's key. Points are kept."
+            Kind.SENDING -> tr("Sending: {0} points this flight", sent)
+            Kind.NO_SIGNAL -> tr("No signal: {0} points waiting", queued)
+            Kind.REFUSED -> tr("PureTrack refused this app's key. Points are kept.")
         }
 }
 

@@ -53,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: one trophy (award key [key], as in files/game/state.json): the emblem, what earned it in the
 // rule's words, the date, the flight it came from (opens its debrief) or the ground fact, the tiers, and a share
@@ -75,16 +76,16 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val group = rule?.let { ru -> r?.rules?.groups?.firstOrNull { it.id == ru.group }?.title?.get("en") }
-        ScreenHeader(rule?.let { it.shelf.label + (group?.let { g -> " · $g" } ?: "") } ?: "Progress", "Trophy", onBack)
+        ScreenHeader(rule?.let { it.shelf.label + (group?.let { g -> " · $g" } ?: "") } ?: tr("Progress"), tr("Trophy"), onBack)
         Spacer(Modifier.height(2.dp))
         if (!v.show || GameSync.inAir()) {
-            BTile(Modifier.fillMaxWidth()) { Body("Trophies are switched off. Turn on Show trophies in Settings to see them.", c.tx) }
+            BTile(Modifier.fillMaxWidth()) { Body(tr("Trophies are switched off. Turn on Show trophies in Settings to see them."), c.tx) }
             return@Column
         }
-        if (r == null) { Body("Looking through your flights…", c.mu); return@Column }
+        if (r == null) { Body(tr("Looking through your flights…"), c.mu); return@Column }
         if (item == null || award == null || rule == null) {
-            BTile(Modifier.fillMaxWidth()) { Body("This trophy is not in your cabinet.", c.tx) }
-            WidePill("Back", onBack)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This trophy is not in your cabinet."), c.tx) }
+            WidePill(tr("Back"), onBack)
             return@Column
         }
         val title = Cabinet.title(rule, award, v.names)
@@ -97,17 +98,17 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 Text(title, color = c.tx, fontSize = 26.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                     textAlign = TextAlign.Center)
                 if (words.isNotBlank()) Text(words, color = c.tx, fontSize = 15.sp, lineHeight = 20.sp, fontFamily = InterTight, textAlign = TextAlign.Center)
-                Kicker(date + if (award.history) " · from your history" else "")
-                if (rule.retired) Body("No longer offered. It stays in your cabinet.", c.mu, 13.sp)
+                Kicker(date + if (award.history) tr(" · from your history") else "")
+                if (rule.retired) Body(tr("No longer offered. It stays in your cabinet."), c.mu, 13.sp)
             }
         }
 
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker("What earned it")
+                Kicker(tr("What earned it"))
                 Body(Cabinet.evidenceLine(award, v.names, ::trophyDate), c.tx, 15.sp, FontWeight.SemiBold)
                 val flightId = award.evidenceIds.firstOrNull()
-                if (flightId != null && !DemoFlights.isDemo(flightId)) Pill("Open the flight", { onScreen(Screen.Debrief(flightId)) },
+                if (flightId != null && !DemoFlights.isDemo(flightId)) Pill(tr("Open the flight"), { onScreen(Screen.Debrief(flightId)) },
                     Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
         }
@@ -115,7 +116,7 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         val tiers = remember(item, r) { Cabinet.tierRows(item, r.progress[rule.id], r.ground) }
         if (tiers.size > 1 || tiers.any { it.second == null }) BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker("Tiers")
+                Kicker(tr("Tiers"))
                 tiers.forEach { (t, a) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(com.paraglidingatlas.garud.game.Rules.words(rule.title["en"] ?: rule.id, t, v.names.each(rule, award.each)),
@@ -123,13 +124,13 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                             modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         val p = r.progress[rule.id]
-                        Kicker(if (a != null) trophyDate(a.evidenceMs) else p?.let { "Next · " + Cabinet.progressText(rule, it) } ?: "Next")
+                        Kicker(if (a != null) trophyDate(a.evidenceMs) else p?.let { tr("Next · ") + Cabinet.progressText(rule, it) } ?: tr("Next"))
                     }
                 }
             }
         }
 
-        if (trophyShareable(rule.metric)) WidePill("Share image", {
+        if (trophyShareable(rule.metric)) WidePill(tr("Share image"), {
             val info = TrophyCardInfo(title, words, date, award.history, rule.shelf)
             scope.launch {
                 val bmp = withContext(Dispatchers.Default) { renderTrophyCard(context, info, c) }
@@ -141,7 +142,7 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 shareTrophy(context, file)
             }
         }, strong = true)
-        if (trophyShareable(rule.metric)) Body("The image shows the trophy and its date, never the flight's numbers.", c.mu, 13.sp)
+        if (trophyShareable(rule.metric)) Body(tr("The image shows the trophy and its date, never the flight's numbers."), c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -181,7 +182,7 @@ fun renderTrophyCard(context: Context, info: TrophyCardInfo, c: BentoColors): Bi
     }
     val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
     text.typeface = heavy; text.textSize = 44f; text.color = c.tx.toArgb()
-    cv.drawText("Garud", icon.right + 20f, icon.centerY() + 16f, text)
+    cv.drawText(tr("Garud"), icon.right + 20f, icon.centerY() + 16f, text)
 
     // The card itself: a plain tile with the emblem in the shelf's colour.
     val card = RectF(m, 200f, w - m, h - 160f)
@@ -211,11 +212,11 @@ fun renderTrophyCard(context: Context, info: TrophyCardInfo, c: BentoColors): Bi
     }
     block(info.title, heavy, 68f, c.tx, 28f)
     block(info.words, semi, 38f, c.tx, 36f)
-    block(info.date + if (info.history) " · from your history" else "", bold, 34f, c.mu, 0f)
+    block(info.date + if (info.history) tr(" · from your history") else "", bold, 34f, c.mu, 0f)
 
     // Footer: what it is.
     text.typeface = bold; text.textSize = 30f; text.color = c.mu.toArgb(); text.textAlign = Paint.Align.CENTER
-    cv.drawText("${info.shelf.label} · a trophy in Garud", cx, h - 90f, text)
+    cv.drawText(tr("{0} · a trophy in Garud", info.shelf.label), cx, h - 90f, text)
     return bmp
 }
 
@@ -223,10 +224,10 @@ private fun shareTrophy(context: Context, file: File) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND).setType("image/png")
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "My trophy")
+        .putExtra(Intent.EXTRA_SUBJECT, tr("My trophy"))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    send.clipData = ClipData.newRawUri("My trophy", uri)
-    context.startActivity(Intent.createChooser(send, "Share"))
+    send.clipData = ClipData.newRawUri(tr("My trophy"), uri)
+    context.startActivity(Intent.createChooser(send, tr("Share")))
 }
 
 /**

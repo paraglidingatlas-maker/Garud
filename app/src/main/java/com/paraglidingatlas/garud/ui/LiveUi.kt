@@ -55,16 +55,11 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 3, S2: live tracking on screen: the in-flight chip, the settings section and the debrief line.
 
-const val LIVE_PRIVACY =
-    "Who can see it: anyone you give the link to (and your guide when you are in a tour group). " +
-        "What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being " +
-        "recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. " +
-        "Nothing else is sent. Stop sharing deletes it at once. " +
-        "Even with live tracking off, a crash alert (if crash detection is on) or an SOS (when tracking is on or you " +
-        "are in a tour group) sends your name and position to the live service."
+val LIVE_PRIVACY: String get() = tr("Who can see it: anyone you give the link to (and your guide when you are in a tour group). What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. Nothing else is sent. Stop sharing deletes it at once. Even with live tracking off, a crash alert (if crash detection is on) or an SOS (when tracking is on or you are in a tour group) sends your name and position to the live service.")
 
 /** The in-flight chip: "Live", "Live · 12 queued", "Live · no signal". Sits on its own line under the status row. Shows nothing when live tracking is off. Tap does nothing. */
 @Composable
@@ -114,7 +109,7 @@ fun LiveDebriefLine(f: Flight) {
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Kicker("Live tracking (beta)")
+            Kicker(tr("Live tracking (beta)"))
             // The kicker already says "Live tracking": the body starts with the figures.
             Body(s.text.removePrefix("Live tracking: ").replaceFirstChar { it.uppercase() }, c.tx, 15.sp, FontWeight.Bold)
         }
@@ -136,7 +131,7 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val setUp = Live.configured
 
     Spacer(Modifier.height(4.dp))
-    Text("Live tracking (beta)", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Live tracking (beta)"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -145,22 +140,22 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             Text("BETA", color = c.orange, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.orange.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp))
             Spacer(Modifier.width(8.dp))
-            Body("${Live.BETA_TEXT}. Not an emergency service.", c.mu, 13.sp)
+            Body(tr("{0}. Not an emergency service.", Live.BETA_TEXT), c.mu, 13.sp)
         }
-        if (!setUp) Body("${Live.NOT_SET_UP_TEXT}. The switch is kept for when it is.", c.orange, 14.sp, FontWeight.Bold)
+        if (!setUp) Body(tr("{0}. The switch is kept for when it is.", Live.NOT_SET_UP_TEXT), c.orange, 14.sp, FontWeight.Bold)
         Toggle(
-            "Live tracking",
+            tr("Live tracking"),
             when {
-                !prefs.liveOn -> "Off. Nothing is sent"
-                !setUp -> "On, waiting for the service"
-                else -> "Sends your position every ${prefs.liveEverySec} s while recording"
+                !prefs.liveOn -> tr("Off. Nothing is sent")
+                !setUp -> tr("On, waiting for the service")
+                else -> tr("Sends your position every {0} s while recording", prefs.liveEverySec)
             },
             prefs.liveOn
         ) { v -> onChange { it.copy(liveOn = v) } }
-        BentoField("Your name", name, { t -> name = t.take(40); onChange { it.copy(pilotName = name.trim()) } },
-            "Shown on your link and to a tour guide", onTile = true)
+        BentoField(tr("Your name"), name, { t -> name = t.take(40); onChange { it.copy(pilotName = name.trim()) } },
+            tr("Shown on your link and to a tour guide"), onTile = true)
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Kicker("A point every")
+            Kicker(tr("A point every"))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
                 Prefs.LIVE_INTERVALS.forEach { s ->
                     val on = s == prefs.liveEverySec
@@ -171,16 +166,16 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
                     ) { Text("$s s", color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
                 }
             }
-            Body("More often shows the flight better and uses a little more battery.", c.mu, 12.sp)
+            Body(tr("More often shows the flight better and uses a little more battery."), c.mu, 12.sp)
         }
         liveStatusLine(status)?.let { Body(it, c.mu, 13.sp, FontWeight.Bold) }
         // The link and its buttons only once the service is set up: before that there is nothing to share.
         if (setUp) {
             link?.let { l ->
                 Body(l, c.tx, 13.sp, FontWeight.Bold)
-                Pill("Share link", { shareLink(context, l) }, Modifier.fillMaxWidth(), strong = true)
+                Pill(tr("Share link"), { shareLink(context, l) }, Modifier.fillMaxWidth(), strong = true)
             }
-            Pill("Stop sharing and make a new link", { confirm = true },
+            Pill(tr("Stop sharing and make a new link"), { confirm = true },
                 Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
         Body(LIVE_PRIVACY, c.mu, 12.sp)
@@ -188,16 +183,16 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
 
     if (confirm) {
         BentoConfirm(
-            title = "Stop sharing?",
-            text = "Your track is deleted from the server and the old link stops working. You get a new link to share.",
-            confirm = "Stop sharing",
-            dismiss = "Keep the link",
+            title = tr("Stop sharing?"),
+            text = tr("Your track is deleted from the server and the old link stops working. You get a new link to share."),
+            confirm = tr("Stop sharing"),
+            dismiss = tr("Keep the link"),
             onConfirm = {
                 confirm = false
                 scope.launch {
                     withContext(Dispatchers.IO) { LiveIdentity.newLink(context, Live.api) }
                     linkVersion++
-                    Toast.makeText(context, "New link made. The old link no longer works.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, tr("New link made. The old link no longer works."), Toast.LENGTH_LONG).show()
                 }
             },
             onDismiss = { confirm = false }
@@ -207,16 +202,16 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
 
 /** "Last sent 14:02, 3 queued", or null when there is nothing to say. */
 fun liveStatusLine(s: LiveStatus): String? {
-    val last = s.lastSentAt?.let { "Last sent " + SimpleDateFormat("HH:mm", Locale.UK).format(Date(it)) }
+    val last = s.lastSentAt?.let { tr("Last sent ") + SimpleDateFormat("HH:mm", Locale.UK).format(Date(it)) }
     val queued = if (s.queued > 0) "${s.queued} queued" else null
-    val signal = if (s.offline) "no signal" else null
+    val signal = if (s.offline) tr("no signal") else null
     return listOfNotNull(last, signal, queued).joinToString(", ").ifEmpty { null }?.replaceFirstChar { it.uppercase() }
 }
 
 private fun shareLink(context: Context, link: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, "Follow my flight on Garud")
-        .putExtra(Intent.EXTRA_TEXT, "Follow my paragliding flight live on Garud (beta, not an emergency service): $link")
-    context.startActivity(Intent.createChooser(send, "Share live link"))
+        .putExtra(Intent.EXTRA_SUBJECT, tr("Follow my flight on Garud"))
+        .putExtra(Intent.EXTRA_TEXT, tr("Follow my paragliding flight live on Garud (beta, not an emergency service): {0}", link))
+    context.startActivity(Intent.createChooser(send, tr("Share live link")))
 }

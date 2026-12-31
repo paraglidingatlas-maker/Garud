@@ -4,13 +4,14 @@ import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.4: the altimeter setting. Pure maths, no Android, so every rule can be tested.
 
 /** How the height the pilot sees is set. */
 enum class AltMode(val label: String) {
     /** Barometric height anchored to the averaged GPS height (default). */
-    AUTO("Auto"),
+    AUTO(tr("Auto")),
     /** Barometric height on a typed or downloaded QNH. */
     QNH("QNH"),
     /** Barometric height set to the take-off's known height before take-off. */
@@ -134,12 +135,12 @@ object Altimeter {
 
     /** One line for the pre-flight check and the settings: "QNH 1009, 2 h old", "Auto: set from GPS on the ground". */
     fun describe(s: AltSetup, qnhAtMs: Long, nowMs: Long, takeoffName: String, hasBarometer: Boolean): String {
-        if (!hasBarometer) return "No barometer: GPS height"
+        if (!hasBarometer) return tr("No barometer: GPS height")
         return when (s.mode) {
-            AltMode.AUTO -> "Auto: set from GPS on the ground"
+            AltMode.AUTO -> tr("Auto: set from GPS on the ground")
             AltMode.QNH -> "QNH ${hpa(s.qnhHpa)}" + age(qnhAtMs, nowMs).let { if (it.isEmpty()) "" else ", $it" }
-            AltMode.TAKEOFF -> s.takeoffM?.let { "Take-off ${it.roundToInt()} m" + (if (takeoffName.isNotBlank()) " ($takeoffName)" else "") }
-                ?: "No take-off height set: Auto"
+            AltMode.TAKEOFF -> s.takeoffM?.let { tr("Take-off {0} m", it.roundToInt()) + (if (takeoffName.isNotBlank()) " ($takeoffName)" else "") }
+                ?: tr("No take-off height set: Auto")
         }
     }
 

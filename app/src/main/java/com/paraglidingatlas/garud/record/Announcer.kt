@@ -12,6 +12,7 @@ import com.paraglidingatlas.garud.ui.Units
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** A line for [Speech.say]; [ttlMs] null means the queue's default for the priority. */
 data class Say(val text: String, val priority: SpeechPriority, val key: String, val ttlMs: Long? = null)
@@ -79,7 +80,7 @@ class Announcer(
                 lastThermalClimb = e.avgClimb
                 val u = Units(p)
                 val gain = roundHeight(u, e.gainM)
-                if (p.voice && e.gainM >= MIN_GAIN_M) return listOf(Say("Gained $gain", SpeechPriority.EVENT, KEY_THERMAL))
+                if (p.voice && e.gainM >= MIN_GAIN_M) return listOf(Say(tr("Gained {0}", gain), SpeechPriority.EVENT, KEY_THERMAL))
             }
             else -> {}
         }
@@ -117,7 +118,7 @@ class Announcer(
                 val from = goalInSince ?: f.t.also { goalInSince = it }
                 if (f.t - from >= REACH_HOLD_MS) {
                     goalSaid = true
-                    if (p.voice && p.sayGoal) out += Say("In reach of goal", SpeechPriority.EVENT, KEY_REACH)
+                    if (p.voice && p.sayGoal) out += Say(tr("In reach of goal"), SpeechPriority.EVENT, KEY_REACH)
                 }
             }
         }
@@ -152,10 +153,10 @@ class Announcer(
     /** In a thermal: the 30 s average. Otherwise the last thermal's average, or the 30 s average before the first. */
     private fun climbPart(u: Units, phase: FlightPhase): String? {
         val thermal = lastThermalClimb
-        if (phase != FlightPhase.CLIMBING && thermal != null) return "Last thermal ${climbWords(u, thermal)}"
+        if (phase != FlightPhase.CLIMBING && thermal != null) return tr("Last thermal {0}", climbWords(u, thermal))
         val avg30 = varios.takeIf { it.size >= 5 }?.average() ?: return null
         val v = climbWords(u, avg30)
-        return if (v == "0.0") "Level" else if (avg30 > 0) "Climbing $v" else "Sinking $v"
+        return if (v == "0.0") tr("Level") else if (avg30 > 0) tr("Climbing {0}", v) else tr("Sinking {0}", v)
     }
 
     companion object {
@@ -189,26 +190,26 @@ class Announcer(
 
         /** Any arrival below the goal is "N short", at least [MIN_SHORT] (m or ft), never "arrive at goal height". */
         fun goalWords(u: Units, leg: Glide.Leg): String {
-            val arrival = leg.arrivalM ?: return "Goal ${distWords(u, leg.distM)}, out of reach"
+            val arrival = leg.arrivalM ?: return tr("Goal {0}, out of reach", distWords(u, leg.distM))
             val h = roundHeight(u, arrival)
             val tail = when {
                 arrival < 0 -> "${maxOf(-h, MIN_SHORT)} short"
-                h > 0 -> "arrive $h above"
-                else -> "arrive at goal height"
+                h > 0 -> tr("arrive {0} above", h)
+                else -> tr("arrive at goal height")
             }
-            return "Goal ${distWords(u, leg.distM)}, $tail"
+            return tr("Goal {0}, {1}", distWords(u, leg.distM), tail)
         }
 
         /** Wave 4, I4-score: "Score 23 kilometres", with the triangle type when it is one. */
-        fun scoreWords(u: Units, r: com.paraglidingatlas.garud.data.XcResult): String = "Score ${distWords(u, r.km * 1000)}" + when (r.type) {
+        fun scoreWords(u: Units, r: com.paraglidingatlas.garud.data.XcResult): String = tr("Score {0}", distWords(u, r.km * 1000)) + when (r.type) {
             com.paraglidingatlas.garud.data.XcType.FREE -> ""
-            com.paraglidingatlas.garud.data.XcType.FLAT -> " flat triangle"
-            com.paraglidingatlas.garud.data.XcType.FAI -> " FAI triangle"
+            com.paraglidingatlas.garud.data.XcType.FLAT -> tr(" flat triangle")
+            com.paraglidingatlas.garud.data.XcType.FAI -> tr(" FAI triangle")
         }
 
         fun windWords(u: Units, w: Wind): String {
             val s = u.speedOf(w.speed).roundToInt()
-            return if (s < 1) "Wind calm" else "Wind $s from ${compassWord(w.fromDeg)}"
+            return if (s < 1) tr("Wind calm") else tr("Wind {0} from {1}", s, compassWord(w.fromDeg))
         }
 
         /** Eight-point compass direction as a spoken word. */

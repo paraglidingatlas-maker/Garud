@@ -57,6 +57,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // ---------- climb colours: sink red to strong lift green ----------
 
@@ -90,12 +91,12 @@ fun ClimbLegend(modifier: Modifier = Modifier) {
     val c = LocalBento.current
     val u = LocalUnits.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Kicker("Sink", c.mu)
+        Kicker(tr("Sink"), c.mu)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp))
             .background(Brush.horizontalGradient(ClimbStops.map { it.second })))
         Spacer(Modifier.width(8.dp))
-        Kicker("Strong lift ${u.climb(3f)} ${u.climb}", c.mu)
+        Kicker(tr("Strong lift {0} {1}", u.climb(3f), u.climb), c.mu)
     }
 }
 
@@ -111,9 +112,9 @@ fun splitColor(p: SplitPart): Color {
 }
 
 fun splitLabel(p: SplitPart) = when (p) {
-    SplitPart.CLIMBING -> "Climbing"
-    SplitPart.GLIDING -> "Gliding"
-    SplitPart.SEARCHING -> "Searching"
+    SplitPart.CLIMBING -> tr("Climbing")
+    SplitPart.GLIDING -> tr("Gliding")
+    SplitPart.SEARCHING -> tr("Searching")
 }
 
 /** "1 h 12" or "14 min". */
@@ -153,10 +154,10 @@ fun TimeSplitTile(r: TimeSplitResult) {
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Time split", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                Kicker("Airtime ${hoursMinutes(r.totalS)}")
+                Text(tr("Time split"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                Kicker(tr("Airtime {0}", hoursMinutes(r.totalS)))
             }
-            if (r.totalS <= 0) { Body("Too short to split.", c.mu, 14.sp); return@Column }
+            if (r.totalS <= 0) { Body(tr("Too short to split."), c.mu, 14.sp); return@Column }
             SplitBar(listOf(r.climbS, r.glideS, r.searchS), Modifier.fillMaxWidth().height(22.dp))
             SplitPart.entries.forEach { p ->
                 val detail = when (p) {
@@ -178,7 +179,7 @@ fun TimeSplitTile(r: TimeSplitResult) {
                         fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 }
             }
-            Kicker("Searching: turning without gain, short turns and S-turns", c.mu)
+            Kicker(tr("Searching: turning without gain, short turns and S-turns"), c.mu)
         }
     }
 }
@@ -188,7 +189,7 @@ fun TimeSplitTile(r: TimeSplitResult) {
 fun SplitBar(seconds: List<Long>, modifier: Modifier) {
     val cols = SplitPart.entries.map { splitColor(it) }
     val track = LocalBento.current.ln
-    Canvas(modifier.clip(RoundedCornerShape(8.dp)).semantics { contentDescription = "Climbing, gliding and searching time" }) {
+    Canvas(modifier.clip(RoundedCornerShape(8.dp)).semantics { contentDescription = tr("Climbing, gliding and searching time") }) {
         val total = seconds.sum().toFloat()
         if (total <= 0f) { drawRect(track); return@Canvas }
         var x = 0f
@@ -209,11 +210,11 @@ fun ThermalsTile(thermals: List<ThermalAnalysis>, onThermal: (Int) -> Unit) {
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Thermals", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                Kicker(if (thermals.isEmpty()) "None found" else "${thermals.size} · tap one to see its circles")
+                Text(tr("Thermals"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                Kicker(if (thermals.isEmpty()) tr("None found") else tr("{0} · tap one to see its circles", thermals.size))
             }
             if (thermals.isEmpty()) {
-                Body("No circling climbs found on this flight.", c.mu, 14.sp)
+                Body(tr("No circling climbs found on this flight."), c.mu, 14.sp)
                 return@Column
             }
             val shown = if (all || thermals.size <= SHOWN) thermals else thermals.take(SHOWN)
@@ -235,8 +236,8 @@ fun ThermalsTile(thermals: List<ThermalAnalysis>, onThermal: (Int) -> Unit) {
                         }
                         val n = a.circles.size
                         Kicker(
-                            "${minSec(a.durationS)} · " + (if (n == 0) "under one turn" else "$n circle${if (n == 1) "" else "s"}") +
-                                (a.score?.let { " · centring $it of 100" } ?: "")
+                            "${minSec(a.durationS)} · " + (if (n == 0) tr("under one turn") else "$n circle${if (n == 1) "" else "s"}") +
+                                (a.score?.let { tr(" · centring {0} of 100", it) } ?: "")
                         )
                     }
                     Spacer(Modifier.width(8.dp))
@@ -244,11 +245,11 @@ fun ThermalsTile(thermals: List<ThermalAnalysis>, onThermal: (Int) -> Unit) {
                 }
             }
             if (thermals.size > SHOWN) Text(
-                if (all) "Show fewer" else "Show all ${thermals.size}", color = c.orange, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                if (all) tr("Show fewer") else tr("Show all {0}", thermals.size), color = c.orange, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { all = !all }.padding(vertical = 8.dp, horizontal = 4.dp)
             )
-            Kicker("Centring 0 to 100: how even the climb was round your circles", c.mu)
+            Kicker(tr("Centring 0 to 100: how even the climb was round your circles"), c.mu)
         }
     }
 }
@@ -265,7 +266,7 @@ fun CircleClimbBars(values: List<Double>, selected: Int, onPick: (Int) -> Unit, 
     val hi = remember(values) { maxOf(values.maxOrNull() ?: 0.0, 0.5) }
     val lo = remember(values) { minOf(values.minOrNull() ?: 0.0, 0.0) }
     Canvas(
-        modifier.semantics { contentDescription = "Average climb of each circle" }
+        modifier.semantics { contentDescription = tr("Average climb of each circle") }
             .tapToPick(values.size, onPick)
     ) {
         val n = values.size

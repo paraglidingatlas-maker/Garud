@@ -5,16 +5,17 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.ceil
 import kotlin.math.floor
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 7, 7.4: licence logbook. Pure, for tests; the PDF drawing is in LicencePdf.kt.
 
 enum class Federation(val label: String, val full: String, val levelHint: String) {
-    APPI("APPI", "Association of Paragliding Pilots and Instructors", "e.g. APPI Pilot"),
-    BHPA("BHPA", "British Hang Gliding and Paragliding Association", "e.g. Club Pilot"),
-    DHV("DHV", "Deutscher Hängegleiterverband", "e.g. A-Schein"),
-    FFVL("FFVL", "Fédération Française de Vol Libre", "e.g. Brevet de pilote"),
-    USHPA("USHPA", "United States Hang Gliding and Paragliding Association", "e.g. P2"),
-    OTHER("Other", "Other or none", "Your licence level")
+    APPI("APPI", tr("Association of Paragliding Pilots and Instructors"), tr("e.g. APPI Pilot")),
+    BHPA("BHPA", tr("British Hang Gliding and Paragliding Association"), tr("e.g. Club Pilot")),
+    DHV("DHV", tr("Deutscher Hängegleiterverband"), tr("e.g. A-Schein")),
+    FFVL("FFVL", tr("Fédération Française de Vol Libre"), tr("e.g. Brevet de pilote")),
+    USHPA("USHPA", tr("United States Hang Gliding and Paragliding Association"), "e.g. P2"),
+    OTHER(tr("Other"), tr("Other or none"), tr("Your licence level"))
 }
 
 data class LicenceSkill(val id: String, val label: String)
@@ -71,23 +72,23 @@ object Licence {
     const val UNKNOWN_SITE = "Unknown site"
 
     private val COMMON_START = listOf(
-        LicenceSkill("forward_launch", "Forward launch"),
-        LicenceSkill("reverse_launch", "Reverse launch"),
-        LicenceSkill("top_landing", "Top landing"),
-        LicenceSkill("slope_landing", "Slope landing"),
-        LicenceSkill("soaring", "Ridge soaring"),
-        LicenceSkill("thermalling", "Thermalling"),
-        LicenceSkill("big_ears", "Big ears"),
-        LicenceSkill("speed_bar", "Speed bar")
+        LicenceSkill("forward_launch", tr("Forward launch")),
+        LicenceSkill("reverse_launch", tr("Reverse launch")),
+        LicenceSkill("top_landing", tr("Top landing")),
+        LicenceSkill("slope_landing", tr("Slope landing")),
+        LicenceSkill("soaring", tr("Ridge soaring")),
+        LicenceSkill("thermalling", tr("Thermalling")),
+        LicenceSkill("big_ears", tr("Big ears")),
+        LicenceSkill("speed_bar", tr("Speed bar"))
     )
     private val COMMON_END = listOf(
-        LicenceSkill("xc", "Cross-country flight"),
-        LicenceSkill("new_site", "Flights at a new site"),
-        LicenceSkill("siv", "SIV course")
+        LicenceSkill("xc", tr("Cross-country flight")),
+        LicenceSkill("new_site", tr("Flights at a new site")),
+        LicenceSkill("siv", tr("SIV course"))
     )
-    private val SPIRAL = LicenceSkill("descent", "Spiral dive")
-    private val B_OR_SPIRAL = LicenceSkill("descent", "B-line stall or spiral dive")
-    private val ANY_DESCENT = LicenceSkill("descent", "Rapid descent (B-line stall or spiral dive)")
+    private val SPIRAL = LicenceSkill("descent", tr("Spiral dive"))
+    private val B_OR_SPIRAL = LicenceSkill("descent", tr("B-line stall or spiral dive"))
+    private val ANY_DESCENT = LicenceSkill("descent", tr("Rapid descent (B-line stall or spiral dive)"))
 
     /**
      * A short, generic checklist per federation. Only the rapid descent line differs; the exact wording of each
@@ -221,5 +222,5 @@ object LicencePages {
     }
 
     /** "Page 2 of 5". */
-    fun pageText(n: Int, total: Int) = "Page $n of $total"
+    fun pageText(n: Int, total: Int) = tr("Page {0} of {1}", n, total)
 }

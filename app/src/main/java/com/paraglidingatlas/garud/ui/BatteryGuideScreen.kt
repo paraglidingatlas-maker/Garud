@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R3: how to stop Android from closing Garud during a flight with the screen off. Plain steps for
@@ -65,34 +66,34 @@ fun BatteryGuideContent(ignoring: Boolean, onBack: () -> Unit = {}, onBatterySet
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Recording", "Battery saving", onBack)
+        ScreenHeader(tr("Recording"), tr("Battery saving"), onBack)
         BTile(Modifier.fillMaxWidth(), bg = if (ignoring) c.soft else c.tile) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(14.dp).clip(CircleShape).background(if (ignoring) c.ok else c.warn))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(if (ignoring) "Set: Garud may run with the screen off" else "Not set yet",
+                    Text(if (ignoring) tr("Set: Garud may run with the screen off") else tr("Not set yet"),
                         color = if (ignoring) c.softTx else c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                     Body(
-                        if (ignoring) "Android should not stop a recording to save battery."
-                        else "Android may stop a long recording with the screen off. A stopped recording is picked back up when you open Garud, with a gap.",
+                        if (ignoring) tr("Android should not stop a recording to save battery.")
+                        else tr("Android may stop a long recording with the screen off. A stopped recording is picked back up when you open Garud, with a gap."),
                         c.mu, 13.sp
                     )
                 }
             }
         }
-        Steps("Samsung", listOf(
-            "Settings > Battery > Background usage limits > Never sleeping apps: add Garud.",
+        Steps(tr("Samsung"), listOf(
+            tr("Settings > Battery > Background usage limits > Never sleeping apps: add Garud."),
             "Then Settings > Apps > Garud > Battery: choose Unrestricted."
         ))
-        Steps("Other phones", listOf(
+        Steps(tr("Other phones"), listOf(
             "Settings > Apps > Garud > Battery: choose Unrestricted (or Don't optimise).",
-            "Some phones call it App battery usage or Battery optimisation; the choice is the same."
+            tr("Some phones call it App battery usage or Battery optimisation; the choice is the same.")
         ))
         Spacer(Modifier.height(2.dp))
-        WidePill("Open battery settings", onBatterySettings, strong = !ignoring)
-        WidePill("Open Garud's app info", onAppInfo)
-        Body("Garud uses the battery only while recording or armed.", c.mu, 12.sp)
+        WidePill(tr("Open battery settings"), onBatterySettings, strong = !ignoring)
+        WidePill(tr("Open Garud's app info"), onAppInfo)
+        Body(tr("Garud uses the battery only while recording or armed."), c.mu, 12.sp)
         Spacer(Modifier.height(16.dp))
     }
 }

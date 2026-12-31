@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0, E4: "Cut the recording here" on the edit-flight screen. The recorded files never change: a cut file in the
 // flight's folder ends the recording for every screen, and "Undo the cut" removes it.
@@ -49,7 +50,7 @@ object CutRules {
     fun leftOut(times: List<Long>, t: Long): String {
         val s = ((times.lastOrNull() ?: t) - t).coerceAtLeast(0) / 1000
         return String.format(Locale.UK, "%d:%02d", s / 3600, (s % 3600) / 60).let { if (s < 3600) "${s / 60} min" else "$it h" } +
-            " left out"
+            tr(" left out")
     }
 }
 
@@ -61,39 +62,39 @@ fun CutRecordingTile(d: CutData, onCut: (Long) -> Unit, onUndo: () -> Unit) {
     var confirm by remember { mutableStateOf<Long?>(null) }
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("Cut the recording here")
+            Kicker(tr("Cut the recording here"))
             if (d.cutMs != null) {
-                Body("Recording cut at ${clock(d.cutMs)}. The logbook, gear hours and the cross-country score use the part before it.", c.tx, 14.sp)
-                Pill("Undo the cut", onUndo, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Body(tr("Recording cut at {0}. The logbook, gear hours and the cross-country score use the part before it.", clock(d.cutMs)), c.tx, 14.sp)
+                Pill(tr("Undo the cut"), onUndo, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             } else if (d.times.size < 2) {
-                Body("Too short to cut.", c.mu, 14.sp)
+                Body(tr("Too short to cut."), c.mu, 14.sp)
             } else {
-                Body("Forgot to stop after landing? Pick where the flight ended.", c.tx, 14.sp)
+                Body(tr("Forgot to stop after landing? Pick where the flight ended."), c.tx, 14.sp)
                 var at by remember(d) { mutableFloatStateOf(1f) }
                 val t = CutRules.timeAt(d.times, at)
-                BentoChart(d.heights.map { it }, c.sky, "Height through the recording", listOf(at), markLabels = listOf("✂"))
+                BentoChart(d.heights.map { it }, c.sky, tr("Height through the recording"), listOf(at), markLabels = listOf("✂"))
                 Slider(
                     value = at, onValueChange = { at = it },
                     colors = SliderDefaults.colors(thumbColor = c.orange, activeTrackColor = c.orange, inactiveTrackColor = c.ln,
                         activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
-                    modifier = Modifier.semantics { contentDescription = "Where to cut the recording" }
+                    modifier = Modifier.semantics { contentDescription = tr("Where to cut the recording") }
                 )
-                Row { Kicker("Cut at ${clock(t)}", modifier = Modifier.weight(1f)); Kicker(CutRules.leftOut(d.times, t)) }
+                Row { Kicker(tr("Cut at {0}", clock(t)), modifier = Modifier.weight(1f)); Kicker(CutRules.leftOut(d.times, t)) }
                 d.lastLandingMs?.takeIf { CutRules.allowed(d.times, it) }?.let { land ->
-                    Pill("At the last landing (${clock(land)})", { at = ((land - d.times.first()).toFloat() / (d.times.last() - d.times.first())) },
+                    Pill(tr("At the last landing ({0})", clock(land)), { at = ((land - d.times.first()).toFloat() / (d.times.last() - d.times.first())) },
                         Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
-                if (CutRules.allowed(d.times, t)) WidePill("Cut the recording here", { confirm = t }, strong = true)
-                else Body("Move the mark: keep at least a minute and leave something out.", c.mu, 13.sp)
+                if (CutRules.allowed(d.times, t)) WidePill(tr("Cut the recording here"), { confirm = t }, strong = true)
+                else Body(tr("Move the mark: keep at least a minute and leave something out."), c.mu, 13.sp)
             }
-            Kicker("The IGC file keeps the full recording")
+            Kicker(tr("The IGC file keeps the full recording"))
         }
     }
     confirm?.let { t ->
         BentoConfirm(
-            title = "Cut at ${clock(t)}?",
-            text = "Everything after ${clock(t)} is left out of the logbook, gear hours and the cross-country score. You can undo it here.",
-            confirm = "Cut the recording", dismiss = "Keep it all",
+            title = tr("Cut at {0}?", clock(t)),
+            text = tr("Everything after {0} is left out of the logbook, gear hours and the cross-country score. You can undo it here.", clock(t)),
+            confirm = tr("Cut the recording"), dismiss = tr("Keep it all"),
             onConfirm = { confirm = null; onCut(t) }, onDismiss = { confirm = null }
         )
     }

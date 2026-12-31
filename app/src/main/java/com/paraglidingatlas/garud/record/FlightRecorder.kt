@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the live screen shows. */
 data class LiveState(
@@ -68,7 +69,7 @@ data class LiveState(
     /** GPS's own height (ellipsoid), m, as recorded in the IGC's GNSS altitude. */
     val gpsAltM: Double = 0.0,
     /** The altimeter setting in use: "Auto", "QNH", "TO" or "GPS" (no barometer). */
-    val altLabel: String = "Auto",
+    val altLabel: String = tr("Auto"),
     /** [altM] is above mean sea level (true), or still in GPS's ellipsoid frame (false: add no geoid correction twice). */
     val altMsl: Boolean = false,
     /** The QNH the height amounts to, hPa, for flight levels; null without a barometer. */
@@ -539,7 +540,7 @@ object FlightRecorder {
         )
         active = a.copy(updatedMs = nowMs)
         try { journal.writeActive(active!!) } catch (_: Exception) {}
-        mark(FlightEvent.Marker(nowMs, "Recording resumed"))
+        mark(FlightEvent.Marker(nowMs, tr("Recording resumed")))
         return false
     }
 

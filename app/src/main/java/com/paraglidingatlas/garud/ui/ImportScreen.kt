@@ -50,6 +50,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 5, R5: import IGC files from another vario or app.
 
@@ -105,11 +106,11 @@ fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     if (ask.isNotEmpty()) {
         val n = ask.size
         BentoConfirm(
-            title = "Count ${if (n == 1) "this flight" else "these flights"} for ${prefs.wing.name}?",
-            text = (if (n == 1) "One imported flight names another glider, or none. " else "$n imported flights name another glider, or none. ") +
-                "Counted flights add to this wing's hours in the gear log, whatever their date. " +
-                "Leave out flights already in \"Hours before Garud\" in Settings, or they count twice.",
-            confirm = "Count ${if (n == 1) "it" else "them"}",
+            title = tr("Count {0} for {1}?", if (n == 1) tr("this flight") else tr("these flights"), prefs.wing.name),
+            text = (if (n == 1) tr("One imported flight names another glider, or none. ") else tr("{0} imported flights name another glider, or none. ", n)) +
+                tr("Counted flights add to this wing's hours in the gear log, whatever their date. ") +
+                tr("Leave out flights already in \"Hours before Garud\" in Settings, or they count twice."),
+            confirm = tr("Count {0}", if (n == 1) "it" else "them"),
             dismiss = "No",
             onConfirm = {
                 val ids = ask
@@ -133,26 +134,26 @@ fun ImportContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Logbook", "Import flights", onBack)
+        ScreenHeader(tr("Logbook"), tr("Import flights"), onBack)
         Spacer(Modifier.height(2.dp))
         when (phase) {
             ImportPhase.Idle -> {
                 BTile(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Kicker("IGC files from your vario or app")
-                        Body("XCTrack, SeeYou Navigator, Flymaster and most other varios write IGC files. Each one becomes a flight " +
-                            "in your logbook, with thermals, airtime and score. The original file is kept as it is.", c.tx, 14.sp)
-                        Body("Imported flights have no pulse. Flights already in the logbook are skipped.", c.mu, 13.sp)
+                        Kicker(tr("IGC files from your vario or app"))
+                        Body(tr("XCTrack, SeeYou Navigator, Flymaster and most other varios write IGC files. Each one becomes a flight ") +
+                            tr("in your logbook, with thermals, airtime and score. The original file is kept as it is."), c.tx, 14.sp)
+                        Body(tr("Imported flights have no pulse. Flights already in the logbook are skipped."), c.mu, 13.sp)
                     }
                 }
-                WidePill("Choose IGC files", onFiles, strong = true)
-                WidePill("Choose a folder", onFolder)
-                Body("A folder is searched with its sub-folders for files ending in .igc.", c.mu, 12.sp)
+                WidePill(tr("Choose IGC files"), onFiles, strong = true)
+                WidePill(tr("Choose a folder"), onFolder)
+                Body(tr("A folder is searched with its sub-folders for files ending in .igc."), c.mu, 12.sp)
             }
-            ImportPhase.Looking -> BTile(Modifier.fillMaxWidth()) { Body("Looking for IGC files…", c.tx) }
+            ImportPhase.Looking -> BTile(Modifier.fillMaxWidth()) { Body(tr("Looking for IGC files…"), c.tx) }
             is ImportPhase.Running -> BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
                 Column {
-                    Kicker("Importing", Color(0xFF9BA3AF))
+                    Kicker(tr("Importing"), Color(0xFF9BA3AF))
                     Big("${minOf(phase.done + 1, phase.total)} of ${phase.total}", 40.sp, Color.White)
                     Spacer(Modifier.height(10.dp))
                     ProgressBar(if (phase.total == 0) 1f else phase.done.toFloat() / phase.total)
@@ -183,27 +184,27 @@ private fun ImportResult(
     val bad = items.filter { it.outcome == ImportOutcome.UNREADABLE }
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Column {
-            Kicker(if (items.isEmpty()) "Nothing found" else "Done", Color(0xFF9BA3AF))
-            Big(if (imported.size == 1) "1 flight imported" else "${imported.size} flights imported", 32.sp, Color.White)
+            Kicker(if (items.isEmpty()) tr("Nothing found") else tr("Done"), Color(0xFF9BA3AF))
+            Big(if (imported.size == 1) tr("1 flight imported") else tr("{0} flights imported", imported.size), 32.sp, Color.White)
             Spacer(Modifier.height(6.dp))
             Body(
                 listOfNotNull(
-                    dup.size.takeIf { it > 0 }?.let { "$it already in the logbook" },
-                    bad.size.takeIf { it > 0 }?.let { "$it not readable" }
-                ).joinToString(" · ").ifEmpty { if (items.isEmpty()) "No IGC files were found there." else "Every file read." },
+                    dup.size.takeIf { it > 0 }?.let { tr("{0} already in the logbook", it) },
+                    bad.size.takeIf { it > 0 }?.let { tr("{0} not readable", it) }
+                ).joinToString(" · ").ifEmpty { if (items.isEmpty()) tr("No IGC files were found there.") else tr("Every file read.") },
                 Color(0xFFC9CED6), 14.sp
             )
         }
     }
     val matched = imported.count { it.wingMatched }
-    if (matched > 0) Body("${if (matched == 1) "1 flight counts" else "$matched flights count"} for ${wing.name}: its glider type matches. " +
-        "If they are already in \"Hours before Garud\", lower that in Settings so they do not count twice.", c.mu, 13.sp)
-    if (imported.isNotEmpty()) Group("Imported", imported, c.ok, onOpen)
-    if (dup.isNotEmpty()) Group("Already in the logbook", dup, c.mu, onOpen)
-    if (bad.isNotEmpty()) Group("Not readable", bad, c.pulse, null)
-    WidePill("Import more files", onFiles)
-    WidePill("Import a folder", onFolder)
-    WidePill("Done", onBack, strong = true)
+    if (matched > 0) Body(tr("{0} for {1}: its glider type matches. ", if (matched == 1) tr("1 flight counts") else tr("{0} flights count", matched), wing.name) +
+        tr("If they are already in \"Hours before Garud\", lower that in Settings so they do not count twice."), c.mu, 13.sp)
+    if (imported.isNotEmpty()) Group(tr("Imported"), imported, c.ok, onOpen)
+    if (dup.isNotEmpty()) Group(tr("Already in the logbook"), dup, c.mu, onOpen)
+    if (bad.isNotEmpty()) Group(tr("Not readable"), bad, c.pulse, null)
+    WidePill(tr("Import more files"), onFiles)
+    WidePill(tr("Import a folder"), onFolder)
+    WidePill(tr("Done"), onBack, strong = true)
 }
 
 private const val SHOWN = 100
@@ -233,7 +234,7 @@ private fun Group(title: String, items: List<ImportItem>, dot: Color, onOpen: ((
                     if (onOpen != null && id != null) Text("›", color = c.mu, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            if (items.size > SHOWN) Kicker("and ${items.size - SHOWN} more")
+            if (items.size > SHOWN) Kicker(tr("and {0} more", items.size - SHOWN))
         }
     }
 }

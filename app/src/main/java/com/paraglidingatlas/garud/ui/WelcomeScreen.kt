@@ -49,6 +49,7 @@ import com.paraglidingatlas.garud.record.DemoFlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 5, R1: the home screen opens the welcome cards by itself at most once per app run (back cannot loop it). */
 internal object WelcomeOnce {
@@ -89,10 +90,10 @@ fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("Welcome · ${pager.currentPage + 1} of 4")
-                Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
+                Kicker(tr("Welcome · {0} of 4", pager.currentPage + 1))
+                Text(tr("Garud"), color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
             }
-            Pill("Skip", { finish() }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Pill(tr("Skip"), { finish() }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
 
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), pageSpacing = 16.dp) { page ->
@@ -117,8 +118,8 @@ fun WelcomeScreen(onDone: () -> Unit, onSos: () -> Unit, onSettings: () -> Unit)
                     .background(if (i == pager.currentPage) c.orange else c.ln))
             }
         }
-        if (pager.currentPage < 3) WidePill("Next", { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, strong = true)
-        else WidePill("Done", { finish() }, strong = true)
+        if (pager.currentPage < 3) WidePill(tr("Next"), { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, strong = true)
+        else WidePill(tr("Done"), { finish() }, strong = true)
     }
 }
 
@@ -150,12 +151,12 @@ private fun Point(symbol: String, color: Color, title: String, text: String) {
 @Composable
 private fun WhatCard() {
     val c = LocalBento.current
-    CardTitle("What Garud does", "Your flight, your body, one debrief")
-    Point("↗", c.orange, "Records your flight", "Track, climb and height from the phone's GPS and barometer.")
-    Point("♥", c.pulse, "Measures your body", "Pulse and variability from a chest strap, before launch and in the air.")
-    Point("✓", c.ok, "Turns both into a debrief", "After you land: thermals, glides, calm and stress, one thing to work on.")
-    Point("⌂", c.sky, "Your flights stay on your phone", "Saved on this phone, not in an account. You choose what to share.")
-    Body("Works with your vario too: import its IGC files into the logbook.", c.mu, 14.sp)
+    CardTitle(tr("What Garud does"), tr("Your flight, your body, one debrief"))
+    Point("↗", c.orange, tr("Records your flight"), tr("Track, climb and height from the phone's GPS and barometer."))
+    Point("♥", c.pulse, tr("Measures your body"), tr("Pulse and variability from a chest strap, before launch and in the air."))
+    Point("✓", c.ok, tr("Turns both into a debrief"), tr("After you land: thermals, glides, calm and stress, one thing to work on."))
+    Point("⌂", c.sky, tr("Your flights stay on your phone"), tr("Saved on this phone, not in an account. You choose what to share."))
+    Body(tr("Works with your vario too: import its IGC files into the logbook."), c.mu, 14.sp)
 }
 
 @Composable
@@ -166,13 +167,13 @@ private fun PermissionsCard() {
     // Back from the phone's settings: read the permissions again.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { location.refresh(); notify.refresh() }
 
-    CardTitle("Permissions", "What Garud asks for, and why")
-    PermissionRow("Precise location", "To record your track and climb. Only while recording.", "Allow location", location)
+    CardTitle(tr("Permissions"), tr("What Garud asks for, and why"))
+    PermissionRow(tr("Precise location"), tr("To record your track and climb. Only while recording."), tr("Allow location"), location)
     if (NOTIFY.isNotEmpty()) PermissionRow(
-        "Notifications", "Shows that recording is on. Android needs it to keep recording with the screen off.",
-        "Allow notifications", notify
+        tr("Notifications"), tr("Shows that recording is on. Android needs it to keep recording with the screen off."),
+        tr("Allow notifications"), notify
     )
-    Body("Bluetooth for the chest strap is asked later, on the strap screen.", c.mu, 14.sp)
+    Body(tr("Bluetooth for the chest strap is asked later, on the strap screen."), c.mu, 14.sp)
 }
 
 @Composable
@@ -189,8 +190,8 @@ private fun PermissionRow(title: String, why: String, allow: String, ask: Permis
                 }
             }
             Body(why, c.mu, 14.sp)
-            if (ask.granted) Kicker("Allowed", c.ok)
-            else Pill(if (ask.refusedForGood) "Open phone settings" else allow, { ask.ask() }, Modifier.fillMaxWidth(), strong = true)
+            if (ask.granted) Kicker(tr("Allowed"), c.ok)
+            else Pill(if (ask.refusedForGood) tr("Open phone settings") else allow, { ask.ask() }, Modifier.fillMaxWidth(), strong = true)
         }
     }
 }
@@ -204,21 +205,21 @@ private fun FirstFlightCard(onSos: () -> Unit, onSettings: () -> Unit, onSimulat
     val contact by Sos.contact.collectAsStateWithLifecycle()
     var samples by remember { mutableIntStateOf(0) } // 0 not added, 1 adding, 2 added
 
-    CardTitle("Before your first flight", "Two things to set")
+    CardTitle(tr("Before your first flight"), tr("Two things to set"))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SetTile(Modifier.weight(1f), "SOS contact", contact?.name, if (contact != null) "Ready" else "Tap to set one", onSos)
-        SetTile(Modifier.weight(1f), "Wing", prefs.wing.name.takeIf { !prefs.wing.generic },
-            if (prefs.wing.generic) "Generic polar until set" else "Your polar", onSettings)
+        SetTile(Modifier.weight(1f), tr("SOS contact"), contact?.name, if (contact != null) tr("Ready") else tr("Tap to set one"), onSos)
+        SetTile(Modifier.weight(1f), tr("Wing"), prefs.wing.name.takeIf { !prefs.wing.generic },
+            if (prefs.wing.generic) tr("Generic polar until set") else tr("Your polar"), onSettings)
     }
 
     Spacer(Modifier.height(2.dp))
-    CardTitle("Look around first", "No flying day needed")
+    CardTitle(tr("Look around first"), tr("No flying day needed"))
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Try a simulated flight", onSimulated, Modifier.fillMaxWidth(), strong = true)
-            Body("An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo.", c.mu, 14.sp)
+            Pill(tr("Try a simulated flight"), onSimulated, Modifier.fillMaxWidth(), strong = true)
+            Body(tr("An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo."), c.mu, 14.sp)
             Pill(
-                when (samples) { 1 -> "Adding…"; 2 -> "Sample flights added"; else -> "Add sample flights to look around" },
+                when (samples) { 1 -> tr("Adding…"); 2 -> tr("Sample flights added"); else -> tr("Add sample flights to look around") },
                 {
                     if (samples == 0) {
                         samples = 1
@@ -230,7 +231,7 @@ private fun FirstFlightCard(onSos: () -> Unit, onSettings: () -> Unit, onSimulat
                 },
                 Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
             )
-            Body("Three invented flights marked Sample in the logbook. Remove them in Settings, Demo.", c.mu, 14.sp)
+            Body(tr("Three invented flights marked Sample in the logbook. Remove them in Settings, Demo."), c.mu, 14.sp)
         }
     }
 }
@@ -244,7 +245,7 @@ internal fun YourFlyingCard() {
     val context = LocalContext.current
     val c = LocalBento.current
     val prefs by Settings.state.collectAsStateWithLifecycle()
-    CardTitle("Your flying", "Garud starts at your size")
+    CardTitle(tr("Your flying"), tr("Garud starts at your size"))
     FLYING.forEach { (key, title, text) ->
         val on = prefs.pilotLevel == key
         BTile(
@@ -264,19 +265,19 @@ internal fun YourFlyingCard() {
     }
     Body(
         if (com.paraglidingatlas.garud.data.Starter.isStarter(prefs.pilotLevel))
-            "You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings."
-        else if (prefs.pilotLevel == "comp") "You start with the competition flight pages: the task, a page of race boxes, thermal, glide and map. Change any of it in Settings, Flight pages."
-        else "Student and new pilot start with a short home screen and one simple flight page. Competition pilots start with the race pages. The others start with everything. Change it any time in Settings.",
+            tr("You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings.")
+        else if (prefs.pilotLevel == "comp") tr("You start with the competition flight pages: the task, a page of race boxes, thermal, glide and map. Change any of it in Settings, Flight pages.")
+        else tr("Student and new pilot start with a short home screen and one simple flight page. Competition pilots start with the race pages. The others start with everything. Change it any time in Settings."),
         c.mu, 14.sp
     )
 }
 
 private val FLYING = listOf(
-    Triple("student", "Student", "In school, flying with an instructor."),
-    Triple("new", "New pilot", "Licensed, mostly at my home sites."),
-    Triple("club", "Club pilot", "Regular flying, thermals, short cross-country."),
-    Triple("xc", "Cross-country pilot", "Long flights away from take-off."),
-    Triple("comp", "Competition pilot", "Tasks, start gates and goal.")
+    Triple("student", tr("Student"), tr("In school, flying with an instructor.")),
+    Triple("new", tr("New pilot"), tr("Licensed, mostly at my home sites.")),
+    Triple("club", tr("Club pilot"), tr("Regular flying, thermals, short cross-country.")),
+    Triple("xc", tr("Cross-country pilot"), tr("Long flights away from take-off.")),
+    Triple("comp", tr("Competition pilot"), tr("Tasks, start gates and goal."))
 )
 
 @Composable
@@ -285,7 +286,7 @@ private fun SetTile(modifier: Modifier, label: String, value: String?, sub: Stri
     BTile(modifier.height(96.dp), onClick = onClick) {
         Column {
             Kicker(label)
-            Text(value ?: "Not set", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+            Text(value ?: tr("Not set"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (value != null) c.tx else c.mu)
             Kicker(sub, if (value != null) c.ok else c.orange)
         }

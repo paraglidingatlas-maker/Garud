@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Spoken announcements in flight, through Android's own text-to-speech. Started with a recording and
@@ -71,8 +72,8 @@ object Speech {
             scope.launch {
                 FlightRecorder.events.collect { e ->
                     when (e) {
-                        is FlightEvent.TakeOff -> say("Take-off", SpeechPriority.EVENT, "takeoff")
-                        is FlightEvent.Landing -> { say("Landed", SpeechPriority.EVENT, "landing"); releaseAfter() }
+                        is FlightEvent.TakeOff -> say(tr("Take-off"), SpeechPriority.EVENT, "takeoff")
+                        is FlightEvent.Landing -> { say(tr("Landed"), SpeechPriority.EVENT, "landing"); releaseAfter() }
                         else -> {}
                     }
                 }
@@ -139,7 +140,7 @@ object Speech {
 
     private fun speakTest(engine: TextToSpeech) {
         pendingTest = false
-        if (engine.speak("Garud voice test. Climbing two point one.", TextToSpeech.QUEUE_FLUSH, null, TEST_ID) == TextToSpeech.SUCCESS) {
+        if (engine.speak(tr("Garud voice test. Climbing two point one."), TextToSpeech.QUEUE_FLUSH, null, TEST_ID) == TextToSpeech.SUCCESS) {
             begin(null)
         }
     }

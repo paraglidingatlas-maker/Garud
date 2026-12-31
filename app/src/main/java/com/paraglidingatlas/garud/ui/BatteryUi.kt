@@ -51,6 +51,7 @@ import com.paraglidingatlas.garud.record.BatteryTracker
 import com.paraglidingatlas.garud.record.PureTrackFeed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 // ---------- Wave 6, 6.5: in flight ----------
 
@@ -73,7 +74,7 @@ fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: B
     val low = now.percent <= 20 && !now.charging
     val asking = offer && !now.lowPower
     val text = when {
-        asking -> "Low power?"
+        asking -> tr("Low power?")
         glove || compact -> "${now.percent}%" + (if (now.charging && !glove) " ⚡" else "") // review fix: percent only on narrow phones
         else -> "${now.percent}%" + (now.hoursLeft?.let { " " + BatteryPlan.hmShort(it) } ?: "") + (if (now.charging) " ⚡" else "")
     }
@@ -85,9 +86,9 @@ fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: B
             .then(if (asking && !locked) Modifier.clickable(role = Role.Button, onClick = onAccept) else Modifier)
             .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 8.dp)
             .semantics {
-                contentDescription = if (asking) "Battery may run out. Tap for low-power mode" else
-                    "Battery ${now.percent} percent" + (now.hoursLeft?.let { ", about ${BatteryPlan.hm(it)} left" } ?: "") +
-                        (if (now.lowPower) ", low-power mode on" else "")
+                contentDescription = if (asking) tr("Battery may run out. Tap for low-power mode") else
+                    tr("Battery {0} percent", now.percent) + (now.hoursLeft?.let { tr(", about {0} left", BatteryPlan.hm(it)) } ?: "") +
+                        (if (now.lowPower) tr(", low-power mode on") else "")
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -140,9 +141,7 @@ private fun Context.findActivity(): Activity? {
 // ---------- Wave 6, 6.5: settings and pre-flight ----------
 
 /** What low-power mode changes, said in settings and on the pre-flight check. */
-const val LOW_POWER_TEXT = "GPS every 2 s instead of every second (the IGC file stays valid), live points every 60 s at least, " +
-    "the map uses only tiles already on the phone, and the flight screen is dimmer. Crash detection keeps working " +
-    "but reacts a little slower."
+val LOW_POWER_TEXT: String get() = tr("GPS every 2 s instead of every second (the IGC file stays valid), live points every 60 s at least, the map uses only tiles already on the phone, and the flight screen is dimmer. Crash detection keeps working but reacts a little slower.")
 
 /** The usual drain from past flights, read once off the main thread; null before any. */
 @Composable
@@ -158,19 +157,19 @@ fun rememberBatteryHistory(): List<BatteryFlight>? {
 fun BatterySection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val c = LocalBento.current
     val history = rememberBatteryHistory()
-    SectionC("Battery") {
-        Toggle("Low-power mode", if (prefs.lowPower) "On for every flight until you turn it off" else "Off", prefs.lowPower) { v ->
+    SectionC(tr("Battery")) {
+        Toggle(tr("Low-power mode"), if (prefs.lowPower) tr("On for every flight until you turn it off") else tr("Off"), prefs.lowPower) { v ->
             onChange { it.copy(lowPower = v) }
         }
         Body(LOW_POWER_TEXT, c.mu, 12.sp)
         val usual = history?.let { BatteryPlan.usualDrain(it, prefs.lowPower) }
         Body(
-            if (usual == null) "Garud measures the battery in flight and, from your first flight on, says before take-off how long it should last."
-            else "At your usual rate a full battery lasts about ${BatteryPlan.hm(100 / usual)} (${history.size} flight${if (history.size == 1) "" else "s"}).",
+            if (usual == null) tr("Garud measures the battery in flight and, from your first flight on, says before take-off how long it should last.")
+            else tr("At your usual rate a full battery lasts about {0} ({1} flight{2}).", BatteryPlan.hm(100 / usual), history.size, if (history.size == 1) "" else "s"),
             c.tx, 13.sp, FontWeight.SemiBold
         )
-        Body("In flight the top row shows the battery and the time left. At 20% and 10% you see and hear it once each. " +
-            "If the battery may run out within 2 h or before sunset, Garud offers low-power mode once.", c.mu, 12.sp)
+        Body(tr("In flight the top row shows the battery and the time left. At 20% and 10% you see and hear it once each. ") +
+            tr("If the battery may run out within 2 h or before sunset, Garud offers low-power mode once."), c.mu, 12.sp)
     }
 }
 
@@ -184,8 +183,8 @@ fun PureTrackSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val setUp = PureTrack.configured
     var id by remember { mutableStateOf(prefs.puretrackId) }
     SectionC("PureTrack") {
-        Toggle("Send to PureTrack",
-            when { !setUp -> PureTrack.NOT_SET_UP; prefs.puretrackOn -> "While a real flight is recorded"; else -> "Off" },
+        Toggle(tr("Send to PureTrack"),
+            when { !setUp -> PureTrack.NOT_SET_UP; prefs.puretrackOn -> tr("While a real flight is recorded"); else -> tr("Off") },
             prefs.puretrackOn && setUp) { v ->
             if (!setUp) return@Toggle
             onChange { p -> p.copy(puretrackOn = v, puretrackId = p.puretrackId.ifBlank { PureTrack.newDeviceId() }) }
@@ -193,16 +192,16 @@ fun PureTrackSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
         }
         if (setUp) {
             androidx.compose.runtime.key(prefs.puretrackOn) {
-                BentoField("Device id", id, { t ->
+                BentoField(tr("Device id"), id, { t ->
                     id = PureTrack.cleanId(t)
                     onChange { it.copy(puretrackId = id) }
                 }, "garud-…", onTile = true)
             }
-            Body("Add this id in your PureTrack account (Add tracker) so your flights show under your name. " +
-                "Positions go at your live-tracking interval and wait on the phone without signal.", c.mu, 12.sp)
+            Body(tr("Add this id in your PureTrack account (Add tracker) so your flights show under your name. ") +
+                tr("Positions go at your live-tracking interval and wait on the phone without signal."), c.mu, 12.sp)
             if (prefs.puretrackOn) Body(status.text, if (status.kind == com.paraglidingatlas.garud.record.PureTrackStatus.Kind.REFUSED) c.orange else c.tx, 13.sp, FontWeight.SemiBold)
         } else {
-            Body("PureTrack is the live map retrieve teams and competitions watch. It needs a key for the app, which this build does not have yet.", c.mu, 12.sp)
+            Body(tr("PureTrack is the live map retrieve teams and competitions watch. It needs a key for the app, which this build does not have yet."), c.mu, 12.sp)
         }
         Body(PureTrack.PRIVACY, c.mu, 12.sp)
     }

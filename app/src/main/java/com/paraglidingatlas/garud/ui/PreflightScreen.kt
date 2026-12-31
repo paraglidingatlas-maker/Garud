@@ -58,6 +58,7 @@ import com.paraglidingatlas.garud.record.DemoFlight
 import com.paraglidingatlas.garud.record.RecordingService
 import com.paraglidingatlas.garud.record.StrapState
 import kotlinx.coroutines.delay
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 5 fix: said by the Arm button when the phone has no barometer. */
 const val NO_BARO_ARM = "No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure."
@@ -113,7 +114,7 @@ fun PreflightScreen(strap: StrapState, hr: Int?, onBack: () -> Unit, onBattery: 
     fun go(armed: Boolean) {
         if (prefs.demo) { DemoFlight.start(context, armed); return }
         if (!Perms.has(context, Manifest.permission.ACCESS_FINE_LOCATION)) {
-            notice = "Garud needs precise location to record a flight."
+            notice = tr("Garud needs precise location to record a flight.")
             return
         }
         notice = null
@@ -231,26 +232,26 @@ fun PreflightContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Before you fly", "Pre-flight check", onBack)
+        ScreenHeader(tr("Before you fly"), tr("Pre-flight check"), onBack)
         Kicker(Preflight.summary(rows), gradeColour(Preflight.overall(rows)))
-        if (demo) Body("Demo mode is on: the flight is simulated, the rows are this phone's.", c.sky, 13.sp, FontWeight.SemiBold)
+        if (demo) Body(tr("Demo mode is on: the flight is simulated, the rows are this phone's."), c.sky, 13.sp, FontWeight.SemiBold)
         StartProblemNote()
         for (row in rows) {
             val action: Pair<String, () -> Unit>? = when (row.title) {
-                "Location" -> if (!facts.locationAllowed) (if (refusedForGood) "Open phone settings" else "Allow location") to onAllow else null
-                "Chest strap" -> if (!facts.strapConnected) "Connect" to onStrap else null
-                "Battery saving" -> if (!facts.ignoringBatteryOptimisation) "Fix" to onBattery else null
-                "Battery plan" -> (if (facts.lowPower) "Normal power" else "Use low power") to onLowPower // Wave 6, 6.5
-                "Notifications" -> if (!facts.notificationsAllowed) (if (refusedForGood) "Open phone settings" else "Allow") to onAllow else null
+                "Location" -> if (!facts.locationAllowed) (if (refusedForGood) tr("Open phone settings") else tr("Allow location")) to onAllow else null
+                "Chest strap" -> if (!facts.strapConnected) tr("Connect") to onStrap else null
+                "Battery saving" -> if (!facts.ignoringBatteryOptimisation) tr("Fix") to onBattery else null
+                "Battery plan" -> (if (facts.lowPower) tr("Normal power") else tr("Use low power")) to onLowPower // Wave 6, 6.5
+                "Notifications" -> if (!facts.notificationsAllowed) (if (refusedForGood) tr("Open phone settings") else tr("Allow")) to onAllow else null
                 else -> null
             }
             CheckLine(row, action)
         }
         notice?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
         Spacer(Modifier.height(4.dp))
-        WidePill(if (demo) "Start simulated flight" else "Start flight", { onStart(false) }, strong = true)
-        WidePill(if (demo) "Arm simulated flight: start at take-off" else "Arm: start at take-off", { onStart(true) })
-        Body("Armed, GPS and the barometer run and recording starts by itself at take-off, keeping the minute before.", c.mu, 12.sp)
+        WidePill(if (demo) tr("Start simulated flight") else tr("Start flight"), { onStart(false) }, strong = true)
+        WidePill(if (demo) tr("Arm simulated flight: start at take-off") else tr("Arm: start at take-off"), { onStart(true) })
+        Body(tr("Armed, GPS and the barometer run and recording starts by itself at take-off, keeping the minute before."), c.mu, 12.sp)
         Body(ARM_ON_LAUNCH, c.mu, 12.sp) // Wave 5 fix
         // Wave 5 fix: without a barometer, take-off is found from ground speed only.
         if (!facts.hasBarometer) Body(NO_BARO_ARM, c.orange, 12.sp, FontWeight.Bold)

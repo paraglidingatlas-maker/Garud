@@ -9,6 +9,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 5, R5: importing IGC files from other varios and apps.
 
@@ -111,19 +112,19 @@ object FlightImport {
 
     /** Reads one file into a flight, or says why it cannot be. */
     fun prepare(name: String, bytes: ByteArray): IgcPrepare {
-        if (bytes.isEmpty()) return IgcPrepare.Bad("The file is empty.")
-        if (bytes.size > MAX_BYTES) return IgcPrepare.Bad("Too large for an IGC file.")
-        if (bytes.any { it == 0.toByte() }) return IgcPrepare.Bad("Not an IGC file.")
+        if (bytes.isEmpty()) return IgcPrepare.Bad(tr("The file is empty."))
+        if (bytes.size > MAX_BYTES) return IgcPrepare.Bad(tr("Too large for an IGC file."))
+        if (bytes.any { it == 0.toByte() }) return IgcPrepare.Bad(tr("Not an IGC file."))
         // IGC is plain ASCII; Latin-1 reads every byte, so odd characters in a header never stop the import.
         val text = String(bytes, Charsets.ISO_8859_1).removePrefix("\u00EF\u00BB\u00BF")
         val head = header(text)
         val raw = IgcRead.samples(text)
         val anyB = text.lineSequence().any { it.startsWith("B") }
-        if (head.dateMs == null) return IgcPrepare.Bad(if (anyB) "No date line (HFDTE) in the file." else "Not an IGC file.")
-        if (raw.isEmpty()) return IgcPrepare.Bad(if (anyB) "No valid track points." else "No track points (B records).")
+        if (head.dateMs == null) return IgcPrepare.Bad(if (anyB) tr("No date line (HFDTE) in the file.") else tr("Not an IGC file."))
+        if (raw.isEmpty()) return IgcPrepare.Bad(if (anyB) tr("No valid track points.") else tr("No track points (B records)."))
         val ordered = inOrder(raw)
         if (ordered.size < MIN_FIXES || ordered.last().t - ordered.first().t < MIN_SPAN_MS)
-            return IgcPrepare.Bad("Too short to be a flight (${ordered.size} points).")
+            return IgcPrepare.Bad(tr("Too short to be a flight ({0} points).", ordered.size))
         val samples = derive(ordered)
         val events = EventDetector.run(samples)
         val wind = winds(samples)
@@ -332,8 +333,8 @@ object FlightImport {
 
     private fun one(src: ImportSource, root: File, tmpRoot: File, wing: Wing, app: String, known: MutableList<FlightKey>): ImportItem {
         val bytes = try { readCapped(src.open()) } catch (e: Exception) {
-            return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = "Could not open the file.")
-        } ?: return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = "Too large for an IGC file.")
+            return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = tr("Could not open the file."))
+        } ?: return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = tr("Too large for an IGC file."))
         val p = when (val r = prepare(src.name, bytes)) {
             is IgcPrepare.Bad -> return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = r.reason)
             is IgcPrepare.Ok -> r.flight
@@ -344,7 +345,7 @@ object FlightImport {
         }
         val match = wingMatches(p.header.glider, wing)
         val id = try { write(root, tmpRoot, p, if (match) wing else null, app) } catch (e: Exception) {
-            return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = "Could not save it: phone storage full?")
+            return ImportItem(src.name, ImportOutcome.UNREADABLE, reason = tr("Could not save it: phone storage full?"))
         } ?: return ImportItem(src.name, ImportOutcome.DUPLICATE, id = p.key.id, glider = p.header.glider, startMs = start)
         known += p.key
         return ImportItem(src.name, ImportOutcome.IMPORTED, id = id, wingMatched = match, glider = p.header.glider, startMs = start)

@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.util.Base64
 import java.util.zip.Inflater
 import kotlin.math.abs
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 4, I4-task: reading tasks and waypoints made by other apps. Pure code, tested on the JVM.
 
@@ -80,7 +81,7 @@ object TaskImport {
         val goal = o.optJSONObject("goal")
         val goalKind = if (goal?.optString("type")?.uppercase() == "LINE") GoalKind.LINE else GoalKind.CYLINDER
         val deadline = goal?.optString("deadline")?.takeIf { it.isNotEmpty() }
-        return build(name ?: "Imported task", pts, gates, oldDir, goalKind, deadline, type)
+        return build(name ?: tr("Imported task"), pts, gates, oldDir, goalKind, deadline, type)
     }
 
     fun parseV2(o: JSONObject, name: String?, skipped: IntArray = IntArray(1)): FlightTask {
@@ -102,7 +103,7 @@ object TaskImport {
         val g = o.optJSONObject("g")
         val goalKind = if (g?.optInt("t", 2) == 1) GoalKind.LINE else GoalKind.CYLINDER
         val deadline = g?.optString("d")?.takeIf { it.isNotEmpty() }
-        return build(name ?: "Scanned task", pts, gates, oldDir, goalKind, deadline)
+        return build(name ?: tr("Scanned task"), pts, gates, oldDir, goalKind, deadline)
     }
 
     private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }

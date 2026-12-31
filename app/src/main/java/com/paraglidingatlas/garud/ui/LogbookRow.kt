@@ -28,6 +28,7 @@ import com.paraglidingatlas.garud.data.LogbookEntry
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R7: one flight in a list: date, site and wing, then airtime, distance and highest point in the pilot's
@@ -40,7 +41,7 @@ fun LogbookRow(entry: LogbookEntry, onClick: () -> Unit, onEdit: (() -> Unit)? =
     val u = LocalUnits.current
     Row(
         Modifier.fillMaxWidth()
-            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onEdit, onLongClickLabel = if (onEdit != null) "Edit" else null)
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onEdit, onLongClickLabel = if (onEdit != null) tr("Edit") else null)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -48,8 +49,8 @@ fun LogbookRow(entry: LogbookEntry, onClick: () -> Unit, onEdit: (() -> Unit)? =
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(rowDate(entry.startMs), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (entry.sample) RowBadge("Sample", c.sky)
-                if (entry.imported) RowBadge("Imported", c.softTx)
+                if (entry.sample) RowBadge(tr("Sample"), c.sky)
+                if (entry.imported) RowBadge(tr("Imported"), c.softTx)
             }
             val where = listOf(entry.site, entry.wing).filter { it.isNotBlank() }.joinToString("  ·  ")
             if (where.isNotEmpty()) Text(where, color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
@@ -62,7 +63,7 @@ fun LogbookRow(entry: LogbookEntry, onClick: () -> Unit, onEdit: (() -> Unit)? =
         }
         if (onEdit != null) {
             Spacer(Modifier.width(8.dp))
-            Text("Edit", color = c.tx, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+            Text(tr("Edit"), color = c.tx, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(c.bg).clickable(role = Role.Button, onClick = onEdit)
                     .padding(horizontal = 10.dp, vertical = 6.dp))
         }

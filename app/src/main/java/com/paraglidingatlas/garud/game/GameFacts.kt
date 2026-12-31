@@ -19,21 +19,22 @@ import com.paraglidingatlas.garud.data.XcScorer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0.1: what the game knows about each flight and about the pilot on the ground (05, sections 1.7 and 3.3). Pure.
 
 /** How far a flight can be trusted (05, section 1.7). */
 enum class Trust(val text: String) {
-    SAMPLE("Sample: never counts"),
-    MOCK("Mock location: never counts"),
-    HISTORY("From your history"),
-    FRESH_IMPORT("Imported within 92 days"),
-    RECORDED("Recorded with Garud")
+    SAMPLE(tr("Sample: never counts")),
+    MOCK(tr("Mock location: never counts")),
+    HISTORY(tr("From your history")),
+    FRESH_IMPORT(tr("Imported within 92 days")),
+    RECORDED(tr("Recorded with Garud"))
 }
 
 /** Why a flight's awards wait (03, rule 21). Review fix: a crash alarm marker saved with the flight holds it too. */
 enum class HeldReason(val text: String) {
-    RESERVE_THROW("Reserve throw logged"), SCARE_MARKED("Scare marked"), CRASH_ALARM("Crash alarm went off")
+    RESERVE_THROW(tr("Reserve throw logged")), SCARE_MARKED(tr("Scare marked")), CRASH_ALARM(tr("Crash alarm went off"))
 }
 
 /**

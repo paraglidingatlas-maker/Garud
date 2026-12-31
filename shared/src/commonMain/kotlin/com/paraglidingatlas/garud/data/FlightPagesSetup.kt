@@ -1,5 +1,7 @@
 package com.paraglidingatlas.garud.data
 
+import com.paraglidingatlas.garud.l10n.tr
+
 // Wave 6, 6.3: which in-flight pages show, in what order, and the boxes on the custom pages. Pure, encoded in one
 // Prefs string so it can be tested and so a later version's pages or boxes are skipped, not fatal.
 
@@ -8,16 +10,16 @@ package com.paraglidingatlas.garud.data
  * (0 Thermal, 1 Glide, 2 Map, 3 Task); the new pages follow.
  */
 enum class FlightPage(val id: String, val label: String, val tab: String, val code: Int) {
-    THERMAL("thermal", "Thermal", "Thermal", 0),
-    GLIDE("glide", "Glide", "Glide", 1),
-    TASK("task", "Task", "Task", 3),
-    MAP("map", "Map", "Map", 2),
-    VARIO("vario", "Vario", "Vario", 4),
-    CUSTOM1("custom1", "Custom 1", "Boxes 1", 5),
-    CUSTOM2("custom2", "Custom 2", "Boxes 2", 6),
-    CUSTOM3("custom3", "Custom 3", "Boxes 3", 7),
+    THERMAL("thermal", tr("Thermal"), tr("Thermal"), 0),
+    GLIDE("glide", tr("Glide"), tr("Glide"), 1),
+    TASK("task", tr("Task"), tr("Task"), 3),
+    MAP("map", tr("Map"), tr("Map"), 2),
+    VARIO("vario", tr("Vario"), tr("Vario"), 4),
+    CUSTOM1("custom1", tr("Custom 1"), tr("Boxes 1"), 5),
+    CUSTOM2("custom2", tr("Custom 2"), tr("Boxes 2"), 6),
+    CUSTOM3("custom3", tr("Custom 3"), tr("Boxes 3"), 7),
     /** Starter Garud: one simple page of fixed boxes ([FlightPagesSetup.SIMPLE_BOXES]) for student and new pilots. */
-    SIMPLE("simple", "Simple", "Flight", 8);
+    SIMPLE("simple", tr("Simple"), tr("Flight"), 8);
 
     val custom: Boolean get() = this == CUSTOM1 || this == CUSTOM2 || this == CUSTOM3
     /** 0 to 2 for the custom pages, -1 for the others. */
@@ -32,35 +34,35 @@ enum class FlightPage(val id: String, val label: String, val tab: String, val co
 
 /** What a custom page box can show. */
 enum class BoxValue(val id: String, val label: String) {
-    ALTITUDE("alt", "Altitude"),
-    AGL("agl", "Height above ground"),
-    CLIMB("climb", "Climb"),
+    ALTITUDE("alt", tr("Altitude")),
+    AGL("agl", tr("Height above ground")),
+    CLIMB("climb", tr("Climb")),
     AVG30("avg30", "30 s average"),
-    GROUND_SPEED("gs", "Ground speed"),
-    AIRSPEED("air", "Airspeed (estimate)"),
-    GLIDE("glide", "Glide ratio"),
-    WIND("wind", "Wind"),
-    PULSE("pulse", "Pulse"),
-    FLIGHT_TIME("time", "Flight time"),
-    CLOCK("clock", "Clock"),
-    TAKEOFF_DIST("todist", "Distance to take-off"),
-    TAKEOFF_HEIGHT("toheight", "Height over take-off"),
-    GOAL_DIST("goaldist", "Goal distance"),
-    GOAL_ARRIVAL("goalarr", "Goal arrival"),
-    XC_SCORE("xc", "XC score"),
-    NEXT_TP("nexttp", "Next turnpoint"),
-    BATTERY("battery", "Battery"),
-    ALTIMETER("altset", "Altimeter setting"),
+    GROUND_SPEED("gs", tr("Ground speed")),
+    AIRSPEED("air", tr("Airspeed (estimate)")),
+    GLIDE("glide", tr("Glide ratio")),
+    WIND("wind", tr("Wind")),
+    PULSE("pulse", tr("Pulse")),
+    FLIGHT_TIME("time", tr("Flight time")),
+    CLOCK("clock", tr("Clock")),
+    TAKEOFF_DIST("todist", tr("Distance to take-off")),
+    TAKEOFF_HEIGHT("toheight", tr("Height over take-off")),
+    GOAL_DIST("goaldist", tr("Goal distance")),
+    GOAL_ARRIVAL("goalarr", tr("Goal arrival")),
+    XC_SCORE("xc", tr("XC score")),
+    NEXT_TP("nexttp", tr("Next turnpoint")),
+    BATTERY("battery", tr("Battery")),
+    ALTIMETER("altset", tr("Altimeter setting")),
     /** Starter Garud: the way back, to the goal or landing field when one is set, else to take-off. */
-    WAY_BACK("back", "Way back"),
+    WAY_BACK("back", tr("Way back")),
     // Build 2 (28 Dec 2026): the competition boxes.
-    START_IN("startin", "Time to start"),
-    ESS_DIST("ess", "Distance to end of speed"),
-    TASK_LEFT("left", "Task distance left"),
-    GOAL_GLIDE("goalglide", "Glide needed to goal"),
-    TASK_SPEED("taskspeed", "Task speed"),
-    LAST_THERMAL("lastclimb", "Last thermal"),
-    AIRSPACE("airspace", "Nearest airspace");
+    START_IN("startin", tr("Time to start")),
+    ESS_DIST("ess", tr("Distance to end of speed")),
+    TASK_LEFT("left", tr("Task distance left")),
+    GOAL_GLIDE("goalglide", tr("Glide needed to goal")),
+    TASK_SPEED("taskspeed", tr("Task speed")),
+    LAST_THERMAL("lastclimb", tr("Last thermal")),
+    AIRSPACE("airspace", tr("Nearest airspace"));
 
     companion object {
         fun ofId(id: String): BoxValue? = entries.firstOrNull { it.id == id }
@@ -374,7 +376,7 @@ object SetupShare {
 
     /** The text to share: a line a person can read, then the setup itself on its own line. */
     fun toText(s: FlightPagesSetup): String =
-        "My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n" + PREFIX + s.encode()
+        tr("My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n") + PREFIX + s.encode()
 
     /** The setup in [text] (a shared message, or the bare line), or null when there is none Garud can read. */
     fun fromText(text: String?): FlightPagesSetup? {
@@ -397,7 +399,7 @@ object SetupShare {
 
     /** Saves [s] under [name], in place of one of the same name, newest first; the oldest goes when there are too many. */
     fun save(text: String?, name: String, s: FlightPagesSetup): String {
-        val n = FlightPagesSetup.cleanName(name).ifBlank { "My setup" }
+        val n = FlightPagesSetup.cleanName(name).ifBlank { tr("My setup") }
         return encodeSaved(listOf(Saved(n, s.encode())) + saved(text).filter { it.name != n })
     }
 

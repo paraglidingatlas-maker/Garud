@@ -9,6 +9,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.random.Random
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 6, 6.6: sending positions to PureTrack (puretrack.io), the live map retrieve teams and competitions watch.
@@ -35,11 +36,9 @@ object PureTrack {
     const val NOT_SET_UP = "PureTrack is not set up in this build yet"
     /** The server would not take the app's key (or this device): kept, not retried this flight. */
     const val REFUSED = "refused"
-    const val PRIVACY = "Shared with PureTrack: your device id, name, position, height, climb, speed and battery, " +
-        "only while a real flight is being recorded with this switched on. Anyone viewing PureTrack's public map can " +
-        "see it. Simulated flights are never sent."
+    val PRIVACY: String get() = tr("Shared with PureTrack: your device id, name, position, height, climb, speed and battery, only while a real flight is being recorded with this switched on. Anyone viewing PureTrack's public map can see it. Simulated flights are never sent.")
 
-    /** The app's insert key from the build (`garud.puretrackKey`); empty means not set up. */
+/** The app's insert key from the build (`garud.puretrackKey`); empty means not set up. */
     val key: String get() = BuildConfig.PURETRACK_KEY
 
     val configured: Boolean get() = key.isNotBlank()

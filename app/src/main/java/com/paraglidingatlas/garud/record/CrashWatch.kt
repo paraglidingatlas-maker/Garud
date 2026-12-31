@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 3, S3 (beta): crash detection during a recording. Started and stopped by [Speech] with the recording, next
@@ -205,8 +206,8 @@ object CrashWatch {
         OpenAlerts.stopCancelling() // a quiet clean-up of an older alert must not close this new one
         try {
             val n = p.crashCountdownS.coerceIn(CrashCountdown.MIN_COUNTDOWN_S, CrashCountdown.MAX_COUNTDOWN_S)
-            val within = when (n) { 60 -> "one minute"; 120 -> "two minutes"; else -> "$n seconds" }
-            Speech.say("Crash detected. Cancel within $within", SpeechPriority.ALERT, Speech.SAFETY_KEY + "crash")
+            val within = when (n) { 60 -> tr("one minute"); 120 -> tr("two minutes"); else -> "$n seconds" }
+            Speech.say(tr("Crash detected. Cancel within {0}", within), SpeechPriority.ALERT, Speech.SAFETY_KEY + "crash")
             CrashAlarm.start(ctx)
             notify(ctx)
         } catch (_: Exception) {}
@@ -259,8 +260,8 @@ object CrashWatch {
         try { ctx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) } catch (_: Exception) {}
         synchronized(detector) { detector.rearm() }
         val text = when (outcome) {
-            CancelOutcome.ALERT_CANCELLING -> "Alert cancelled"
-            else -> "Crash alarm stopped"
+            CancelOutcome.ALERT_CANCELLING -> tr("Alert cancelled")
+            else -> tr("Crash alarm stopped")
         }
         Speech.say(text, SpeechPriority.ALERT, Speech.SAFETY_KEY + "crash")
         Handler(Looper.getMainLooper()).post { try { Toast.makeText(ctx, text, Toast.LENGTH_LONG).show() } catch (_: Exception) {} }
@@ -270,8 +271,8 @@ object CrashWatch {
     private fun notify(ctx: Context) {
         try {
             val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Crash alarm", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Crash detection (beta): the countdown and the alert"
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Crash alarm"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Crash detection (beta): the countdown and the alert")
                 setSound(null, null) // the siren plays on its own, on the alarm stream
                 enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -289,13 +290,13 @@ object CrashWatch {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
-                .addAction(Notification.Action.Builder(null, "I'm OK", ok).build())
+                .addAction(Notification.Action.Builder(null, tr("I'm OK"), ok).build())
             if (st.phase == CrashPhase.COUNTDOWN) {
-                b.setContentTitle(if (st.test) "TEST: crash detected" else "Crash detected")
-                    .setContentText("Alert at zero unless you tap I'm OK")
+                b.setContentTitle(if (st.test) tr("TEST: crash detected") else tr("Crash detected"))
+                    .setContentText(tr("Alert at zero unless you tap I'm OK"))
                     .setWhen(st.endMs).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
             } else {
-                b.setContentTitle(if (st.test) "TEST: crash alert" else "Crash alert")
+                b.setContentTitle(if (st.test) tr("TEST: crash alert") else tr("Crash alert"))
                     .setContentText(alertLine(st))
             }
             nm.notify(NOTIFICATION_ID, b.build())
@@ -307,12 +308,12 @@ object CrashWatch {
     /** One line on where the online alert stands, for the notification and the crash screen. */
     fun alertLine(st: CrashState): String = when (st.alert) {
         AlertStatus.NONE -> ""
-        AlertStatus.NOT_SET_UP -> "${Live.NOT_SET_UP_TEXT}: no alert was sent online."
-        AlertStatus.SENDING -> if (st.tries == 0) "Sending the alert to your live link…"
-            else if (st.offline) "No signal. Trying to send the alert every 30 seconds."
-            else "The live service refused the alert. Trying again."
-        AlertStatus.SENT -> if (st.test) "TEST alert sent to your live link." else "Alert sent to your live link."
-        AlertStatus.GAVE_UP -> "Could not send the alert online."
+        AlertStatus.NOT_SET_UP -> tr("{0}: no alert was sent online.", Live.NOT_SET_UP_TEXT)
+        AlertStatus.SENDING -> if (st.tries == 0) tr("Sending the alert to your live link…")
+            else if (st.offline) tr("No signal. Trying to send the alert every 30 seconds.")
+            else tr("The live service refused the alert. Trying again.")
+        AlertStatus.SENT -> if (st.test) tr("TEST alert sent to your live link.") else tr("Alert sent to your live link.")
+        AlertStatus.GAVE_UP -> tr("Could not send the alert online.")
     }
 
     private const val CHANNEL = "crash"

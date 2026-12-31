@@ -7,6 +7,7 @@ import java.io.File
 import java.util.Calendar
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * The readiness check before flying: sleep (self-report), a 60-second reaction test and a resting
@@ -133,11 +134,11 @@ class ReactionSession(
 
 // ---------- baseline, parts and score ----------
 
-enum class Compare(val label: String) { BETTER("Better than usual"), USUAL("Usual"), WORSE("Worse than usual") }
+enum class Compare(val label: String) { BETTER(tr("Better than usual")), USUAL(tr("Usual")), WORSE(tr("Worse than usual")) }
 
 enum class Confidence(val label: String) { LOW("low"), MEDIUM("medium"), HIGH("high") }
 
-enum class ReadinessPart(val label: String) { SLEEP("Sleep"), REACTION("Reactions"), BODY("Pulse and variability") }
+enum class ReadinessPart(val label: String) { SLEEP(tr("Sleep")), REACTION(tr("Reactions")), BODY(tr("Pulse and variability")) }
 
 /** The pilot's usual values: medians over the last [Readiness.WINDOW] checks. Null where there is no data. */
 data class Baseline(
@@ -235,7 +236,7 @@ object Readiness {
     fun result(check: ReadinessCheck, history: List<ReadinessCheck>): ReadinessResult {
         val b = baseline(history, check.bodySource) // Wave 6, 6.7: the body baseline of this check's source
         val parts = ArrayList<PartResult>()
-        val bodyFrom = check.bodySourceName?.takeIf { check.bodySource != null && check.hasBody }?.let { "from $it, last night" }
+        val bodyFrom = check.bodySourceName?.takeIf { check.bodySource != null && check.hasBody }?.let { tr("from {0}, last night", it) }
         var bodyWorse = false
 
         if (check.hasSleep) {
@@ -245,7 +246,7 @@ object Readiness {
                 check.sleepH?.let { (it - baseH) / 1.5 },
                 check.sleepQuality?.let { (it - baseQ) / 1.5 }
             ))!!
-            val text = listOfNotNull(check.sleepH?.let { "${f1(it)} h" }, check.sleepQuality?.let { "quality $it of 5" }).joinToString(", ") +
+            val text = listOfNotNull(check.sleepH?.let { "${f1(it)} h" }, check.sleepQuality?.let { tr("quality {0} of 5", it) }).joinToString(", ") +
                 (b.sleepH?.let { " (usual ${f1(it)} h)" } ?: "") +
                 (check.sleepSourceName?.let { " (from $it)" } ?: "") // Wave 6, 6.7
             parts.add(PartResult(ReadinessPart.SLEEP, compare(d), partScore(d), text))
@@ -255,9 +256,9 @@ object Readiness {
             val baseL = b.lapses ?: START_LAPSES
             val lapses = check.lapses ?: 0
             val d = (base - check.reactionMs) / (0.12 * base) - 0.3 * (lapses - baseL)
-            val text = "${check.reactionMs} ms, $lapses lapse${if (lapses == 1) "" else "s"}" +
-                (check.falseStarts?.takeIf { it > 0 }?.let { ", $it false start${if (it == 1) "" else "s"}" } ?: "") +
-                (b.reactionMs?.let { " (usual ${it.roundToInt()} ms)" } ?: "")
+            val text = tr("{0} ms, {1} lapse{2}", check.reactionMs, lapses, if (lapses == 1) "" else "s") +
+                (check.falseStarts?.takeIf { it > 0 }?.let { tr(", {0} false start{1}", it, if (it == 1) "" else "s") } ?: "") +
+                (b.reactionMs?.let { tr(" (usual {0} ms)", it.roundToInt()) } ?: "")
             parts.add(PartResult(ReadinessPart.REACTION, compare(d), partScore(d), text))
         }
         if (check.hasBody) {
@@ -267,7 +268,7 @@ object Readiness {
             val d = mean(listOfNotNull(dp, dr))!!
             bodyWorse = (dp ?: 0.0) < -THRESHOLD || (dr ?: 0.0) < -THRESHOLD
             val usual = listOfNotNull(b.pulse?.let { "${it.roundToInt()} bpm" }, b.rmssdMs?.let { "${it.roundToInt()} ms" })
-            val text = listOfNotNull(check.pulse?.let { "$it bpm" }, check.rmssdMs?.let { "variability $it ms" }).joinToString(", ") +
+            val text = listOfNotNull(check.pulse?.let { "$it bpm" }, check.rmssdMs?.let { tr("variability {0} ms", it) }).joinToString(", ") +
                 (if (usual.isNotEmpty()) " (usual ${usual.joinToString(", ")})" else "") +
                 (if (check.sampleBody) " (sample)" else "") +
                 (bodyFrom?.let { " ($it)" } ?: "") // Wave 6, 6.7
@@ -290,7 +291,7 @@ object Readiness {
     }
 
     /** "Building your baseline (3 of 5)" while there are fewer than five earlier checks, else null. */
-    fun buildingText(b: Baseline): String? = if (b.building) "Building your baseline (${b.checks} of $MIN_CHECKS)" else null
+    fun buildingText(b: Baseline): String? = if (b.building) tr("Building your baseline ({0} of {1})", b.checks, MIN_CHECKS) else null
 
     /** Score of the latest check made on the same calendar day as [nowMs], or null. */
     fun todayScore(history: List<ReadinessCheck>, nowMs: Long, cal: Calendar = Calendar.getInstance()): Int? {

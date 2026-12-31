@@ -10,6 +10,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Downloads OpenAIP airspace for an area and keeps it on the phone (I2, beta). One JSON file per saved
@@ -57,7 +58,7 @@ object AirspaceStore {
      * airspaces saved; throws on a network or server error (the message is safe to show, no key in it).
      */
     fun download(c: Context, lat: Double, lon: Double, key: String): Int {
-        require(key.isNotEmpty()) { "No OpenAIP key" }
+        require(key.isNotEmpty()) { tr("No OpenAIP key") }
         val all = try {
             fetchAll(lat, lon, key, String.format(Locale.US, "pos=%.5f,%.5f&dist=%d", lat, lon, AREA_RADIUS_M))
         } catch (e: KeyRefused) {
@@ -123,11 +124,11 @@ object AirspaceStore {
             conn.readTimeout = 30_000
             conn.setRequestProperty("x-openaip-api-key", key)
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "Garud/${BuildConfig.VERSION_NAME} (Android)")
+            conn.setRequestProperty("User-Agent", tr("Garud/{0} (Android)", BuildConfig.VERSION_NAME))
             val code = conn.responseCode
             val json = conn.contentType?.contains("json") == true
             // The API's own refusal is JSON; a firewall's refusal is a web page and says nothing about the key.
-            if ((code == 401 || code == 403) && json) throw KeyRefused("OpenAIP refused the key (HTTP $code). Check the key in settings")
+            if ((code == 401 || code == 403) && json) throw KeyRefused(tr("OpenAIP refused the key (HTTP {0}). Check the key in settings", code))
             if (code !in 200..299) throw java.io.IOException("OpenAIP answered HTTP $code. Try again later")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {

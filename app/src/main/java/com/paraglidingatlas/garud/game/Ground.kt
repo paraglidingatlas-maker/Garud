@@ -15,6 +15,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder D: the ground log (files/game/ground.json) and Good Calls (files/game/calls.json). The models and the
 // JSON are pure; the stores do atomic writes under a lock, never while recording or armed, and poke the engine.
@@ -53,11 +54,11 @@ object ReserveDetail {
     val ALL = listOf(CLINIC, SIMULATOR, SIV, DRILL)
 
     fun label(d: String): String = when (d) {
-        CLINIC -> "Reserve clinic"
-        SIMULATOR -> "Simulator or zip line"
-        SIV -> "Throw on an SIV course"
-        DRILL -> "\"Know your handle\" drill at home"
-        else -> d.ifBlank { "Reserve practice" }
+        CLINIC -> tr("Reserve clinic")
+        SIMULATOR -> tr("Simulator or zip line")
+        SIV -> tr("Throw on an SIV course")
+        DRILL -> tr("\"Know your handle\" drill at home")
+        else -> d.ifBlank { tr("Reserve practice") }
     }
 }
 
@@ -67,10 +68,10 @@ object GroundLog {
     private const val DAY = 86_400_000L
 
     fun label(k: GroundKind): String = when (k) {
-        GroundKind.GROUND_HANDLING -> "Ground handling"
-        GroundKind.RESERVE_PRACTICE -> "Reserve practice"
-        GroundKind.WALKED_DOWN -> "Walked down"
-        GroundKind.GEAR_CHECK -> "Gear check"
+        GroundKind.GROUND_HANDLING -> tr("Ground handling")
+        GroundKind.RESERVE_PRACTICE -> tr("Reserve practice")
+        GroundKind.WALKED_DOWN -> tr("Walked down")
+        GroundKind.GEAR_CHECK -> tr("Gear check")
     }
 
     /**
@@ -204,12 +205,12 @@ object Calls {
 
     /** What the pilot can tap under "What I saw". */
     val SAW = listOf(
-        "Gusty", "Wind too strong", "Wind off the slope", "Strong thermals", "Overdevelopment", "Low cloud",
-        "Rain or showers", "Rough air reported", "Others struggling", "Busy launch", "Not feeling right", "Tired"
+        tr("Gusty"), tr("Wind too strong"), tr("Wind off the slope"), tr("Strong thermals"), tr("Overdevelopment"), tr("Low cloud"),
+        tr("Rain or showers"), tr("Rough air reported"), tr("Others struggling"), tr("Busy launch"), tr("Not feeling right"), tr("Tired")
     )
 
     /** What the pilot can tap under "What I decided". */
-    val DECIDED = listOf("Not flying today", "Waited, packed up", "Ground handled", "Walked down", "Came back later")
+    val DECIDED = listOf(tr("Not flying today"), tr("Waited, packed up"), tr("Ground handled"), tr("Walked down"), tr("Came back later"))
 
     /**
      * The hour a call made at [tMs] is judged for: its local hour at the place (the forecast's zone, else [phoneZone]),
@@ -394,7 +395,7 @@ object CallStore {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Garud")
+        c.setRequestProperty("User-Agent", tr("Garud"))
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.use { com.paraglidingatlas.garud.data.SiteStore.readCapped(it, MAX_BYTES) }
@@ -411,7 +412,7 @@ data class Choice(val byChoice: Boolean = false, val reason: String = "")
  */
 object LandedChoice {
     /** What the debrief can tap as the reason. */
-    val REASONS = listOf("Conditions changing", "Getting rough", "Tired or cold", "Felt uneasy", "Getting late", "Busy air")
+    val REASONS = listOf(tr("Conditions changing"), tr("Getting rough"), tr("Tired or cold"), tr("Felt uneasy"), tr("Getting late"), tr("Busy air"))
 
     fun encode(c: Choice): String = JSONObject().put("byChoice", c.byChoice).put("reason", c.reason.trim()).toString()
 

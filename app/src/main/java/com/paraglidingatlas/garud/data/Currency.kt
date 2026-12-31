@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.data
 
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.2: what a currency flag is about. */
 enum class CurrencyKind { SEASON, WING, SITE }
@@ -19,9 +20,9 @@ data class CurrencyFacts(
 ) {
     /** "Last flight 3 days ago · 12 flights, 14 h in 90 days", or "No flights in your logbook yet". */
     val summary: String
-        get() = if (daysSinceLast == null) "No flights in your logbook yet" else
-            "Last flight ${Currency.ago(daysSinceLast)} · $flights90 flight${if (flights90 == 1) "" else "s"}, " +
-                "${Currency.hoursText(hours90)} in 90 days"
+        get() = if (daysSinceLast == null) tr("No flights in your logbook yet") else
+            tr("Last flight {0} · {1} flight{2}, ", Currency.ago(daysSinceLast), flights90, if (flights90 == 1) "" else "s") +
+                tr("{0} in 90 days", Currency.hoursText(hours90))
 }
 
 /** Wave 7, 7.2: the currency check from the logbook and the gear log. Pure, so each flag can be tested. */
@@ -48,7 +49,7 @@ object Currency {
         val flags = ArrayList<CurrencyFlag>()
 
         if (days != null && days >= SEASON_GAP_DAYS) {
-            flags += CurrencyFlag(CurrencyKind.SEASON, "First flight in $days days: ground handle first and pick a calm hour")
+            flags += CurrencyFlag(CurrencyKind.SEASON, tr("First flight in {0} days: ground handle first and pick a calm hour", days))
         }
 
         // A named wing only: the generic placeholder says nothing about the pilot's real wing.
@@ -56,9 +57,9 @@ object Currency {
             val lastWing = last?.wing?.trim().orEmpty()
             val changed = lastWing.isNotEmpty() && !lastWing.equals(wing.name.trim(), ignoreCase = true)
             when {
-                wingHours < NEW_WING_HOURS && changed -> flags += CurrencyFlag(CurrencyKind.WING, "New wing since your last flight: ${hoursText(wingHours)} on it so far")
-                wingHours < NEW_WING_HOURS -> flags += CurrencyFlag(CurrencyKind.WING, "New wing: ${hoursText(wingHours)} on it so far")
-                changed -> flags += CurrencyFlag(CurrencyKind.WING, "Wing changed since your last flight (that was on $lastWing)")
+                wingHours < NEW_WING_HOURS && changed -> flags += CurrencyFlag(CurrencyKind.WING, tr("New wing since your last flight: {0} on it so far", hoursText(wingHours)))
+                wingHours < NEW_WING_HOURS -> flags += CurrencyFlag(CurrencyKind.WING, tr("New wing: {0} on it so far", hoursText(wingHours)))
+                changed -> flags += CurrencyFlag(CurrencyKind.WING, tr("Wing changed since your last flight (that was on {0})", lastWing))
             }
         }
 
@@ -68,7 +69,7 @@ object Currency {
             if (!near) {
                 val site = sites.map { it to SiteGeo.distanceTo(it, at.first, at.second) }.filter { it.second <= NEW_SITE_M }
                     .minByOrNull { it.second }?.first
-                flags += CurrencyFlag(CurrencyKind.SITE, "First time at this site: get the site briefing", site?.id)
+                flags += CurrencyFlag(CurrencyKind.SITE, tr("First time at this site: get the site briefing"), site?.id)
             }
         }
         return CurrencyFacts(real.size, days, recent.size, recent.sumOf { it.airtimeS } / 3600.0, flags)
@@ -89,7 +90,7 @@ object Currency {
     fun ago(days: Int): String = when (days) {
         0 -> "today"
         1 -> "yesterday"
-        else -> "$days days ago"
+        else -> tr("{0} days ago", days)
     }
 
     /** "40 min", "2 h", "2.5 h", "14 h". */

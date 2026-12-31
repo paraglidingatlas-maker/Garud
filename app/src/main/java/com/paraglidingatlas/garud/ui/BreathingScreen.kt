@@ -50,6 +50,7 @@ import com.paraglidingatlas.garud.data.BreathingTimer
 import com.paraglidingatlas.garud.record.StrapState
 import kotlinx.coroutines.isActive
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Choices kept on the phone under their own keys: minutes, tick sound, vibration. */
 private const val K_MIN = "breath.minutes"
@@ -114,19 +115,19 @@ fun BreathingScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Un
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenHeader("Calm down · 4 in, 4 hold, 6 out", "Breathing", onBack)
+        ScreenHeader(tr("Calm down · 4 in, 4 hold, 6 out"), tr("Breathing"), onBack)
         BreathingCircle(
             frame = if (running || finished) timer.at(elapsed) else null,
             pulse = pulse, startPulse = startPulse, endPulse = endPulse, demo = demo, finished = finished
         )
         if (running) {
-            WidePill("Stop", {
+            WidePill(tr("Stop"), {
                 running = false; endPulse = pulseNow; finished = true
             })
         } else {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Kicker("How long")
+                    Kicker(tr("How long"))
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
                         BreathingTimer.CHOICES.forEach { m ->
                             val on = m == minutes
@@ -138,14 +139,14 @@ fun BreathingScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Un
                             ) { Text("$m min", color = if (on) c.bg else c.mu, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
                         }
                     }
-                    Toggle("Tick sound", "A soft tick at each change", sound) { sound = it; prefs.edit().putBoolean(K_SOUND, it).apply() }
-                    Toggle("Vibration", "A short buzz at each change", buzz) { buzz = it; prefs.edit().putBoolean(K_BUZZ, it).apply() }
+                    Toggle(tr("Tick sound"), tr("A soft tick at each change"), sound) { sound = it; prefs.edit().putBoolean(K_SOUND, it).apply() }
+                    Toggle(tr("Vibration"), tr("A short buzz at each change"), buzz) { buzz = it; prefs.edit().putBoolean(K_BUZZ, it).apply() }
                 }
             }
-            WidePill(if (finished) "Again" else "Start", {
+            WidePill(if (finished) tr("Again") else tr("Start"), {
                 finished = false; elapsed = 0; endPulse = null; startPulse = null; running = true
             }, strong = true)
-            if (!demo && strap !is StrapState.Connected) Kicker("Connect a strap to see your pulse before and after.")
+            if (!demo && strap !is StrapState.Connected) Kicker(tr("Connect a strap to see your pulse before and after."))
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -160,9 +161,9 @@ internal fun BreathingCircle(frame: BreathFrame?, pulse: Int?, startPulse: Int?,
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Kicker(
                     when {
-                        finished -> "Done"
-                        frame == null -> "Ready when you are"
-                        else -> "Breath ${frame.round} · ${clock(frame.remainingMs)} left"
+                        finished -> tr("Done")
+                        frame == null -> tr("Ready when you are")
+                        else -> tr("Breath {0} · {1} left", frame.round, clock(frame.remainingMs))
                     }, Color(0xFF9BA3AF), Modifier.weight(1f)
                 )
                 if (pulse != null) Kicker("$pulse bpm" + if (demo) " · sample" else "", c.pulse)
@@ -170,7 +171,7 @@ internal fun BreathingCircle(frame: BreathFrame?, pulse: Int?, startPulse: Int?,
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val scale = frame?.takeIf { !finished }?.scale ?: BreathingTimer.SMALL
                 val sky = c.sky
-                Canvas(Modifier.size(260.dp).semantics { contentDescription = frame?.phase?.word ?: "Breathing circle" }) {
+                Canvas(Modifier.size(260.dp).semantics { contentDescription = frame?.phase?.word ?: tr("Breathing circle") }) {
                     val r = size.minDimension / 2
                     drawCircle(Color(0x22FFFFFF), r, style = Stroke(2.dp.toPx()))
                     drawCircle(sky.copy(alpha = 0.22f), r * scale)
@@ -179,15 +180,15 @@ internal fun BreathingCircle(frame: BreathFrame?, pulse: Int?, startPulse: Int?,
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     when {
                         finished -> {
-                            Big("Well done", 30.sp, Color.White)
+                            Big(tr("Well done"), 30.sp, Color.White)
                             if (startPulse != null && endPulse != null) {
                                 Spacer(Modifier.height(6.dp))
-                                Body("Pulse $startPulse → $endPulse bpm", Color(0xFFC9CED6), 16.sp, FontWeight.Bold)
+                                Body(tr("Pulse {0} → {1} bpm", startPulse, endPulse), Color(0xFFC9CED6), 16.sp, FontWeight.Bold)
                             }
                         }
                         frame == null -> {
                             Big("4 · 4 · 6", 40.sp, Color.White)
-                            Kicker("in · hold · out", Color(0xFF9BA3AF))
+                            Kicker(tr("in · hold · out"), Color(0xFF9BA3AF))
                         }
                         else -> {
                             Big(frame.phase.word, 30.sp, Color.White)
@@ -196,7 +197,7 @@ internal fun BreathingCircle(frame: BreathFrame?, pulse: Int?, startPulse: Int?,
                     }
                 }
             }
-            if (startPulse != null && !finished) Kicker("Pulse at start $startPulse bpm", Color(0xFF9BA3AF))
+            if (startPulse != null && !finished) Kicker(tr("Pulse at start {0} bpm", startPulse), Color(0xFF9BA3AF))
         }
     }
 }

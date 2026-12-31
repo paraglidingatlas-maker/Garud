@@ -7,6 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /** The emergency contact and the SOS text. Garud never sends anything by itself. */
 object Sos {
@@ -50,17 +51,17 @@ object Sos {
         val clock = SimpleDateFormat("HH:mm 'UTC' d MMM", Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(Date(timeMs))
         val sb = StringBuilder()
-        if (test) sb.append("TEST ONLY, not a real emergency. ")
-        sb.append("SOS from Garud: I need help (paragliding).")
+        if (test) sb.append(tr("TEST ONLY, not a real emergency. "))
+        sb.append(tr("SOS from Garud: I need help (paragliding)."))
         if (lat != null && lon != null) {
-            sb.append("\nPosition: ").append(String.format(Locale.US, "%.5f, %.5f", lat, lon))
-            if (ageS != null && ageS > 60) sb.append(" (").append(ageS / 60).append(" min old)")
-            altM?.let { sb.append("\nAltitude: ").append(Math.round(it)).append(" m") }
+            sb.append(tr("\nPosition: ")).append(String.format(Locale.US, "%.5f, %.5f", lat, lon))
+            if (ageS != null && ageS > 60) sb.append(" (").append(ageS / 60).append(tr(" min old)"))
+            altM?.let { sb.append(tr("\nAltitude: ")).append(Math.round(it)).append(" m") }
             sb.append("\nMap: https://maps.google.com/?q=").append(String.format(Locale.US, "%.5f,%.5f", lat, lon))
         } else {
-            sb.append("\nPosition: not known (no GPS fix).")
+            sb.append(tr("\nPosition: not known (no GPS fix)."))
         }
-        sb.append("\nSent ").append(clock)
+        sb.append(tr("\nSent ")).append(clock)
         return sb.toString()
     }
 }

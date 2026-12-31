@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 4, I4-task: the competition-style task (turnpoints, start, goal) and where it is kept.
 
@@ -41,7 +42,7 @@ object TaskJson {
         }
         val g = o.optJSONArray("gates")
         return FlightTask(
-            name = o.optString("name", "Task"),
+            name = o.optString("name", tr("Task")),
             points = pts,
             startDir = StartDir.entries.firstOrNull { it.name == o.optString("startDir") } ?: StartDir.EXIT,
             startGatesUtc = g?.let { (0 until it.length()).map { i -> it.getString(i) } } ?: emptyList(),

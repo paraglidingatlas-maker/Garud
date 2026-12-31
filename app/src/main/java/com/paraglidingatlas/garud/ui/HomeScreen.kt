@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.compose.BackHandler
 import com.paraglidingatlas.garud.data.Look
 import java.util.Calendar
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 5, R1: a message under the grid; [openSettings] adds an "Open phone settings" button. */
 private data class HomeNotice(val text: String, val openSettings: Boolean = false)
@@ -113,7 +114,7 @@ fun HomeScreen(
     fun startFlight() {
         val lm = context.getSystemService(LocationManager::class.java)
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            notice = HomeNotice("Location is switched off. Turn it on in the phone's quick settings, then try again.")
+            notice = HomeNotice(tr("Location is switched off. Turn it on in the phone's quick settings, then try again."))
             return
         }
         notice = null
@@ -123,11 +124,11 @@ fun HomeScreen(
     // Wave 5, R1/R2: the permission ask shared by every Wave 5 screen; once Android stops showing its dialog,
     // the notice offers the phone's settings instead.
     val fine = Manifest.permission.ACCESS_FINE_LOCATION
-    val locationRefused = HomeNotice("Garud needs precise location to record a flight. Allow it in the phone's settings.", openSettings = true)
+    val locationRefused = HomeNotice(tr("Garud needs precise location to record a flight. Allow it in the phone's settings."), openSettings = true)
     val flightAsk = rememberPermissionAsk(Perms.flight()) {
         if (Perms.has(context, fine)) startFlight()
         else notice = if (Perms.refusedForGood(context, fine)) locationRefused
-            else HomeNotice("Garud needs precise location to record a flight. Tap Start again to allow it.")
+            else HomeNotice(tr("Garud needs precise location to record a flight. Tap Start again to allow it."))
     }
 
     val demo by DemoMode.on.collectAsStateWithLifecycle()
@@ -210,20 +211,20 @@ fun HomeScreen(
                     Column(Modifier.weight(1f)) {
                         Kicker(formatToday())
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Garud", color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
+                            Text(tr("Garud"), color = c.tx, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-0.8).sp)
                             if (demo) {
                                 Spacer(Modifier.width(8.dp))
-                                Text("Demo mode on", color = c.sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                                Text(tr("Demo mode on"), color = c.sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(c.sky.copy(alpha = 0.14f))
                                         .clickable(onClick = onSettings).padding(horizontal = 8.dp, vertical = 4.dp))
                             }
                         }
                     }
-                    RoundButton(if (dark) "☀" else "☾", "Light or dark") { Look.set(context, !dark) }
+                    RoundButton(if (dark) "☀" else "☾", tr("Light or dark")) { Look.set(context, !dark) }
                     Spacer(Modifier.width(8.dp))
-                    RoundButton("⚙", "Settings", onSettings)
+                    RoundButton("⚙", tr("Settings"), onSettings)
                     Spacer(Modifier.width(8.dp))
-                    Pill(if (edit) "Done" else "Edit", { edit = !edit }, strong = edit)
+                    Pill(if (edit) tr("Done") else tr("Edit"), { edit = !edit }, strong = edit)
                 }
 
                 // Moment switch
@@ -246,10 +247,10 @@ fun HomeScreen(
 
                 // Wave 5, R2: a layout without the Start tile gets a full-width Start button.
                 if (HomeTiles.needsStartButton(layout, edit)) {
-                    WidePill(if (demo) "Start simulated flight" else "Start flight", { onStart() }, strong = true)
+                    WidePill(if (demo) tr("Start simulated flight") else tr("Start flight"), { onStart() }, strong = true)
                 }
 
-                if (edit) Kicker("Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “${moment.label}”.", c.mu)
+                if (edit) Kicker(tr("Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “{0}”.", moment.label), c.mu)
 
                 // Wave 4, I4-task: an active task shows its tile at the end even when the layout has none.
                 val activeTask by com.paraglidingatlas.garud.data.TaskStore.active.collectAsStateWithLifecycle()
@@ -310,12 +311,12 @@ fun HomeScreen(
                 if (edit) {
                     val missing = HomeTiles.addable(layout, moment == Moment.LAUNCH, set.showTrophies) // G1 review
                     if (missing.isNotEmpty()) {
-                        Kicker("Add a tile")
+                        Kicker(tr("Add a tile"))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             missing.forEach { t -> Pill("+ ${t.label}", { save(layout + (t to t.sizes.first())) }) }
                         }
                     }
-                    Pill("Reset this layout", {
+                    Pill(tr("Reset this layout"), {
                         prefs.edit().remove("bento_${moment.name}").apply(); layoutVersion++
                     })
                 }
@@ -325,15 +326,15 @@ fun HomeScreen(
                 if (moment != Moment.LAUNCH) ProgressEntry { onScreen(Screen.Progress) } // G1, builder A; lead: not in "At launch" (safety rule 2): the Progress hub holds confidence, SIV log and licence
                 notice?.let { n ->
                     Body(n.text, c.orange, 14.sp)
-                    if (n.openSettings) Pill("Open phone settings", { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
+                    if (n.openSettings) Pill(tr("Open phone settings"), { Perms.openAppSettings(context) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
                 }
 
                 // Wave 5, R9: the logbook comes right after the grid: the five latest, then the full logbook and import.
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("Logbook", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    Text(tr("Logbook"), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     if (loaded != null) Kicker("${flights.size} flight${if (flights.size == 1) "" else "s"}")
                 }
-                if (loaded != null && flights.isEmpty()) Body("No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files.", c.mu, 14.sp)
+                if (loaded != null && flights.isEmpty()) Body(tr("No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files."), c.mu, 14.sp)
                 // Lead merge: the five latest as logbook rows (site, wing, the pilot's units), read on IO.
                 var latestRows by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.LogbookEntry>?>(null) }
                 LaunchedEffect(loaded) {
@@ -350,8 +351,8 @@ fun HomeScreen(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (flights.isNotEmpty()) Pill("All flights (${flights.size}) ›", onLogbook, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                    Pill("Import", onImport, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                    if (flights.isNotEmpty()) Pill(tr("All flights ({0}) ›", flights.size), onLogbook, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                    Pill(tr("Import"), onImport, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
 
                 // Before you fly: goal and SOS contact.
@@ -360,27 +361,27 @@ fun HomeScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BTile(Modifier.weight(1f).height(96.dp), onClick = onGoal) {
                         Column {
-                            Kicker("Goal")
-                            Text(goal?.name ?: "Not set", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                            Kicker(tr("Goal"))
+                            Text(goal?.name ?: tr("Not set"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (goal != null) c.tx else c.mu)
-                            Kicker(if (goal != null) "Glide page shows it" else "Tap to set one", if (goal != null) c.ok else c.mu)
+                            Kicker(if (goal != null) tr("Glide page shows it") else tr("Tap to set one"), if (goal != null) c.ok else c.mu)
                         }
                     }
                     BTile(Modifier.weight(1f).height(96.dp), onClick = onSos) {
                         Column {
-                            Kicker("SOS contact")
-                            Text(contact?.name ?: "Not set", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                            Kicker(tr("SOS contact"))
+                            Text(contact?.name ?: tr("Not set"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (contact != null) c.tx else c.mu)
-                            Kicker(if (contact != null) "Ready" else "Tap to set one", if (contact != null) c.ok else SosRed)
+                            Kicker(if (contact != null) tr("Ready") else tr("Tap to set one"), if (contact != null) c.ok else SosRed)
                         }
                     }
                 }
                 SitesHomeTile(onSites, onSite) // Wave 4, P3
                 HomeGearRetrieveRow(latest?.id?.takeIf { moment == Moment.LANDED }, onGear, onRetrieve)
-                Pill("Map", onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("Map"), onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 // Wave 5, R9: no pill that repeats a tile already on screen.
-                if (HomeTiles.showReadinessPill(shown)) Pill("Check readiness", onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                if (HomeTiles.showStatsPill(shown)) Pill("Monthly stats", onStats, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                if (HomeTiles.showReadinessPill(shown)) Pill(tr("Check readiness"), onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                if (HomeTiles.showStatsPill(shown)) Pill(tr("Monthly stats"), onStats, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 
                 // Strap and settings
                 Column(
@@ -389,15 +390,15 @@ fun HomeScreen(
                 ) {
                     Pill(
                         when {
-                            demo -> "Heart rate strap"
-                            strap is StrapState.Connected -> "Strap: ${strap.name}"
-                            strap is StrapState.Searching -> "Strap: searching…"
-                            else -> "Connect heart rate strap"
+                            demo -> tr("Heart rate strap")
+                            strap is StrapState.Connected -> tr("Strap: {0}", strap.name)
+                            strap is StrapState.Searching -> tr("Strap: searching…")
+                            else -> tr("Connect heart rate strap")
                         },
                         onStrap,
                         Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
                     )
-                    Pill("Settings: wing, units, voice, demo", onSettings, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                    Pill(tr("Settings: wing, units, voice, demo"), onSettings, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
                 Spacer(Modifier.height(20.dp))
             }
@@ -409,7 +410,7 @@ fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(id.label, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                            RoundButton("✕", "Close") { detail = null }
+                            RoundButton("✕", tr("Close")) { detail = null }
                         }
                         val s = if (Sz.L in id.sizes) Sz.L else if (Sz.M in id.sizes) Sz.M else id.sizes.first()
                         BentoGrid(listOf(id to s), false, {}, {}, {}, {}, { _, _ -> }) { t, z -> TileContent(t, z, data) }
@@ -422,19 +423,19 @@ fun HomeScreen(
 }
 
 private fun explain(id: TileId, demo: Boolean): String {
-    val sample = if (demo) " In demo mode the numbers are invented." else ""
+    val sample = if (demo) tr(" In demo mode the numbers are invented.") else ""
     return when (id) {
-        TileId.HERO -> "A one-line answer for the day: is your body ready, and when is the air best." + sample
-        TileId.READY -> "Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data." + sample
-        TileId.PULSE -> "Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off." + sample
-        TileId.HRV -> "Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested." + sample
-        TileId.SLEEP -> "Last night's sleep from your watch or ring, through Health Connect (Settings, Watch or ring)." + sample // Wave 6, 6.7
-        TileId.WIND -> "Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour." + sample
-        TileId.WINDOW -> "When thermals are workable today, and the best part of the day, from the forecast. A rough guess." + sample
-        TileId.FOCUS -> "One thing to work on today, taken from your last flights."
-        TileId.BREATHE -> "Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down."
-        TileId.MONTH -> "Your airtime over the last 30 days, by week."
-        TileId.GONOGO -> "Each hour today against your own limits: green inside, yellow close, red outside. Beta: a guide, you decide." + sample // Wave 7, 7.1
+        TileId.HERO -> tr("A one-line answer for the day: is your body ready, and when is the air best.") + sample
+        TileId.READY -> tr("Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data.") + sample
+        TileId.PULSE -> tr("Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off.") + sample
+        TileId.HRV -> tr("Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested.") + sample
+        TileId.SLEEP -> tr("Last night's sleep from your watch or ring, through Health Connect (Settings, Watch or ring).") + sample // Wave 6, 6.7
+        TileId.WIND -> tr("Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour.") + sample
+        TileId.WINDOW -> tr("When thermals are workable today, and the best part of the day, from the forecast. A rough guess.") + sample
+        TileId.FOCUS -> tr("One thing to work on today, taken from your last flights.")
+        TileId.BREATHE -> tr("Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down.")
+        TileId.MONTH -> tr("Your airtime over the last 30 days, by week.")
+        TileId.GONOGO -> tr("Each hour today against your own limits: green inside, yellow close, red outside. Beta: a guide, you decide.") + sample // Wave 7, 7.1
         else -> ""
     }
 }
@@ -454,7 +455,7 @@ private fun FlightRow(f: FlightSummary, onClick: () -> Unit) {
                 Text(formatDate(f.startMs), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (DemoFlights.isDemo(f.id)) {
                     Spacer(Modifier.width(8.dp))
-                    Text("Sample", color = c.sky, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    Text(tr("Sample"), color = c.sky, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.sky.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp))
                 }
             }

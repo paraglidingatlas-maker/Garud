@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the in-flight Task page shows: where the task stands and the final glide estimate. */
 data class TaskLive(
@@ -87,7 +88,7 @@ object TaskWatch {
                     // Spoken only with a wind estimate: a still-air glide can be far out into a headwind.
                     if (!saidFinal && started && !status.madeGoal && st.wind != null && (glide?.arrivalM ?: -1.0) >= 0) {
                         saidFinal = true
-                        Speech.say("Final glide", SpeechPriority.EVENT, "task.final")
+                        Speech.say(tr("Final glide"), SpeechPriority.EVENT, "task.final")
                     }
                     if (status.startMs == null) startLeft = null else if (startLeft == null) startLeft = status.leftM
                     _state.value = TaskLive(status, glide, hasWind = st.wind != null,
@@ -138,16 +139,16 @@ object TaskWatch {
 
     private fun tell(ctx: Context, task: FlightTask, e: TaskEvent) {
         when (e) {
-            is TaskEvent.StartOpen -> Speech.say("Start open", SpeechPriority.EVENT, "task.open")
-            is TaskEvent.InStartCylinder -> Speech.say("Start: you are in the cylinder", SpeechPriority.EVENT, "task.incyl")
+            is TaskEvent.StartOpen -> Speech.say(tr("Start open"), SpeechPriority.EVENT, "task.open")
+            is TaskEvent.InStartCylinder -> Speech.say(tr("Start: you are in the cylinder"), SpeechPriority.EVENT, "task.incyl")
             is TaskEvent.Tagged -> {
                 vibrate(ctx)
                 val line = when (e.kind) {
                     TpKind.TAKEOFF -> return
-                    TpKind.SSS -> "Start"
-                    TpKind.GOAL -> "Goal"
-                    TpKind.ESS -> "End of speed section"
-                    TpKind.TURN -> "Turnpoint ${task.number(e.index)} reached"
+                    TpKind.SSS -> tr("Start")
+                    TpKind.GOAL -> tr("Goal")
+                    TpKind.ESS -> tr("End of speed section")
+                    TpKind.TURN -> tr("Turnpoint {0} reached", task.number(e.index))
                 }
                 Speech.say(line, SpeechPriority.EVENT, "task.tag")
             }

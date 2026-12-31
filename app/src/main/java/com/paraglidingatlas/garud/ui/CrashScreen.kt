@@ -56,6 +56,7 @@ import com.paraglidingatlas.garud.record.CrashAlarm
 import com.paraglidingatlas.garud.record.CrashWatch
 import kotlinx.coroutines.delay
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 3, S3 (beta): shown over everything while a crash countdown or alert is on (see MainActivity). During the
@@ -79,7 +80,7 @@ fun CrashScreen(state: CrashState) {
     val sig = state.signal
     val message = remember(sig, state.test) {
         Sos.message(sig?.lat, sig?.lon, sig?.alt, System.currentTimeMillis(), null, test = state.test) +
-            "\nGarud detected a likely crash."
+            tr("\nGarud detected a likely crash.")
     }
     CrashContent(
         state = state, nowMs = now, contactName = contact?.name?.ifBlank { contact?.number },
@@ -107,10 +108,10 @@ fun CrashContent(
             Heading(state.test)
             Spacer(Modifier.weight(1f))
             Text(left.toString(), color = white, fontSize = 170.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
-                modifier = Modifier.semantics { contentDescription = "$left seconds to the alert" })
-            Text("seconds to the alert", color = faint, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                modifier = Modifier.semantics { contentDescription = tr("{0} seconds to the alert", left) })
+            Text(tr("seconds to the alert"), color = faint, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             Spacer(Modifier.height(14.dp))
-            Body("Your phone felt a hard impact and has been still since. If you are fine, tap I'm OK.", white, 17.sp, FontWeight.Bold)
+            Body(tr("Your phone felt a hard impact and has been still since. If you are fine, tap I'm OK."), white, 17.sp, FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             OkButton(onOk, 170)
         }
@@ -121,11 +122,11 @@ fun CrashContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Heading(state.test)
-        Text("Crash alert", color = white, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+        Text(tr("Crash alert"), color = white, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
         Body(CrashWatch.alertLine(state), white, 17.sp, FontWeight.Bold)
         val sig = state.signal
         if (sig?.lat != null && sig.lon != null) {
-            Body(String.format(Locale.US, "Position %.5f, %.5f", sig.lat, sig.lon) +
+            Body(String.format(Locale.US, tr("Position %.5f, %.5f"), sig.lat, sig.lon) +
                 (sig.alt?.let { ", ${Math.round(it)} m" } ?: ""), faint, 15.sp)
         }
         OkButton(onOk, 120)
@@ -133,19 +134,19 @@ fun CrashContent(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(if (state.test) "SOS text (TEST ONLY)" else "SOS text", color = SosRed, fontSize = 22.sp,
+            Text(if (state.test) tr("SOS text (TEST ONLY)") else tr("SOS text"), color = SosRed, fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             if (contactName != null) {
-                SosHoldButton("Hold to text $contactName", holdMs = 1500, onDone = onText)
+                SosHoldButton(tr("Hold to text {0}", contactName), holdMs = 1500, onDone = onText)
             } else {
-                Body("No emergency contact saved. Share the position with any app, or call 112.", Color(0xFF121418), 15.sp, FontWeight.Bold)
+                Body(tr("No emergency contact saved. Share the position with any app, or call 112."), Color(0xFF121418), 15.sp, FontWeight.Bold)
             }
-            RedOutline("Share position with any app", onShare)
-            RedOutline("Call 112", onCall)
-            Body("Garud cannot send texts by itself: you or a passer-by press send. It does not alert rescue services.",
+            RedOutline(tr("Share position with any app"), onShare)
+            RedOutline(tr("Call 112"), onCall)
+            Body(tr("Garud cannot send texts by itself: you or a passer-by press send. It does not alert rescue services."),
                 Color(0xFF4B5160), 14.sp)
         }
-        Body("Beeping every 10 seconds so you can be found, until I'm OK.", faint, 15.sp, FontWeight.Bold)
+        Body(tr("Beeping every 10 seconds so you can be found, until I'm OK."), faint, 15.sp, FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -154,7 +155,7 @@ fun CrashContent(
 private fun Heading(test: Boolean) {
     val faint = Color.White.copy(alpha = 0.82f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(if (test) "TEST: SIMULATED CRASH" else "CRASH DETECTED", color = Color.White, fontSize = 18.sp,
+        Text(if (test) tr("TEST: SIMULATED CRASH") else tr("CRASH DETECTED"), color = Color.White, fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
         Kicker(Live.BETA_TEXT, faint)
     }
@@ -165,9 +166,9 @@ private fun Heading(test: Boolean) {
 private fun OkButton(onOk: () -> Unit, heightDp: Int) {
     Box(
         Modifier.fillMaxWidth().height(heightDp.dp).clip(RoundedCornerShape(34.dp)).background(Color.White)
-            .clickable(role = Role.Button, onClick = onOk).semantics { contentDescription = "I'm OK" },
+            .clickable(role = Role.Button, onClick = onOk).semantics { contentDescription = tr("I'm OK") },
         contentAlignment = Alignment.Center
-    ) { Text("I'm OK", color = SosRed, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
+    ) { Text(tr("I'm OK"), color = SosRed, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
 }
 
 @Composable
@@ -193,7 +194,7 @@ fun CrashSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     var notifyOk by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(notificationsOn()) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifyOk = it }
     Spacer(Modifier.height(4.dp))
-    Text("Crash detection (beta)", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Crash detection (beta)"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -204,8 +205,8 @@ fun CrashSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             Spacer(Modifier.width(8.dp))
             Body(Live.BETA_TEXT + ".", c.mu, 13.sp)
         }
-        Toggle("Crash detection",
-            if (prefs.crashOn) "Alarm after a hard impact and no movement" else "Off",
+        Toggle(tr("Crash detection"),
+            if (prefs.crashOn) tr("Alarm after a hard impact and no movement") else tr("Off"),
             prefs.crashOn) { v ->
             onChange { it.copy(crashOn = v) }
             if (v && needsAsk && !notificationsOn()) {
@@ -213,39 +214,39 @@ fun CrashSettingsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             }
         }
         if (prefs.crashOn) {
-            Options("Impact", listOf(3.0, 4.0, 5.0, 6.0), prefs.crashG, { "${it.toInt()} g" }) { g -> onChange { it.copy(crashG = g) } }
-            Options("Countdown", listOf(30, 60, 90, 120), prefs.crashCountdownS, { "$it s" }) { s -> onChange { it.copy(crashCountdownS = s) } }
+            Options(tr("Impact"), listOf(3.0, 4.0, 5.0, 6.0), prefs.crashG, { "${it.toInt()} g" }) { g -> onChange { it.copy(crashG = g) } }
+            Options(tr("Countdown"), listOf(30, 60, 90, 120), prefs.crashCountdownS, { "$it s" }) { s -> onChange { it.copy(crashCountdownS = s) } }
         }
-        Body("After take-off, an impact over ${prefs.crashG.toInt()} g followed by 45 seconds of stillness (within 3 minutes) starts a loud alarm " +
-            "and a ${prefs.crashCountdownS} second countdown. If you do not tap I'm OK, the alert goes to your live link (when the " +
-            "live service is set up), the SOS text to your contact opens ready to send, and the phone beeps every 10 seconds.",
+        Body(tr("After take-off, an impact over {0} g followed by 45 seconds of stillness (within 3 minutes) starts a loud alarm ", prefs.crashG.toInt()) +
+            tr("and a {0} second countdown. If you do not tap I'm OK, the alert goes to your live link (when the ", prefs.crashCountdownS) +
+            tr("live service is set up), the SOS text to your contact opens ready to send, and the phone beeps every 10 seconds."),
             c.tx, 14.sp)
-        Body("It does not call rescue services or send texts by itself. It can miss a crash and can go off by mistake. " +
-            "While recording it reads the accelerometer about 50 times a second: a little more battery.", c.mu, 12.sp)
+        Body(tr("It does not call rescue services or send texts by itself. It can miss a crash and can go off by mistake. ") +
+            tr("While recording it reads the accelerometer about 50 times a second: a little more battery."), c.mu, 12.sp)
         if (needsAsk) {
             if (prefs.crashOn && !notifyOk) {
-                Body("Notifications are off for Garud. I'm OK from the lock screen needs them: allow notifications, or " +
-                    "open the app to stop the alarm.", c.orange, 13.sp, FontWeight.Bold)
-                Pill("Allow notifications", { try { ask.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) {} },
+                Body(tr("Notifications are off for Garud. I'm OK from the lock screen needs them: allow notifications, or ") +
+                    tr("open the app to stop the alarm."), c.orange, 13.sp, FontWeight.Bold)
+                Pill(tr("Allow notifications"), { try { ask.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) {} },
                     Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             } else {
-                Body("I'm OK from the lock screen needs notifications on for Garud.", c.mu, 12.sp)
+                Body(tr("I'm OK from the lock screen needs notifications on for Garud."), c.mu, 12.sp)
             }
         }
-        Pill("Test the alarm", { CrashAlarm.test(context) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-        Pill("Simulate a crash", {
+        Pill(tr("Test the alarm"), { CrashAlarm.test(context) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Pill(tr("Simulate a crash"), {
             val ok = CrashWatch.simulate(context)
             val text = when {
-                ok -> "Simulated flight started. The crash comes in about 30 seconds."
-                !prefs.crashOn -> "Turn crash detection on first."
-                else -> "Not while a flight is recording."
+                ok -> tr("Simulated flight started. The crash comes in about 30 seconds.")
+                !prefs.crashOn -> tr("Turn crash detection on first.")
+                else -> tr("Not while a flight is recording.")
             }
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-        Body("Simulate a crash starts a simulated flight that crashes about half a minute in, so you can see the whole " +
-            "chain. The alert is sent as TEST and the SOS text starts with TEST ONLY. Real flights are never simulated.",
+        Body(tr("Simulate a crash starts a simulated flight that crashes about half a minute in, so you can see the whole ") +
+            tr("chain. The alert is sent as TEST and the SOS text starts with TEST ONLY. Real flights are never simulated."),
             c.mu, 12.sp)
-        if (!Live.configured) Body("${Live.NOT_SET_UP_TEXT}: the alarm and the SOS text work, no alert goes online.", c.mu, 12.sp)
+        if (!Live.configured) Body(tr("{0}: the alarm and the SOS text work, no alert goes online.", Live.NOT_SET_UP_TEXT), c.mu, 12.sp)
     }
 }
 

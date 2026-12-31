@@ -38,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.osmdroid.util.GeoPoint
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** One of the tensest moments from the debrief, at [tMs]: the minutes around it, as in the finding view. */
 @Composable
@@ -70,15 +71,15 @@ fun MomentContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(if (m != null) "Tense moment ${n + 1} of ${moments.size}" else "Debrief", "Tense moment", onBack)
+        ScreenHeader(if (m != null) tr("Tense moment {0} of {1}", n + 1, moments.size) else tr("Debrief"), tr("Tense moment"), onBack)
         Spacer(Modifier.height(2.dp))
         val f = flight
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This moment could not be opened.", c.tx) }
-            WidePill("Back to debrief", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This moment could not be opened."), c.tx) }
+            WidePill(tr("Back to debrief"), onBack, strong = true)
             return@Column
         }
-        if (f == null) { Body("Loading…", c.mu); return@Column }
+        if (f == null) { Body(tr("Loading…"), c.mu); return@Column }
 
         val s = f.samples
         val t0 = s.first().t
@@ -92,24 +93,24 @@ fun MomentContent(
 
         BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("${formatDuration(at.elapsedS)} into the flight", c.softTx)
+                Kicker(tr("{0} into the flight", formatDuration(at.elapsedS)), c.softTx)
                 val phase = Stress.phaseAt(s, f.events, i)
                 Body(
-                    "${phase.replaceFirstChar { it.uppercase() }}, pulse ${at.hr ?: "—"} bpm" +
-                        (level?.let { ", stress from pulse ${(it * 100).roundToInt()} of 100" } ?: "") + ".",
+                    tr("{0}, pulse {1} bpm", phase.replaceFirstChar { it.uppercase() }, at.hr ?: "—") +
+                        (level?.let { tr(", stress from pulse {0} of 100", (it * 100).roundToInt()) } ?: "") + ".",
                     c.tx, 16.sp, FontWeight.SemiBold
                 )
-                stress?.let { Kicker("Confidence ${it.confidence.label} · ${Stress.baselineText(it.baseline)}", c.softTx) }
+                stress?.let { Kicker(tr("Confidence {0} · {1}", it.confidence.label, Stress.baselineText(it.baseline)), c.softTx) }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Stat("Altitude", u.alt(at.altM), u.alt, c.sky, Modifier.weight(1f))
-            Stat("Climb", u.climb(at.climb), u.climb, if (at.climb >= 0.3f) c.ok else c.tx, Modifier.weight(1f))
+            Stat(tr("Altitude"), u.alt(at.altM), u.alt, c.sky, Modifier.weight(1f))
+            Stat(tr("Climb"), u.climb(at.climb), u.climb, if (at.climb >= 0.3f) c.ok else c.tx, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Stat("Ground speed", u.speed(at.speedMs.toDouble()), u.speed, c.tx, Modifier.weight(1f))
-            Stat("Pulse", at.hr?.toString() ?: "—", "bpm", c.pulse, Modifier.weight(1f))
+            Stat(tr("Ground speed"), u.speed(at.speedMs.toDouble()), u.speed, c.tx, Modifier.weight(1f))
+            Stat(tr("Pulse"), at.hr?.toString() ?: "—", "bpm", c.pulse, Modifier.weight(1f))
         }
 
         // Four minutes around the moment, altitude coloured by stress.
@@ -117,17 +118,17 @@ fun MomentContent(
         val minutes = ((s[win.last].t - s[win.first].t) / 60_000.0).roundToInt()
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("$minutes minutes around it", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                Kicker("Altitude")
+                Text(tr("{0} minutes around it", minutes), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Kicker(tr("Altitude"))
                 val idx = stress?.index?.subList(win.first, win.last + 1)
                 if (idx != null) {
-                    StressLineChart(part.map { it.gpsAlt.toFloat() }, idx, "Altitude around the moment, coloured by stress", mark, 84.dp, label)
+                    StressLineChart(part.map { it.gpsAlt.toFloat() }, idx, tr("Altitude around the moment, coloured by stress"), mark, 84.dp, label)
                     StressLegend(Modifier.fillMaxWidth())
-                } else BentoChart(part.map { it.gpsAlt.toFloat() }, c.sky, "Altitude around the moment", mark, 84.dp, label)
-                Kicker("Climb")
-                BentoChart(part.map { it.vario }, c.ok, "Climb around the moment", mark, 70.dp, label)
-                Kicker("Pulse")
-                BentoChart(part.map { it.hr?.toFloat() }, c.pulse, "Pulse around the moment", mark, 70.dp, label)
+                } else BentoChart(part.map { it.gpsAlt.toFloat() }, c.sky, tr("Altitude around the moment"), mark, 84.dp, label)
+                Kicker(tr("Climb"))
+                BentoChart(part.map { it.vario }, c.ok, tr("Climb around the moment"), mark, 70.dp, label)
+                Kicker(tr("Pulse"))
+                BentoChart(part.map { it.hr?.toFloat() }, c.pulse, tr("Pulse around the moment"), mark, 70.dp, label)
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
                     Kicker(formatDuration((s[win.first].t - t0) / 1000), modifier = Modifier.weight(1f))
                     Kicker(formatDuration((s[win.last].t - t0) / 1000))
@@ -146,10 +147,10 @@ fun MomentContent(
         }
 
         if (m != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Step("‹ Previous", n > 0, Modifier.weight(1f)) { onOpen(moments[n - 1].tMs) }
-            Step("Next ›", n < moments.lastIndex, Modifier.weight(1f)) { onOpen(moments[n + 1].tMs) }
+            Step(tr("‹ Previous"), n > 0, Modifier.weight(1f)) { onOpen(moments[n - 1].tMs) }
+            Step(tr("Next ›"), n < moments.lastIndex, Modifier.weight(1f)) { onOpen(moments[n + 1].tMs) }
         }
-        WidePill("Back to debrief", onBack)
+        WidePill(tr("Back to debrief"), onBack)
         Spacer(Modifier.height(16.dp))
     }
 }

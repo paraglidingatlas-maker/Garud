@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 7, 7.3: return after a scare. The plan is pure ([ScarePlans]); [ScareStore] keeps it in files/scare-plan.json.
 
@@ -33,16 +34,16 @@ object ScarePlans {
     const val NEAR_USUAL = 0.5
 
     val STEPS = listOf(
-        ScareStep("talk", "Talk it through",
-            "With an instructor or a pilot you trust: what happened, and what you would do next time."),
-        ScareStep("ground", "Ground handling session",
-            "Time with the wing on the ground brings back the feel for it."),
-        ScareStep("calm", "Calm-air flights at a familiar site",
-            "Morning or evening air, at a site you know well."),
-        ScareStep("local", "Short local flights in light thermals",
-            "Stay near take-off and the landing field."),
-        ScareStep("normal", "Back to your normal flying",
-            "When your confidence ratings are back near your usual.")
+        ScareStep("talk", tr("Talk it through"),
+            tr("With an instructor or a pilot you trust: what happened, and what you would do next time.")),
+        ScareStep("ground", tr("Ground handling session"),
+            tr("Time with the wing on the ground brings back the feel for it.")),
+        ScareStep("calm", tr("Calm-air flights at a familiar site"),
+            tr("Morning or evening air, at a site you know well.")),
+        ScareStep("local", tr("Short local flights in light thermals"),
+            tr("Stay near take-off and the landing field.")),
+        ScareStep("normal", tr("Back to your normal flying"),
+            tr("When your confidence ratings are back near your usual."))
     )
 
     const val INTRO = "Most pilots have a scare at some point. Go at your own pace; an instructor can help you set the steps."
@@ -61,7 +62,7 @@ object ScarePlans {
     }
 
     /** "2 of 5 steps done". */
-    fun progressText(p: ScarePlan): String = "${progress(p)} of ${STEPS.size} steps done"
+    fun progressText(p: ScarePlan): String = tr("{0} of {1} steps done", progress(p), STEPS.size)
 
     /** Marks a flight; marking the same flight again keeps its plan. */
     fun mark(plans: List<ScarePlan>, flightId: String, flightMs: Long, nowMs: Long): List<ScarePlan> =
@@ -92,16 +93,16 @@ object ScarePlans {
     fun compareText(b: BeforeAfter, finished: Boolean): String {
         fun f(v: Double) = String.format(java.util.Locale.UK, "%.1f", v)
         fun n(k: Int) = if (k == 1) "1 flight" else "$k flights"
-        val before = b.before?.let { "Your usual confidence ${f(it)} of 5 (${n(b.beforeN)})." } ?: "No rated flights before the scare."
-        val label = if (finished) "After" else "Since the scare"
-        val after = b.after?.let { "$label ${f(it)} (${n(b.afterN)})." } ?: "No rated flights since the scare yet."
+        val before = b.before?.let { tr("Your usual confidence {0} of 5 ({1}).", f(it), n(b.beforeN)) } ?: tr("No rated flights before the scare.")
+        val label = if (finished) tr("After") else tr("Since the scare")
+        val after = b.after?.let { "$label ${f(it)} (${n(b.afterN)})." } ?: tr("No rated flights since the scare yet.")
         return "$before $after"
     }
 
     /** One neutral line on the comparison; nothing is judged. */
     fun nearText(b: BeforeAfter): String? = when (b.backNearUsual) {
-        true -> "Your ratings are back near your usual."
-        false -> "Your ratings are still below your usual. That is fine: take the time you need."
+        true -> tr("Your ratings are back near your usual.")
+        false -> tr("Your ratings are still below your usual. That is fine: take the time you need.")
         null -> null
     }
 

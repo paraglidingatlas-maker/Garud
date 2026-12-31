@@ -33,6 +33,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 3, S2: what live tracking is doing, for the in-flight chip and settings. */
 data class LiveStatus(
@@ -52,11 +53,11 @@ data class LiveStatus(
     val chip: String?
         get() = when (kind) {
             Kind.OFF -> null
-            Kind.NOT_SET_UP -> "Live · not set up"
-            Kind.SENDING -> "Live"
+            Kind.NOT_SET_UP -> tr("Live · not set up")
+            Kind.SENDING -> tr("Live")
             Kind.QUEUED -> when {
-                offline -> "Live · no signal"
-                else -> "Live · $queued queued"
+                offline -> tr("Live · no signal")
+                else -> tr("Live · {0} queued", queued)
             }
         }
 }
@@ -124,7 +125,7 @@ class LiveFeedLogic(
 
         /** The name on the link: the pilot's name (or "Pilot"), with "TEST " in front for a simulated flight. */
         fun trackName(pilotName: String, simulated: Boolean): String =
-            ((if (simulated) "TEST " else "") + pilotName.trim().ifBlank { "Pilot" }).take(40)
+            ((if (simulated) "TEST " else "") + pilotName.trim().ifBlank { tr("Pilot") }).take(40)
     }
 }
 

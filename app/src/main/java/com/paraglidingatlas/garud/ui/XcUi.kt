@@ -72,6 +72,7 @@ import org.osmdroid.views.overlay.Overlay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 4, I4-score: the cross-country score on the Map page, in the debrief and in the stats.
 
@@ -79,7 +80,7 @@ import java.util.Locale
 fun xcChipText(l: XcLive?, u: Units): String? {
     l ?: return null
     val open = l.openFaiKm; val close = l.closeKm
-    if (open != null && close != null) return "FAI ${u.dist(open * 1000)} ${u.dist}, close ${u.dist(close * 1000)} ${u.dist}"
+    if (open != null && close != null) return tr("FAI {0} {1}, close {2} {1}", u.dist(open * 1000), u.dist, u.dist(close * 1000))
     val b = l.best ?: return null
     return "XC ${u.dist(b.km * 1000)} ${u.dist} ${b.type.short}"
 }
@@ -114,12 +115,12 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cross-country", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                Text(tr("Cross-country"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 // Sample flights are scored, marked, and left out of the season.
-                Kicker(if (f != null && DemoFlights.isDemo(f.summary.id)) "Sample · ${XcRules.LEAGUE}" else XcRules.LEAGUE)
+                Kicker(if (f != null && DemoFlights.isDemo(f.summary.id)) tr("Sample · {0}", XcRules.LEAGUE) else XcRules.LEAGUE)
             }
             if (best == null) {
-                Body("Too short to score.", c.mu, 14.sp)
+                Body(tr("Too short to score."), c.mu, 14.sp)
                 return@Column
             }
             Row(verticalAlignment = Alignment.Bottom) {
@@ -138,14 +139,14 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
                     ) {
                         Kicker(t.label, if (on) c.softTx else c.mu)
                         Text(r?.let { pts(it.points) } ?: "–", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                        Kicker(r?.let { "${u.dist(it.km * 1000)} ${u.dist}" } ?: "not flown", if (on) c.softTx else c.mu)
+                        Kicker(r?.let { "${u.dist(it.km * 1000)} ${u.dist}" } ?: tr("not flown"), if (on) c.softTx else c.mu)
                     }
                 }
             }
             val track = remember(f) { f?.samples?.let { ss -> val step = ss.size / 1500 + 1; ss.filterIndexed { i, _ -> i % step == 0 }.map { doubleArrayOf(it.lat, it.lon) } } ?: emptyList() }
             XcRouteMap(best, track, Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp)))
             Kicker(XcRules.NOTE)
-            WidePill("Upload to XContest", onUpload)
+            WidePill(tr("Upload to XContest"), onUpload)
         }
     }
 }
@@ -159,9 +160,9 @@ private fun uploadToXContest(context: Context, id: String, igc: java.io.File?) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/octet-stream")
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "Garud flight $id.igc")
+        .putExtra(Intent.EXTRA_SUBJECT, tr("Garud flight {0}.igc", id))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(send, "Save or share the IGC for XContest"))
+    context.startActivity(Intent.createChooser(send, tr("Save or share the IGC for XContest")))
 }
 
 // ---------- the route map ----------
@@ -323,18 +324,18 @@ fun XcSeasonTile(s: XcSeason) {
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Season score", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                Text(tr("Season score"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 Kicker(XcRules.LEAGUE)
             }
             if (s.best == null) {
-                Body("No scored flights in the last 12 months yet. Sample flights are not counted.", c.mu, 14.sp)
+                Body(tr("No scored flights in the last 12 months yet. Sample flights are not counted."), c.mu, 14.sp)
                 return@Column
             }
             ValueUnit(pts(s.points), "points", 40.sp, c.orange)
-            Kicker("Best ${s.counted.size} of ${s.scored} flight${if (s.scored == 1) "" else "s"}, last 12 months")
+            Kicker(tr("Best {0} of {1} flight{2}, last 12 months", s.counted.size, s.scored, if (s.scored == 1) "" else "s"))
             val b = s.best.best!!
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Best flight")
+                Kicker(tr("Best flight"))
                 Spacer(Modifier.width(10.dp))
                 Text("${pts(b.points)} · ${b.type.label} ${u.dist(b.km * 1000)} ${u.dist} · ${SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(s.best.startMs))}",
                     color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,

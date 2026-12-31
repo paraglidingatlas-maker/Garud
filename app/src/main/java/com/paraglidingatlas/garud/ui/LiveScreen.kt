@@ -71,6 +71,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** How the climb is coloured: lift green, strong sink orange, everything between neutral. */
 enum class Air { LIFT, NEUTRAL, SINK }
@@ -346,8 +347,8 @@ fun LiveContent(
                         Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
                         Text(
                             // Wave 5, R10: glove mode drops "Rec" to make room for the bigger buttons; narrow phones too.
-                            if (live.hasFix) (if (glove || compact) "" else "Rec  ") + (if (compact) StatusRow.shortDuration(elapsedS) else formatDuration(elapsedS))
-                            else if (glove || compact) "No GPS" else "Waiting for GPS",
+                            if (live.hasFix) (if (glove || compact) "" else tr("Rec  ")) + (if (compact) StatusRow.shortDuration(elapsedS) else formatDuration(elapsedS))
+                            else if (glove || compact) tr("No GPS") else tr("Waiting for GPS"),
                             color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                             maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
@@ -363,7 +364,7 @@ fun LiveContent(
                 Spacer(Modifier.width(8.dp))
                 if (live.demo) {
                     Text(
-                        "Sim", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                        tr("Sim"), color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.sky.copy(alpha = 0.14f))
                             .padding(horizontal = if (compact) 6.dp else 10.dp, vertical = 6.dp)
                     )
@@ -377,7 +378,7 @@ fun LiveContent(
                         .clickable(enabled = !locked, onClick = onSound).padding(horizontal = if (glove) 16.dp else 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (soundOn) (if (glove || compact) "Sound" else "Sound on") else "Muted", color = if (soundOn) c.tx else inkOn(c.warn),
+                    Text(if (soundOn) (if (glove || compact) tr("Sound") else tr("Sound on")) else tr("Muted"), color = if (soundOn) c.tx else inkOn(c.warn),
                         fontSize = if (glove) 19.sp else 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, softWrap = false)
                 }
                 }
@@ -418,8 +419,8 @@ fun LiveContent(
         }
         // Wave 5, R10: locked, the land button gives way to hold to unlock (1 s), in the same place.
         val hold: @Composable () -> Unit = {
-            if (locked) HoldButton("Hold to unlock", holdMs = 1000) { locked = false }
-            else HoldButton("Hold to land and save", onDone = onEnd)
+            if (locked) HoldButton(tr("Hold to unlock"), holdMs = 1000) { locked = false }
+            else HoldButton(tr("Hold to land and save"), onDone = onEnd)
         }
         // Build 3: sideways the tabs and the hold button share one row, so the pages keep the height.
         if (sidewaysFrame) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -442,8 +443,8 @@ internal fun LiveSosSheet(
         System.currentTimeMillis(), 0, test = live.demo
     )
     val line = if (live.hasFix) String.format(Locale.US, "%.5f, %.5f · %s m", live.lat, live.lon, formatThousands(live.altM.roundToInt()))
-        else "No GPS fix yet: the text will say the position is not known."
-    SosSheet(contact, (if (live.demo) "Simulated flight. " else "") + line,
+        else tr("No GPS fix yet: the text will say the position is not known.")
+    SosSheet(contact, (if (live.demo) tr("Simulated flight. ") else "") + line,
         onText = { onSosText(msg) }, onShare = { onSosShare(msg) }, onCall = onSosCall, onClose = onClose)
 }
 
@@ -496,18 +497,18 @@ private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, n
         // Wave 6, 6.2: while circling the thermal assistant takes the vario ring's place; the climb number stays.
         val assist = rememberAssistView(t.fixes, live.wind, live.hasBarometer, assistOn)
         // Wave 8, 8.7: a screen reader hears the big tile as one thing.
-        val heroWords = (if (live.vario >= 0f) "Climb " else "Sink ") + u.climb(live.vario) + " " + u.climb +
-            (avg30?.let { ", 30 second average " + u.climb(it) } ?: "")
+        val heroWords = (if (live.vario >= 0f) tr("Climb ") else tr("Sink ")) + u.climb(live.vario) + " " + u.climb +
+            (avg30?.let { tr(", 30 second average ") + u.climb(it) } ?: "")
         BTile(heroM.clearAndSetSemantics { contentDescription = heroWords }, bg = tileColor, fg = Color.White, pad = 16.dp) {
             if (assistOn) ThermalAssistHero(
                 u.climb(live.vario), avg30?.let { u.climb(it) } ?: "—", u.climb,
-                when (air) { Air.LIFT -> "Climbing"; Air.SINK -> "Strong sink"; Air.NEUTRAL -> if (live.vario >= 0f) "Climb" else "Sink" },
+                when (air) { Air.LIFT -> tr("Climbing"); Air.SINK -> tr("Strong sink"); Air.NEUTRAL -> if (live.vario >= 0f) tr("Climb") else tr("Sink") },
                 assist, live.trackDeg, northUp
             ) else
             Box(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        when (air) { Air.LIFT -> "Climbing"; Air.SINK -> "Strong sink"; Air.NEUTRAL -> if (live.vario >= 0f) "Climb" else "Sink" },
+                        when (air) { Air.LIFT -> tr("Climbing"); Air.SINK -> tr("Strong sink"); Air.NEUTRAL -> if (live.vario >= 0f) tr("Climb") else tr("Sink") },
                         color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp, fontWeight = FontWeight.Bold,
                         fontFamily = InterTight, modifier = Modifier.weight(1f)
                     )
@@ -536,17 +537,17 @@ private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, n
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(112.dp)) {
                 Column {
-                    Row { Kicker("Altitude", modifier = Modifier.weight(1f)); AglKicker() } // Wave 6, 6.4
+                    Row { Kicker(tr("Altitude"), modifier = Modifier.weight(1f)); AglKicker() } // Wave 6, 6.4
                     ValueUnit(if (live.hasFix) u.alt(live.altM) else "—", u.alt, 40.sp, c.sky)
                     // Review fix (screenshots): the altimeter setting on the bottom line, where it has room on a narrow phone.
-                    if (!live.hasBarometer) Kicker("Climb from GPS", c.warn)
+                    if (!live.hasBarometer) Kicker(tr("Climb from GPS"), c.warn)
                     else if (avg30 != null) Kicker("${live.altLabel} · " + u.perMinute(avg30.toDouble()), if (avg30 >= 0) c.ok else c.pulse)
                     else Kicker(live.altLabel)
                 }
             }
             BTile(Modifier.weight(1f).height(112.dp)) {
                 Column {
-                    Kicker("Ground speed")
+                    Kicker(tr("Ground speed"))
                     ValueUnit(if (live.hasFix) u.speed(live.speedMs.toDouble()) else "—", u.speed, 40.sp)
                     WindLine(live.wind)
                 }
@@ -598,13 +599,13 @@ private fun PulseTile(hr: Int?, trend: List<Float>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(150.dp)) {
                 val (zone, col) = when {
-                    hr == null -> "no strap" to c.mu
-                    hr > 140 -> "high · breathe out" to c.warn
+                    hr == null -> tr("no strap") to c.mu
+                    hr > 140 -> tr("high · breathe out") to c.warn
                     hr > 115 -> "working" to c.mu
                     else -> "calm" to c.ok
                 }
                 Row {
-                    Kicker("Pulse · ")
+                    Kicker(tr("Pulse · "))
                     Kicker(zone, col)
                 }
                 ValueUnit(hr?.toString() ?: "—", "bpm", 36.sp, if (hr == null) c.mu else c.pulse)
@@ -626,8 +627,8 @@ private fun PulseTile(hr: Int?, trend: List<Float>) {
 private fun WindLine(wind: Wind?) {
     val c = LocalBento.current
     val u = LocalUnits.current
-    if (wind == null) Kicker("Wind: circle once", c.mu)
-    else Kicker("Wind ${u.speed(wind.speed)} ${u.speed} from ${compass(wind.fromDeg)}", c.sky)
+    if (wind == null) Kicker(tr("Wind: circle once"), c.mu)
+    else Kicker(tr("Wind {0} {1} from {2}", u.speed(wind.speed), u.speed, compass(wind.fromDeg)), c.sky)
 }
 
 /** The numbers both the Glide and Map pages use: legs to the goal and to take-off, with the wind. */
@@ -662,7 +663,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                     // With a goal the speed to fly sits here, so the goal tile fits under the hero on a small phone.
                     StfHeader(live, t, stf, Modifier.fillMaxWidth())
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Glide over ground", color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp,
+                    Text(tr("Glide over ground"), color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     Text("last 30 s", color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                 }
@@ -679,12 +680,12 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                             Text(" : 1", color = Color.White.copy(alpha = 0.7f), fontSize = (big * 0.34f).coerceAtMost(30f).sp, fontWeight = FontWeight.ExtraBold,
                                 fontFamily = InterTight, modifier = Modifier.padding(bottom = (big * 0.15f).dp))
                         }
-                        if (caption) Text("glide · last 30 s", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
+                        if (caption) Text(tr("glide · last 30 s"), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold, fontFamily = InterTight, maxLines = 1)
                     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (live.vario > 0f) "Climbing" else "—", color = Color.White, fontSize = minOf(52f, big).sp,
+                        Text(if (live.vario > 0f) tr("Climbing") else "—", color = Color.White, fontSize = minOf(52f, big).sp,
                             fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                        if (room >= 80.dp) Text("Glide shows once you are on a straight glide", color = Color.White.copy(alpha = 0.7f),
+                        if (room >= 80.dp) Text(tr("Glide shows once you are on a straight glide"), color = Color.White.copy(alpha = 0.7f),
                             fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight, textAlign = TextAlign.Center)
                     }
                 }
@@ -694,10 +695,10 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                     Spacer(Modifier.height(6.dp))
                     Text(
                         when {
-                            g.arrivalM == null -> "No progress into this wind"
-                            g.arrivalM!! >= 0 -> "Arrive ${u.height(g.arrivalM!!)} above ${goal.name}"
-                            else -> "${u.height(g.arrivalM!!)} short of ${goal.name}"
-                        } + if (l.assumedSink) " · at trim" else "",
+                            g.arrivalM == null -> tr("No progress into this wind")
+                            g.arrivalM!! >= 0 -> tr("Arrive {0} above {1}", u.height(g.arrivalM!!), goal.name)
+                            else -> tr("{0} short of {1}", u.height(g.arrivalM!!), goal.name)
+                        } + if (l.assumedSink) tr(" · at trim") else "",
                         color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
@@ -705,7 +706,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                     GlideSide(ratio, Modifier.fillMaxWidth().height(if (roomy) 64.dp else 44.dp))
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        ratio?.let { "Each ${u.dist} forward costs ${u.height((if (u.distUnit == com.paraglidingatlas.garud.data.DistUnit.MI) Units.M_PER_MI else 1000.0) / it)} of height" } ?: " ",
+                        ratio?.let { tr("Each {0} forward costs {1} of height", u.dist, u.height((if (u.distUnit == com.paraglidingatlas.garud.data.DistUnit.MI) Units.M_PER_MI else 1000.0) / it)) } ?: " ",
                         color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
@@ -718,7 +719,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
-                    Kicker(if ((sink30 ?: -1f) > 0f) "Climb · 30 s" else "Sink · 30 s")
+                    Kicker(if ((sink30 ?: -1f) > 0f) tr("Climb · 30 s") else tr("Sink · 30 s"))
                     ValueUnit(sink30?.let { u.climb(it) } ?: "—", u.climb, 36.sp, if ((sink30 ?: 0f) <= -2.5f) c.orange else c.tx)
                     // Height above ground on its own line: next to the label it squeezed both on a small phone.
                     AglKicker()
@@ -726,7 +727,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
             }
             BTile(Modifier.weight(1f).height(104.dp)) {
                 Column {
-                    Kicker("Ground speed · 30 s")
+                    Kicker(tr("Ground speed · 30 s"))
                     ValueUnit(speed30?.let { u.speed(it.toDouble()) } ?: "—", u.speed, 36.sp)
                     WindLine(live.wind)
                 }
@@ -773,7 +774,7 @@ private fun GoalHorizon(leg: Glide.Leg, modifier: Modifier) {
     val reach = leg.arrivalM != null && leg.arrivalM!! >= 0
     val profile = LocalSafety.current.goalProfile
     Box(modifier) {
-    if (profile != null) Text("terrain beta", color = Color.White.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+    if (profile != null) Text(tr("terrain beta"), color = Color.White.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
         fontFamily = InterTight, maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(end = 26.dp))
     Canvas(Modifier.fillMaxSize()) {
         val left = 18.dp.toPx()
@@ -816,18 +817,18 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?, home: Glide.
     val c = LocalBento.current
     val u = LocalUnits.current
     BTile(Modifier.fillMaxWidth().height(110.dp)) {
-        if (leg == null) { Column { Kicker("Goal · ${goal.name}"); Body("Waiting for GPS.", c.mu, 15.sp) }; return@BTile }
+        if (leg == null) { Column { Kicker(tr("Goal · {0}", goal.name)); Body(tr("Waiting for GPS."), c.mu, 15.sp) }; return@BTile }
         val (verdict, col) = when (leg.reach) {
-            Glide.Reach.EASY -> "In reach" to c.ok
-            Glide.Reach.TIGHT -> "Tight" to c.warn
-            else -> "Out of reach" to c.warn
+            Glide.Reach.EASY -> tr("In reach") to c.ok
+            Glide.Reach.TIGHT -> tr("Tight") to c.warn
+            else -> tr("Out of reach") to c.warn
         }
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TurnArrow(live.trackDeg?.let { Glide.turn(it.toDouble(), leg.bearingDeg).toFloat() }, Modifier.size(50.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Kicker("Goal · ${goal.name}")
+                    Kicker(tr("Goal · {0}", goal.name))
                     ValueUnit(u.dist(leg.distM), u.dist, 32.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -835,10 +836,10 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?, home: Glide.
                     val turn = live.trackDeg?.let { Glide.turn(it.toDouble(), leg.bearingDeg) }
                     Kicker(
                         when {
-                            turn == null -> "Head ${compass(leg.bearingDeg)}"
-                            kotlin.math.abs(turn) < 10 -> "Straight ahead"
-                            turn > 0 -> "Turn ${turn.roundToInt()}° right"
-                            else -> "Turn ${(-turn).roundToInt()}° left"
+                            turn == null -> tr("Head {0}", compass(leg.bearingDeg))
+                            kotlin.math.abs(turn) < 10 -> tr("Straight ahead")
+                            turn > 0 -> tr("Turn {0}° right", turn.roundToInt())
+                            else -> tr("Turn {0}° left", (-turn).roundToInt())
                         }
                     )
                 }
@@ -849,11 +850,11 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?, home: Glide.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(hc))
                     Spacer(Modifier.width(6.dp))
-                    Text("Take-off ${u.dist(home.distM)} ${u.dist} · $hv" + homeArrival(home, u),
+                    Text(tr("Take-off {0} {1} · {2}", u.dist(home.distM), u.dist, hv) + homeArrival(home, u),
                         color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-            } else Kicker("Take-off: waiting for GPS")
+            } else Kicker(tr("Take-off: waiting for GPS"))
         }
     }
 }
@@ -863,10 +864,10 @@ private fun GoalTile(live: LiveState, goal: Place, leg: Glide.Leg?, home: Glide.
 private fun homeVerdict(leg: Glide.Leg): Pair<String, Color> {
     val c = LocalBento.current
     return when {
-        leg.distM < 300 -> "Over take-off" to c.ok
-        leg.reach == Glide.Reach.EASY -> "Within glide" to c.ok
-        leg.reach == Glide.Reach.TIGHT -> "Tight" to c.warn
-        else -> "Out of glide" to c.warn
+        leg.distM < 300 -> tr("Over take-off") to c.ok
+        leg.reach == Glide.Reach.EASY -> tr("Within glide") to c.ok
+        leg.reach == Glide.Reach.TIGHT -> tr("Tight") to c.warn
+        else -> tr("Out of glide") to c.warn
     }
 }
 
@@ -899,13 +900,13 @@ private fun TakeoffTile(live: LiveState, leg: Glide.Leg?) {
     val u = LocalUnits.current
     BTile(Modifier.fillMaxWidth().height(96.dp)) {
         if (leg == null) {
-            Column { Kicker("Back to take-off"); Body("Waiting for GPS.", c.mu, 15.sp) }
+            Column { Kicker(tr("Back to take-off")); Body(tr("Waiting for GPS."), c.mu, 15.sp) }
             return@BTile
         }
         val (verdict, col) = homeVerdict(leg)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("Back to take-off" + if (live.wind == null) " · still air" else " · with wind")
+                Kicker(tr("Back to take-off") + if (live.wind == null) tr(" · still air") else tr(" · with wind"))
                 ValueUnit(u.dist(leg.distM), u.dist, 34.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -946,23 +947,23 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
             // Wave 4: with a task active, the Task page and the next-turnpoint chip give the distances; no second goal figure.
             if (nav.goal != null && g != null && task?.status == null) MapChip(
                 "${nav.goal.name}  ${u.dist(g.distM)} ${u.dist}  " +
-                    (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: "no progress"),
+                    (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: tr("no progress")),
                 if (g.reach == Glide.Reach.NO) c.warn else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
             // Wave 4, I4-task: the next turnpoint and the distance to its edge.
             task?.status?.let { s -> s.next?.let { i -> s.toEdgeM?.let { d ->
                 MapChip("${s.task.points[i].place.name}  ${u.dist(d)} ${u.dist}", c.orange)
             } } }
-            live.wind?.let { MapChip("Wind ${u.speed(it.speed)} ${u.speed} from ${compass(it.fromDeg)}", c.sky) }
+            live.wind?.let { MapChip(tr("Wind {0} {1} from {2}", u.speed(it.speed), u.speed, compass(it.fromDeg)), c.sky) }
             // Wave 4, I4-score: the live cross-country score
             val xc by com.paraglidingatlas.garud.record.XcWatch.live.collectAsStateWithLifecycle()
             xcChipText(xc, u)?.let { MapChip(it, c.orange) }
-            if (!live.hasFix) MapChip("Waiting for GPS", c.warn)
+            if (!live.hasFix) MapChip(tr("Waiting for GPS"), c.warn)
         }
         if (!follow) Box(
             Modifier.align(Alignment.BottomEnd).padding(10.dp, 10.dp, 10.dp, 26.dp).clip(RoundedCornerShape(16.dp)).background(c.tx)
                 .clickable { follow = true; recentre++ }.padding(horizontal = 14.dp, vertical = 10.dp)
-        ) { Text("Follow me", color = c.bg, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
+        ) { Text(tr("Follow me"), color = c.bg, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
     }
 }
 

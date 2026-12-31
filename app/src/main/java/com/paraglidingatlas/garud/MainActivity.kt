@@ -37,6 +37,7 @@ import com.paraglidingatlas.garud.ui.Units
 import com.paraglidingatlas.garud.ui.bentoColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 if (resume) com.paraglidingatlas.garud.record.RecordingService.resume(ctx)
                 val id = withContext(Dispatchers.IO) { FlightJournal.recover(ctx, FlightRecorder.state.value.recording || resume) }
                 if (id != null) {
-                    Toast.makeText(ctx, "Recovered a flight that was cut short", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, tr("Recovered a flight that was cut short"), Toast.LENGTH_LONG).show()
                     router.resetTo(Screen.Debrief(id))
                 }
             }
@@ -95,7 +96,7 @@ class MainActivity : ComponentActivity() {
             val resumedNote by FlightRecorder.resumed.collectAsStateWithLifecycle()
             LaunchedEffect(resumedNote) {
                 if (resumedNote) {
-                    Toast.makeText(this@MainActivity, "Recording resumed after Android stopped it", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, tr("Recording resumed after Android stopped it"), Toast.LENGTH_LONG).show()
                     FlightRecorder.resumed.value = false
                 }
             }

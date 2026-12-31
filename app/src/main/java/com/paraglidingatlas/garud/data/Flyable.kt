@@ -4,9 +4,10 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.7: where a place in the "flyable for you" list comes from. */
-enum class FlyKind(val label: String) { SITE("Atlas site"), SAVED("Saved place"), LOGBOOK("From your logbook") }
+enum class FlyKind(val label: String) { SITE(tr("Atlas site")), SAVED(tr("Saved place")), LOGBOOK(tr("From your logbook")) }
 
 /** The pilot's record at a place, from the logbook (sample flights left out). */
 data class FlyRecord(val flights: Int, val bestS: Long, val lastMs: Long)
@@ -40,7 +41,7 @@ object Flyable {
     /** A saved place counts as a take-off when its name says so. */
     fun isTakeOffName(name: String): Boolean {
         val n = name.lowercase(Locale.ROOT)
-        return listOf("take-off", "takeoff", "take off", "launch", "t/o").any { it in n } || Regex("""\bto\b""").containsMatchIn(n)
+        return listOf("take-off", "takeoff", tr("take off"), "launch", "t/o").any { it in n } || Regex("""\bto\b""").containsMatchIn(n)
     }
 
     /** Logbook take-offs (first fixes, samples left out) grouped within [GROUP_M], each named by its most used site
@@ -55,7 +56,7 @@ object Flyable {
         return groups.map { g ->
             val name = g.members.map { it.site.trim() }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount()
                 .maxWithOrNull(compareBy<Map.Entry<String, Int>> { it.value }.thenBy { g.members.indexOfLast { e -> e.site.trim() == it.key } })?.key
-                ?: "Take-off at ${Coords.format(g.lat, g.lon)}"
+                ?: tr("Take-off at {0}", Coords.format(g.lat, g.lon))
             FlyPlace(name, g.lat, g.lon, Double.NaN, FlyKind.LOGBOOK, record = record(g.members))
         }
     }
@@ -108,15 +109,15 @@ object Flyable {
 
     /** "6 flights, best 2 h 10, last in March", "1 flight, 1 h 05, in March 2025", or "No flights here yet". */
     fun recordLine(r: FlyRecord?, nowMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
-        if (r == null) return "No flights here yet"
+        if (r == null) return tr("No flights here yet")
         val cal = Calendar.getInstance(zone, Locale.UK)
         cal.timeInMillis = nowMs
         val thisYear = cal.get(Calendar.YEAR)
         cal.timeInMillis = r.lastMs
-        val fmt = SimpleDateFormat(if (cal.get(Calendar.YEAR) == thisYear) "MMMM" else "MMMM yyyy", Locale.UK).apply { timeZone = zone }
+        val fmt = SimpleDateFormat(if (cal.get(Calendar.YEAR) == thisYear) "MMMM" else tr("MMMM yyyy"), Locale.UK).apply { timeZone = zone }
         val month = fmt.format(cal.time)
         val dur = duration(r.bestS)
-        return if (r.flights == 1) "1 flight, $dur, in $month" else "${r.flights} flights, best $dur, last in $month"
+        return if (r.flights == 1) tr("1 flight, {0}, in {1}", dur, month) else tr("{0} flights, best {1}, last in {2}", r.flights, dur, month)
     }
 
     /** "2 h 10" or "45 min". */

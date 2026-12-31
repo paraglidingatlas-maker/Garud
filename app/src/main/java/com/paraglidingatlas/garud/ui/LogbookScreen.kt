@@ -40,6 +40,7 @@ import com.paraglidingatlas.garud.data.LogbookIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R7: every flight, with a search box, filters (year, site, wing, with pulse, samples) and totals for what
@@ -80,49 +81,49 @@ fun LogbookContent(
     LazyColumn(Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp)) {
         item {
             Spacer(Modifier.height(12.dp))
-            ScreenHeader("Garud", "Logbook", onBack) { Pill("Import", onImport, strong = true) }
+            ScreenHeader(tr("Garud"), tr("Logbook"), onBack) { Pill(tr("Import"), onImport, strong = true) }
             Spacer(Modifier.height(12.dp))
         }
         if (entries == null) {
-            item { Body("Loading…", c.mu) }
+            item { Body(tr("Loading…"), c.mu) }
             return@LazyColumn
         }
         if (all.isEmpty()) {
             item {
                 BTile(Modifier.fillMaxWidth()) {
-                    Body("No flights yet. Record one, or import IGC files from your vario.", c.tx)
+                    Body(tr("No flights yet. Record one, or import IGC files from your vario."), c.tx)
                 }
             }
             return@LazyColumn
         }
-        item { BentoField("Search", query, { query = it }, "Site, wing, note or date", modifier = Modifier.padding(bottom = 10.dp)) }
+        item { BentoField(tr("Search"), query, { query = it }, tr("Site, wing, note or date"), modifier = Modifier.padding(bottom = 10.dp)) }
         item {
             Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (years.size > 1) ChipRow(listOf("All years") + years.map { "$it" }, years.indexOf(year) + 1) { i ->
+                if (years.size > 1) ChipRow(listOf(tr("All years")) + years.map { "$it" }, years.indexOf(year) + 1) { i ->
                     year = if (i == 0) null else years[i - 1]
                 }
-                if (sites.size > 1) ChipRow(listOf("All sites") + sites, sites.indexOf(site) + 1) { i ->
+                if (sites.size > 1) ChipRow(listOf(tr("All sites")) + sites, sites.indexOf(site) + 1) { i ->
                     site = if (i == 0) null else sites[i - 1]
                 }
-                if (wings.size > 1) ChipRow(listOf("All wings") + wings, wings.indexOf(wing) + 1) { i ->
+                if (wings.size > 1) ChipRow(listOf(tr("All wings")) + wings, wings.indexOf(wing) + 1) { i ->
                     wing = if (i == 0) null else wings[i - 1]
                 }
                 if (anyPulse || anySamples) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (anyPulse) FilterChip("With pulse", pulse) { pulse = !pulse }
-                    if (anySamples) FilterChip(if (samples) "Samples shown" else "Samples hidden", samples) { samples = !samples }
+                    if (anyPulse) FilterChip(tr("With pulse"), pulse) { pulse = !pulse }
+                    if (anySamples) FilterChip(if (samples) tr("Samples shown") else tr("Samples hidden"), samples) { samples = !samples }
                 }
             }
         }
         item {
             BTile(Modifier.fillMaxWidth().padding(bottom = 10.dp), bg = c.hero, fg = c.heroTx) {
                 Row {
-                    TotalStat("Flights", "${totals.flights}", "", Modifier.weight(1f))
-                    TotalStat("Airtime", String.format(Locale.US, "%d:%02d", totals.airtimeS / 3600, (totals.airtimeS % 3600) / 60), "h", Modifier.weight(1f))
-                    TotalStat("Distance", u.dist(totals.distanceKm * 1000), u.dist, Modifier.weight(1.2f))
+                    TotalStat(tr("Flights"), "${totals.flights}", "", Modifier.weight(1f))
+                    TotalStat(tr("Airtime"), String.format(Locale.US, "%d:%02d", totals.airtimeS / 3600, (totals.airtimeS % 3600) / 60), "h", Modifier.weight(1f))
+                    TotalStat(tr("Distance"), u.dist(totals.distanceKm * 1000), u.dist, Modifier.weight(1.2f))
                 }
             }
         }
-        if (shown.isEmpty()) item { Body("No flights match.", c.mu) }
+        if (shown.isEmpty()) item { Body(tr("No flights match."), c.mu) }
         else itemsIndexed(shown, key = { _, e -> e.id }) { i, e ->
             // One rounded tile made of lazy rows: only the first and last have round corners.
             val top = if (i == 0) 22.dp else 0.dp

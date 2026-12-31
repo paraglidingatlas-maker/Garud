@@ -9,6 +9,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder C: the Atlas passport (stamps, regions, places flown), "On this day" and the season story. Pure: the
 // screens in ui/PassportScreen.kt read the engine's report and the guide and hand them to these functions.
@@ -45,7 +46,7 @@ object Passport {
         val total: Int get() = region.sites.size
         val comingSoon: Boolean get() = region.comingSoon
         /** "Kenya: 2 of 6 sites"; a region of one site reads "Bir Billing: 1 of 1 site". */
-        val countText: String get() = "${region.name}: ${stamped.size} of $total site" + if (total == 1) "" else "s"
+        val countText: String get() = tr("{0}: {1} of {2} site", region.name, stamped.size, total) + if (total == 1) "" else "s"
     }
 
     /**
@@ -72,7 +73,7 @@ object Passport {
         if (atlas == null) 0 else atlas.sites.count { it.id in stamps }
 
     /** "Atlas passport: 3 stamps". */
-    fun hubText(count: Int): String = "Atlas passport: $count stamp" + if (count == 1) "" else "s"
+    fun hubText(count: Int): String = tr("Atlas passport: {0} stamp", count) + if (count == 1) "" else "s"
 
     // ---------- where you have flown ----------
 
@@ -110,7 +111,7 @@ object Passport {
         }.sortedWith(compareBy({ it.years }, { it.startMs })).firstOrNull()
 
     /** "1 year ago today", "3 years ago today". */
-    fun memoryText(m: Memory): String = "${m.years} year" + (if (m.years == 1) "" else "s") + " ago today"
+    fun memoryText(m: Memory): String = "${m.years} year" + (if (m.years == 1) "" else "s") + tr(" ago today")
 
     // ---------- the season story ----------
 
@@ -125,7 +126,7 @@ object Passport {
      * height gained is a number to chase); the longest flight and the furthest, from flights the engine passed in full.
      */
     data class Highlight(val kind: HighlightKind, val flightId: String, val takeoffMs: Long, val value: Double)
-    enum class HighlightKind(val title: String) { LONGEST("Longest flight"), DISTANCE("Furthest") }
+    enum class HighlightKind(val title: String) { LONGEST(tr("Longest flight")), DISTANCE(tr("Furthest")) }
 
     /** One line of "what improved": a habit before more of the season's flights than last season. */
     data class Improved(val text: String)
@@ -183,9 +184,9 @@ object Passport {
 
     /** The habits compared: words, "before" or "after" take-off, and the test. */
     private val HABITS: List<Triple<String, String, (FlightFacts) -> Boolean>> = listOf(
-        Triple("Pre-flight check", "before") { f -> ActivityKind.PREFLIGHT_DONE in f.habitsBefore },
-        Triple("Readiness check", "before") { f -> f.readinessBefore },
-        Triple("Rated how it felt", "after") { f -> f.rated }
+        Triple(tr("Pre-flight check"), "before") { f -> ActivityKind.PREFLIGHT_DONE in f.habitsBefore },
+        Triple(tr("Readiness check"), "before") { f -> f.readinessBefore },
+        Triple(tr("Rated how it felt"), "after") { f -> f.rated }
     )
 
     /** "Pre-flight check before 8 of 12 flights, up from 3 of 10 last season." Only habits whose share went up. */
@@ -195,7 +196,7 @@ object Passport {
             val a = now.count(yes); val b = before.count(yes)
             // a / now.size > b / before.size, in whole numbers.
             if (a.toLong() * before.size > b.toLong() * now.size)
-                Improved("$name $word $a of ${now.size} flights, up from $b of ${before.size} last season.")
+                Improved(tr("{0} {1} {2} of {3} flights, up from {4} of {5} last season.", name, word, a, now.size, b, before.size))
             else null
         }
     }

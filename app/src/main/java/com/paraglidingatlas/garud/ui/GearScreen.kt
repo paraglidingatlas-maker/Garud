@@ -49,6 +49,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 private fun gearFile(context: Context) = File(context.filesDir, Gear.FILE)
 
@@ -166,16 +167,16 @@ fun GearContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Logbook", "Gear", onBack)
+        ScreenHeader(tr("Logbook"), tr("Gear"), onBack)
         Spacer(Modifier.height(2.dp))
         if (askNewWing) NewWingQuestion(log.wingName, wing.name, onNewWing)
 
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker("Next check", Color(0xFF9BA3AF))
+                Kicker(tr("Next check"), Color(0xFF9BA3AF))
                 if (next == null) {
-                    Big("Nothing dated yet", 28.sp, Color.White)
-                    Body("Add when the reserve was packed and the last checks below.", Color(0xFFC9CED6), 14.sp)
+                    Big(tr("Nothing dated yet"), 28.sp, Color.White)
+                    Body(tr("Add when the reserve was packed and the last checks below."), Color(0xFFC9CED6), 14.sp)
                 } else {
                     Big("${next.item} · ${next.what.lowercase(Locale.UK)}", 28.sp, Color.White)
                     Text(next.text, color = dueColor(next, c, onDark = true), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
@@ -184,30 +185,30 @@ fun GearContent(
         }
 
         // Wing: hours and line check. The wing itself is set in Settings.
-        GearSection("Wing", if (wing.generic) "No wing entered yet" else wing.name, due[0]) {
+        GearSection(tr("Wing"), if (wing.generic) tr("No wing entered yet") else wing.name, due[0]) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Kicker("Hours on this wing")
+                    Kicker(tr("Hours on this wing"))
                     ValueUnit(String.format(Locale.US, "%.1f", hours), "h", 36.sp)
                 }
-                Kicker(String.format(Locale.US, "%.0f h before Garud + %.1f h logged", wing.hoursOffset, hours - wing.hoursOffset))
+                Kicker(String.format(Locale.US, tr("%.0f h before Garud + %.1f h logged"), wing.hoursOffset, hours - wing.hoursOffset))
             }
-            Note("Real flights only; sample and simulated flights are left out. Make, model and hours before Garud are set in Settings.")
-            DateSetting("Flying it since (blank: every flight)", log.wingSinceMs) { v -> onChange { it.copy(wingSinceMs = v) } }
-            DateSetting("Last line check", log.wingCheckMs, today = "Checked today", nowMs = nowMs) { v -> onChange { it.copy(wingCheckMs = v) } }
-            Note("Line check every 100 hours or 2 years, whichever comes first.")
+            Note(tr("Real flights only; sample and simulated flights are left out. Make, model and hours before Garud are set in Settings."))
+            DateSetting(tr("Flying it since (blank: every flight)"), log.wingSinceMs) { v -> onChange { it.copy(wingSinceMs = v) } }
+            DateSetting(tr("Last line check"), log.wingCheckMs, today = tr("Checked today"), nowMs = nowMs) { v -> onChange { it.copy(wingCheckMs = v) } }
+            Note(tr("Line check every 100 hours or 2 years, whichever comes first."))
         }
 
-        GearSection("Harness", listOf(log.harnessMake, log.harnessModel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Harness" }, due[1]) {
+        GearSection(tr("Harness"), listOf(log.harnessMake, log.harnessModel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { tr("Harness") }, due[1]) {
             MakeModel(log.harnessMake, log.harnessModel, { t -> onChange { it.copy(harnessMake = t) } }, { t -> onChange { it.copy(harnessModel = t) } })
-            DateSetting("Last check", log.harnessCheckMs, today = "Checked today", nowMs = nowMs) { v -> onChange { it.copy(harnessCheckMs = v) } }
-            Note("Checked once a year: buckles, stitching, back protector.")
+            DateSetting(tr("Last check"), log.harnessCheckMs, today = tr("Checked today"), nowMs = nowMs) { v -> onChange { it.copy(harnessCheckMs = v) } }
+            Note(tr("Checked once a year: buckles, stitching, back protector."))
         }
 
-        GearSection("Reserve", listOf(log.reserveMake, log.reserveModel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Reserve" }, due[2]) {
+        GearSection(tr("Reserve"), listOf(log.reserveMake, log.reserveModel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { tr("Reserve") }, due[2]) {
             MakeModel(log.reserveMake, log.reserveModel, { t -> onChange { it.copy(reserveMake = t) } }, { t -> onChange { it.copy(reserveModel = t) } })
-            DateSetting("Date packed", log.reservePackedMs, today = "Packed today", nowMs = nowMs) { v -> onChange { it.copy(reservePackedMs = v) } }
-            Kicker("Repack every")
+            DateSetting(tr("Date packed"), log.reservePackedMs, today = tr("Packed today"), nowMs = nowMs) { v -> onChange { it.copy(reservePackedMs = v) } }
+            Kicker(tr("Repack every"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Gear.REPACK_CHOICES.forEach { d ->
                     val on = d == log.repackDays
@@ -219,7 +220,7 @@ fun GearContent(
                 }
             }
         }
-        Body("Reminders only. Follow the maker's manual and your packer's advice.", c.mu, 13.sp)
+        Body(tr("Reminders only. Follow the maker's manual and your packer's advice."), c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -230,12 +231,12 @@ private fun NewWingQuestion(was: String, now: String, onAnswer: (Boolean) -> Uni
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.orange, fg = Color.White, pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("Wing changed in settings", Color.White.copy(alpha = 0.85f))
-            Big("Is this a new wing?", 26.sp, Color.White)
-            Body("The log counts for $was. Settings now says $now.", Color.White, 14.sp)
-            AnswerButton("Yes, start counting from now", Color.White, c.orange) { onAnswer(true) }
-            AnswerButton("No, just rename", Color.White.copy(alpha = 0.18f), Color.White) { onAnswer(false) }
-            Body("Until you answer, hours and the line check stay as they were.", Color.White.copy(alpha = 0.85f), 12.sp)
+            Kicker(tr("Wing changed in settings"), Color.White.copy(alpha = 0.85f))
+            Big(tr("Is this a new wing?"), 26.sp, Color.White)
+            Body(tr("The log counts for {0}. Settings now says {1}.", was, now), Color.White, 14.sp)
+            AnswerButton(tr("Yes, start counting from now"), Color.White, c.orange) { onAnswer(true) }
+            AnswerButton(tr("No, just rename"), Color.White.copy(alpha = 0.18f), Color.White) { onAnswer(false) }
+            Body(tr("Until you answer, hours and the line check stay as they were."), Color.White.copy(alpha = 0.85f), 12.sp)
         }
     }
 }
@@ -282,8 +283,8 @@ private fun MakeModel(make: String, model: String, onMake: (String) -> Unit, onM
     var m by remember { mutableStateOf(make) }
     var n by remember { mutableStateOf(model) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BentoField("Make", m, { m = it; onMake(it.trim()) }, "e.g. Advance", modifier = Modifier.weight(1f), onTile = true)
-        BentoField("Model", n, { n = it; onModel(it.trim()) }, "e.g. Lightness 3", modifier = Modifier.weight(1f), onTile = true)
+        BentoField(tr("Make"), m, { m = it; onMake(it.trim()) }, tr("e.g. Advance"), modifier = Modifier.weight(1f), onTile = true)
+        BentoField(tr("Model"), n, { n = it; onModel(it.trim()) }, tr("e.g. Lightness 3"), modifier = Modifier.weight(1f), onTile = true)
     }
 }
 
@@ -330,15 +331,15 @@ fun GearHomeTile(modifier: Modifier, onClick: () -> Unit) {
 fun GearTileContent(next: GearDue?, modifier: Modifier, onClick: () -> Unit, c: BentoColors = LocalBento.current, askNewWing: Boolean = false) {
     BTile(modifier, onClick = onClick) {
         Column {
-            Kicker("Gear")
+            Kicker(tr("Gear"))
             if (askNewWing) {
-                Text("New wing?", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, color = c.tx)
-                Kicker("Tap to say", c.orange)
+                Text(tr("New wing?"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, color = c.tx)
+                Kicker(tr("Tap to say"), c.orange)
                 return@Column
             }
-            Text(next?.let { "${it.item} ${it.what.lowercase(Locale.UK)}" } ?: "Not set up", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
+            Text(next?.let { "${it.item} ${it.what.lowercase(Locale.UK)}" } ?: tr("Not set up"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                 fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (next != null) c.tx else c.mu)
-            Kicker(next?.text ?: "Tap to add dates", next?.let { dueColor(it, c) } ?: c.mu)
+            Kicker(next?.text ?: tr("Tap to add dates"), next?.let { dueColor(it, c) } ?: c.mu)
         }
     }
 }

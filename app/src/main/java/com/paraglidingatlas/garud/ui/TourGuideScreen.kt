@@ -77,6 +77,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Overlay
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** How often the guide view reads the group from the service while it is open. */
 const val TOUR_POLL_MS = 15_000L
@@ -126,8 +127,8 @@ fun TourGuideScreen(onBack: () -> Unit, onPilot: (String) -> Unit = {}) {
                     when (val r = withContext(Dispatchers.IO) { api.getGroup(session.code, session.guideToken) }) {
                         is LiveResult.Ok -> { group = r.value; updatedAt = System.currentTimeMillis(); offline = false; problem = null }
                         is LiveResult.Failed -> if (r.offline) offline = true
-                            else problem = if (r.code == LiveResult.NO_GROUP) "This group no longer exists on the service. End it here and start a new one."
-                                else "The service said no (${r.code})."
+                            else problem = if (r.code == LiveResult.NO_GROUP) tr("This group no longer exists on the service. End it here and start a new one.")
+                                else tr("The service said no ({0}).", r.code)
                     }
                     delay(TOUR_POLL_MS)
                 } else if (sample) {
@@ -155,7 +156,7 @@ fun TourGuideScreen(onBack: () -> Unit, onPilot: (String) -> Unit = {}) {
                 group = TourSample.group(System.currentTimeMillis(), overrides.toMap())
             } else if (api != null) scope.launch {
                 val r = withContext(Dispatchers.IO) { api.setPilotState(session.code, session.guideToken, p.id, PilotState.PICKED_UP) }
-                problem = (r as? LiveResult.Failed)?.let { if (it.offline) "No signal: not marked yet. Try again." else "The service said no (${it.code})." }
+                problem = (r as? LiveResult.Failed)?.let { if (it.offline) tr("No signal: not marked yet. Try again.") else tr("The service said no ({0}).", it.code) }
                 refresh++
             }
         }
@@ -191,34 +192,34 @@ fun TourGuideContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(if (sample) "Tour · sample" else "Tour · guide", group?.name ?: "Your group", onBack)
+        ScreenHeader(if (sample) tr("Tour · sample") else tr("Tour · guide"), group?.name ?: tr("Your group"), onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
             BetaLine()
             if (sample) {
                 Spacer(Modifier.width(8.dp))
-                Text("Sample", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                Text(tr("Sample"), color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(c.sky.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp))
             }
         }
         if (!available) {
             BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Big(if (Live.configured) "No group yet" else Live.NOT_SET_UP_TEXT, 24.sp)
-                    Body(if (Live.configured) "Start a group on the Tour screen first." else "Turn demo mode on to see the sample group.", c.mu, 14.sp)
+                    Big(if (Live.configured) tr("No group yet") else Live.NOT_SET_UP_TEXT, 24.sp)
+                    Body(if (Live.configured) tr("Start a group on the Tour screen first.") else tr("Turn demo mode on to see the sample group."), c.mu, 14.sp)
                 }
             }
             return@Column
         }
-        if (sample) Body("Invented pilots over the Kerio Valley, moving so you can see how the guide view works.", c.mu, 13.sp)
+        if (sample) Body(tr("Invented pilots over the Kerio Valley, moving so you can see how the guide view works."), c.mu, 13.sp)
 
         TourMap(pilots, now, me, pick, recentre, Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(22.dp))) { id ->
             selected = id
         }
         val status = when {
-            offline -> "No signal: showing the last positions" + (updatedAt?.let { ", read ${TourRules.age(it, now)}" } ?: "")
-            updatedAt == null -> "Reading the group…"
-            sample -> "Sample: moves every 2 s"
-            else -> "Updated ${TourRules.age(updatedAt, now)} · every 15 s"
+            offline -> tr("No signal: showing the last positions") + (updatedAt?.let { ", read ${TourRules.age(it, now)}" } ?: "")
+            updatedAt == null -> tr("Reading the group…")
+            sample -> tr("Sample: moves every 2 s")
+            else -> tr("Updated {0} · every 15 s", TourRules.age(updatedAt, now))
         }
         Kicker(status, if (offline) c.orange else c.mu)
         problem?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
@@ -229,7 +230,7 @@ fun TourGuideContent(
 
         // List or retrieve list.
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.tile).padding(4.dp)) {
-            listOf(false to "By urgency", true to "Retrieve list").forEach { (r, label) ->
+            listOf(false to tr("By urgency"), true to tr("Retrieve list")).forEach { (r, label) ->
                 val on = retrieve == r
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) c.tx else Color.Transparent)
@@ -239,8 +240,8 @@ fun TourGuideContent(
             }
         }
         val rows = if (retrieve) TourRules.retrieveList(pilots, me?.first, me?.second, now) else sorted
-        if (retrieve && me == null) Body("Where this phone is is not known, so the list is not in order of distance.", c.mu, 13.sp)
-        if (rows.isEmpty()) Body(if (retrieve) "Nobody needs picking up." else "No pilots yet. They appear once they join and fly with signal.", c.mu, 14.sp)
+        if (retrieve && me == null) Body(tr("Where this phone is is not known, so the list is not in order of distance."), c.mu, 13.sp)
+        if (rows.isEmpty()) Body(if (retrieve) tr("Nobody needs picking up.") else tr("No pilots yet. They appear once they join and fly with signal."), c.mu, 14.sp)
         Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
             rows.forEachIndexed { i, p ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -270,7 +271,7 @@ private fun PilotRow(p: LivePilot, now: Long, me: Pair<Double, Double>?, retriev
         }
         if (retrieve && p.last != null) {
             Spacer(Modifier.width(8.dp))
-            Pill("Navigate", { onNavigate(p) }, strong = true)
+            Pill(tr("Navigate"), { onNavigate(p) }, strong = true)
         } else Text("›", color = c.mu, fontSize = 22.sp)
     }
 }
@@ -278,8 +279,8 @@ private fun PilotRow(p: LivePilot, now: Long, me: Pair<Double, Double>?, retriev
 /** Wave 8, 8.3: "Readiness 72 of 100 · 2 flights shown · 1 skill signed". */
 fun schoolLine(p: LivePilot, now: Long): String = listOf(
     com.paraglidingatlas.garud.data.School.readyLine(p.ready, now),
-    when (p.flights) { 0 -> "no flights shown"; 1 -> "1 flight shown"; else -> "${p.flights} flights shown" },
-    when (p.signed) { 0 -> null; 1 -> "1 skill signed"; else -> "${p.signed} skills signed" }
+    when (p.flights) { 0 -> tr("no flights shown"); 1 -> tr("1 flight shown"); else -> tr("{0} flights shown", p.flights) },
+    when (p.signed) { 0 -> null; 1 -> tr("1 skill signed"); else -> tr("{0} skills signed", p.signed) }
 ).filterNotNull().joinToString(" · ")
 
 /** "2,450 m · +1.8 m/s · 12 s ago · 74% · 3.4 km NE". */
@@ -312,24 +313,24 @@ private fun PilotDetail(
                     Kicker(u.label, if (alarm) Color.White.copy(alpha = 0.85f) else tourColour(u, c))
                     Big(p.name, 26.sp)
                 }
-                RoundButton("✕", "Close", onClose)
+                RoundButton("✕", tr("Close"), onClose)
             }
             Body(pilotFacts(p, now, me), if (alarm) Color.White else c.tx, 14.sp, FontWeight.Bold)
             p.alert?.let { a ->
                 val at = a.lat?.let { la -> a.lon?.let { lo -> String.format(Locale.US, " at %.5f, %.5f", la, lo) } } ?: ""
-                Body("${if (a.kind.wire == "crash") "Crash detected" else "SOS"} ${TourRules.age(a.t, now)}$at", if (alarm) Color.White else c.tx, 14.sp)
+                Body("${if (a.kind.wire == "crash") tr("Crash detected") else "SOS"} ${TourRules.age(a.t, now)}$at", if (alarm) Color.White else c.tx, 14.sp)
             }
-            if (p.last != null) WidePill("Navigate", { onNavigate(p) }, strong = !alarm, color = if (alarm) SosRed else null)
-            else Body("No position yet.", if (alarm) Color.White else c.mu, 14.sp)
-            if (number != null) WidePill("Call $number", { onCall(number) })
+            if (p.last != null) WidePill(tr("Navigate"), { onNavigate(p) }, strong = !alarm, color = if (alarm) SosRed else null)
+            else Body(tr("No position yet."), if (alarm) Color.White else c.mu, 14.sp)
+            if (number != null) WidePill(tr("Call {0}", number), { onCall(number) })
             if (typing) {
-                BentoField("Phone number (kept on this phone only)", typed, { typed = it }, "+254 712 345 678", KeyboardType.Phone, onTile = !alarm)
-                WidePill("Save number", { onNumber(p.id, typed.ifBlank { null }); typing = false })
-            } else WidePill(if (number == null) "Add a phone number" else "Change the number", { typing = true })
-            if (TourRules.guideCanMarkPickedUp(p.state)) WidePill("Mark picked up", { onPickedUp(p) })
+                BentoField(tr("Phone number (kept on this phone only)"), typed, { typed = it }, "+254 712 345 678", KeyboardType.Phone, onTile = !alarm)
+                WidePill(tr("Save number"), { onNumber(p.id, typed.ifBlank { null }); typing = false })
+            } else WidePill(if (number == null) tr("Add a phone number") else tr("Change the number"), { typing = true })
+            if (TourRules.guideCanMarkPickedUp(p.state)) WidePill(tr("Mark picked up"), { onPickedUp(p) })
             // Wave 8, 8.3: what the pilot shows the guide.
             Body(schoolLine(p, now), if (alarm) Color.White else c.mu, 13.sp)
-            WidePill("Readiness, flights and sign-offs", { onPilot(p.id) })
+            WidePill(tr("Readiness, flights and sign-offs"), { onPilot(p.id) })
         }
     }
 }

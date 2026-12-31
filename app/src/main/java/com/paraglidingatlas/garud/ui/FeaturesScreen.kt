@@ -41,13 +41,14 @@ import com.paraglidingatlas.garud.game.FeatureGroup
 import com.paraglidingatlas.garud.game.FeatureId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder B: "Everything Garud can do" (05, section 2.4). It makes "never locked" true: every feature, its state
 // (on, off, new, used) and a link to it. In demo mode everything is shown and nothing is marked new.
 
 /** The state of a feature in the list: "New", "On" or "Off" for a switch, "Used", or nothing. */
 fun featureState(f: FeatureId, prefs: Prefs, s: DiscoveryState): String? {
-    if (!prefs.demo && prefs.introduceFeatures && s.isNew(f)) return "New"
+    if (!prefs.demo && prefs.introduceFeatures && s.isNew(f)) return tr("New")
     val on: Boolean? = when (f) {
         FeatureId.CRASH_DETECTION -> prefs.crashOn
         FeatureId.AIRSPACE_TERRAIN -> prefs.airspaceWarn || prefs.terrainWarn
@@ -59,8 +60,8 @@ fun featureState(f: FeatureId, prefs: Prefs, s: DiscoveryState): String? {
         FeatureId.GLOVE_SUNLIGHT -> prefs.gloveMode || prefs.contrastInFlight
         else -> null
     }
-    if (on != null) return if (on) "On" else "Off"
-    return if (f in s.opened) "Used" else null
+    if (on != null) return if (on) "On" else tr("Off")
+    return if (f in s.opened) tr("Used") else null
 }
 
 /** Game features that stay listed with "Show trophies" off: plain records the Progress hub keeps (G1 review). */
@@ -99,10 +100,10 @@ fun FeaturesContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Features", "Everything Garud can do", onBack)
+        ScreenHeader(tr("Features"), tr("Everything Garud can do"), onBack)
         Body(
-            if (prefs.demo) "Demo mode: everything is shown and nothing is marked new. Sample flights never count."
-            else "Nothing is locked. Garud introduces features as you use it, one a day at most; all of them are here from day one.",
+            if (prefs.demo) tr("Demo mode: everything is shown and nothing is marked new. Sample flights never count.")
+            else tr("Nothing is locked. Garud introduces features as you use it, one a day at most; all of them are here from day one."),
             c.mu, 13.sp
         )
         for (g in FeatureGroup.entries) {
@@ -111,15 +112,15 @@ fun FeaturesContent(
             BTile(Modifier.fillMaxWidth(), pad = 14.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (g == FeatureGroup.AIR) {
-                        Pill("Try it in a simulated flight", { simulated = !simulated },
+                        Pill(tr("Try it in a simulated flight"), { simulated = !simulated },
                             Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                         if (simulated) {
                             Body(
-                                if (prefs.demo) "Go back to home and press Start simulated flight. It plays a flight with invented data, so you can see every page in the air."
-                                else "Turn on demo mode in Settings, then press Start simulated flight on home. It plays a flight with invented data; sample flights never count.",
+                                if (prefs.demo) tr("Go back to home and press Start simulated flight. It plays a flight with invented data, so you can see every page in the air.")
+                                else tr("Turn on demo mode in Settings, then press Start simulated flight on home. It plays a flight with invented data; sample flights never count."),
                                 c.mu, 13.sp
                             )
-                            if (!prefs.demo) Pill("Settings", { onScreen(Screen.Settings) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            if (!prefs.demo) Pill(tr("Settings"), { onScreen(Screen.Settings) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                         }
                     }
                     featuresIn(g, prefs).forEach { f ->
@@ -172,8 +173,8 @@ fun FeaturesHubRow(onScreen: (Screen) -> Unit) {
     BTile(Modifier.fillMaxWidth(), onClick = { onScreen(Screen.Features) }, pad = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Everything Garud can do", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                Body("Every feature, what it does and where to find it.", c.mu, 13.sp)
+                Text(tr("Everything Garud can do"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Body(tr("Every feature, what it does and where to find it."), c.mu, 13.sp)
             }
             Text("›", color = c.mu, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
         }

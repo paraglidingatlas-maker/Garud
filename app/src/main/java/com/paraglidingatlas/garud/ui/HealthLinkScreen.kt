@@ -53,6 +53,7 @@ import com.paraglidingatlas.garud.data.HealthNight
 import com.paraglidingatlas.garud.data.HealthNights
 import com.paraglidingatlas.garud.data.Settings
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 6, 6.7: what Health Connect is doing for Garud, as plain values so the layout can be checked without a phone. */
 data class HealthLinkFacts(
@@ -63,11 +64,7 @@ data class HealthLinkFacts(
 )
 
 /** What is read and why, on the screen and in Health Connect's rationale page. */
-const val HEALTH_WHAT =
-    "Garud reads three things from Health Connect, never writes anything, and keeps them on this phone: " +
-        "your sleep sessions (how long you slept last night), your overnight heart rate variability (RMSSD) and your " +
-        "resting pulse. They go into the readiness check before you fly, compared only with your own usual values from " +
-        "the same watch or ring. Nothing is sent anywhere."
+val HEALTH_WHAT: String get() = tr("Garud reads three things from Health Connect, never writes anything, and keeps them on this phone: your sleep sessions (how long you slept last night), your overnight heart rate variability (RMSSD) and your resting pulse. They go into the readiness check before you fly, compared only with your own usual values from the same watch or ring. Nothing is sent anywhere.")
 
 /** Wave 6, 6.7: readiness from a watch or ring through Health Connect. */
 @Composable
@@ -82,7 +79,7 @@ fun HealthLinkScreen(onBack: () -> Unit) {
     var notice by remember { mutableStateOf<String?>(null) }
     var round by remember { mutableIntStateOf(0) }
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
-        if (granted.isEmpty()) notice = "Nothing was allowed. Garud reads nothing from Health Connect."
+        if (granted.isEmpty()) notice = tr("Nothing was allowed. Garud reads nothing from Health Connect.")
         HealthLink.forget()
         round++
     }
@@ -100,15 +97,15 @@ fun HealthLinkScreen(onBack: () -> Unit) {
             context.startActivity(i)
         } catch (_: ActivityNotFoundException) {
             try {
-                if (fallback != null) context.startActivity(fallback) else notice = "Could not open it on this phone."
+                if (fallback != null) context.startActivity(fallback) else notice = tr("Could not open it on this phone.")
             } catch (_: Exception) {
-                notice = "Could not open it on this phone."
+                notice = tr("Could not open it on this phone.")
             }
         }
     }
     HealthLinkContent(
         HealthLinkFacts(availability, linked, night, checked), notice, onBack,
-        onLink = { notice = null; try { launcher.launch(HealthLink.PERMISSIONS) } catch (_: Exception) { notice = "Health Connect would not open." } },
+        onLink = { notice = null; try { launcher.launch(HealthLink.PERMISSIONS) } catch (_: Exception) { notice = tr("Health Connect would not open.") } },
         onInstall = { open(HealthLink.installIntent(), HealthLink.installWebIntent()) },
         onSettings = { HealthLink.forget(); open(HealthLink.settingsIntent()) },
         onRefresh = { scope.launch { HealthLink.refresh(context, force = true) } }
@@ -125,15 +122,15 @@ fun HealthLinkContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Readiness", "Watch or ring", onBack)
+        ScreenHeader(tr("Readiness"), tr("Watch or ring"), onBack)
         val night = f.night
         val (dot, state, line) = when {
-            !f.checked -> Triple(c.mu, "Checking", "Looking for Health Connect")
-            f.availability == HealthLink.Availability.NOT_SUPPORTED -> Triple(c.warn, "Not on this phone", "Health Connect needs Android 9 or later.")
-            f.availability == HealthLink.Availability.NEEDS_INSTALL -> Triple(c.warn, "Health Connect needed", "Install or update Health Connect, then link it here.")
-            !f.linked -> Triple(c.warn, "Not linked", "Link it to use last night's sleep, variability and resting pulse.")
-            night == null -> Triple(c.ok, "Linked", "Nothing from last night yet. Wear the watch or ring to bed and let its app sync.")
-            else -> Triple(c.ok, "Linked", "Last night from ${night.appName}")
+            !f.checked -> Triple(c.mu, tr("Checking"), tr("Looking for Health Connect"))
+            f.availability == HealthLink.Availability.NOT_SUPPORTED -> Triple(c.warn, tr("Not on this phone"), tr("Health Connect needs Android 9 or later."))
+            f.availability == HealthLink.Availability.NEEDS_INSTALL -> Triple(c.warn, tr("Health Connect needed"), tr("Install or update Health Connect, then link it here."))
+            !f.linked -> Triple(c.warn, tr("Not linked"), tr("Link it to use last night's sleep, variability and resting pulse."))
+            night == null -> Triple(c.ok, tr("Linked"), tr("Nothing from last night yet. Wear the watch or ring to bed and let its app sync."))
+            else -> Triple(c.ok, tr("Linked"), tr("Last night from {0}", night.appName))
         }
         BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,20 +146,20 @@ fun HealthLinkContent(
         notice?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
         when {
             !f.checked || f.availability == HealthLink.Availability.NOT_SUPPORTED -> {}
-            f.availability == HealthLink.Availability.NEEDS_INSTALL -> WidePill("Get Health Connect", onInstall, strong = true)
-            !f.linked -> WidePill("Link Health Connect", onLink, strong = true)
+            f.availability == HealthLink.Availability.NEEDS_INSTALL -> WidePill(tr("Get Health Connect"), onInstall, strong = true)
+            !f.linked -> WidePill(tr("Link Health Connect"), onLink, strong = true)
             else -> {
-                WidePill("Read again", onRefresh)
-                WidePill("Change or unlink in Health Connect", onSettings)
+                WidePill(tr("Read again"), onRefresh)
+                WidePill(tr("Change or unlink in Health Connect"), onSettings)
             }
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("What is read and why")
+                Kicker(tr("What is read and why"))
                 Body(HEALTH_WHAT, c.tx, 14.sp)
-                Body("Samsung Health, Garmin Connect, Oura, Fitbit and other apps write to Health Connect: turn sharing on in " +
-                    "that app too. Your strap and your watch keep separate usual values, since they measure differently.", c.mu, 13.sp)
-                Body("Readiness is beta: a guide, you decide.", c.mu, 13.sp)
+                Body(tr("Samsung Health, Garmin Connect, Oura, Fitbit and other apps write to Health Connect: turn sharing on in ") +
+                    tr("that app too. Your strap and your watch keep separate usual values, since they measure differently."), c.mu, 13.sp)
+                Body(tr("Readiness is beta: a guide, you decide."), c.mu, 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -172,9 +169,9 @@ fun HealthLinkContent(
 @Composable
 private fun NightLines(n: HealthNight) {
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Column { Kicker("Sleep"); Big(n.asleepMin?.let { HealthNights.hm(it) } ?: "—", 28.sp) }
-        Column { Kicker("Variability"); Big(n.rmssdMs?.let { "$it ms" } ?: "—", 28.sp) }
-        Column { Kicker("Resting"); Big(n.restingHr?.let { "$it bpm" } ?: "—", 28.sp) }
+        Column { Kicker(tr("Sleep")); Big(n.asleepMin?.let { HealthNights.hm(it) } ?: "—", 28.sp) }
+        Column { Kicker(tr("Variability")); Big(n.rmssdMs?.let { "$it ms" } ?: "—", 28.sp) }
+        Column { Kicker(tr("Resting")); Big(n.restingHr?.let { "$it bpm" } ?: "—", 28.sp) }
     }
     // Review fix (screenshots): the app is named once, in the line above ("Last night from ...").
 }
@@ -185,18 +182,18 @@ fun HealthLinkSection(onHealthLink: () -> Unit) {
     val c = LocalBento.current
     val linked by HealthLink.linked.collectAsStateWithLifecycle()
     val night by HealthLink.night.collectAsStateWithLifecycle()
-    SectionC("Watch or ring") {
+    SectionC(tr("Watch or ring")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (linked) c.ok else c.mu))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Health Connect", fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                Text(tr("Health Connect"), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 val n = night
-                Kicker(when { linked && n != null -> "Linked: last night from ${n.appName}"; linked -> "Linked"; else -> "Not linked" })
+                Kicker(when { linked && n != null -> tr("Linked: last night from {0}", n.appName); linked -> tr("Linked"); else -> tr("Not linked") })
             }
         }
-        Body("Sleep, overnight variability and resting pulse from your watch or ring, for the readiness check.", c.mu, 12.sp)
-        OutlinePill(if (linked) "Watch or ring" else "Link a watch or ring", onHealthLink, strong = !linked)
+        Body(tr("Sleep, overnight variability and resting pulse from your watch or ring, for the readiness check."), c.mu, 12.sp)
+        OutlinePill(if (linked) tr("Watch or ring") else tr("Link a watch or ring"), onHealthLink, strong = !linked)
     }
 }
 
@@ -217,7 +214,7 @@ fun HealthSleepTileValue() {
     val n = rememberHealthNight()
     val min = n?.asleepMin
     Big(min?.let { HealthNights.hm(it) } ?: "—", 30.sp)
-    Kicker(if (n != null && min != null) n.appName else "Link a watch in settings")
+    Kicker(if (n != null && min != null) n.appName else tr("Link a watch in settings"))
 }
 
 /** Readiness step 1: "Use 7:20 from Samsung Health", when last night's sleep is there. */
@@ -225,7 +222,7 @@ fun HealthSleepTileValue() {
 fun HealthSleepOffer(onUse: (hours: Double, app: String) -> Unit) {
     val n = rememberHealthNight() ?: return
     val min = n.asleepMin ?: return
-    WidePill("Use ${HealthNights.hm(min)} from ${n.appName}", { onUse(min / 60.0, n.appName) }, strong = true)
+    WidePill(tr("Use {0} from {1}", HealthNights.hm(min), n.appName), { onUse(min / 60.0, n.appName) }, strong = true)
 }
 
 /** Readiness step 3: "Use last night from Oura: 52 ms, 54 bpm", when there are overnight values. */
@@ -234,7 +231,7 @@ fun HealthBodyOffer(onUse: (HealthNight) -> Unit) {
     val n = rememberHealthNight() ?: return
     if (!n.hasBody) return
     val vals = listOfNotNull(n.rmssdMs?.let { "$it ms" }, n.restingHr?.let { "$it bpm" }).joinToString(", ")
-    WidePill("Use last night from ${n.appName}: $vals", { onUse(n) }, strong = true)
+    WidePill(tr("Use last night from {0}: {1}", n.appName, vals), { onUse(n) }, strong = true)
 }
 
 /**
@@ -255,15 +252,15 @@ class HealthRationaleActivity : ComponentActivity() {
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    ScreenHeader("Garud", "Health data", { finish() })
+                    ScreenHeader(tr("Garud"), tr("Health data"), { finish() })
                     BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Kicker("What is read and why")
+                            Kicker(tr("What is read and why"))
                             Body(HEALTH_WHAT, colors.tx, 15.sp)
-                            Body("You can remove Garud's access at any time in Health Connect.", colors.mu, 13.sp)
+                            Body(tr("You can remove Garud's access at any time in Health Connect."), colors.mu, 13.sp)
                         }
                     }
-                    WidePill("Close", { finish() }, strong = true)
+                    WidePill(tr("Close"), { finish() }, strong = true)
                 }
             }
         }

@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 5, R10: glove and sunlight mode for the in-flight screen.
 
@@ -160,7 +161,7 @@ fun LockChip(locked: Boolean, glove: Boolean, onLock: () -> Unit) {
     Box(
         Modifier.size(box).clip(RoundedCornerShape(16.dp)).background(if (locked) c.tx else c.tile)
             .then(if (locked) Modifier else Modifier.clickable(role = Role.Button, onClick = onLock))
-            .semantics { contentDescription = if (locked) "Screen locked. Hold the unlock button to unlock" else "Lock the screen" },
+            .semantics { contentDescription = if (locked) tr("Screen locked. Hold the unlock button to unlock") else tr("Lock the screen") },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(if (glove) 30.dp else 20.dp)) {
@@ -197,21 +198,21 @@ val GLOVE_H = 64.dp
 fun InFlightSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val c = LocalBento.current
     Spacer(Modifier.height(4.dp))
-    Text("In flight", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("In flight"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Toggle("Glove mode", if (prefs.gloveMode) "Bigger SOS, sound, lock and page buttons" else "Off", prefs.gloveMode) { v ->
+        Toggle(tr("Glove mode"), if (prefs.gloveMode) tr("Bigger SOS, sound, lock and page buttons") else tr("Off"), prefs.gloveMode) { v ->
             onChange { it.copy(gloveMode = v) }
         }
-        Toggle("Volume keys change page", if (prefs.volumeKeysPage) "Up: next page. Down: previous. Only while recording" else "Off: they change the volume",
+        Toggle(tr("Volume keys change page"), if (prefs.volumeKeysPage) tr("Up: next page. Down: previous. Only while recording") else tr("Off: they change the volume"),
             prefs.volumeKeysPage) { v -> onChange { it.copy(volumeKeysPage = v) } }
-        Toggle("High contrast in flight", if (prefs.contrastInFlight) "Black and white, for bright sun" else "Off", prefs.contrastInFlight) { v ->
+        Toggle(tr("High contrast in flight"), if (prefs.contrastInFlight) tr("Black and white, for bright sun") else tr("Off"), prefs.contrastInFlight) { v ->
             onChange { it.copy(contrastInFlight = v) }
         }
-        Toggle("Colour-blind-safe colours", if (prefs.colourSafe) "Blue for lift and calm, orange for sink and tense" else "Off: green, orange and red",
+        Toggle(tr("Colour-blind-safe colours"), if (prefs.colourSafe) tr("Blue for lift and calm, orange for sink and tense") else tr("Off: green, orange and red"),
             prefs.colourSafe) { v -> onChange { it.copy(colourSafe = v) } }
-        Body("Lock the flight screen with Lock in the top row. Locked, only SOS and Hold to unlock work.", c.mu, 12.sp)
+        Body(tr("Lock the flight screen with Lock in the top row. Locked, only SOS and Hold to unlock work."), c.mu, 12.sp)
     }
 }

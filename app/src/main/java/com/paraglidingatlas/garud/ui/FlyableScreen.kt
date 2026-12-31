@@ -55,6 +55,7 @@ import com.paraglidingatlas.garud.data.WeatherForecast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the list is built from, read off the main thread. */
 private data class FlyInputs(val places: List<FlyPlace>, val here: Pair<Double, Double>?)
@@ -127,32 +128,32 @@ fun FlyableContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Beta · a guide, you decide", "Flyable for you", onBack) {
-            if (!demo) RoundButton("↻", "Refresh", onRefresh)
+        ScreenHeader(tr("Beta · a guide, you decide"), tr("Flyable for you"), onBack) {
+            if (!demo) RoundButton("↻", tr("Refresh"), onRefresh)
         }
-        if (demo) Body("Demo mode: the forecasts are samples.", c.sky, 13.sp, FontWeight.SemiBold)
+        if (demo) Body(tr("Demo mode: the forecasts are samples."), c.sky, 13.sp, FontWeight.SemiBold)
         Kicker(
             when {
-                demo -> "Sample forecasts"
-                fetchedMs != null -> "Open-Meteo forecast, ${Weather.ageText(fetchedMs, nowMs)}" + if (loading) " · updating…" else ""
-                loading -> "Loading the forecasts…"
-                else -> "No forecast yet"
+                demo -> tr("Sample forecasts")
+                fetchedMs != null -> tr("Open-Meteo forecast, {0}", Weather.ageText(fetchedMs, nowMs)) + if (loading) " · updating…" else ""
+                loading -> tr("Loading the forecasts…")
+                else -> tr("No forecast yet")
             } + (problem?.let { " · $it" } ?: ""),
             if (fetchedMs != null && Weather.isStale(fetchedMs, nowMs)) c.warn else c.mu
         )
-        Body(readiness?.line ?: "No readiness check today: today is judged on the weather and your limits only.",
+        Body(readiness?.line ?: tr("No readiness check today: today is judged on the weather and your limits only."),
             if (readiness?.low == true) c.warn else c.mu, 13.sp, FontWeight.SemiBold)
 
         when {
-            rows == null -> Body("Reading your places…", c.mu, 14.sp)
+            rows == null -> Body(tr("Reading your places…"), c.mu, 14.sp)
             rows.isEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Body("No places yet. Fly once, save a take-off, or open the site guide.", c.tx, 15.sp)
+                Body(tr("No places yet. Fly once, save a take-off, or open the site guide."), c.tx, 15.sp)
             }
             else -> rows.forEach { r -> PlaceRow(r, nowMs, onSite) }
         }
-        Pill("Your limits", onLimits, Modifier.fillMaxWidth(), strong = true)
-        Body("Beta. Best window and verdict per day from your limits ($limitsLine); readiness counts for today only. " +
-            "A forecast is a model: a guide, you decide.", c.mu, 12.sp)
+        Pill(tr("Your limits"), onLimits, Modifier.fillMaxWidth(), strong = true)
+        Body(tr("Beta. Best window and verdict per day from your limits ({0}); readiness counts for today only. ", limitsLine) +
+            tr("A forecast is a model: a guide, you decide."), c.mu, 12.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -172,7 +173,7 @@ private fun PlaceRow(r: FlyRow, nowMs: Long, onSite: (String) -> Unit) {
                 if (p.siteId != null) Text(" ›", color = c.mu, fontSize = 18.sp)
             }
             Kicker(p.kind.label + " · " + Flyable.recordLine(p.record, nowMs), if (p.kind == FlyKind.LOGBOOK || p.record != null) c.tx else c.mu)
-            if (r.days.isEmpty()) Kicker("No forecast for this place yet")
+            if (r.days.isEmpty()) Kicker(tr("No forecast for this place yet"))
             else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 r.days.forEachIndexed { i, d -> DayChip(i, d, Modifier.weight(1f)) }
             }

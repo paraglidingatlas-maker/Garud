@@ -22,6 +22,7 @@ import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.paraglidingatlas.garud.l10n.tr
 
 /** One flight folder on the phone, with the stamp of its files. */
 data class LocalFlight(val id: String, val stamp: String)
@@ -121,16 +122,16 @@ object Cloud {
     fun outcome(up: Int, down: Int, removed: Int, leftOut: Int, full: Boolean, serviceFull: Boolean = false): String {
         fun n(k: Int) = if (k == 1) "1 flight" else "$k flights"
         val parts = listOfNotNull(
-            if (up > 0) "${n(up)} copied up" else null,
-            if (down > 0) "${n(down)} brought down" else null,
-            if (removed > 0) "${n(removed)} removed from the cloud" else null
+            if (up > 0) tr("{0} copied up", n(up)) else null,
+            if (down > 0) tr("{0} brought down", n(down)) else null,
+            if (removed > 0) tr("{0} removed from the cloud", n(removed)) else null
         )
-        val head = if (parts.isEmpty()) "Everything is in the cloud." else parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
+        val head = if (parts.isEmpty()) tr("Everything is in the cloud.") else parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "."
         val tail = when {
             leftOut == 0 -> ""
-            serviceFull -> "The cloud service is full for now: ${n(leftOut)} left on the phone only."
-            full -> "Your room in the cloud is full: ${n(leftOut)} left on the phone only."
-            else -> "${n(leftOut)} left on the phone only (too big, or refused)."
+            serviceFull -> tr("The cloud service is full for now: {0} left on the phone only.", n(leftOut))
+            full -> tr("Your room in the cloud is full: {0} left on the phone only.", n(leftOut))
+            else -> tr("{0} left on the phone only (too big, or refused).", n(leftOut))
         }
         return when {
             leftOut == 0 -> head
@@ -216,7 +217,7 @@ object CloudSync {
         val first = call(s.access)
         if (first is LiveResult.Failed && first.code == Account.NOT_SIGNED_IN) {
             // The account no longer exists (deleted on the web or another phone): this phone is signed out.
-            AccountStore.clear(context, "This account no longer exists. Your flights are still on this phone.")
+            AccountStore.clear(context, tr("This account no longer exists. Your flights are still on this phone."))
             return first
         }
         if (first !is LiveResult.Failed || first.code != Account.AUTH) return first
@@ -233,7 +234,7 @@ object CloudSync {
         when (val r = api.refresh(current)) {
             is LiveResult.Ok -> { AccountStore.setSession(context, r.value); r }
             is LiveResult.Failed -> {
-                if (r.code == Account.AUTH) AccountStore.clear(context, "You were signed out. Sign in again to keep copying flights to the cloud.", keepRemovals = true)
+                if (r.code == Account.AUTH) AccountStore.clear(context, tr("You were signed out. Sign in again to keep copying flights to the cloud."), keepRemovals = true)
                 r
             }
         }
@@ -254,14 +255,14 @@ object CloudSync {
         }
         return mutex.withLock {
             try {
-                say("Looking at the cloud…")
+                say(tr("Looking at the cloud…"))
                 val note = withContext(Dispatchers.IO) { runLocked(app, api) }
                 if (AccountStore.session(app) != null && note != null) AccountStore.setNote(app, note)
                 note
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                AccountStore.setNote(app, "The sync stopped on a fault. It tries again the next time Garud opens.")
+                AccountStore.setNote(app, tr("The sync stopped on a fault. It tries again the next time Garud opens."))
                 null
             } finally {
                 _status.value = SyncStatus()
@@ -270,9 +271,9 @@ object CloudSync {
     }
 
     private fun stopNote(r: LiveResult.Failed): String = when {
-        r.code == Account.AUTH || r.code == Account.NOT_SIGNED_IN -> "You were signed out. Sign in again to keep copying flights to the cloud."
-        r.offline -> "No signal: the sync goes on the next time Garud is open and online."
-        else -> "The sync stopped: " + Account.words(r)
+        r.code == Account.AUTH || r.code == Account.NOT_SIGNED_IN -> tr("You were signed out. Sign in again to keep copying flights to the cloud.")
+        r.offline -> tr("No signal: the sync goes on the next time Garud is open and online.")
+        else -> tr("The sync stopped: ") + Account.words(r)
     }
 
     private suspend fun runLocked(app: Context, api: AccountApi): String? {
@@ -292,7 +293,7 @@ object CloudSync {
         plan.keep.forEach { AccountStore.removalDone(app, it) }
         for (id in plan.remove) {
             if (inAir()) return null
-            say("Removing from the cloud…")
+            say(tr("Removing from the cloud…"))
             val r1 = authed(app, api) { api.removeFiles(it, listOf(Account.flightPath(uid, id))) }
             if (r1 is LiveResult.Failed) return stopNote(r1)
             val r2 = authed(app, api) { api.markRemoved(it, id) }
@@ -308,7 +309,7 @@ object CloudSync {
         plan.upload.forEachIndexed { i, id ->
             if (inAir()) return null
             if (full) { leftOut++; return@forEachIndexed }
-            say("Copying up ${i + 1} of ${plan.upload.size}…")
+            say(tr("Copying up {0} of {1}…", i + 1, plan.upload.size))
             val dir = dirs[id] ?: return@forEachIndexed
             val summary = FlightFiles.readSummary(dir) ?: return@forEachIndexed
             val zip = File(tmp, "up.zip")
@@ -343,7 +344,7 @@ object CloudSync {
 
         plan.download.forEachIndexed { i, id ->
             if (inAir()) return null
-            say("Bringing down ${i + 1} of ${plan.download.size}…")
+            say(tr("Bringing down {0} of {1}…", i + 1, plan.download.size))
             val zip = File(tmp, "down.zip")
             try {
                 when (val r = authed(app, api) { api.download(it, Account.flightPath(uid, id), zip) }) {
@@ -383,7 +384,7 @@ object CloudSync {
             val (settings, extras) = com.paraglidingatlas.garud.ui.settingsBundle(app)
             val stamp = Cloud.settingsStamp(settings, extras)
             if (stamp == AccountStore.settingsStamp(app)) return
-            say("Copying your settings…")
+            say(tr("Copying your settings…"))
             val zip = File(tmp, "settings.zip")
             try {
                 val empty = File(tmp, "none").apply { mkdirs() }
@@ -461,15 +462,15 @@ object CloudSync {
     /** "Get my settings from the cloud": merged like "Restore settings too". Returns what happened, for the pilot. */
     suspend fun fetchSettings(context: Context): String = withContext(Dispatchers.IO) {
         val app = context.applicationContext
-        val api = AccountStore.api ?: return@withContext "Accounts are not set up in this build."
-        val uid = AccountStore.session(app)?.userId ?: return@withContext "Sign in first."
-        if (inAir()) return@withContext "Not while a flight is being recorded."
+        val api = AccountStore.api ?: return@withContext tr("Accounts are not set up in this build.")
+        val uid = AccountStore.session(app)?.userId ?: return@withContext tr("Sign in first.")
+        if (inAir()) return@withContext tr("Not while a flight is being recorded.")
         val zip = File(File(app.cacheDir, "cloud").apply { mkdirs() }, "settings-down.zip")
         try {
             when (val r = authed(app, api) { api.download(it, Account.settingsPath(uid), zip) }) {
                 is LiveResult.Ok -> runCatching { zip.inputStream().use { com.paraglidingatlas.garud.ui.restoreSettingsZip(app, it) } }
-                    .getOrDefault("The settings in the cloud could not be read.")
-                is LiveResult.Failed -> if (r.code == Account.NO_FILE) "There are no settings in the cloud yet." else Account.words(r)
+                    .getOrDefault(tr("The settings in the cloud could not be read."))
+                is LiveResult.Failed -> if (r.code == Account.NO_FILE) tr("There are no settings in the cloud yet.") else Account.words(r)
             }
         } finally {
             zip.delete()
@@ -487,7 +488,7 @@ object CloudSync {
         pending?.cancel()
         return mutex.withLock {
             val uid = AccountStore.session(app)?.userId ?: return@withLock LiveResult.Failed(Account.NOT_SIGNED_IN)
-            _status.value = SyncStatus(true, "Removing your files…")
+            _status.value = SyncStatus(true, tr("Removing your files…"))
             try {
                 for (round in 0 until 30) {
                     val names = when (val r = authed(app, api) { api.listFiles(it, Account.flightsFolder(uid)) }) {
@@ -504,7 +505,7 @@ object CloudSync {
                 val r = authed(app, api) { api.deleteAccount(it) }
                 if (r.ok) {
                     pagesOfAccount.forEach { WebShareStore.forgetPage(app, it.id) }
-                    AccountStore.clear(app, "Your account and everything in the cloud are deleted. Your flights are still on this phone.")
+                    AccountStore.clear(app, tr("Your account and everything in the cloud are deleted. Your flights are still on this phone."))
                 }
                 r
             } finally {

@@ -18,6 +18,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 3, T1: tour mode (beta). A guide starts a group and sees every pilot in it; a pilot joins with the
@@ -86,7 +87,7 @@ object TourCodes {
 
     /** The text the guide shares. */
     fun shareText(code: String, groupName: String): String =
-        "Join my Garud group" + (if (groupName.isNotBlank()) " \"$groupName\"" else "") + ": $code"
+        tr("Join my Garud group") + (if (groupName.isNotBlank()) " \"$groupName\"" else "") + ": $code"
 }
 
 /** Distances and directions between two positions, on a round earth (good to a few metres over a valley). */
@@ -124,14 +125,14 @@ object TourGeo {
 
 /** How urgently the guide needs to look at a pilot, most urgent first. */
 enum class TourUrgency(val label: String) {
-    CRASH("Crash detected"),
+    CRASH(tr("Crash detected")),
     SOS("SOS"),
-    NEED_PICKUP("Needs pickup"),
-    NO_UPDATE("No update"),
-    FLYING("Flying"),
-    LANDED_OK("Landed OK"),
-    PICKED_UP("Picked up"),
-    GROUND("On the ground");
+    NEED_PICKUP(tr("Needs pickup")),
+    NO_UPDATE(tr("No update")),
+    FLYING(tr("Flying")),
+    LANDED_OK(tr("Landed OK")),
+    PICKED_UP(tr("Picked up")),
+    GROUND(tr("On the ground"));
 
     val alarm: Boolean get() = this == CRASH || this == SOS
 }
@@ -193,11 +194,11 @@ object TourRules {
 
     /** "12 s ago", "4 min ago", "2 h ago", "No update yet". */
     fun age(lastAt: Long?, nowMs: Long): String {
-        if (lastAt == null) return "No update yet"
+        if (lastAt == null) return tr("No update yet")
         val s = ((nowMs - lastAt) / 1000).coerceAtLeast(0)
         return when {
             s < 60 -> "$s s ago"
-            s < 3600 -> "${s / 60} min ago"
+            s < 3600 -> tr("{0} min ago", s / 60)
             else -> "${s / 3600} h ago"
         }
     }
@@ -228,12 +229,12 @@ class TourAlertTracker {
             told[p.id] = tag
             val name = p.name.ifBlank { "A pilot" }
             val what = when {
-                kind == AlertKind.CRASH || (kind == null && p.state == PilotState.CRASH) -> "crash detected"
+                kind == AlertKind.CRASH || (kind == null && p.state == PilotState.CRASH) -> tr("crash detected")
                 kind == AlertKind.SOS || (kind == null && p.state == PilotState.SOS) -> "SOS"
-                else -> "needs pickup"
+                else -> tr("needs pickup")
             }
             val alarm = what != "needs pickup"
-            out.add(Line(p.id, (if (alarm) "Alert: " else "Tour: ") + "$name, $what", alarm))
+            out.add(Line(p.id, (if (alarm) tr("Alert: ") else tr("Tour: ")) + "$name, $what", alarm))
         }
         val ids = group.pilots.map { it.id }.toSet()
         told.keys.retainAll(ids)
@@ -268,7 +269,7 @@ object TourSample {
             val drift = (t % 1200.0) * 1.5
             val (lat, lon) = at(LAUNCH_LAT, LAUNCH_LON, 50 * cos(a) - 400 + drift * 0.2, 3000 + 50 * sin(a) + drift)
             val climbPhase = (t % 1200.0) / 1200.0
-            pilots += LivePilot("${ID_PREFIX}1", "Amani (sample)", PilotState.FLYING, 74, nowMs - 8_000,
+            pilots += LivePilot("${ID_PREFIX}1", tr("Amani (sample)"), PilotState.FLYING, 74, nowMs - 8_000,
                 LivePoint(nowMs - 8_000, lat, lon, 2450.0 + 900 * climbPhase, 1.8 + 0.6 * sin(a), 9.0), null)
         }
         // 2. Gliding north along the escarpment and back, 10 km legs at 10 m/s.
@@ -277,20 +278,20 @@ object TourSample {
             val s = t % (2 * leg)
             val north = if (s < leg) s * 10 else (2 * leg - s) * 10
             val (lat, lon) = at(LAUNCH_LAT, LAUNCH_LON, north - 2000, 1200.0)
-            pilots += LivePilot("${ID_PREFIX}2", "Wanjiru (sample)", PilotState.FLYING, 58, nowMs - 20_000,
+            pilots += LivePilot("${ID_PREFIX}2", tr("Wanjiru (sample)"), PilotState.FLYING, 58, nowMs - 20_000,
                 LivePoint(nowMs - 20_000, lat, lon, 2700.0 - 200 * sin(2 * PI * s / (2 * leg)), -1.1, 10.0), null)
         }
         // 3. Landed on the valley floor and asking to be picked up, walking slowly towards the road.
         run {
             val walk = (t % 3600.0) * 0.8
             val (lat, lon) = at(LAUNCH_LAT, LAUNCH_LON, -3500 + walk * 0.3, 8500 - walk * 0.2)
-            pilots += LivePilot("${ID_PREFIX}3", "Tom (sample)", PilotState.NEED_PICKUP, 41, nowMs - 45_000,
+            pilots += LivePilot("${ID_PREFIX}3", tr("Tom (sample)"), PilotState.NEED_PICKUP, 41, nowMs - 45_000,
                 LivePoint(nowMs - 45_000, lat, lon, 1010.0, 0.0, 0.8), null)
         }
         // 4. Landed OK near the take-off road.
         run {
             val (lat, lon) = at(LAUNCH_LAT, LAUNCH_LON, -600.0, 2200.0)
-            pilots += LivePilot("${ID_PREFIX}4", "Leila (sample)", PilotState.LANDED_OK, 88, nowMs - 3 * 60_000,
+            pilots += LivePilot("${ID_PREFIX}4", tr("Leila (sample)"), PilotState.LANDED_OK, 88, nowMs - 3 * 60_000,
                 LivePoint(nowMs - 3 * 60_000, lat, lon, 1250.0, 0.0, 0.0), null)
         }
         // Wave 8, 8.3: what the sample pilots show the guide.
@@ -374,7 +375,7 @@ object Tour {
 
     /** The name this phone's track goes by: the same as live tracking uses, so the two never rename it back and forth. */
     private fun trackName(): String =
-        Settings.state.value.pilotName.trim().ifBlank { _state.value.pilotName.trim() }.ifBlank { "Pilot" }.take(40)
+        Settings.state.value.pilotName.trim().ifBlank { _state.value.pilotName.trim() }.ifBlank { tr("Pilot") }.take(40)
 
     /** True while this phone is a pilot in a group: live tracking then stays on for every flight. */
     fun forcesLiveTracking(context: Context): Boolean {
@@ -391,10 +392,10 @@ object Tour {
 
     private fun problem(r: LiveResult.Failed): TourOutcome.Problem = TourOutcome.Problem(
         when {
-            r.offline -> "No signal. Try again when the phone is online."
-            r.code == LiveResult.NO_GROUP -> "No group with that code. Check it with the guide."
-            r.code == LiveResult.BAD_TOKEN -> "The service did not accept this phone. Leave and join again."
-            else -> "The service said no (${r.code}). Try again."
+            r.offline -> tr("No signal. Try again when the phone is online.")
+            r.code == LiveResult.NO_GROUP -> tr("No group with that code. Check it with the guide.")
+            r.code == LiveResult.BAD_TOKEN -> tr("The service did not accept this phone. Leave and join again.")
+            else -> tr("The service said no ({0}). Try again.", r.code)
         }
     )
 
@@ -404,15 +405,15 @@ object Tour {
         val token = LiveIdentity.newToken()
         repeat(5) {
             val code = TourCodes.generate()
-            when (val r = api.createGroup(code, token, name.trim().ifBlank { "Tour group" })) {
+            when (val r = api.createGroup(code, token, name.trim().ifBlank { tr("Tour group") })) {
                 is LiveResult.Ok -> {
-                    save(context, TourSession(TourRole.GUIDE, code, name.trim().ifBlank { "Tour group" }, token, numbers = _state.value.numbers))
+                    save(context, TourSession(TourRole.GUIDE, code, name.trim().ifBlank { tr("Tour group") }, token, numbers = _state.value.numbers))
                     return TourOutcome.Done
                 }
                 is LiveResult.Failed -> if (r.code != LiveResult.CODE_TAKEN) return problem(r)
             }
         }
-        return TourOutcome.Problem("Could not make a free code. Try again.")
+        return TourOutcome.Problem(tr("Could not make a free code. Try again."))
     }
 
     /** Joins a group as pilot: registers this phone's track, then joins. */
@@ -421,8 +422,8 @@ object Tour {
         val code = TourCodes.normalise(rawCode)
         // A leave still waiting for signal must not land after this join and drop the pilot from the new group.
         synchronized(this) { leaving?.cancel(); leaving = null; prefs(context).edit().remove(KEY_LEAVE).apply() }
-        if (!TourCodes.isValid(code)) return TourOutcome.Problem("A code has 6 letters and numbers, for example K7P2QX.")
-        if (pilotName.isBlank()) return TourOutcome.Problem("Type your name, so the guide knows who you are.")
+        if (!TourCodes.isValid(code)) return TourOutcome.Problem(tr("A code has 6 letters and numbers, for example K7P2QX."))
+        if (pilotName.isBlank()) return TourOutcome.Problem(tr("Type your name, so the guide knows who you are."))
         if (pilotName.isNotBlank()) Settings.update(context) { it.copy(pilotName = pilotName.trim().take(40)) } // Wave 3: one pilot name
         val reg = TourIdentity.ensureRegistered(context, api, pilotName.trim())
         if (reg is LiveResult.Failed) return problem(reg)

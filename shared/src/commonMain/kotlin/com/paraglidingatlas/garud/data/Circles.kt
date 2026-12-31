@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * One full 360 degree turn inside a thermal. Positions are metres east ([cx]) and north ([cy]) of the
@@ -401,21 +402,21 @@ object Circles {
 
     /** A plain sentence about where the lift was stronger, for the thermal screen. */
     fun shiftText(a: ThermalAnalysis, distance: (Double) -> String): String {
-        val m = a.shiftM ?: return "Under one full turn, so there are no circles to compare."
+        val m = a.shiftM ?: return tr("Under one full turn, so there are no circles to compare.")
         val deg = a.shiftDeg ?: 0.0
         return when {
-            (a.score ?: 0) >= 85 || m < 5.0 -> "Climb was about even all round your circles."
-            (a.steadiness ?: 1.0) < 0.4 -> "The stronger side moved round from circle to circle."
-            else -> "Lift was stronger to the ${compass(deg)}, roughly ${distance(m)} off your circles."
+            (a.score ?: 0) >= 85 || m < 5.0 -> tr("Climb was about even all round your circles.")
+            (a.steadiness ?: 1.0) < 0.4 -> tr("The stronger side moved round from circle to circle.")
+            else -> tr("Lift was stronger to the {0}, roughly {1} off your circles.", compass(deg), distance(m))
         }
     }
 
     /** A word for the centring score. */
     fun scoreWord(score: Int?): String = when {
-        score == null -> "No full circles"
-        score >= 75 -> "Well centred"
-        score >= 50 -> "Fairly centred"
-        else -> "Off the core"
+        score == null -> tr("No full circles")
+        score >= 75 -> tr("Well centred")
+        score >= 50 -> tr("Fairly centred")
+        else -> tr("Off the core")
     }
 
     /** Ground position (lat, lon) at [atMs] of a point [x], [y] in the drifting frame of [a]. */

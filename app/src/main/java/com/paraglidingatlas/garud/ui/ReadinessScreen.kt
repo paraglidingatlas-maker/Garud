@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import com.paraglidingatlas.garud.l10n.tr
 
 private enum class Step { SLEEP, REACTION, BODY, RESULT }
 
@@ -105,7 +106,7 @@ fun ReadinessScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Un
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenHeader(if (step == Step.RESULT) "Before launch" else "Before launch · step ${step.ordinal + 1} of 3", "Readiness", onBack)
+        ScreenHeader(if (step == Step.RESULT) tr("Before launch") else tr("Before launch · step {0} of 3", step.ordinal + 1), tr("Readiness"), onBack)
         when (step) {
             Step.SLEEP -> {
                 // Wave 6, 6.7: last night's sleep from a watch or ring, when linked
@@ -144,21 +145,21 @@ internal fun SleepStep(startHours: Double, onNext: (Double?, Int?) -> Unit) {
     var quality by remember { mutableIntStateOf(0) }
     BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("Sleep last night")
+            Kicker(tr("Sleep last night"))
             ValueUnit(hoursText(hours), "h", 54.sp)
             Slider(
                 value = hours, onValueChange = { hours = (it * 4).roundToInt() / 4f; touched = true },
                 valueRange = 3f..11f, steps = 31,
                 colors = SliderDefaults.colors(thumbColor = c.orange, activeTrackColor = c.orange, inactiveTrackColor = c.ln,
                     activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
-                modifier = Modifier.semantics { contentDescription = "Hours of sleep" }
+                modifier = Modifier.semantics { contentDescription = tr("Hours of sleep") }
             )
             Row { Kicker("3 h", modifier = Modifier.weight(1f)); Kicker("11 h") }
         }
     }
     BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("How well did you sleep?")
+            Kicker(tr("How well did you sleep?"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (1..5).forEach { q ->
                     val on = q == quality
@@ -166,17 +167,17 @@ internal fun SleepStep(startHours: Double, onNext: (Double?, Int?) -> Unit) {
                         Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(16.dp))
                             .background(if (on) c.orange else c.bg)
                             .clickable(role = Role.RadioButton) { quality = q }
-                            .semantics { contentDescription = "Sleep quality $q of 5" },
+                            .semantics { contentDescription = tr("Sleep quality {0} of 5", q) },
                         contentAlignment = Alignment.Center
                     ) { Text("$q", color = if (on) Color.White else c.tx, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight) }
                 }
             }
-            Row { Kicker("Poor", modifier = Modifier.weight(1f)); Kicker("Very good") }
+            Row { Kicker(tr("Poor"), modifier = Modifier.weight(1f)); Kicker(tr("Very good")) }
         }
     }
-    WidePill("Next", { onNext(hours.toDouble(), quality.takeIf { it > 0 }) }, strong = true)
-    WidePill("Skip sleep", { onNext(null, null) })
-    if (!touched) Kicker("Move the slider if the hours are not right.")
+    WidePill(tr("Next"), { onNext(hours.toDouble(), quality.takeIf { it > 0 }) }, strong = true)
+    WidePill(tr("Skip sleep"), { onNext(null, null) })
+    if (!touched) Kicker(tr("Move the slider if the hours are not right."))
 }
 
 private fun hoursText(h: Float): String {
@@ -214,18 +215,18 @@ private fun ReactionStep(onDone: (ReactionStats?) -> Unit) {
         0 -> {
             BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Kicker("Reaction test · 60 seconds")
-                    Big("Tap when it turns orange", 30.sp)
-                    Body("The box turns orange at random moments. Tap it as fast as you can. Tapping too early counts as a false start.", c.mu, 15.sp)
+                    Kicker(tr("Reaction test · 60 seconds"))
+                    Big(tr("Tap when it turns orange"), 30.sp)
+                    Body(tr("The box turns orange at random moments. Tap it as fast as you can. Tapping too early counts as a false start."), c.mu, 15.sp)
                 }
             }
-            WidePill("Start test", { phase = 1 }, strong = true)
-            WidePill("Skip reactions", { onDone(null) })
+            WidePill(tr("Start test"), { phase = 1 }, strong = true)
+            WidePill(tr("Skip reactions"), { onDone(null) })
         }
         1 -> ReactionPad(lit, leftMs, session.reactions.size, last) { tMs ->
             when (session.tap(tMs)) {
                 ReactionSession.Tap.HIT -> last = "${session.reactions.last()} ms"
-                ReactionSession.Tap.FALSE_START -> last = "Too early"
+                ReactionSession.Tap.FALSE_START -> last = tr("Too early")
                 ReactionSession.Tap.IGNORED -> {}
             }
         }
@@ -233,12 +234,12 @@ private fun ReactionStep(onDone: (ReactionStats?) -> Unit) {
             val s = session.stats()
             BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("Reaction test done")
-                    ValueUnit(s.medianMs?.toString() ?: "—", "ms median", 54.sp)
-                    Body("${s.count} reactions, ${s.lapses} slower than half a second, ${s.falseStarts} false start${if (s.falseStarts == 1) "" else "s"}.", c.mu, 15.sp)
+                    Kicker(tr("Reaction test done"))
+                    ValueUnit(s.medianMs?.toString() ?: "—", tr("ms median"), 54.sp)
+                    Body(tr("{0} reactions, {1} slower than half a second, {2} false start{3}.", s.count, s.lapses, s.falseStarts, if (s.falseStarts == 1) "" else "s"), c.mu, 15.sp)
                 }
             }
-            WidePill("Next", { onDone(s) }, strong = true)
+            WidePill(tr("Next"), { onDone(s) }, strong = true)
         }
     }
 }
@@ -252,11 +253,11 @@ internal fun ReactionPad(lit: Boolean, leftMs: Long, count: Int, last: String?, 
         Modifier.fillMaxWidth().height(440.dp).clip(RoundedCornerShape(26.dp))
             .background(if (lit) c.orange else c.tile)
             .pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(); tap(d.uptimeMillis) } }
-            .semantics { contentDescription = if (lit) "Tap now" else "Wait for orange" },
+            .semantics { contentDescription = if (lit) tr("Tap now") else tr("Wait for orange") },
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Big(if (lit) "Tap!" else "Wait…", 56.sp, if (lit) Color.White else c.tx)
+            Big(if (lit) tr("Tap!") else tr("Wait…"), 56.sp, if (lit) Color.White else c.tx)
             Spacer(Modifier.height(8.dp))
             Kicker(last ?: " ", if (lit) Color.White else if (last == "Too early") c.warn else c.mu)
         }
@@ -297,7 +298,7 @@ private fun BodyStep(strap: StrapState, hr: Int?, demo: Boolean, onStrap: () -> 
             listen?.cancel()
             running = false
             val pulse = median(pulses)?.roundToInt()
-            if (pulse == null) { notice = "No pulse came from the strap. Check it is on and try again, or skip."; return@LaunchedEffect }
+            if (pulse == null) { notice = tr("No pulse came from the strap. Check it is on and try again, or skip."); return@LaunchedEffect }
             // Demo mode: variability is invented and the check is marked sample.
             val rmssd = if (demo) Random.nextInt(44, 62) else Stats.rmssd(rr)
             onDone(pulse, rmssd, demo)
@@ -306,10 +307,10 @@ private fun BodyStep(strap: StrapState, hr: Int?, demo: Boolean, onStrap: () -> 
 
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker(if (demo) "Resting pulse · demo strap, sample" else "Resting pulse · 60 seconds", Color(0xFF9BA3AF))
+            Kicker(if (demo) tr("Resting pulse · demo strap, sample") else tr("Resting pulse · 60 seconds"), Color(0xFF9BA3AF))
             when {
                 running -> {
-                    Big("Sit still, breathe normally", 26.sp, Color.White)
+                    Big(tr("Sit still, breathe normally"), 26.sp, Color.White)
                     Row(verticalAlignment = Alignment.Bottom) {
                         ValueUnit(pulseNow?.toString() ?: "—", "bpm", 56.sp, c.pulse, Color(0xFF9BA3AF))
                         Spacer(Modifier.weight(1f))
@@ -318,22 +319,22 @@ private fun BodyStep(strap: StrapState, hr: Int?, demo: Boolean, onStrap: () -> 
                     Ecg(pulseNow, c.pulse, Modifier.fillMaxWidth().height(30.dp))
                 }
                 connected -> {
-                    Big("Sit down and keep still for a minute", 26.sp, Color.White)
-                    Body("The strap measures your resting pulse and the variability between beats.", Color(0xFFC9CED6), 14.sp)
+                    Big(tr("Sit down and keep still for a minute"), 26.sp, Color.White)
+                    Body(tr("The strap measures your resting pulse and the variability between beats."), Color(0xFFC9CED6), 14.sp)
                 }
                 else -> {
-                    Big("No strap connected", 26.sp, Color.White)
-                    Body("Put the strap on and connect it, or skip this part.", Color(0xFFC9CED6), 14.sp)
+                    Big(tr("No strap connected"), 26.sp, Color.White)
+                    Body(tr("Put the strap on and connect it, or skip this part."), Color(0xFFC9CED6), 14.sp)
                 }
             }
         }
     }
     notice?.let { Body(it, c.orange, 14.sp) }
     if (!running) {
-        if (connected) WidePill("Start", { notice = null; leftS = 60; running = true }, strong = true)
-        else WidePill("Connect strap", onStrap, strong = true)
-        WidePill("Skip pulse", { onDone(null, null, false) })
-    } else WidePill("Stop and skip", { running = false; onDone(null, null, false) })
+        if (connected) WidePill(tr("Start"), { notice = null; leftS = 60; running = true }, strong = true)
+        else WidePill(tr("Connect strap"), onStrap, strong = true)
+        WidePill(tr("Skip pulse"), { onDone(null, null, false) })
+    } else WidePill(tr("Stop and skip"), { running = false; onDone(null, null, false) })
 }
 
 // ---------- step 4: result ----------
@@ -341,22 +342,22 @@ private fun BodyStep(strap: StrapState, hr: Int?, demo: Boolean, onStrap: () -> 
 @Composable
 internal fun ReadinessResultView(r: ReadinessResult, onBreathe: () -> Unit, onDone: () -> Unit) {
     val c = LocalBento.current
-    val confidence = "Confidence ${r.baseline.confidence.label}" +
-        (Readiness.buildingText(r.baseline)?.let { " · $it" } ?: " · from your last ${minOf(r.baseline.checks, Readiness.WINDOW)} checks")
+    val confidence = tr("Confidence {0}", r.baseline.confidence.label) +
+        (Readiness.buildingText(r.baseline)?.let { " · $it" } ?: tr(" · from your last {0} checks", minOf(r.baseline.checks, Readiness.WINDOW)))
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("Readiness today", Color(0xFF9BA3AF))
+                Kicker(tr("Readiness today"), Color(0xFF9BA3AF))
                 Spacer(Modifier.height(6.dp))
                 Big(
                     when {
-                        r.score == null -> "Nothing measured"
-                        r.parts.any { it.compare == Compare.WORSE } -> "Take it easy"
-                        else -> "Good to go"
+                        r.score == null -> tr("Nothing measured")
+                        r.parts.any { it.compare == Compare.WORSE } -> tr("Take it easy")
+                        else -> tr("Good to go")
                     }, 28.sp, Color.White
                 )
                 Spacer(Modifier.height(6.dp))
-                Body(if (r.score == null) "Every part was skipped, so nothing was saved." else confidence, Color(0xFFC9CED6), 13.sp)
+                Body(if (r.score == null) tr("Every part was skipped, so nothing was saved.") else confidence, Color(0xFFC9CED6), 13.sp)
             }
             Ring(r.score, 108.dp, c.lime, Color(0x1AFFFFFF), Color.White)
         }
@@ -364,19 +365,19 @@ internal fun ReadinessResultView(r: ReadinessResult, onBreathe: () -> Unit, onDo
     if (r.score != null) {
         BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("Focus for today", c.softTx)
+                Kicker(tr("Focus for today"), c.softTx)
                 Big(r.focus, 24.sp, c.tx)
             }
         }
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Kicker("Compared with your usual")
+                Kicker(tr("Compared with your usual"))
                 ReadinessPart.entries.forEach { part ->
                     val p = r.parts.firstOrNull { it.part == part }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(part.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, color = c.tx)
-                            Kicker(p?.detail ?: "Skipped")
+                            Kicker(p?.detail ?: tr("Skipped"))
                         }
                         Spacer(Modifier.width(8.dp))
                         if (p != null) CompareChip(p.compare)
@@ -386,9 +387,9 @@ internal fun ReadinessResultView(r: ReadinessResult, onBreathe: () -> Unit, onDo
         }
     }
     val breathe = r.focus == Readiness.FOCUS_BREATHE
-    WidePill("Breathing routine", onBreathe, strong = breathe)
-    WidePill("Done", onDone, strong = !breathe)
-    Body("Compared only with your own earlier checks. A guide for the day, not a medical test.", c.mu, 12.sp)
+    WidePill(tr("Breathing routine"), onBreathe, strong = breathe)
+    WidePill(tr("Done"), onDone, strong = !breathe)
+    Body(tr("Compared only with your own earlier checks. A guide for the day, not a medical test."), c.mu, 12.sp)
 }
 
 @Composable
@@ -396,7 +397,7 @@ private fun CompareChip(v: Compare) {
     val c = LocalBento.current
     val col = when (v) { Compare.BETTER -> c.ok; Compare.USUAL -> c.mu; Compare.WORSE -> c.warn }
     Text(
-        when (v) { Compare.BETTER -> "Better"; Compare.USUAL -> "Usual"; Compare.WORSE -> "Worse" },
+        when (v) { Compare.BETTER -> tr("Better"); Compare.USUAL -> tr("Usual"); Compare.WORSE -> tr("Worse") },
         color = col, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, textAlign = TextAlign.Center,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp)
     )

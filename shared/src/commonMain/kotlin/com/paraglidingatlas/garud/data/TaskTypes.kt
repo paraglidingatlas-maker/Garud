@@ -1,15 +1,17 @@
 package com.paraglidingatlas.garud.data
 
+import com.paraglidingatlas.garud.l10n.tr
+
 // Wave 4, I4-task: the competition-style task (turnpoints, start, goal). Wave 8, 8.8: shared.
 
 /** A named point: a landing field, a goal, a take-off. Altitude in metres above sea level. */
 data class Place(val name: String, val lat: Double, val lon: Double, val alt: Double)
 
-enum class TpKind(val label: String) { TAKEOFF("Take-off"), SSS("Start"), TURN("Turnpoint"), ESS("End of speed"), GOAL("Goal") }
-enum class StartDir(val label: String) { EXIT("Exit"), ENTER("Enter") }
-enum class GoalKind(val label: String) { CYLINDER("Cylinder"), LINE("Line") }
+enum class TpKind(val label: String) { TAKEOFF(tr("Take-off")), SSS(tr("Start")), TURN(tr("Turnpoint")), ESS(tr("End of speed")), GOAL(tr("Goal")) }
+enum class StartDir(val label: String) { EXIT(tr("Exit")), ENTER(tr("Enter")) }
+enum class GoalKind(val label: String) { CYLINDER(tr("Cylinder")), LINE(tr("Line")) }
 /** How the speed section is timed: a race runs from the last gate before the start crossing, elapsed time from the crossing. */
-enum class StartType(val label: String) { RACE("Race"), ELAPSED("Elapsed time") }
+enum class StartType(val label: String) { RACE(tr("Race")), ELAPSED(tr("Elapsed time")) }
 
 /** Smallest cylinder radius kept for points other than take-off, m: a smaller one is never reliably reached. */
 const val MIN_TP_RADIUS_M = 50.0

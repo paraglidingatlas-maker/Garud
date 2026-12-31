@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.data
 
 import kotlin.math.abs
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.6: how sure a collapse-like moment is. */
 enum class CollapseConfidence(val label: String) { LOW("low"), MEDIUM("medium"), HIGH("high") }
@@ -147,16 +148,16 @@ object Collapses {
     /** "12:41: unloaded to 0.3 g, straight again in 3 s, pulse +22". [clock] is the moment's time of day. */
     fun line(m: CollapseMoment, clock: String): String {
         val parts = ArrayList<String>()
-        parts += "unloaded to ${Manoeuvres.fmt1(m.lowestG)} g"
-        parts += m.straightAgainS?.let { "straight again in $it s" } ?: "no clear recovery in the data"
+        parts += tr("unloaded to {0} g", Manoeuvres.fmt1(m.lowestG))
+        parts += m.straightAgainS?.let { tr("straight again in {0} s", it) } ?: tr("no clear recovery in the data")
         m.hrRise?.let { parts += "pulse +$it" }
         return "$clock: " + parts.joinToString(", ")
     }
 
     /** What was seen, in a few words, for the detail under the line. */
     fun seen(m: CollapseMoment): String {
-        val what = listOfNotNull(if (m.surge) "a surge" else null, if (m.turn) "a turn you did not start" else null).joinToString(" and ")
-        return "Unloading, then $what, sink ${Manoeuvres.fmt1(m.sinkDrop)} m/s below the moment before" +
-            (if (m.circling) ", while circling" else "") + ". Confidence ${m.confidence.label}."
+        val what = listOfNotNull(if (m.surge) "a surge" else null, if (m.turn) tr("a turn you did not start") else null).joinToString(" and ")
+        return tr("Unloading, then {0}, sink {1} m/s below the moment before", what, Manoeuvres.fmt1(m.sinkDrop)) +
+            (if (m.circling) tr(", while circling") else "") + tr(". Confidence {0}.", m.confidence.label)
     }
 }

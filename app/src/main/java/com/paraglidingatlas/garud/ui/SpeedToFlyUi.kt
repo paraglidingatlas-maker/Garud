@@ -30,6 +30,7 @@ import com.paraglidingatlas.garud.data.StfVerdict
 import com.paraglidingatlas.garud.record.LiveState
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the Glide page needs for speed to fly: the polar, the MacCready setting and the last thermal's climb. */
 class StfSetup(
@@ -45,7 +46,7 @@ class StfSetup(
 val StfMcOrder: List<Double> = StfMaths.MC_CHOICES + StfMaths.AUTO
 
 fun stfMcLabel(setting: Double): String =
-    if (setting < 0) "Auto" else if (setting % 1.0 == 0.0) setting.roundToInt().toString() else String.format(Locale.US, "%.1f", setting)
+    if (setting < 0) tr("Auto") else if (setting % 1.0 == 0.0) setting.roundToInt().toString() else String.format(Locale.US, "%.1f", setting)
 
 /**
  * Speed to fly on the Glide page: "Fly N" (airspeed) with faster, slower or on speed against the estimated
@@ -59,14 +60,14 @@ fun StfTile(live: LiveState, t: Trends, setup: StfSetup, modifier: Modifier = Mo
     BTile(modifier.fillMaxWidth().height(if (compact) 64.dp else 84.dp), onClick = { setup.onMc(next) }, pad = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (!compact) Kicker("Speed to fly · airspeed")
+                if (!compact) Kicker(tr("Speed to fly · airspeed"))
                 if (now != null) Row(verticalAlignment = Alignment.Bottom) {
-                    Text("Fly ${u.speed(now.targetKmh / 3.6)}", color = c.tx, fontSize = 36.sp, lineHeight = 38.sp,
+                    Text(tr("Fly {0}", u.speed(now.targetKmh / 3.6)), color = c.tx, fontSize = 36.sp, lineHeight = 38.sp,
                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
                     Text(" ${u.speed}", color = c.mu, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         modifier = Modifier.padding(bottom = 5.dp))
                 } else Text(
-                    when { !live.hasFix -> "Waiting for GPS"; live.phase == FlightPhase.CLIMBING -> "Circling"; else -> "Fly straight" },
+                    when { !live.hasFix -> tr("Waiting for GPS"); live.phase == FlightPhase.CLIMBING -> tr("Circling"); else -> tr("Fly straight") },
                     color = c.mu, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1
                 )
             }
@@ -104,7 +105,7 @@ private fun stfReading(live: LiveState, t: Trends, setup: StfSetup): Triple<Doub
 }
 
 private fun mcChipText(setup: StfSetup, mc: Double) =
-    "MC " + (if (setup.mcSetting < 0) "Auto ${stfMcLabel(mc)}" else stfMcLabel(setup.mcSetting))
+    "MC " + (if (setup.mcSetting < 0) tr("Auto {0}", stfMcLabel(mc)) else stfMcLabel(setup.mcSetting))
 
 /**
  * Speed to fly as one line in the Glide hero's header, used when a goal is set so the page has room for the
@@ -120,7 +121,7 @@ fun StfHeader(live: LiveState, t: Trends, setup: StfSetup, modifier: Modifier = 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (now != null) {
-            Text("Fly ${u.speed(now.targetKmh / 3.6)}", color = Color.White, fontSize = 22.sp, lineHeight = 24.sp,
+            Text(tr("Fly {0}", u.speed(now.targetKmh / 3.6)), color = Color.White, fontSize = 22.sp, lineHeight = 24.sp,
                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
             Text(u.speed, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 maxLines = 1, modifier = Modifier.weight(1f))
@@ -132,7 +133,7 @@ fun StfHeader(live: LiveState, t: Trends, setup: StfSetup, modifier: Modifier = 
             Text(now.verdict.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(col).padding(horizontal = 8.dp, vertical = 3.dp))
         } else Text(
-            when { !live.hasFix -> "Waiting for GPS"; live.phase == FlightPhase.CLIMBING -> "Circling"; else -> "Fly straight" },
+            when { !live.hasFix -> tr("Waiting for GPS"); live.phase == FlightPhase.CLIMBING -> tr("Circling"); else -> tr("Fly straight") },
             color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
             maxLines = 1, modifier = Modifier.weight(1f)
         )
@@ -149,37 +150,37 @@ fun StfDebriefTile(result: StfFlight?, generic: Boolean) {
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Speed to fly", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                Text(tr("Speed to fly"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                     modifier = Modifier.weight(1f))
-                if (result != null) Kicker("${(result.glideS + 30) / 60} min of straight glide")
+                if (result != null) Kicker(tr("{0} min of straight glide", (result.glideS + 30) / 60))
             }
             if (result == null) {
-                Body("Not enough straight gliding in this flight to compare with the speed to fly.", c.mu, 14.sp)
+                Body(tr("Not enough straight gliding in this flight to compare with the speed to fly."), c.mu, 14.sp)
                 return@Column
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StfShare("Best glide (MC 0)", result.shareMc0, c.ok, Modifier.weight(1f))
+                StfShare(tr("Best glide (MC 0)"), result.shareMc0, c.ok, Modifier.weight(1f))
                 if (result.shareAvgClimb != null && result.avgClimb != null)
-                    StfShare("MC ${String.format(Locale.US, "%.1f", result.avgClimb)} (your climbs)", result.shareAvgClimb!!, c.sky, Modifier.weight(1f))
-                else Column(Modifier.weight(1f)) { Kicker("Your climbs"); Body("No thermals found", c.mu, 14.sp) }
+                    StfShare(tr("MC {0} (your climbs)", String.format(Locale.US, "%.1f", result.avgClimb)), result.shareAvgClimb!!, c.sky, Modifier.weight(1f))
+                else Column(Modifier.weight(1f)) { Kicker(tr("Your climbs")); Body(tr("No thermals found"), c.mu, 14.sp) }
             }
-            Kicker("Share of glide time within 5 ${u.speed} of the speed to fly")
+            Kicker(tr("Share of glide time within 5 {0} of the speed to fly", u.speed))
             StfSplitBar(result)
             Row {
-                Kicker("Too fast ${pct(result.fasterShare)}", c.orange, Modifier.weight(1f))
-                Kicker("Near ${pct(result.shareMc0)}", c.ok, Modifier.weight(1f))
-                Kicker("Too slow ${pct(result.slowerShare)}", c.sky)
+                Kicker(tr("Too fast {0}", pct(result.fasterShare)), c.orange, Modifier.weight(1f))
+                Kicker(tr("Near {0}", pct(result.shareMc0)), c.ok, Modifier.weight(1f))
+                Kicker(tr("Too slow {0}", pct(result.slowerShare)), c.sky)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Kicker("Height it cost, estimate")
-                    Body("Against best-glide speed over the same ground", c.mu, 13.sp)
+                    Kicker(tr("Height it cost, estimate"))
+                    Body(tr("Against best-glide speed over the same ground"), c.mu, 13.sp)
                 }
                 ValueUnit(u.alt(result.heightCostM), u.alt, 30.sp, if (result.heightCostM >= 100) c.orange else c.tx)
             }
             val notes = buildList {
-                if (generic) add("Generic EN-B polar: enter your wing in Settings for better numbers.")
-                if (!result.hadWind) add("No wind measured on this flight, so ground speed stood in for airspeed.")
+                if (generic) add(tr("Generic EN-B polar: enter your wing in Settings for better numbers."))
+                if (!result.hadWind) add(tr("No wind measured on this flight, so ground speed stood in for airspeed."))
             }
             notes.forEach { Body(it, c.mu, 13.sp) }
         }

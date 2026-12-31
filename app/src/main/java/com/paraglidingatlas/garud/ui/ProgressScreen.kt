@@ -39,6 +39,7 @@ import com.paraglidingatlas.garud.game.CabinetNext
 import com.paraglidingatlas.garud.game.CabinetShelf
 import com.paraglidingatlas.garud.game.GameSync
 import com.paraglidingatlas.garud.game.Shelf
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: the Progress hub. The cabinet first (when Show trophies is on), then the passport, Good Calls,
 // active weeks and season goals, then the plain rows (ground log, confidence, SIV log, licence, stats, season score)
@@ -68,14 +69,14 @@ fun ProgressScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Home", "Progress", onBack)
+        ScreenHeader(tr("Home"), tr("Progress"), onBack)
         Spacer(Modifier.height(2.dp))
         if (v.show && !GameSync.inAir()) {
-            if (v.demo) Body("Sample flights never count for trophies.", c.mu, 13.sp)
+            if (v.demo) Body(tr("Sample flights never count for trophies."), c.mu, 13.sp)
             when {
-                r == null -> Body("Looking through your flights…", c.mu, 14.sp)
-                r.rules == null -> Body("The trophy list could not be read. It comes back with the next update.", c.mu, 14.sp)
-                shelves.isEmpty() -> Body("Nothing in your cabinet yet.", c.mu, 14.sp)
+                r == null -> Body(tr("Looking through your flights…"), c.mu, 14.sp)
+                r.rules == null -> Body(tr("The trophy list could not be read. It comes back with the next update."), c.mu, 14.sp)
+                shelves.isEmpty() -> Body(tr("Nothing in your cabinet yet."), c.mu, 14.sp)
                 else -> shelves.forEach { ShelfBlock(it, onScreen) }
             }
             PassportHubRow(onScreen) // builder C
@@ -85,16 +86,16 @@ fun ProgressScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile)) {
             val rows = listOf(
-                Triple("Ground log", "Ground handling, reserve practice, gear checks", Screen.GroundLog),
-                Triple("Confidence", "How your flying feels over time", Screen.Confidence),
-                Triple("SIV log", "Courses and manoeuvres", Screen.SivLog),
-                Triple("Licence", "Skills signed and the logbook PDF", Screen.Licence),
-                Triple("Monthly stats", "Flights and airtime by month", Screen.Stats),
-                Triple("Season score", "Your XC season score and best flight, on the stats page", Screen.Stats)
+                Triple(tr("Ground log"), tr("Ground handling, reserve practice, gear checks"), Screen.GroundLog),
+                Triple(tr("Confidence"), tr("How your flying feels over time"), Screen.Confidence),
+                Triple(tr("SIV log"), tr("Courses and manoeuvres"), Screen.SivLog),
+                Triple(tr("Licence"), tr("Skills signed and the logbook PDF"), Screen.Licence),
+                Triple(tr("Monthly stats"), tr("Flights and airtime by month"), Screen.Stats),
+                Triple(tr("Season score"), tr("Your XC season score and best flight, on the stats page"), Screen.Stats)
             )
             // G1 review: with the game hidden, Good Calls stay a plain row (the records stay visible and deletable).
             val shown = if (v.show && !GameSync.inAir()) rows
-                else rows.take(1) + Triple("Good Calls", "Days you decided not to fly, and why", Screen.GoodCall()) + rows.drop(1)
+                else rows.take(1) + Triple(tr("Good Calls"), tr("Days you decided not to fly, and why"), Screen.GoodCall()) + rows.drop(1)
             shown.forEachIndexed { i, (t, s, to) ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
                 HubLink(t, s) { onScreen(to) }
@@ -122,9 +123,9 @@ private fun HubLink(title: String, sub: String, onClick: () -> Unit) {
 }
 
 private fun shelfLine(s: Shelf): String = when (s) {
-    Shelf.CRAFT -> "Skills you practise and courses you take."
-    Shelf.JUDGEMENT -> "Decisions, routines and an honest log. Private, never compared."
-    Shelf.JOURNEYS -> "Places and milestones, noticed after they happen."
+    Shelf.CRAFT -> tr("Skills you practise and courses you take.")
+    Shelf.JUDGEMENT -> tr("Decisions, routines and an honest log. Private, never compared.")
+    Shelf.JOURNEYS -> tr("Places and milestones, noticed after they happen.")
 }
 
 @Composable
@@ -149,7 +150,7 @@ private fun GroupTile(g: CabinetGroup, onScreen: (Screen) -> Unit) {
             Kicker(g.title)
             val shown = if (all) g.earned else g.earned.take(FOLDED)
             shown.forEach { item -> TrophyRow(item, null) { onScreen(Screen.Trophy(item.award.key)) } }
-            if (g.earned.size > FOLDED) Text(if (all) "Show fewer" else "Show all ${g.earned.size}", color = c.tx, fontSize = 14.sp,
+            if (g.earned.size > FOLDED) Text(if (all) tr("Show fewer") else tr("Show all {0}", g.earned.size), color = c.tx, fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { all = !all }.padding(vertical = 4.dp))
             if (g.next.isNotEmpty()) {
@@ -171,8 +172,8 @@ private fun NextRow(n: CabinetNext) {
             Text(n.title, color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             val p = n.progress
-            val sub = if (n.showsBar && p != null) "Next · " + Cabinet.progressText(n.rule, p)
-                else "Next · " + com.paraglidingatlas.garud.game.Rules.words(n.rule.text["en"].orEmpty(), n.rule.tiers.firstOrNull() ?: n.rule.atLeast, null)
+            val sub = if (n.showsBar && p != null) tr("Next · ") + Cabinet.progressText(n.rule, p)
+                else tr("Next · ") + com.paraglidingatlas.garud.game.Rules.words(n.rule.text["en"].orEmpty(), n.rule.tiers.firstOrNull() ?: n.rule.atLeast, null)
             Text(sub, color = c.mu, fontSize = 12.sp, fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

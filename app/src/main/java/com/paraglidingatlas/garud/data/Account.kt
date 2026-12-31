@@ -13,6 +13,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 8, 8.4: an optional account. A pilot signs in with their email and a one-time code, and Garud keeps a second
@@ -120,19 +121,19 @@ object Account {
 
     /** Words for a refusal, in the pilot's terms. */
     fun words(r: LiveResult.Failed): String = when {
-        r.code == LiveResult.NOT_SET_UP -> "Accounts are not set up in this build."
-        r.offline && r.code != EMAIL_LIMIT -> "No signal. Try again when the phone is online."
-        r.code == EMAIL_LIMIT -> "Too many codes were asked for just now. Wait a few minutes and try again."
-        r.code == EMAIL_NOT_ALLOWED -> "Sign-in by email is not open to every address yet. Garud works without an account."
-        r.code == "over_request_rate_limit" -> "Too many tries. Wait a few minutes."
-        r.code == BAD_CODE -> "That code is wrong or too old. Check it, or ask for a new one."
-        r.code == "validation_failed" || r.code == "email_address_invalid" -> "That email address was not accepted."
-        r.code == "signup_disabled" -> "New accounts are closed for now."
-        r.code == AUTH || r.code == NOT_SIGNED_IN -> "You were signed out. Sign in again."
-        r.code == FULL -> "Your room in the cloud is full."
-        r.code == SERVICE_FULL -> "The cloud service is full for now. Your flights stay on the phone."
-        r.code == FILES_LEFT -> "Some files could not be removed yet. Try again in a moment."
-        else -> "The service refused (${r.code})."
+        r.code == LiveResult.NOT_SET_UP -> tr("Accounts are not set up in this build.")
+        r.offline && r.code != EMAIL_LIMIT -> tr("No signal. Try again when the phone is online.")
+        r.code == EMAIL_LIMIT -> tr("Too many codes were asked for just now. Wait a few minutes and try again.")
+        r.code == EMAIL_NOT_ALLOWED -> tr("Sign-in by email is not open to every address yet. Garud works without an account.")
+        r.code == "over_request_rate_limit" -> tr("Too many tries. Wait a few minutes.")
+        r.code == BAD_CODE -> tr("That code is wrong or too old. Check it, or ask for a new one.")
+        r.code == "validation_failed" || r.code == "email_address_invalid" -> tr("That email address was not accepted.")
+        r.code == "signup_disabled" -> tr("New accounts are closed for now.")
+        r.code == AUTH || r.code == NOT_SIGNED_IN -> tr("You were signed out. Sign in again.")
+        r.code == FULL -> tr("Your room in the cloud is full.")
+        r.code == SERVICE_FULL -> tr("The cloud service is full for now. Your flights stay on the phone.")
+        r.code == FILES_LEFT -> tr("Some files could not be removed yet. Try again in a moment.")
+        else -> tr("The service refused ({0}).", r.code)
     }
 
     fun sessionJson(s: Session): String = JSONObject().put("uid", s.userId).put("email", s.email).put("access", s.access)
@@ -305,7 +306,7 @@ class SupabaseAccountApi(baseUrl: String, private val key: String) : AccountApi 
             readTimeout = 60_000
             useCaches = false
             setRequestProperty("apikey", key)
-            setRequestProperty("Authorization", "Bearer ${access ?: key}")
+            setRequestProperty("Authorization", tr("Bearer {0}", access ?: key))
             setRequestProperty("Accept", "application/json")
         }
 

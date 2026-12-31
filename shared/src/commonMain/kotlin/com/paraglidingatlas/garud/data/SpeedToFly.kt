@@ -3,9 +3,10 @@ package com.paraglidingatlas.garud.data
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Faster, slower or on speed, against the speed to fly. */
-enum class StfVerdict(val label: String) { FASTER("Faster"), SLOWER("Slower"), ON_SPEED("On speed") }
+enum class StfVerdict(val label: String) { FASTER(tr("Faster")), SLOWER(tr("Slower")), ON_SPEED(tr("On speed")) }
 
 /** What the Glide page shows: the speed to fly and how the glider is doing against it. */
 data class StfNow(

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlin.math.floor
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Airspace and terrain warnings during a recording (I2, I3, beta). Started and stopped by [Speech] with the
@@ -163,11 +164,11 @@ object SafetyFeed {
                     if (!toldAge && loaded != null) {
                         toldAge = true
                         val age = AirspaceWarner.ageDays(loaded.savedMs, System.currentTimeMillis())
-                        if (age > AirspaceStore.OLD_DAYS) show("Airspace data is $age days old", Kind.INFO, this)
+                        if (age > AirspaceStore.OLD_DAYS) show(tr("Airspace data is {0} days old", age), Kind.INFO, this)
                     }
                 }
                 when (air.coverage(s.lat, s.lon)) {
-                    AirspaceSession.Note.NONE_SAVED -> show("No airspace saved for this area. Save it on the Goal screen.", Kind.INFO, this)
+                    AirspaceSession.Note.NONE_SAVED -> show(tr("No airspace saved for this area. Save it on the Goal screen."), Kind.INFO, this)
                     AirspaceSession.Note.LEFT_AREA -> {
                         show(LEFT_AREA_TEXT, Kind.INFO, this)
                         if (flying) Speech.say(LEFT_AREA_TEXT, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air.left")
@@ -193,8 +194,8 @@ object SafetyFeed {
                 takeoffMs, landed, approach, TerrainStore
             )
             if (p.terrainWarn && check.warn && flying) {
-                Speech.say("Terrain close", SpeechPriority.EVENT, Speech.SAFETY_KEY + "terrain")
-                show("Terrain close ahead", Kind.TERRAIN, this)
+                Speech.say(tr("Terrain close"), SpeechPriority.EVENT, Speech.SAFETY_KEY + "terrain")
+                show(tr("Terrain close ahead"), Kind.TERRAIN, this)
             }
 
             // The ground along the line to the goal, for the Glide page, every few fixes.

@@ -7,11 +7,12 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import com.paraglidingatlas.garud.l10n.tr
 
 /** The two image sizes of the share card, in pixels. */
 enum class ShareCardFormat(val width: Int, val height: Int, val label: String, val fileName: String) {
-    POST(1080, 1350, "Post", "garud-flight-post.png"),
-    STORY(1080, 1920, "Story", "garud-flight-story.png")
+    POST(1080, 1350, tr("Post"), "garud-flight-post.png"),
+    STORY(1080, 1920, tr("Story"), "garud-flight-story.png")
 }
 
 /** A rectangle on the card, in pixels from the top left. */

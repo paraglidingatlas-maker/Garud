@@ -6,6 +6,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 8, 8.3: the dashboard of the sample group (demo mode, no live service). Invented flights over the Kerio
@@ -28,9 +29,9 @@ object SampleSchool : SchoolApi {
 
     /** The sample pilots' readiness of today; the fourth has not done a check. */
     fun ready(pilotId: String, nowMs: Long): PilotReady? = when (pilotId.removePrefix(TourSample.ID_PREFIX)) {
-        "1" -> PilotReady(82, "All parts as usual. Fly your plan.", nowMs - 3 * 3_600_000L)
-        "2" -> PilotReady(58, "Sleep was short: keep the first flight simple.", nowMs - 2 * 3_600_000L)
-        "3" -> PilotReady(71, "Reactions a little slower than usual.", nowMs - 4 * 3_600_000L)
+        "1" -> PilotReady(82, tr("All parts as usual. Fly your plan."), nowMs - 3 * 3_600_000L)
+        "2" -> PilotReady(58, tr("Sleep was short: keep the first flight simple."), nowMs - 2 * 3_600_000L)
+        "3" -> PilotReady(71, tr("Reactions a little slower than usual."), nowMs - 4 * 3_600_000L)
         else -> null
     }
 
@@ -39,14 +40,14 @@ object SampleSchool : SchoolApi {
         seeded = true
         val now = System.currentTimeMillis()
         notes[1L] = mutableListOf(
-            GuideNote(1, 620, "Good patience here: you stayed with the weak climb until it turned on.", now - 3_600_000L),
-            GuideNote(2, 1500, "You left this climb 300 m below the others. Next time take it to the top before the crossing.", now - 3_500_000L)
+            GuideNote(1, 620, tr("Good patience here: you stayed with the weak climb until it turned on."), now - 3_600_000L),
+            GuideNote(2, 1500, tr("You left this climb 300 m below the others. Next time take it to the top before the crossing."), now - 3_500_000L)
         )
-        signs["${TourSample.ID_PREFIX}1"] = mutableListOf(SignOff("thermalling", "Centres well, both directions", "Sample guide", now - DAY))
+        signs["${TourSample.ID_PREFIX}1"] = mutableListOf(SignOff("thermalling", tr("Centres well, both directions"), tr("Sample guide"), now - DAY))
     }
 
     /** An invented flight: [climbs] thermals of ten minutes each with a glide after every one. Same shape every time for a [seed]. */
-    fun body(seed: Int, startMs: Long, climbs: Int, site: String = "Kerio View (sample)"): JSONObject {
+    fun body(seed: Int, startMs: Long, climbs: Int, site: String = tr("Kerio View (sample)")): JSONObject {
         val step = 10
         val t = JSONArray(); val lat = JSONArray(); val lon = JSONArray(); val alt = JSONArray(); val v = JSONArray(); val s = JSONArray()
         var north = 0.0; var east = 0.0; var h = 2350.0

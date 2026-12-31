@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Keeps GPS and the barometer running with the screen off for the length of a flight.
@@ -166,7 +167,7 @@ class RecordingService : Service() {
 
     private fun channel() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Flight recording", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, tr("Flight recording"), NotificationManager.IMPORTANCE_LOW)
         )
     }
 
@@ -177,13 +178,13 @@ class RecordingService : Service() {
     private fun alertStopped() {
         try {
             val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, "Recording problems", NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, tr("Recording problems"), NotificationManager.IMPORTANCE_HIGH))
             val open = PendingIntent.getActivity(
                 this, 3, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
             )
             val n = Notification.Builder(this, CHANNEL_ALERT)
-                .setContentTitle("Recording stopped by Android: open Garud to continue")
-                .setContentText("Your flight so far is kept. Open Garud within 15 min to carry on in the same flight.")
+                .setContentTitle(tr("Recording stopped by Android: open Garud to continue"))
+                .setContentText(tr("Your flight so far is kept. Open Garud within 15 min to carry on in the same flight."))
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setCategory(Notification.CATEGORY_ERROR)
                 .setAutoCancel(true)
@@ -201,22 +202,22 @@ class RecordingService : Service() {
         val st = FlightRecorder.state.value
         val landPending = landTapAt != 0L && android.os.SystemClock.elapsedRealtime() - landTapAt <= LAND_AGAIN_MS
         val line = text ?: when {
-            landPending -> "Tap Land and save again within 5 s to save"
+            landPending -> tr("Tap Land and save again within 5 s to save")
             st.problem != null -> st.problem
-            armed && stillArmed -> "That was not a flight, so nothing was kept. Disarm here or in the app."
-            armed -> "Disarm here or in the app."
-            else -> "Open the app to stop and save."
+            armed && stillArmed -> tr("That was not a flight, so nothing was kept. Disarm here or in the app.")
+            armed -> tr("Disarm here or in the app.")
+            else -> tr("Open the app to stop and save.")
         }
-        val (label, action) = if (armed) "Disarm" to ACTION_DISARM else "Land and save" to ACTION_LAND
+        val (label, action) = if (armed) tr("Disarm") to ACTION_DISARM else tr("Land and save") to ACTION_LAND
         val pi = PendingIntent.getService(
             this, if (armed) 2 else 1, Intent(this, RecordingService::class.java).setAction(action),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CHANNEL)
             .setContentTitle(when {
-                armed && stillArmed -> "Still armed: recording starts at take-off" // Wave 5 fix
-                armed -> "Garud is armed: recording starts at take-off"
-                else -> "Garud is recording your flight"
+                armed && stillArmed -> tr("Still armed: recording starts at take-off") // Wave 5 fix
+                armed -> tr("Garud is armed: recording starts at take-off")
+                else -> tr("Garud is recording your flight")
             })
             .setContentText(line)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
@@ -283,8 +284,8 @@ class RecordingService : Service() {
         try { startForeground(NOTIFICATION_ID, n) } catch (_: Exception) {}
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is android.app.ForegroundServiceStartNotAllowedException ->
-                "Android did not allow it while Garud was in the background"
-            e is SecurityException -> "location is not allowed for Garud"
+                tr("Android did not allow it while Garud was in the background")
+            e is SecurityException -> tr("location is not allowed for Garud")
             else -> e.message ?: e.javaClass.simpleName
         }
     }
@@ -329,7 +330,7 @@ class RecordingService : Service() {
                     refreshNotification(force = true)
                 }
                 ArmSignal.AutoStop -> finish()
-                ArmSignal.TimedOut -> disarm("Armed for 4 h without take-off: stopped")
+                ArmSignal.TimedOut -> disarm(tr("Armed for 4 h without take-off: stopped"))
                 ArmSignal.Rearmed -> { // Wave 5 fix: a ride up, not a flight: armed again
                     VarioSound.stop()
                     Speech.stop()
@@ -347,7 +348,7 @@ class RecordingService : Service() {
         if (saving || resuming) {
             // Wave 5 fix: said on home and the pre-flight screen, not dropped without a word; cleared once done.
             _startProblem.value = BUSY
-            keepForeground(if (saving) "Saving the last flight" else "Picking the recording back up")
+            keepForeground(if (saving) tr("Saving the last flight") else tr("Picking the recording back up"))
             return
         }
         stillArmed = false
@@ -356,7 +357,7 @@ class RecordingService : Service() {
         channel()
         // Wave 5, R3: a refused start is said on the home screen.
         goForeground(notification(armed = armed))?.let { why ->
-            _startProblem.value = "Could not start recording: $why"
+            _startProblem.value = tr("Could not start recording: {0}", why)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -439,12 +440,12 @@ class RecordingService : Service() {
             return
         }
         channel()
-        goForeground(notification(armed = false, text = "Picking the recording back up"))?.let { why ->
-            if (explicit) { _startProblem.value = "Could not start recording: $why"; recoverNow() }
+        goForeground(notification(armed = false, text = tr("Picking the recording back up")))?.let { why ->
+            if (explicit) { _startProblem.value = tr("Could not start recording: {0}", why); recoverNow() }
             else {
                 // Wave 5 fix: Android 14 and later refuse a location service started from the background. The
                 // journal stays fresh to resume; the pilot is asked to open Garud.
-                _startProblem.value = "Could not carry on the recording: $why"
+                _startProblem.value = tr("Could not carry on the recording: {0}", why)
                 alertStopped()
             }
             stopForeground(STOP_FOREGROUND_REMOVE)

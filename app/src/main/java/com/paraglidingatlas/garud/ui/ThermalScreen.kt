@@ -59,6 +59,7 @@ import com.paraglidingatlas.garud.data.compass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.osmdroid.util.GeoPoint
+import com.paraglidingatlas.garud.l10n.tr
 
 /** One thermal of a flight: its circles with the wind drift taken out, where the climb was strongest, step by step. */
 @Composable
@@ -89,15 +90,15 @@ fun ThermalContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(if (a != null) "Thermal ${index + 1} of ${thermals.size}" else "Debrief", "Thermal", onBack)
+        ScreenHeader(if (a != null) tr("Thermal {0} of {1}", index + 1, thermals.size) else tr("Debrief"), tr("Thermal"), onBack)
         Spacer(Modifier.height(2.dp))
         val f = flight
         if (missing || (f != null && a == null)) {
-            BTile(Modifier.fillMaxWidth()) { Body("This thermal could not be opened.", c.tx) }
-            WidePill("Back to debrief", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This thermal could not be opened."), c.tx) }
+            WidePill(tr("Back to debrief"), onBack, strong = true)
             return@Column
         }
-        if (f == null || a == null) { Body("Loading…", c.mu); return@Column }
+        if (f == null || a == null) { Body(tr("Loading…"), c.mu); return@Column }
 
         var pick by rememberSaveable(index) { mutableIntStateOf(0) }
         val circle = a.circles.getOrNull(pick)
@@ -105,13 +106,13 @@ fun ThermalContent(
         // The thermal at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column {
-                Kicker("Started ${clockTime(a.startMs)} · ${elapsedText((a.startMs - f.samples.first().t) / 1000)} into the flight", Color(0xFF9BA3AF))
+                Kicker(tr("Started {0} · {1} into the flight", clockTime(a.startMs), elapsedText((a.startMs - f.samples.first().t) / 1000)), Color(0xFF9BA3AF))
                 ValueUnit(signedHeight(u, a.gainM).substringBeforeLast(' '), u.alt, 52.sp, Color.White, Color(0xFF9BA3AF))
                 Spacer(Modifier.height(12.dp))
                 Row {
-                    HeroFigure("Average climb", u.climb(a.avgClimb.toFloat()), u.climb, c.lime, Modifier.weight(1.2f))
-                    HeroFigure("Time", minSec(a.durationS), "", Color.White, Modifier.weight(1f))
-                    HeroFigure("Circles", "${a.circles.size}", "", c.sky, Modifier.weight(0.9f))
+                    HeroFigure(tr("Average climb"), u.climb(a.avgClimb.toFloat()), u.climb, c.lime, Modifier.weight(1.2f))
+                    HeroFigure(tr("Time"), minSec(a.durationS), "", Color.White, Modifier.weight(1f))
+                    HeroFigure(tr("Circles"), "${a.circles.size}", "", c.sky, Modifier.weight(0.9f))
                 }
             }
         }
@@ -126,62 +127,62 @@ fun ThermalContent(
                     Body(Circles.shiftText(a) { u.height(it) }, c.tx, 15.sp, FontWeight.SemiBold)
                     val w = Wind(a.windEast, a.windNorth, 0)
                     Kicker(
-                        if (w.speed < 0.5) "No wind drift to take out"
-                        else "Wind drift taken out: ${u.speed(w.speed)} ${u.speed} from ${compass(w.fromDeg)}",
+                        if (w.speed < 0.5) tr("No wind drift to take out")
+                        else tr("Wind drift taken out: {0} {1} from {2}", u.speed(w.speed), u.speed, compass(w.fromDeg)),
                         c.softTx
                     )
                 }
             }
         }
-        if (a.circles.isNotEmpty()) Body("The score and the strong side come from how the climb rose and fell round each circle. How far off the core was is a rough figure.", c.mu, 13.sp)
+        if (a.circles.isNotEmpty()) Body(tr("The score and the strong side come from how the climb rose and fell round each circle. How far off the core was is a rough figure."), c.mu, 13.sp)
 
         // The circles from above.
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (circle != null) "Circle ${pick + 1} of ${a.circles.size}" else "From above", color = c.tx, fontSize = 17.sp,
+                    Text(if (circle != null) tr("Circle {0} of {1}", pick + 1, a.circles.size) else tr("From above"), color = c.tx, fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                    Kicker("drifting with the wind")
+                    Kicker(tr("drifting with the wind"))
                 }
                 CirclePlan(a, circle, Modifier.fillMaxWidth().aspectRatio(1f))
                 ClimbLegend(Modifier.fillMaxWidth())
                 if (circle != null) Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(c.orange))
                     Spacer(Modifier.width(6.dp))
-                    Kicker("Likely core (rough)", c.mu)
+                    Kicker(tr("Likely core (rough)"), c.mu)
                     Spacer(Modifier.width(14.dp))
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(c.tx))
                     Spacer(Modifier.width(6.dp))
-                    Kicker("Centre of the circle", c.mu)
+                    Kicker(tr("Centre of the circle"), c.mu)
                 }
             }
         }
 
         if (circle != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StepButton("‹ Circle", pick > 0, Modifier.weight(1f)) { pick-- }
-                StepButton("Circle ›", pick < a.circles.lastIndex, Modifier.weight(1f)) { pick++ }
+                StepButton(tr("‹ Circle"), pick > 0, Modifier.weight(1f)) { pick-- }
+                StepButton(tr("Circle ›"), pick < a.circles.lastIndex, Modifier.weight(1f)) { pick++ }
             }
             CircleFacts(circle)
             BTile(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Climb per circle", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                        Text(tr("Climb per circle"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                         val vs = a.circles.map { it.avgClimb }
                         Kicker("${u.climb(vs.min().toFloat())} to ${u.climb(vs.max().toFloat())} ${u.climb}")
                     }
                     CircleClimbBars(a.circles.map { it.avgClimb }, pick, { pick = it }, Modifier.fillMaxWidth().height(84.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        Kicker("First", modifier = Modifier.weight(1f))
-                        Kicker("Tap a bar to see that circle")
+                        Kicker(tr("First"), modifier = Modifier.weight(1f))
+                        Kicker(tr("Tap a bar to see that circle"))
                         Spacer(Modifier.weight(1f))
-                        Kicker("Last")
+                        Kicker(tr("Last"))
                     }
                 }
             }
         } else {
             BTile(Modifier.fillMaxWidth()) {
-                Body("This climb was shorter than one full turn, so there are no circles to step through.", c.tx, 15.sp)
+                Body(tr("This climb was shorter than one full turn, so there are no circles to step through."), c.tx, 15.sp)
             }
         }
 
@@ -198,18 +199,18 @@ fun ThermalContent(
         val zoom = remember(f, a) { mapZoom(f.samples.subList(a.from, a.to + 1)) }
         BTile(Modifier.fillMaxWidth().height(260.dp), pad = 0.dp) {
             FlightMap(
-                MapMarks(path = path, pathColors = cols, places = listOfNotNull(core?.let { Place("Core", it.first, it.second, 0.0) })),
+                MapMarks(path = path, pathColors = cols, places = listOfNotNull(core?.let { Place(tr("Core"), it.first, it.second, 0.0) })),
                 Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)), follow = false, zoom = zoom,
                 centre = GeoPoint(mid.lat, mid.lon)
             )
         }
-        Body("On the map: the track over the ground, as flown" + (if (core != null) ", and the core where it was half-way through the circle." else "."), c.mu, 13.sp)
+        Body(tr("On the map: the track over the ground, as flown") + (if (core != null) tr(", and the core where it was half-way through the circle.") else "."), c.mu, 13.sp)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StepButton("‹ Thermal", index > 0, Modifier.weight(1f)) { onOpen(index - 1) }
-            StepButton("Thermal ›", index < thermals.lastIndex, Modifier.weight(1f)) { onOpen(index + 1) }
+            StepButton(tr("‹ Thermal"), index > 0, Modifier.weight(1f)) { onOpen(index - 1) }
+            StepButton(tr("Thermal ›"), index < thermals.lastIndex, Modifier.weight(1f)) { onOpen(index + 1) }
         }
-        WidePill("Back to debrief", onBack)
+        WidePill(tr("Back to debrief"), onBack)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -230,11 +231,11 @@ private fun CircleFacts(k: ThermalCircle) {
     BTile(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Fact("Average climb", "${u.climb(k.avgClimb.toFloat())} ${u.climb}", climbColor(k.avgClimb))
-                Fact("Stronger side", "${compass(k.liftDeg)} · ±${u.climb(k.amp.toFloat()).removePrefix("+")} ${u.climb}", c.tx)
-                Fact("Radius", u.height(k.radiusM), c.tx)
-                Fact("Off the core, roughly", u.height(k.roughOffsetM), c.tx)
-                Fact("Turning", if (k.clockwise) "Right" else "Left", c.tx)
+                Fact(tr("Average climb"), "${u.climb(k.avgClimb.toFloat())} ${u.climb}", climbColor(k.avgClimb))
+                Fact(tr("Stronger side"), "${compass(k.liftDeg)} · ±${u.climb(k.amp.toFloat()).removePrefix("+")} ${u.climb}", c.tx)
+                Fact(tr("Radius"), u.height(k.radiusM), c.tx)
+                Fact(tr("Off the core, roughly"), u.height(k.roughOffsetM), c.tx)
+                Fact(tr("Turning"), if (k.clockwise) tr("Right") else tr("Left"), c.tx)
             }
             Spacer(Modifier.width(10.dp))
             SectorRose(k, Modifier.size(132.dp))
@@ -256,7 +257,7 @@ private fun SectorRose(k: ThermalCircle, modifier: Modifier) {
     val c = LocalBento.current
     val tm = rememberTextMeasurer()
     val label = TextStyle(color = c.mu, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-    Canvas(modifier.semantics { contentDescription = "Climb on each side of the circle" }) {
+    Canvas(modifier.semantics { contentDescription = tr("Climb on each side of the circle") }) {
         val pad = 14.dp.toPx()
         val r = size.minDimension / 2 - pad
         val o = Offset(size.width / 2, size.height / 2)
@@ -285,7 +286,7 @@ private fun CirclePlan(a: ThermalAnalysis, k: ThermalCircle?, modifier: Modifier
     val u = LocalUnits.current
     val tm = rememberTextMeasurer()
     val label = TextStyle(color = c.mu, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-    Canvas(modifier.clip(RoundedCornerShape(16.dp)).background(c.bg).semantics { contentDescription = "The circles of the thermal seen from above" }) {
+    Canvas(modifier.clip(RoundedCornerShape(16.dp)).background(c.bg).semantics { contentDescription = tr("The circles of the thermal seen from above") }) {
         // What to fit: the picked circle and the core, else the whole thermal.
         val from = k?.let { it.from - a.from } ?: 0
         val to = k?.let { it.to - a.from } ?: a.xs.lastIndex

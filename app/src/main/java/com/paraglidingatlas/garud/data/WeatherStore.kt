@@ -12,6 +12,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Where a forecast is for: a name to show, the point, and the ground height when known (else NaN). */
 data class WeatherPlace(val name: String, val lat: Double, val lon: Double, val elevM: Double = Double.NaN) {
@@ -56,14 +57,14 @@ object WeatherStore {
             } catch (e: Exception) { null }
         }
         _state.value = if (fresh != null) WeatherState(fresh)
-            else WeatherState(cached, problem = if (cached != null) "No signal: showing the last forecast" else "No forecast yet: it needs signal once")
+            else WeatherState(cached, problem = if (cached != null) tr("No signal: showing the last forecast") else tr("No forecast yet: it needs signal once"))
     }
 
     private fun download(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", "Garud")
+        c.setRequestProperty("User-Agent", tr("Garud"))
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.bufferedReader().use { it.readText() }

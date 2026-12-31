@@ -15,6 +15,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R8: takes out of a report anything that could say where the pilot is or who they are: coordinates
@@ -159,13 +160,13 @@ object Reports {
     ): String {
         val trace = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString()
         val head = buildString {
-            append("Garud crash report\n")
-            append("Time: ").append(utc(nowMs)).append(" UTC\n")
-            append("App: ").append(app).append('\n')
-            append("Android: ").append(os).append('\n')
-            append("Phone: ").append(device).append('\n')
-            append("Recording: ").append(if (recording) "yes" else "no").append('\n')
-            append("Thread: ").append(Scrub.text(thread, personal)).append("\n\n")
+            append(tr("Garud crash report\n"))
+            append(tr("Time: ")).append(utc(nowMs)).append(" UTC\n")
+            append(tr("App: ")).append(app).append('\n')
+            append(tr("Android: ")).append(os).append('\n')
+            append(tr("Phone: ")).append(device).append('\n')
+            append(tr("Recording: ")).append(if (recording) "yes" else "no").append('\n')
+            append(tr("Thread: ")).append(Scrub.text(thread, personal)).append("\n\n")
         }
         // Only the trace and message are scrubbed: the lines above are the app's own and hold no position or name.
         return (head + Scrub.text(trace, personal)).take(MAX_TEXT)

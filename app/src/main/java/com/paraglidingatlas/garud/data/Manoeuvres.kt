@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.sqrt
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 7, 7.5: the SIV and manoeuvre log. The tag model, the numbers worked out for a tag from the flight's data,
@@ -11,17 +12,17 @@ import kotlin.math.sqrt
  * every rule runs in tests. The pilot confirms or removes each suggestion; nothing is logged without him.
  */
 enum class ManoeuvreType(val key: String, val label: String) {
-    BIG_EARS("big_ears", "Big ears"),
+    BIG_EARS("big_ears", tr("Big ears")),
     B_STALL("b_stall", "B-stall"),
-    SPIRAL("spiral", "Spiral dive"),
-    WINGOVER("wingover", "Wingover"),
-    ASYMMETRIC("asym_collapse", "Asymmetric collapse"),
-    FRONTAL("frontal_collapse", "Frontal collapse"),
-    FULL_STALL("full_stall", "Full stall"),
-    SPIN("spin", "Spin"),
-    ACCELERATED("accel_collapse", "Accelerated collapse"),
-    RESERVE("reserve", "Reserve throw"),
-    OTHER("other", "Other");
+    SPIRAL("spiral", tr("Spiral dive")),
+    WINGOVER("wingover", tr("Wingover")),
+    ASYMMETRIC("asym_collapse", tr("Asymmetric collapse")),
+    FRONTAL("frontal_collapse", tr("Frontal collapse")),
+    FULL_STALL("full_stall", tr("Full stall")),
+    SPIN("spin", tr("Spin")),
+    ACCELERATED("accel_collapse", tr("Accelerated collapse")),
+    RESERVE("reserve", tr("Reserve throw")),
+    OTHER("other", tr("Other"));
 
     companion object {
         /** Null for a key this version does not know (a later version's tag): such tags are kept but not shown. */
@@ -211,8 +212,8 @@ object Manoeuvres {
             val gMedian = if (g.size * 2 >= r.count()) median(g) else null
             if (gMedian != null && gMedian < SPIRAL_G) return@mapNotNull null
             val sink = r.map { -s[it].vario.toDouble() }.average()
-            val why = "Turning ${turn.toInt()}°/s with ${fmt1(sink)} m/s sink for ${m.seconds(r)} s" +
-                (if (gMedian != null) ", ${fmt1(gMedian)} g" else ", g not recorded")
+            val why = tr("Turning {0}°/s with {1} m/s sink for {2} s", turn.toInt(), fmt1(sink), m.seconds(r)) +
+                (if (gMedian != null) ", ${fmt1(gMedian)} g" else tr(", g not recorded"))
             ManoeuvreSuggestion(ManoeuvreType.SPIRAL, s[r.first].t, s[r.last].t, why)
         }
     }
@@ -230,7 +231,7 @@ object Manoeuvres {
             if (sd(sinks) > EARS_SINK_SD) return@mapNotNull null
             if (r.map { abs(m.turn[it]) }.average() > EARS_TURN_MEAN) return@mapNotNull null
             ManoeuvreSuggestion(ManoeuvreType.BIG_EARS, s[r.first].t, s[r.last].t,
-                "Steady ${fmt1(mean)} m/s sink flying straight for ${m.seconds(r)} s")
+                tr("Steady {0} m/s sink flying straight for {1} s", fmt1(mean), m.seconds(r)))
         }
     }
 
@@ -249,7 +250,7 @@ object Manoeuvres {
                     abs(m.turn[it]) >= RESERVE_EVENT_TURN
             } ?: return@mapNotNull null
             ManoeuvreSuggestion(ManoeuvreType.RESERVE, s[sharp].t, s[r.last].t,
-                "A sharp event, then ${fmt1(mean)} m/s steady descent with almost no forward speed for ${m.seconds(r)} s")
+                tr("A sharp event, then {0} m/s steady descent with almost no forward speed for {1} s", fmt1(mean), m.seconds(r)))
         }
     }
 
@@ -292,12 +293,12 @@ object Manoeuvres {
         val parts = ArrayList<String>()
         parts += "${n.durationS} s"
         n.peakG?.let { p -> parts += "peak ${fmt1(p)} g" + (n.avgG?.let { ", avg ${fmt1(it)} g" } ?: "") }
-        n.maxSinkMs?.let { parts += "sink up to ${fmt1(it)} m/s" + (n.avgSinkMs?.let { a -> ", avg ${fmt1(a)}" } ?: "") }
+        n.maxSinkMs?.let { parts += tr("sink up to {0} m/s", fmt1(it)) + (n.avgSinkMs?.let { a -> ", avg ${fmt1(a)}" } ?: "") }
         if (n.hrStart != null && n.hrPeak != null) {
-            parts += "pulse ${n.hrStart} to ${n.hrPeak}" + when {
+            parts += tr("pulse {0} to {1}", n.hrStart, n.hrPeak) + when {
                 n.hrBackS == 0L -> ""
-                n.hrBackS != null -> ", back within 10 bpm after ${n.hrBackS} s"
-                else -> ", not back within 10 bpm in the data"
+                n.hrBackS != null -> tr(", back within 10 bpm after {0} s", n.hrBackS)
+                else -> tr(", not back within 10 bpm in the data")
             }
         }
         return parts.joinToString(" · ")

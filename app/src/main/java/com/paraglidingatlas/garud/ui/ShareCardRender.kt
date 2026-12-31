@@ -17,6 +17,7 @@ import com.paraglidingatlas.garud.data.ClimbUnit
 import com.paraglidingatlas.garud.data.DistUnit
 import com.paraglidingatlas.garud.data.ShareCard
 import com.paraglidingatlas.garud.data.ShareCardFormat
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Everything the share card shows, already in the pilot's units. */
 data class ShareCardInfo(
@@ -62,10 +63,10 @@ fun renderShareCard(context: Context, info: ShareCardInfo, format: ShareCardForm
         cv.restore()
     }
     style(text, heavy, 44f, c.tx)
-    cv.drawText("Garud", icon.right + 20f, h.top + h.height / 2 + 16f, text)
+    cv.drawText(tr("Garud"), icon.right + 20f, h.top + h.height / 2 + 16f, text)
     style(text, bold, 30f, c.mu)
     text.textAlign = Paint.Align.RIGHT
-    val dateLine = if (info.sample) "Sample flight · ${info.date}" else info.date
+    val dateLine = if (info.sample) tr("Sample flight · {0}", info.date) else info.date
     cv.drawText(dateLine, h.right, h.top + h.height / 2 + 11f, text)
     text.textAlign = Paint.Align.LEFT
 
@@ -103,11 +104,11 @@ fun renderShareCard(context: Context, info: ShareCardInfo, format: ShareCardForm
         val base = tr.bottom - 34f
         triangle(cv, fill, tr.left + 44f, base - 10f, 13f, c.tile, c.tx)
         style(text, bold, 26f, c.mu)
-        cv.drawText("Take-off", tr.left + 66f, base, text)
-        val lx2 = tr.left + 66f + text.measureText("Take-off") + 40f
+        cv.drawText(tr("Take-off"), tr.left + 66f, base, text)
+        val lx2 = tr.left + 66f + text.measureText(tr("Take-off")) + 40f
         fill.color = c.ok.toArgb(); cv.drawCircle(lx2, base - 9f, 11f, fill)
         fill.color = c.tile.toArgb(); cv.drawCircle(lx2, base - 9f, 4.5f, fill)
-        cv.drawText("Landing", lx2 + 22f, base, text)
+        cv.drawText(tr("Landing"), lx2 + 22f, base, text)
 
         val unitM = if (info.miles) 1609.344 else 1000.0
         val (value, px) = ShareCard.scaleBar(fitted.metresPerPx, tr.width * 0.28f, unitM)
@@ -129,20 +130,20 @@ fun renderShareCard(context: Context, info: ShareCardInfo, format: ShareCardForm
     tile(cv, fill, hero, c.hero, radius)
     val grey = Color(0xFF9BA3AF)
     style(text, semi, 30f, grey)
-    cv.drawText("Airtime", hero.left + 36f, hero.top + 64f, text)
+    cv.drawText(tr("Airtime"), hero.left + 36f, hero.top + 64f, text)
     style(text, heavy, 170f, Color.White)
     text.letterSpacing = -0.03f
     fitText(text, info.airtime, hero.width - 72f, 80f)
     cv.drawText(info.airtime, hero.left + 32f, hero.bottom - 92f, text)
     text.letterSpacing = 0f
     style(text, semi, 30f, grey)
-    cv.drawText("hours : minutes", hero.left + 36f, hero.bottom - 40f, text)
+    cv.drawText(tr("hours : minutes"), hero.left + 36f, hero.bottom - 40f, text)
 
     // Three stats, label left and value right.
     val stats = listOf(
-        Triple("Distance", info.distance to info.distanceUnit, c.tx),
-        Triple("Max altitude", info.maxAlt to info.altUnit, c.sky),
-        Triple("Best climb", info.bestClimb to info.climbUnit, c.ok)
+        Triple(tr("Distance"), info.distance to info.distanceUnit, c.tx),
+        Triple(tr("Max altitude"), info.maxAlt to info.altUnit, c.sky),
+        Triple(tr("Best climb"), info.bestClimb to info.climbUnit, c.ok)
     )
     stats.forEachIndexed { i, (label, v, col) ->
         val r = l.stats[i]
@@ -166,7 +167,7 @@ fun renderShareCard(context: Context, info: ShareCardInfo, format: ShareCardForm
         fill.color = c.pulse.toArgb()
         cv.drawCircle(r.left + 40f, r.top + r.height / 2, 11f, fill)
         style(text, bold, 32f, c.tx)
-        cv.drawText("Average pulse ${info.avgPulse} bpm", r.left + 66f, r.top + r.height / 2 + 11f, text)
+        cv.drawText(tr("Average pulse {0} bpm", info.avgPulse), r.left + 66f, r.top + r.height / 2 + 11f, text)
     }
     return bmp
 }
@@ -213,7 +214,7 @@ fun shareCardInfo(f: com.paraglidingatlas.garud.data.Flight, u: Units, places: L
         airtime = ShareCard.airtime(s.durationS),
         distance = u.dist(s.distanceKm * 1000.0), distanceUnit = u.dist,
         maxAlt = u.alt(s.maxAltM.toDouble()), altUnit = u.alt,
-        bestClimb = u.climb(s.maxClimb), climbUnit = if (u.climbUnit == ClimbUnit.MS) "m/s" else "×100 ft/min",
+        bestClimb = u.climb(s.maxClimb), climbUnit = if (u.climbUnit == ClimbUnit.MS) "m/s" else tr("×100 ft/min"),
         avgPulse = s.avgHr,
         track = f.samples.map { doubleArrayOf(it.lat, it.lon) },
         miles = u.distUnit == DistUnit.MI,

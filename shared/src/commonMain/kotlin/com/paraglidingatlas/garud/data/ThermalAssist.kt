@@ -4,6 +4,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.2: the thermal assistant. Pure, so it can be tested on invented circles.
 
@@ -33,7 +34,7 @@ data class AssistView(
 
 /** When the assistant takes the vario ring's place on the Thermal page (a setting). */
 enum class AssistMode(val key: String, val label: String) {
-    CIRCLING("circling", "Opens when circling"), ALWAYS("always", "Always on the Thermal page"), OFF("off", "Off");
+    CIRCLING("circling", tr("Opens when circling")), ALWAYS("always", tr("Always on the Thermal page")), OFF("off", tr("Off"));
 
     companion object {
         fun of(key: String?): AssistMode = entries.firstOrNull { it.key == key } ?: CIRCLING
@@ -95,10 +96,10 @@ object ThermalAssist {
 
     /** "Core 40 m north-west", "Core within 10 m", or "No full circle yet". [height] formats metres in the pilot's unit. */
     fun coreLine(v: AssistView?, height: (Double) -> String): String {
-        val d = v?.coreDistM ?: return "No full circle yet"
-        if (d < 10.0) return "Core within ${height(10.0)}"
+        val d = v?.coreDistM ?: return tr("No full circle yet")
+        if (d < 10.0) return tr("Core within {0}", height(10.0))
         val rounded = if (d < 100) kotlin.math.round(d / 5.0) * 5.0 else kotlin.math.round(d / 10.0) * 10.0
-        return "Core ${height(rounded)} ${compassWords(v.coreBearingDeg ?: 0.0)}"
+        return tr("Core {0} {1}", height(rounded), compassWords(v.coreBearingDeg ?: 0.0))
     }
 
     /** The eight compass points in words: "north-west". */

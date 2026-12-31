@@ -41,6 +41,7 @@ import com.paraglidingatlas.garud.data.WebShareStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the screen knows about the flight before anything is sent. */
 data class WebShareInfo(
@@ -108,7 +109,7 @@ fun WebShareScreen(id: String, onBack: () -> Unit) {
             busy = false
             when (r) {
                 is LiveResult.Ok -> {
-                    note = if (link == null) "On the web. Share the link below." else "The page is updated."; link = r.value
+                    note = if (link == null) tr("On the web. Share the link below.") else tr("The page is updated."); link = r.value
                     com.paraglidingatlas.garud.data.CloudSync.poke(context) // Wave 8, 8.4: signed in, the page is tied to the account
                 }
                 is LiveResult.Failed -> note = webShareError(r)
@@ -122,17 +123,17 @@ fun WebShareScreen(id: String, onBack: () -> Unit) {
         onBack = onBack, onName = { showName = it }, onPulse = { showPulse = it },
         onPublish = { publish() },
         onShare = { link?.let { l -> shareLink(context, l.url, info) } },
-        onCopy = { link?.let { l -> clipboard.setText(AnnotatedString(l.url)); note = "Link copied." } },
-        onOpen = { link?.let { l -> if (!openLink(context, l.url)) note = "No browser on this phone could open the page." } },
+        onCopy = { link?.let { l -> clipboard.setText(AnnotatedString(l.url)); note = tr("Link copied.") } },
+        onOpen = { link?.let { l -> if (!openLink(context, l.url)) note = tr("No browser on this phone could open the page.") } },
         onRemove = { confirmRemove = true }
     )
 
     if (confirmRemove) {
         BentoConfirm(
-            title = "Remove this flight from the web?",
-            text = "The link stops working for everyone who has it. The flight stays in your logbook.",
-            confirm = "Remove from the web",
-            dismiss = "Keep it",
+            title = tr("Remove this flight from the web?"),
+            text = tr("The link stops working for everyone who has it. The flight stays in your logbook."),
+            confirm = tr("Remove from the web"),
+            dismiss = tr("Keep it"),
             onConfirm = {
                 confirmRemove = false
                 busy = true; note = ""
@@ -140,7 +141,7 @@ fun WebShareScreen(id: String, onBack: () -> Unit) {
                     val gone = withContext(Dispatchers.IO) { WebShareStore.remove(context, WebShareStore.api, id) }
                     busy = false
                     link = null
-                    note = if (gone) "Removed from the web." else "No signal: the page is removed as soon as Garud is open with signal."
+                    note = if (gone) tr("Removed from the web.") else tr("No signal: the page is removed as soon as Garud is open with signal.")
                 }
             },
             onDismiss = { confirmRemove = false }
@@ -151,15 +152,15 @@ fun WebShareScreen(id: String, onBack: () -> Unit) {
 /** Words for a refusal, in the pilot's terms. */
 fun webShareError(r: LiveResult.Failed): String = when {
     r.code == LiveResult.NOT_SET_UP -> Live.NOT_SET_UP_TEXT
-    r.code == LiveResult.BUSY -> "The service is busy just now. Try again in an hour."
-    r.offline -> "No signal. Try again when the phone is online."
-    else -> "The service refused the flight (${r.code}). Nothing was put on the web."
+    r.code == LiveResult.BUSY -> tr("The service is busy just now. Try again in an hour.")
+    r.offline -> tr("No signal. Try again when the phone is online.")
+    else -> tr("The service refused the flight ({0}). Nothing was put on the web.", r.code)
 }
 
 private fun shareLink(context: Context, url: String, info: WebShareInfo?) {
-    val text = (info?.let { "My flight at ${it.site}, ${it.date}: " } ?: "My flight: ") + url
+    val text = (info?.let { tr("My flight at {0}, {1}: ", it.site, it.date) } ?: tr("My flight: ")) + url
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    context.startActivity(Intent.createChooser(send, "Share the link"))
+    context.startActivity(Intent.createChooser(send, tr("Share the link")))
 }
 
 /** The layout, apart from loading and the service, so it can be checked without a phone. */
@@ -175,61 +176,61 @@ fun WebShareContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(info?.date ?: "Debrief", "Flight page on the web", onBack)
+        ScreenHeader(info?.date ?: tr("Debrief"), tr("Flight page on the web"), onBack)
         Spacer(Modifier.height(2.dp))
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
-            WidePill("Back", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This flight could not be opened."), c.tx) }
+            WidePill(tr("Back"), onBack, strong = true)
             return@Column
         }
-        if (info == null) { Body("Loading…", c.mu); return@Column }
+        if (info == null) { Body(tr("Loading…"), c.mu); return@Column }
 
         if (link != null) {
             BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("On the web since ${ShareCard.dateText(link.atMs)}", c.softTx)
+                    Kicker(tr("On the web since {0}", ShareCard.dateText(link.atMs)), c.softTx)
                     // The phone's own font: Inter Tight draws "9x0" in a link as a multiplication sign.
                     androidx.compose.material3.Text(link.url, color = c.tx, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
-                    Body("Anyone with this link can open the page. It is not listed anywhere. It is removed by itself on ${ShareCard.dateText(link.untilMs)} unless you update it.", c.softTx, 13.sp)
+                    Body(tr("Anyone with this link can open the page. It is not listed anywhere. It is removed by itself on {0} unless you update it.", ShareCard.dateText(link.untilMs)), c.softTx, 13.sp)
                 }
             }
-            WidePill("Share the link", onShare, strong = true)
-            WidePill("Copy the link", onCopy)
-            WidePill("Open the page", onOpen)
+            WidePill(tr("Share the link"), onShare, strong = true)
+            WidePill(tr("Copy the link"), onCopy)
+            WidePill(tr("Open the page"), onOpen)
         } else {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("What goes on the web")
-                    Body("This flight's track on a map, its height line and climb, the date, and \"${info.site}\" as the site.", c.tx, 15.sp, FontWeight.SemiBold)
-                    Body("Anyone with the link can open it in a browser, without Garud. The page is not listed anywhere, and nothing is sent before you press the button.", c.mu, 13.sp)
-                    if (info.sample) Body("This is a sample flight. Its page says so.", c.mu, 13.sp)
+                    Kicker(tr("What goes on the web"))
+                    Body(tr("This flight's track on a map, its height line and climb, the date, and \"{0}\" as the site.", info.site), c.tx, 15.sp, FontWeight.SemiBold)
+                    Body(tr("Anyone with the link can open it in a browser, without Garud. The page is not listed anywhere, and nothing is sent before you press the button."), c.mu, 13.sp)
+                    if (info.sample) Body(tr("This is a sample flight. Its page says so."), c.mu, 13.sp)
                 }
             }
         }
 
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Kicker(if (link != null) "What the page shows" else "Your choice")
-                if (info.pilotName.isNotEmpty()) Toggle("Show my name", "\"${info.pilotName}\" under the site name", showName, onName)
-                else Body("Your name is not shown: none is set in Settings.", c.mu, 14.sp)
-                if (info.hasPulse) Toggle("Show where my pulse rose", "Pulse colours and the highest moments", showPulse, onPulse)
-                else Body("No pulse on this flight: the page colours the track by climb.", c.mu, 14.sp)
+                Kicker(if (link != null) tr("What the page shows") else tr("Your choice"))
+                if (info.pilotName.isNotEmpty()) Toggle(tr("Show my name"), tr("\"{0}\" under the site name", info.pilotName), showName, onName)
+                else Body(tr("Your name is not shown: none is set in Settings."), c.mu, 14.sp)
+                if (info.hasPulse) Toggle(tr("Show where my pulse rose"), tr("Pulse colours and the highest moments"), showPulse, onPulse)
+                else Body(tr("No pulse on this flight: the page colours the track by climb."), c.mu, 14.sp)
             }
         }
 
         val changed = link != null && (link.name != (showName && info.pilotName.isNotEmpty()) || link.pulse != (showPulse && info.hasPulse))
         when {
             !configured -> BTile(Modifier.fillMaxWidth()) { Body(Live.NOT_SET_UP_TEXT, c.tx, 15.sp, FontWeight.SemiBold) }
-            busy -> BTile(Modifier.fillMaxWidth()) { Body("Working…", c.mu) }
-            link == null -> WidePill("Put this flight on the web", onPublish, strong = true)
-            changed -> WidePill("Update the page", onPublish, strong = true)
+            busy -> BTile(Modifier.fillMaxWidth()) { Body(tr("Working…"), c.mu) }
+            link == null -> WidePill(tr("Put this flight on the web"), onPublish, strong = true)
+            changed -> WidePill(tr("Update the page"), onPublish, strong = true)
         }
         if (note.isNotEmpty()) Body(note, c.tx, 15.sp, FontWeight.Bold)
 
         if (link != null) {
-            if (!busy) WidePill("Remove from the web", onRemove, color = c.pulse)
+            if (!busy) WidePill(tr("Remove from the web"), onRemove, color = c.pulse)
         } else {
-            Body("You can remove it at any time from this screen. Deleting the flight removes its page too. Without that the page is removed by itself after 12 months.", c.mu, 13.sp)
+            Body(tr("You can remove it at any time from this screen. Deleting the flight removes its page too. Without that the page is removed by itself after 12 months."), c.mu, 13.sp)
         }
         Spacer(Modifier.height(16.dp))
     }

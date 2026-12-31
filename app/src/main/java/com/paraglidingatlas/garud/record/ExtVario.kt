@@ -25,6 +25,7 @@ import com.paraglidingatlas.garud.data.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.1: a Bluetooth vario as the source of pressure and climb.
 
@@ -111,7 +112,7 @@ object ExtVario {
     fun search(context: Context) {
         app = context.applicationContext
         val a = adapter()
-        if (a == null || !a.isEnabled) { _state.value = VarioLinkState.Problem("Bluetooth is off"); return }
+        if (a == null || !a.isEnabled) { _state.value = VarioLinkState.Problem(tr("Bluetooth is off")); return }
         val paired = try {
             a.bondedDevices.orEmpty().filter { it.type == BluetoothDevice.DEVICE_TYPE_CLASSIC || it.type == BluetoothDevice.DEVICE_TYPE_DUAL }
                 .map { FoundVario(it.name ?: it.address, it.address, classic = true, likely = looksLikeVario(it.name)) }
@@ -125,7 +126,7 @@ object ExtVario {
             scanning = true
             main.postDelayed({ stopSearch() }, 30_000)
         } catch (_: SecurityException) {
-            _state.value = VarioLinkState.Problem("Bluetooth permission needed")
+            _state.value = VarioLinkState.Problem(tr("Bluetooth permission needed"))
         }
     }
 
@@ -140,7 +141,7 @@ object ExtVario {
     /** Names the common varios advertise; they are listed first. */
     fun looksLikeVario(name: String?): Boolean {
         val n = name?.lowercase() ?: return false
-        return listOf("xc tracer", "xctracer", "xct", "bluefly", "bfv", "skytraxx", "flytec", "brauniger", "bräuniger",
+        return listOf(tr("xc tracer"), "xctracer", "xct", "bluefly", "bfv", "skytraxx", "flytec", "brauniger", "bräuniger",
             "openvario", "vario", "lk8", "flymaster", "syride", "naviter", "oudie", "gps-bt").any { it in n }
     }
 
@@ -157,7 +158,7 @@ object ExtVario {
 
         override fun onScanFailed(errorCode: Int) {
             scanning = false
-            if (wanted == null) _state.value = VarioLinkState.Problem("Search failed ($errorCode)")
+            if (wanted == null) _state.value = VarioLinkState.Problem(tr("Search failed ({0})", errorCode))
         }
     }
 
@@ -187,7 +188,7 @@ object ExtVario {
         if (forRecording) heldByRecording = true
         val p = Settings.state.value
         if (p.extVarioAddress.isBlank() || wanted != null || !hasPermission(context)) return
-        connect(context, FoundVario(p.extVarioName.ifBlank { "Vario" }, p.extVarioAddress, p.extVarioClassic, true), byPilot = false)
+        connect(context, FoundVario(p.extVarioName.ifBlank { tr("Vario") }, p.extVarioAddress, p.extVarioClassic, true), byPilot = false)
     }
 
     /** At the end of a recording: a link the recording opened by itself is closed again. */
@@ -233,14 +234,14 @@ object ExtVario {
 
     private fun open(v: FoundVario) {
         val a = adapter()
-        if (a == null || !a.isEnabled) { _state.value = VarioLinkState.Problem("Bluetooth is off"); retryLater(); return }
+        if (a == null || !a.isEnabled) { _state.value = VarioLinkState.Problem(tr("Bluetooth is off")); retryLater(); return }
         val device = try { a.getRemoteDevice(v.address) } catch (_: Exception) { null }
-        if (device == null) { _state.value = VarioLinkState.Problem("Device not found"); return }
+        if (device == null) { _state.value = VarioLinkState.Problem(tr("Device not found")); return }
         _state.value = VarioLinkState.Connecting(v.name)
         if (v.classic) openSpp(device, v) else {
             val ctx = app ?: return
             try { gatt = device.connectGatt(ctx, false, gattCallback, BluetoothDevice.TRANSPORT_LE) }
-            catch (_: SecurityException) { _state.value = VarioLinkState.Problem("Bluetooth permission needed") }
+            catch (_: SecurityException) { _state.value = VarioLinkState.Problem(tr("Bluetooth permission needed")) }
         }
     }
 
@@ -259,7 +260,7 @@ object ExtVario {
     private fun openSpp(device: BluetoothDevice, v: FoundVario) {
         val t = Thread({
             val s = try { device.createRfcommSocketToServiceRecord(SPP) } catch (_: Exception) { null }
-            if (s == null) { main.post { if (wanted === v) { _state.value = VarioLinkState.Problem("Could not open the serial link"); retryLater() } }; return@Thread }
+            if (s == null) { main.post { if (wanted === v) { _state.value = VarioLinkState.Problem(tr("Could not open the serial link")); retryLater() } }; return@Thread }
             try {
                 try { adapter()?.cancelDiscovery() } catch (_: Exception) {}
                 s.connect()
@@ -304,7 +305,7 @@ object ExtVario {
                 main.post {
                     wanted = null
                     closeLink()
-                    _state.value = VarioLinkState.Problem("This device sends no vario data Garud can read")
+                    _state.value = VarioLinkState.Problem(tr("This device sends no vario data Garud can read"))
                 }
                 return
             }
@@ -319,7 +320,7 @@ object ExtVario {
                     }
                 }
             } catch (_: SecurityException) {}
-            val name = wanted?.name ?: "Vario"
+            val name = wanted?.name ?: tr("Vario")
             main.post { if (wanted != null) _state.value = VarioLinkState.Connected(name) }
         }
 

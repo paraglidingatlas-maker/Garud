@@ -9,6 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.paraglidingatlas.garud.l10n.tr
 
 /*
  * Airspace (I2, beta): the model, OpenAIP parsing, geometry and the in-flight warning rules. Pure Kotlin
@@ -51,21 +52,21 @@ data class AirspaceLimit(val value: Double, val unit: AirspaceUnit, val ref: Air
 
     /** As printed on a chart: "1500 ft", "FL 95", "300 m above ground", "Ground". */
     fun label(): String = when {
-        isGround -> "Ground"
+        isGround -> tr("Ground")
         unit == AirspaceUnit.FL -> "FL ${value.roundToInt()}"
         else -> {
             val u = if (unit == AirspaceUnit.FT) "ft" else "m"
-            "${value.roundToInt()} $u" + when (ref) { AirspaceRef.GND -> " above ground"; AirspaceRef.STD -> " STD"; else -> "" }
+            "${value.roundToInt()} $u" + when (ref) { AirspaceRef.GND -> tr(" above ground"); AirspaceRef.STD -> " STD"; else -> "" }
         }
     }
 
     /** For speaking and short banners in the pilot's unit: "1500" (ft) or "460" (m), "flight level 95", "300 above ground". */
     fun spoken(alt: AltUnit): String = when {
         isGround -> "ground"
-        unit == AirspaceUnit.FL -> "flight level ${value.roundToInt()}"
+        unit == AirspaceUnit.FL -> tr("flight level {0}", value.roundToInt())
         else -> {
             val n = if (alt == AltUnit.FT) roundTo(metres / FT, 100.0) else roundTo(metres, 10.0)
-            "$n" + if (ref == AirspaceRef.GND) " above ground" else ""
+            "$n" + if (ref == AirspaceRef.GND) tr(" above ground") else ""
         }
     }
 
@@ -134,15 +135,15 @@ object AirspaceTypes {
     val CLASS_EFG = setOf(4, 5, 6)
 
     private val LABELS = mapOf(
-        0 to "Other", 1 to "Restricted", 2 to "Danger", 3 to "Prohibited", 4 to "CTR", 5 to "TMZ", 6 to "RMZ",
+        0 to tr("Other"), 1 to tr("Restricted"), 2 to tr("Danger"), 3 to tr("Prohibited"), 4 to "CTR", 5 to "TMZ", 6 to "RMZ",
         7 to "TMA", 8 to "TRA", 9 to "TSA", 10 to "FIR", 11 to "UIR", 12 to "ADIZ", 13 to "ATZ", 14 to "MATZ",
-        15 to "Airway", 16 to "MTR", 17 to "Alert area", 18 to "Warning area", 19 to "Protected area", 20 to "HTZ",
-        21 to "Gliding sector", 22 to "TRP", 23 to "TIZ", 24 to "TIA", 25 to "MTA", 26 to "CTA", 27 to "ACC sector",
-        28 to "Sport area", 29 to "Low overflight restriction", 30 to "MRT", 31 to "TFR", 32 to "VFR sector",
-        33 to "FIS sector", 34 to "LTA", 35 to "UTA", 36 to "MCTR"
+        15 to tr("Airway"), 16 to "MTR", 17 to tr("Alert area"), 18 to tr("Warning area"), 19 to tr("Protected area"), 20 to "HTZ",
+        21 to tr("Gliding sector"), 22 to "TRP", 23 to "TIZ", 24 to "TIA", 25 to "MTA", 26 to "CTA", 27 to tr("ACC sector"),
+        28 to tr("Sport area"), 29 to tr("Low overflight restriction"), 30 to "MRT", 31 to "TFR", 32 to tr("VFR sector"),
+        33 to tr("FIS sector"), 34 to "LTA", 35 to "UTA", 36 to "MCTR"
     )
 
-    fun label(type: Int): String = LABELS[type] ?: "Airspace"
+    fun label(type: Int): String = LABELS[type] ?: tr("Airspace")
 
     fun classLabel(icao: Int): String = when (icao) {
         in 0..6 -> "ABCDEFG"[icao].toString()
@@ -193,7 +194,7 @@ object AirspaceParser {
         val upper = limit(o.optJSONObject("upperLimit")) ?: return null
         return Airspace(
             id = o.optString("_id").ifEmpty { o.optString("name") + poly.first()[0] },
-            name = o.optString("name").trim().ifEmpty { "Unnamed" },
+            name = o.optString("name").trim().ifEmpty { tr("Unnamed") },
             type = o.optInt("type", 0),
             icaoClass = o.optInt("icaoClass", 8),
             polygon = poly, lower = lower, upper = upper
@@ -337,7 +338,7 @@ class AirspaceWarner(
                 val last = lastInside[a.id]
                 if (last == null || tMs - last >= insideRepeatMs) {
                     lastInside[a.id] = tMs
-                    out += AirspaceAlert(a, true, 0.0, "Inside airspace: ${a.name} (${a.typeLabel})", "Inside airspace: ${a.name}")
+                    out += AirspaceAlert(a, true, 0.0, tr("Inside airspace: {0} ({1})", a.name, a.typeLabel), tr("Inside airspace: {0}", a.name))
                 }
                 approached += a.id
                 continue
@@ -356,14 +357,14 @@ class AirspaceWarner(
                 else -> "here"
             }
             val height = when (v) {
-                AirspaceVertical.BELOW, AirspaceVertical.UNKNOWN -> if (a.lower.isGround) "from ground" else "base " + a.lower.spoken(o.alt)
+                AirspaceVertical.BELOW, AirspaceVertical.UNKNOWN -> if (a.lower.isGround) tr("from ground") else "base " + a.lower.spoken(o.alt)
                 AirspaceVertical.ABOVE -> "top " + a.upper.spoken(o.alt)
-                AirspaceVertical.INSIDE -> "at your height"
+                AirspaceVertical.INSIDE -> tr("at your height")
             }
             val dist = if (inPoly) null else distanceWords(hDist, o.dist)
             out += AirspaceAlert(a, false, hDist,
-                "Airspace $where: ${a.name}, " + listOfNotNull(dist?.first, height).joinToString(", "),
-                "Airspace $where: ${a.name}, " + listOfNotNull(dist?.second, height).joinToString(", "))
+                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.first, height).joinToString(", "),
+                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.second, height).joinToString(", "))
         }
         return out.sortedWith(compareBy<AirspaceAlert>({ !it.inside }, { it.distM }))
     }
@@ -376,7 +377,7 @@ class AirspaceWarner(
                 val s = String.format(Locale.UK, "%.1f", mi)
                 return "$s mi" to "$s miles"
             }
-            if (m < 100) return "under 100 m" to "under 100 metres"
+            if (m < 100) return "under 100 m" to tr("under 100 metres")
             val s = String.format(Locale.UK, "%.1f", m / 1000)
             return "$s km" to "$s kilometres"
         }

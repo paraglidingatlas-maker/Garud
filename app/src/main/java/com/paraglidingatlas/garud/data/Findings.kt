@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.data
 
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** One observation about a flight, tied to a moment in the track. */
 data class Finding(val title: String, val detail: String, val atS: Long)
@@ -31,10 +32,10 @@ object Findings {
         }
         if (best >= 0 && bestAvg > 0.3) {
             val hrs = s.subList(best, best + w).mapNotNull { it.hr }
-            val pulse = if (hrs.isEmpty()) "" else ", pulse ${hrs.average().roundToInt()} bpm"
+            val pulse = if (hrs.isEmpty()) "" else tr(", pulse {0} bpm", hrs.average().roundToInt())
             out += Finding(
-                "Best climb",
-                String.format(Locale.US, "%+.1f m/s averaged over a minute from %s m%s.",
+                tr("Best climb"),
+                String.format(Locale.US, tr("%+.1f m/s averaged over a minute from %s m%s."),
                     bestAvg, s[best].gpsAlt.roundToInt(), pulse),
                 at(best)
             )
@@ -49,9 +50,9 @@ object Findings {
             val above = (s[i].gpsAlt - ground).roundToInt()
             val low = above < 450
             out += Finding(
-                "Pulse peak",
-                "${s[i].hr} bpm at $above m above landing" +
-                    (if (low) ", while low. Worth replaying how that low point developed." else "."),
+                tr("Pulse peak"),
+                tr("{0} bpm at {1} m above landing", s[i].hr, above) +
+                    (if (low) tr(", while low. Worth replaying how that low point developed.") else "."),
                 at(i)
             )
         }
@@ -73,8 +74,8 @@ object Findings {
             val lost = s[a].gpsAlt - s[b].gpsAlt
             if (lost > 20) {
                 out += Finding(
-                    "Longest glide",
-                    String.format(Locale.US, "%.1f km at about 1:%d, losing %d m.",
+                    tr("Longest glide"),
+                    String.format(Locale.US, tr("%.1f km at about 1:%d, losing %d m."),
                         dist / 1000, (dist / lost).roundToInt(), lost.roundToInt()),
                     at(a)
                 )

@@ -57,6 +57,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Where the phone is, from the location service. Asks for a fresh fix and falls back to the last known one. */
 object Here {
@@ -94,8 +95,8 @@ private fun landingsFrom(context: Context): List<Landing> {
         val last = f.samples.lastOrNull() ?: return@mapNotNull null
         val first = f.samples.first()
         if (Stats.haversine(first.lat, first.lon, last.lat, last.lon) < 200) return@mapNotNull null
-        val label = "Landed " + fmt.format(Date(last.t)) + if (DemoFlights.isDemo(s.id)) " · sample" else ""
-        Landing(label, Place("Landing " + SimpleDateFormat("d MMM", Locale.UK).format(Date(last.t)), last.lat, last.lon, last.gpsAlt))
+        val label = tr("Landed ") + fmt.format(Date(last.t)) + if (DemoFlights.isDemo(s.id)) " · sample" else ""
+        Landing(label, Place(tr("Landing ") + SimpleDateFormat("d MMM", Locale.UK).format(Date(last.t)), last.lat, last.lon, last.gpsAlt))
     }
 }
 
@@ -127,23 +128,23 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         Here.fresh(context) { loc ->
             locating = false
             here = loc
-            if (loc == null) notice = "No position yet. Turn on location and stand where the phone can see the sky."
+            if (loc == null) notice = tr("No position yet. Turn on location and stand where the phone can see the sky.")
             else dialog = Place("", loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else Double.NaN) to false
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) locate() else notice = "Garud needs location permission to mark where you are."
+        if (ok) locate() else notice = tr("Garud needs location permission to mark where you are.")
     }
 
     fun saveAirspace() {
         val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
-        if (centre == null) { airState = "Set a goal or mark where you are first."; return }
+        if (centre == null) { airState = tr("Set a goal or mark where you are first."); return }
         saveAirspaceFor(context, centre.first, centre.second, goal?.name ?: "here") { airState = it }
     }
 
     fun saveMap() {
         val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
-        if (centre == null) { mapState = "Set a goal or mark where you are first."; return }
+        if (centre == null) { mapState = tr("Set a goal or mark where you are first."); return }
         // The same button saves terrain for height above ground, and airspace when there is a key.
         saveAreaOffline(context, centre.first, centre.second, goal?.name ?: "here",
             onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
@@ -179,7 +180,7 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
     )
 
     dialog?.let { (start, typed) ->
-        PlaceDialog(start, typed, if (typed) "Type a place" else "Name this place",
+        PlaceDialog(start, typed, if (typed) tr("Type a place") else tr("Name this place"),
             onSave = { p, asGoal -> Places.add(context, p, asGoal); dialog = null },
             onDismiss = { dialog = null })
     }
@@ -218,43 +219,43 @@ fun GoalContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Before take-off", "Goal", onBack)
+        ScreenHeader(tr("Before take-off"), tr("Goal"), onBack)
         Spacer(Modifier.height(2.dp))
 
         // The goal now.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker(if (goal != null) "Flying to" else "No goal set", Color(0xFF9BA3AF))
-                Big(goal?.name ?: "Take-off only", 30.sp, Color.White)
+                Kicker(if (goal != null) tr("Flying to") else tr("No goal set"), Color(0xFF9BA3AF))
+                Big(goal?.name ?: tr("Take-off only"), 30.sp, Color.White)
                 if (goal != null) {
                     Kicker(Coords.format(goal.lat, goal.lon) + "  ·  ${formatThousands(goal.alt.roundToInt())} m", Color(0xFF9BA3AF))
                     here?.let { (la, lo) ->
                         val d = Stats.haversine(la, lo, goal.lat, goal.lon)
-                        Kicker("${LocalUnits.current.dist(d)} ${LocalUnits.current.dist} from here", Color(0xFF9BA3AF))
+                        Kicker(tr("{0} {1} from here", LocalUnits.current.dist(d), LocalUnits.current.dist), Color(0xFF9BA3AF))
                     }
                     weatherLine?.let { Body(it, Color(0xFFCDD2DA), 14.sp) }
                     Spacer(Modifier.height(4.dp))
-                    Pill("Clear goal", onClear)
+                    Pill(tr("Clear goal"), onClear)
                 } else {
-                    Body("The Glide page then shows the way back to take-off. Set a goal to see the goal horizon: whether you reach it, and with how much height.",
+                    Body(tr("The Glide page then shows the way back to take-off. Set a goal to see the goal horizon: whether you reach it, and with how much height."),
                         Color(0xFFCDD2DA), 14.sp)
                 }
             }
         }
 
         // Ways to add one.
-        Kicker("Add a goal or landing field")
-        WidePill(if (locating) "Finding your position…" else "Use where I am now", onHere, strong = true)
+        Kicker(tr("Add a goal or landing field"))
+        WidePill(if (locating) tr("Finding your position…") else tr("Use where I am now"), onHere, strong = true)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { WidePill("Pick on the map", onMap) }
-            Box(Modifier.weight(1f)) { WidePill("Type coordinates", onType) }
+            Box(Modifier.weight(1f)) { WidePill(tr("Pick on the map"), onMap) }
+            Box(Modifier.weight(1f)) { WidePill(tr("Type coordinates"), onType) }
         }
         notice?.let { Body(it, c.orange, 14.sp) }
         // Wave 4, I4-task: a task with turnpoints, start and goal, built here or imported from XCTrack.
-        onTask?.let { WidePill("Task: turnpoints, start and goal", it) }
+        onTask?.let { WidePill(tr("Task: turnpoints, start and goal"), it) }
 
         if (places.isNotEmpty()) {
-            Kicker("Saved places")
+            Kicker(tr("Saved places"))
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 places.forEachIndexed { i, p ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -264,7 +265,7 @@ fun GoalContent(
         }
 
         if (landings.isNotEmpty()) {
-            Kicker("Where past flights landed")
+            Kicker(tr("Where past flights landed"))
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 landings.take(6).forEachIndexed { i, l ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -276,10 +277,10 @@ fun GoalContent(
         // Offline map.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kicker("Map without signal")
-                Body("Save the map for ${Maps.AREA_RADIUS_KM.roundToInt()} km around ${if (goal != null) "the goal" else "where you are"} while you still have signal. " +
-                    "Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it.", c.tx, 14.sp)
-                Pill("Save map for this area", onSaveMap, Modifier.fillMaxWidth(), strong = true)
+                Kicker(tr("Map without signal"))
+                Body(tr("Save the map for {0} km around {1} while you still have signal. ", Maps.AREA_RADIUS_KM.roundToInt(), if (goal != null) tr("the goal") else tr("where you are")) +
+                    tr("Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it."), c.tx, 14.sp)
+                Pill(tr("Save map for this area"), onSaveMap, Modifier.fillMaxWidth(), strong = true)
                 mapState?.let { Body(it, c.sky, 13.sp) }
                 terrainState?.let { Body(it, c.sky, 13.sp) }
             }
@@ -298,11 +299,11 @@ private fun PlaceRow(title: String, sub: String, chosen: Boolean, onClick: () ->
             Kicker(sub)
         }
         if (chosen) {
-            Text("Goal", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+            Text(tr("Goal"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.ok).padding(horizontal = 8.dp, vertical = 3.dp))
             Spacer(Modifier.width(8.dp))
         }
-        if (onRemove != null) RoundButton("✕", "Remove", onRemove) else Text("›", color = c.mu, fontSize = 22.sp)
+        if (onRemove != null) RoundButton("✕", tr("Remove"), onRemove) else Text("›", color = c.mu, fontSize = 22.sp)
     }
 }
 
@@ -337,17 +338,17 @@ fun MapScreen(onBack: () -> Unit) {
             onLongPress = { la, lo -> dialog = Place("", la, lo, Double.NaN) }
         )
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton("‹", "Back", onBack)
+            RoundButton("‹", tr("Back"), onBack)
             Spacer(Modifier.width(10.dp))
-            Text("Long-press to mark a place", color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+            Text(tr("Long-press to mark a place"), color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(c.tile).padding(horizontal = 12.dp, vertical = 9.dp))
             Spacer(Modifier.weight(1f))
-            if (me != null) RoundButton("◎", "Centre on me") { recentre++ }
+            if (me != null) RoundButton("◎", tr("Centre on me")) { recentre++ }
         }
         WhereFlownSwitch(showFlown, { showFlown = it }, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 28.dp)) // G1, builder C
     }
     dialog?.let { start ->
-        PlaceDialog(start, false, "Name this place",
+        PlaceDialog(start, false, tr("Name this place"),
             onSave = { p, asGoal -> Places.add(context, p, asGoal); dialog = null },
             onDismiss = { dialog = null })
     }
@@ -360,13 +361,13 @@ private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave:
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Airspace", modifier = Modifier.weight(1f))
+                Kicker(tr("Airspace"), modifier = Modifier.weight(1f))
                 Text("BETA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.orange).padding(horizontal = 6.dp, vertical = 2.dp))
             }
-            Body("Warns in flight near controlled and restricted airspace within ${com.paraglidingatlas.garud.data.AirspaceStore.AREA_RADIUS_M / 1000} km of " +
-                (if (hasGoal) "the goal" else "where you are") + ". Data from OpenAIP. $SAFETY_BETA. Check the official charts and NOTAMs.", c.tx, 14.sp)
-            Pill("Save airspace for this area", onSave, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Body(tr("Warns in flight near controlled and restricted airspace within {0} km of ", com.paraglidingatlas.garud.data.AirspaceStore.AREA_RADIUS_M / 1000) +
+                (if (hasGoal) tr("the goal") else tr("where you are")) + tr(". Data from OpenAIP. {0}. Check the official charts and NOTAMs.", SAFETY_BETA), c.tx, 14.sp)
+            Pill(tr("Save airspace for this area"), onSave, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             age?.let { Body(it, if (it.startsWith("Airspace data is")) c.orange else c.mu, 13.sp) }
             state?.let { Body(it, c.sky, 13.sp) }
         }
@@ -384,8 +385,8 @@ fun saveAreaOffline(
 ) {
     saveTerrainFor(context, lat, lon, onTerrain)
     if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspaceFor(context, lat, lon, name, onAirspace)
-    onMap("Starting…")
+    onMap(tr("Starting…"))
     Maps.saveArea(context, lat, lon,
-        onProgress = { done, total -> onMap("Saving map tiles: $done of $total") },
-        onDone = { failed -> onMap(if (failed == 0) "Map saved for ${Maps.AREA_RADIUS_KM.roundToInt()} km around $name." else "Saved, but $failed tiles failed. Try again with better signal.") })
+        onProgress = { done, total -> onMap(tr("Saving map tiles: {0} of {1}", done, total)) },
+        onDone = { failed -> onMap(if (failed == 0) tr("Map saved for {0} km around {1}.", Maps.AREA_RADIUS_KM.roundToInt(), name) else tr("Saved, but {0} tiles failed. Try again with better signal.", failed)) })
 }

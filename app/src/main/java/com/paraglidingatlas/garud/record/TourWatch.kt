@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 3, T1 (beta): the guide in the air. Started and stopped by [Speech] with a recording, next to
@@ -84,8 +85,8 @@ object TourWatch {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Tour group alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Crash, SOS and pickup requests from pilots in your tour group (beta)"
+            NotificationChannel(CHANNEL, tr("Tour group alerts"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Crash, SOS and pickup requests from pilots in your tour group (beta)")
             }
         )
         val open = PendingIntent.getActivity(
@@ -95,7 +96,7 @@ object TourWatch {
         val n = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(line.text)
-            .setContentText("Tour group (beta): do not rely on it")
+            .setContentText(tr("Tour group (beta): do not rely on it"))
             .setCategory(if (line.alarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_MESSAGE)
             .setContentIntent(open)
             .setAutoCancel(true)

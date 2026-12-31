@@ -49,6 +49,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 8, 8.2: the end-of-tour report, made on this phone from the flights flown in a tour group.
 
@@ -88,7 +89,7 @@ fun TourReportScreen(onBack: () -> Unit, onFlight: (String) -> Unit) {
         loading = d == null, tours = d?.tours.orEmpty(), report = d?.report ?: if (demo && d != null) sample else null,
         pilotName = prefs.pilotName, units = Units(prefs),
         onBack = onBack, onTour = { code = it }, onFlight = onFlight,
-        onShare = { text -> shareText(context, text, "Share") }
+        onShare = { text -> shareText(context, text, tr("Share")) }
     )
 }
 
@@ -101,19 +102,19 @@ private fun day(ms: Long): String = SimpleDateFormat("EEE d MMM", Locale.getDefa
 
 /** The report as text, for the share sheet. */
 fun tourReportText(r: TourReport, pilotName: String, u: Units): String = buildString {
-    append(pilotName.trim().ifEmpty { "My" }.let { if (it == "My") "My tour" else "$it: tour" })
+    append(pilotName.trim().ifEmpty { "My" }.let { if (it == "My") tr("My tour") else "$it: tour" })
     append(if (r.tag.groupName.isBlank()) "" else " \"${r.tag.groupName}\"").append('\n')
-    append("${r.flights.size} flights on ${r.days} days, ${TourReports.airtime(r.airtimeS)} in the air, ")
+    append(tr("{0} flights on {1} days, {2} in the air, ", r.flights.size, r.days, TourReports.airtime(r.airtimeS)))
     append("${u.dist(r.distanceKm * 1000)} ${u.dist}, highest ${u.alt(r.maxAltM.toDouble())} ${u.alt}\n")
     r.best?.let { append(bestTitle(it)).append(": ").append(bestFacts(it, u)).append('\n') }
     r.stress?.let { append(TourReports.stressLine(it)).append('\n') }
-    append("Recorded with Garud")
+    append(tr("Recorded with Garud"))
 }
 
 private fun bestTitle(b: TourBest): String = when (b.kind) {
-    TourBest.Kind.FURTHEST -> "Furthest flight"
-    TourBest.Kind.LONGEST -> "Longest flight"
-    TourBest.Kind.HIGHEST -> "Highest flight"
+    TourBest.Kind.FURTHEST -> tr("Furthest flight")
+    TourBest.Kind.LONGEST -> tr("Longest flight")
+    TourBest.Kind.HIGHEST -> tr("Highest flight")
 }
 
 /** The facts of the best flight in a line; [tile] leaves out the one the tile already shows as its big number. */
@@ -135,14 +136,14 @@ fun TourReportContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Tour", "Tour report", onBack)
-        if (loading) { Body("Reading your flights…", c.mu, 14.sp); return@Column }
+        ScreenHeader(tr("Tour"), tr("Tour report"), onBack)
+        if (loading) { Body(tr("Reading your flights…"), c.mu, 14.sp); return@Column }
         if (report == null) {
             BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Big("No tour flights yet", 26.sp)
-                    Body("Flights you record while you are in a tour group are gathered here: your flights, how your pulse " +
-                        "settled over the days, and your best flight. Join a group under Tour, then fly.", c.mu, 14.sp)
+                    Big(tr("No tour flights yet"), 26.sp)
+                    Body(tr("Flights you record while you are in a tour group are gathered here: your flights, how your pulse ") +
+                        tr("settled over the days, and your best flight. Join a group under Tour, then fly."), c.mu, 14.sp)
                 }
             }
             return@Column
@@ -156,14 +157,14 @@ fun TourReportContent(
         // Totals
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker(if (r.tag.sample) "Sample tour" else if (r.tag.role == TourRole.GUIDE) "Your flights as guide of" else "Your tour", Color(0xFF9BA3AF))
-                Text(r.tag.groupName.ifBlank { "Tour ${r.tag.code}" }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                Kicker(if (r.tag.sample) tr("Sample tour") else if (r.tag.role == TourRole.GUIDE) tr("Your flights as guide of") else tr("Your tour"), Color(0xFF9BA3AF))
+                Text(r.tag.groupName.ifBlank { tr("Tour {0}", r.tag.code) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
                     fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (r.flights.isNotEmpty()) Kicker(day(r.flights.first().startMs) + " to " + day(r.flights.last().startMs), Color(0xFF9BA3AF))
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Figure("${r.flights.size}", if (r.flights.size == 1) "flight" else "flights", Modifier.weight(1f))
-                    Figure(TourReports.airtime(r.airtimeS), "in the air", Modifier.weight(1.6f))
+                    Figure(TourReports.airtime(r.airtimeS), tr("in the air"), Modifier.weight(1.6f))
                 }
                 Row(Modifier.fillMaxWidth()) {
                     Figure(units.dist(r.distanceKm * 1000), "${units.dist} flown", Modifier.weight(1f))
@@ -175,7 +176,7 @@ fun TourReportContent(
         r.best?.let { b ->
             BTile(Modifier.fillMaxWidth(), bg = c.lime, fg = Color(0xFF14171C), pad = 16.dp, onClick = { onFlight(b.line.id) }.takeIf { !r.tag.sample }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Kicker("Your best flight · " + bestTitle(b).lowercase(Locale.ROOT), Color(0xFF14171C).copy(alpha = 0.7f))
+                    Kicker(tr("Your best flight · ") + bestTitle(b).lowercase(Locale.ROOT), Color(0xFF14171C).copy(alpha = 0.7f))
                     Big(when (b.kind) {
                         TourBest.Kind.FURTHEST -> "${units.dist(b.line.distanceKm * 1000.0)} ${units.dist}"
                         TourBest.Kind.LONGEST -> TourReports.airtime(b.line.durationS)
@@ -188,21 +189,21 @@ fun TourReportContent(
         // Progress
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker("Your progress")
+                Kicker(tr("Your progress"))
                 val s = r.stress
                 if (s != null) {
                     Body(TourReports.stressLine(s), c.tx, 17.sp, FontWeight.ExtraBold)
                     StressDots(r.flights)
-                    Body("Stress from pulse on a scale of 1 (calm) to 5, one mark per flight, oldest first. It describes your pulse " +
-                        "against your own calm pulse; it is not a health measure.", c.mu, 12.sp)
-                } else Body("Fly with a chest strap on at least two flights of a tour and this shows how your pulse settled over the days.", c.mu, 14.sp)
+                    Body(tr("Stress from pulse on a scale of 1 (calm) to 5, one mark per flight, oldest first. It describes your pulse ") +
+                        tr("against your own calm pulse; it is not a health measure."), c.mu, 12.sp)
+                } else Body(tr("Fly with a chest strap on at least two flights of a tour and this shows how your pulse settled over the days."), c.mu, 14.sp)
                 r.confidence?.let { (a, b) ->
-                    Body("Your own confidence rating went from $a to $b out of 5.", c.tx, 15.sp, FontWeight.Bold)
+                    Body(tr("Your own confidence rating went from {0} to {1} out of 5.", a, b), c.tx, 15.sp, FontWeight.Bold)
                 }
             }
         }
         // Flights
-        Kicker("Flights")
+        Kicker(tr("Flights"))
         r.flights.forEach { f ->
             BTile(Modifier.fillMaxWidth(), pad = 12.dp, onClick = { onFlight(f.id) }.takeIf { !r.tag.sample }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -215,28 +216,28 @@ fun TourReportContent(
                 }
             }
         }
-        WidePill("Share my tour report", { onShare(tourReportText(r, pilotName, units)) }, strong = true)
+        WidePill(tr("Share my tour report"), { onShare(tourReportText(r, pilotName, units)) }, strong = true)
 
         // Words for the guide
         var words by remember(r.tag.code) { mutableStateOf("") }
         var mayPublish by remember(r.tag.code) { mutableStateOf(false) }
         Spacer(Modifier.height(4.dp))
-        Text("How was the tour?", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+        Text(tr("How was the tour?"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
         BTile(Modifier.fillMaxWidth(), pad = 14.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Body("A few words to your guide: what you learned, what you would tell a pilot who is thinking of coming. " +
-                    "You choose the app it is sent with, and nothing is sent until you tap the button.", c.mu, 13.sp)
-                BentoField("Your words", words, { words = it.take(600) }, "The week in two or three sentences", onTile = true)
-                Toggle("They may publish this", if (mayPublish) "With your first name only" else "Off: for your guide's eyes only",
+                Body(tr("A few words to your guide: what you learned, what you would tell a pilot who is thinking of coming. ") +
+                    tr("You choose the app it is sent with, and nothing is sent until you tap the button."), c.mu, 13.sp)
+                BentoField(tr("Your words"), words, { words = it.take(600) }, tr("The week in two or three sentences"), onTile = true)
+                Toggle(tr("They may publish this"), if (mayPublish) tr("With your first name only") else tr("Off: for your guide's eyes only"),
                     mayPublish) { mayPublish = it }
                 val msg = TourReports.testimonial(words, pilotName.trim().substringBefore(' '), r.tag.groupName, mayPublish)
-                WidePill("Send to my guide", { msg?.let(onShare) }, strong = msg != null)
-                if (msg == null) Kicker("Write a few words first")
+                WidePill(tr("Send to my guide"), { msg?.let(onShare) }, strong = msg != null)
+                if (msg == null) Kicker(tr("Write a few words first"))
             }
         }
         if (r.tag.role == TourRole.GUIDE && !r.tag.sample) {
-            WidePill("Ask the group for their reports", { onShare(TourReports.askGroup(r.tag.groupName)) })
-            Body("Sends a short message telling your pilots where their report is and that they can send you a few words.", c.mu, 13.sp)
+            WidePill(tr("Ask the group for their reports"), { onShare(TourReports.askGroup(r.tag.groupName)) })
+            Body(tr("Sends a short message telling your pilots where their report is and that they can send you a few words."), c.mu, 13.sp)
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -256,7 +257,7 @@ private fun StressMark(level: Int, modifier: Modifier = Modifier) {
     Text("$level", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
         modifier = modifier.background(stressColor((level - 1) / 4.0), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
             .padding(horizontal = 11.dp, vertical = 5.dp)
-            .clearAndSetSemantics { contentDescription = "Stress from pulse $level of 5" })
+            .clearAndSetSemantics { contentDescription = tr("Stress from pulse {0} of 5", level) })
 }
 
 @Composable

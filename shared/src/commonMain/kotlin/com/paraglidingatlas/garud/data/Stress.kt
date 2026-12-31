@@ -3,6 +3,7 @@ package com.paraglidingatlas.garud.data
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Where the calm pulse used for the stress index came from. */
 enum class BaselineSource { RESTING, PAST_FLIGHTS, THIS_FLIGHT }
@@ -143,10 +144,10 @@ object Stress {
         val takeOff = events.firstOrNull { it is FlightEvent.TakeOff }?.t ?: samples.first().t
         // No landing found (the recording often stops first): the last fix stands in for it.
         val landing = events.lastOrNull { it is FlightEvent.Landing }?.t ?: samples.last().t
-        if (t < takeOff) return "on the ground"
+        if (t < takeOff) return tr("on the ground")
         if (t < takeOff + 60_000) return "take-off"
         if (t > landing) return "landed"
-        if (t >= landing - 180_000) return "landing approach"
+        if (t >= landing - 180_000) return tr("landing approach")
         if (events.isNotEmpty()) {
             val last = events.lastOrNull { it.t <= t && (it is FlightEvent.ThermalEntered || it is FlightEvent.ThermalLeft) }
             return if (last is FlightEvent.ThermalEntered) "climbing" else "gliding"
@@ -226,9 +227,9 @@ object Stress {
 
     /** Text for where the baseline came from. */
     fun baselineText(b: StressBaseline): String = when (b.source) {
-        BaselineSource.RESTING -> "baseline: your resting pulse in settings"
-        BaselineSource.PAST_FLIGHTS -> "baseline: your last ${b.flights} flight${if (b.flights == 1) "" else "s"}"
-        BaselineSource.THIS_FLIGHT -> "baseline: this flight only"
+        BaselineSource.RESTING -> tr("baseline: your resting pulse in settings")
+        BaselineSource.PAST_FLIGHTS -> tr("baseline: your last {0} flight{1}", b.flights, if (b.flights == 1) "" else "s")
+        BaselineSource.THIS_FLIGHT -> tr("baseline: this flight only")
     }
 }
 
@@ -242,22 +243,22 @@ object FeelCheck {
 
     /** "You rated stress 2 of 5. Your pulse said 4 of 5 (tense for 12 min)." */
     fun comparison(rated: Int, measured: Int, tenseMin: Int): String {
-        val tense = if (tenseMin <= 0) "no tense stretch" else "tense for $tenseMin min"
-        return "You rated stress $rated of 5. Your pulse said $measured of 5 ($tense)."
+        val tense = if (tenseMin <= 0) tr("no tense stretch") else tr("tense for {0} min", tenseMin)
+        return tr("You rated stress {0} of 5. Your pulse said {1} of 5 ({2}).", rated, measured, tense)
     }
 
     /** One line on what the gap means, without judging it. */
     fun gapText(rated: Int, measured: Int): String {
         val g = Stress.gap(rated, measured)
         return when {
-            g == 0 -> "Your feeling and your pulse agree."
-            abs(g) == 1 -> "Close: one step apart."
-            g > 0 -> "It felt more stressful than your pulse showed."
-            else -> "Your pulse ran higher than it felt."
+            g == 0 -> tr("Your feeling and your pulse agree.")
+            abs(g) == 1 -> tr("Close: one step apart.")
+            g > 0 -> tr("It felt more stressful than your pulse showed.")
+            else -> tr("Your pulse ran higher than it felt.")
         }
     }
 
     /** Shown once there are at least three rated flights with pulse; null before. */
     fun matchLine(matching: Int, total: Int): String? =
-        if (total < 3) null else "Your ratings match your pulse on $matching of the last $total flights."
+        if (total < 3) null else tr("Your ratings match your pulse on {0} of the last {1} flights.", matching, total)
 }

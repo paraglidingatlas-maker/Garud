@@ -15,17 +15,18 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.abs
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What a hazard is about, with the label and the small symbol the Site screen shows. */
 enum class HazardKind(val id: String, val label: String, val symbol: String) {
-    POWER_LINES("powerlines", "Power lines", "⚡"),
-    ROTOR("rotor", "Rotor", "↺"),
-    TURBULENCE("turbulence", "Turbulence", "≋"),
-    CLOUD_SUCK("cloudsuck", "Cloud suck", "☁"),
-    WILDLIFE("wildlife", "Wildlife", "!"),
-    RESTRICTED("restricted", "Restricted area", "⊘"),
-    CROPS("crops", "Crops", "✿"),
-    OTHER("other", "Take care", "•");
+    POWER_LINES("powerlines", tr("Power lines"), "⚡"),
+    ROTOR("rotor", tr("Rotor"), "↺"),
+    TURBULENCE("turbulence", tr("Turbulence"), "≋"),
+    CLOUD_SUCK("cloudsuck", tr("Cloud suck"), "☁"),
+    WILDLIFE("wildlife", tr("Wildlife"), "!"),
+    RESTRICTED("restricted", tr("Restricted area"), "⊘"),
+    CROPS("crops", tr("Crops"), "✿"),
+    OTHER("other", tr("Take care"), "•");
 
     companion object {
         fun of(id: String?): HazardKind = entries.firstOrNull { it.id.equals(id?.trim(), ignoreCase = true) } ?: OTHER
@@ -106,12 +107,12 @@ object AtlasJson {
     fun parse(text: String): Atlas {
         val o = JSONObject(text)
         val version = o.getInt("version")
-        require(version > 0) { "version must be positive" }
+        require(version > 0) { tr("version must be positive") }
         val regions = o.getJSONArray("regions").objects().map { region(it) }
-        require(regions.isNotEmpty()) { "no regions" }
-        require(regions.map { it.id }.toSet().size == regions.size) { "region ids repeat" }
+        require(regions.isNotEmpty()) { tr("no regions") }
+        require(regions.map { it.id }.toSet().size == regions.size) { tr("region ids repeat") }
         val ids = regions.flatMap { r -> r.sites.map { it.id } }
-        require(ids.toSet().size == ids.size) { "site ids repeat" }
+        require(ids.toSet().size == ids.size) { tr("site ids repeat") }
         return Atlas(version, o.optString("updated"), regions, url(o.optString("newsletter"))) // G1, builder C: newsletter
     }
 
@@ -122,7 +123,7 @@ object AtlasJson {
         val code = countryCode(o.optString("countryCode"), o.optString("country")) // G1, builder C
         return SiteRegion(
             id = id,
-            name = o.getString("name").also { require(it.isNotBlank()) { "region without a name" } },
+            name = o.getString("name").also { require(it.isNotBlank()) { tr("region without a name") } },
             country = o.optString("country"),
             season = o.optString("season"),
             summary = o.optString("summary"),
@@ -140,7 +141,7 @@ object AtlasJson {
     fun countryCode(given: String, name: String): String {
         val g = given.trim().uppercase(java.util.Locale.ROOT)
         if (g.isNotEmpty()) {
-            require(g.length == 2 && g.all { it in 'A'..'Z' }) { "countryCode must be two letters: $given" }
+            require(g.length == 2 && g.all { it in 'A'..'Z' }) { tr("countryCode must be two letters: {0}", given) }
             return g
         }
         val n = name.trim()
@@ -155,10 +156,10 @@ object AtlasJson {
         val takeoffs = o.optJSONArray("takeoffs").objects().map { point(it) }
         val areaLat = area?.optDouble("lat", Double.NaN) ?: Double.NaN
         val areaLon = area?.optDouble("lon", Double.NaN) ?: Double.NaN
-        require(takeoffs.isNotEmpty() || (latOk(areaLat) && lonOk(areaLon))) { "site without any position" }
+        require(takeoffs.isNotEmpty() || (latOk(areaLat) && lonOk(areaLon))) { tr("site without any position") }
         return Site(
             id = o.getString("id").also { require(it.isNotBlank()) },
-            name = o.getString("name").also { require(it.isNotBlank()) { "site without a name" } },
+            name = o.getString("name").also { require(it.isNotBlank()) { tr("site without a name") } },
             regionId = regionId,
             areaLat = areaLat, areaLon = areaLon,
             summary = o.optString("summary"),
@@ -180,7 +181,7 @@ object AtlasJson {
             credit = o.optString("credit"),
             // G1, builder C: the passport's radius around the area centre (km), when the guide gives one.
             areaRadiusKm = area?.optDouble("radiusKm", Double.NaN)?.takeIf { !it.isNaN() }?.also {
-                require(it > 0 && it <= SiteGeo.MAX_AREA_RADIUS_KM) { "radiusKm out of range" }
+                require(it > 0 && it <= SiteGeo.MAX_AREA_RADIUS_KM) { tr("radiusKm out of range") }
             },
             countryCode = countryCode
         )
@@ -188,7 +189,7 @@ object AtlasJson {
 
     private fun point(o: JSONObject): SitePoint {
         val lat = o.getDouble("lat"); val lon = o.getDouble("lon")
-        require(latOk(lat) && lonOk(lon)) { "position out of range" }
+        require(latOk(lat) && lonOk(lon)) { tr("position out of range") }
         return SitePoint(
             name = o.getString("name").also { require(it.isNotBlank()) },
             lat = lat, lon = lon,
@@ -209,7 +210,7 @@ object AtlasJson {
     /** Only https links are opened; anything else is refused so a bad update cannot slip one in. */
     private fun url(s: String): String {
         if (s.isEmpty()) return s
-        require(s.startsWith("https://")) { "link is not https: $s" }
+        require(s.startsWith("https://")) { tr("link is not https: {0}", s) }
         return s
     }
 
@@ -387,7 +388,7 @@ object SiteStore {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", "Garud")
+        c.setRequestProperty("User-Agent", tr("Garud"))
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             if (c.contentLengthLong > MAX_BYTES) throw java.io.IOException("Guide too large")

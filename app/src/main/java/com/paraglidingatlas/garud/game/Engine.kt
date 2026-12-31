@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.game
 
 import com.paraglidingatlas.garud.data.CurrencyKind
 import com.paraglidingatlas.garud.data.Verdict
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0.3: the engine (05, section 3.5) and the gate (03, section 3.1). Pure: the same facts give the same result, in
 // any order.
@@ -9,15 +10,15 @@ import com.paraglidingatlas.garud.data.Verdict
 /** What one flight can add to the game. */
 enum class GameVerdict(val text: String) {
     /** Sample, mock, red with the frozen limits, a sample tour group, or no segment that counts for the game. */
-    NOTHING("Earns nothing"),
+    NOTHING(tr("Earns nothing")),
     /** Close to a limit, conditions unknown, a currency flag, a new site, no decision screen opened, or late landing. */
-    GREEN_ONLY("Green items only"),
+    GREEN_ONLY(tr("Green items only")),
     /** Inside the limits and through the amber gate. */
-    FULL("Green and amber items"),
+    FULL(tr("Green and amber items")),
     /** A reserve throw or a scare: added once the incident steps are done. */
-    HELD("Held until the incident steps are done"),
+    HELD(tr("Held until the incident steps are done")),
     /** Not judged yet: held, never shown and then taken back. */
-    PENDING("Waits for the conditions at take-off")
+    PENDING(tr("Waits for the conditions at take-off"))
 }
 
 /** One item the facts earn now, with its evidence. */

@@ -43,6 +43,7 @@ import com.paraglidingatlas.garud.data.WebShare
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 8, 8.3: the pilot's side of the guide dashboard: the choice of what the guide sees (Tour screen), the
@@ -79,19 +80,19 @@ fun SchoolPilotContent(mine: SchoolState, all: SchoolState, note: String, onChoo
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Kicker("What your guide sees")
-            if (!mine.asked) Body("Your guide can comment on your flights and sign skills off if you show them. Both are off until you switch them on.", c.tx, 15.sp)
-            Toggle("My flights in this group",
-                if (mine.shareFlights) (if (mine.shared.isEmpty()) "On: flights go when the phone has signal" else "On: the guide has ${mine.shared.size}") else "Off",
+            Kicker(tr("What your guide sees"))
+            if (!mine.asked) Body(tr("Your guide can comment on your flights and sign skills off if you show them. Both are off until you switch them on."), c.tx, 15.sp)
+            Toggle(tr("My flights in this group"),
+                if (mine.shareFlights) (if (mine.shared.isEmpty()) tr("On: flights go when the phone has signal") else tr("On: the guide has {0}", mine.shared.size)) else tr("Off"),
                 mine.shareFlights) { onChoose(it, mine.shareReady) }
-            Toggle("My readiness check", if (mine.shareReady) "On: today's score and focus point" else "Off",
+            Toggle(tr("My readiness check"), if (mine.shareReady) tr("On: today's score and focus point") else tr("Off"),
                 mine.shareReady) { onChoose(mine.shareFlights, it) }
-            Body("A flight goes with its track, heights, climb and your pulse level, to the guide only. Switch it off or leave the group and the guide's copy is removed. Nothing is sent while you fly.", c.mu, 13.sp)
+            Body(tr("A flight goes with its track, heights, climb and your pulse level, to the guide only. Switch it off or leave the group and the guide's copy is removed. Nothing is sent while you fly."), c.mu, 13.sp)
             if (note.isNotBlank()) Body(note, c.orange, 13.sp, FontWeight.Bold)
             if (all.noteCount > 0 || all.signoffs.isNotEmpty()) {
                 val parts = listOfNotNull(
-                    all.noteCount.takeIf { it > 0 }?.let { if (it == 1) "1 comment from a guide, on the flight's debrief" else "$it comments from a guide, on the flights' debriefs" },
-                    all.signoffs.size.takeIf { it > 0 }?.let { if (it == 1) "1 skill signed off, in your licence logbook" else "$it skills signed off, in your licence logbook" }
+                    all.noteCount.takeIf { it > 0 }?.let { if (it == 1) tr("1 comment from a guide, on the flight's debrief") else tr("{0} comments from a guide, on the flights' debriefs", it) },
+                    all.signoffs.size.takeIf { it > 0 }?.let { if (it == 1) tr("1 skill signed off, in your licence logbook") else tr("{0} skills signed off, in your licence logbook", it) }
                 )
                 Body(parts.joinToString(". ") + ".", c.ok, 14.sp, FontWeight.Bold)
             }
@@ -115,7 +116,7 @@ fun GuideNotesTile(notes: List<GuideNote>, onMoment: (Int) -> Unit) {
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("From your guide", c.softTx)
+            Kicker(tr("From your guide"), c.softTx)
             notes.forEach { n ->
                 val t = n.tS
                 Row(
@@ -126,7 +127,7 @@ fun GuideNotesTile(notes: List<GuideNote>, onMoment: (Int) -> Unit) {
                     Box(Modifier.padding(top = 3.dp).size(10.dp).clip(CircleShape).background(c.softTx))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Kicker(if (t != null) "At ${School.clock(t)} · tap to see the moment" else "The whole flight", c.softTx)
+                        Kicker(if (t != null) tr("At {0} · tap to see the moment", School.clock(t)) else tr("The whole flight"), c.softTx)
                         Body(n.text, c.tx, 15.sp)
                     }
                     if (t != null) Text("›", color = c.softTx, fontSize = 22.sp)

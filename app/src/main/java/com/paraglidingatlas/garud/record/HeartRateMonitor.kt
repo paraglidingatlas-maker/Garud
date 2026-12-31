@@ -20,6 +20,7 @@ import android.os.ParcelUuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
+import com.paraglidingatlas.garud.l10n.tr
 
 sealed interface StrapState {
     data object Off : StrapState
@@ -75,12 +76,12 @@ object HeartRateMonitor {
         if (!wanted || scanning) return
         val a = adapter()
         if (a == null || !a.isEnabled) {
-            _state.value = StrapState.Problem("Bluetooth is off")
+            _state.value = StrapState.Problem(tr("Bluetooth is off"))
             return
         }
         val scanner = a.bluetoothLeScanner
         if (scanner == null) {
-            _state.value = StrapState.Problem("Bluetooth is off")
+            _state.value = StrapState.Problem(tr("Bluetooth is off"))
             return
         }
         try {
@@ -91,7 +92,7 @@ object HeartRateMonitor {
             scanning = true
             _state.value = StrapState.Searching
         } catch (e: SecurityException) {
-            _state.value = StrapState.Problem("Bluetooth permission needed")
+            _state.value = StrapState.Problem(tr("Bluetooth permission needed"))
         }
     }
 
@@ -113,7 +114,7 @@ object HeartRateMonitor {
 
         override fun onScanFailed(errorCode: Int) {
             scanning = false
-            _state.value = StrapState.Problem("Scan failed ($errorCode)")
+            _state.value = StrapState.Problem(tr("Scan failed ({0})", errorCode))
             retryLater()
         }
     }
@@ -162,7 +163,7 @@ object HeartRateMonitor {
                 @Suppress("DEPRECATION")
                 g.writeDescriptor(d)
             }
-            _state.value = StrapState.Connected(g.device?.name ?: "Heart rate strap")
+            _state.value = StrapState.Connected(g.device?.name ?: tr("Heart rate strap"))
         }
 
         // Android 13 and later.

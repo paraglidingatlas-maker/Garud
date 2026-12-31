@@ -5,6 +5,7 @@ import com.paraglidingatlas.garud.data.GoNoGo
 import com.paraglidingatlas.garud.data.SpeedUnit
 import com.paraglidingatlas.garud.data.Verdict
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: what the cabinet, the trophy screen, the debrief tile and the home pieces show. Pure: the screens
 // in ui/ProgressScreen.kt, ui/TrophyScreen.kt and ui/TrophyUi.kt only draw it.
@@ -190,12 +191,12 @@ object Cabinet {
         val d = date(a.evidenceMs)
         val ref = a.ref
         return when {
-            a.evidenceIds.isNotEmpty() -> (if (a.history) "From your history: a flight on $d" else "A flight on $d")
-            ref != null && ref.startsWith("ground:") -> "Logged in your ground log on $d"
-            ref != null && ref.startsWith("call:") -> "A Good Call on $d"
-            ref != null && ref.startsWith("skill:") -> "Signed in your licence logbook on $d: " +
+            a.evidenceIds.isNotEmpty() -> (if (a.history) tr("From your history: a flight on {0}", d) else tr("A flight on {0}", d))
+            ref != null && ref.startsWith("ground:") -> tr("Logged in your ground log on {0}", d)
+            ref != null && ref.startsWith("call:") -> tr("A Good Call on {0}", d)
+            ref != null && ref.startsWith("skill:") -> tr("Signed in your licence logbook on {0}: ", d) +
                 (names.skills[ref.removePrefix("skill:")] ?: ref.removePrefix("skill:").replace('_', ' '))
-            else -> "Set on $d"
+            else -> tr("Set on {0}", d)
         }
     }
 
@@ -239,7 +240,7 @@ object Cabinet {
                 val main = reasons.firstOrNull { it.verdict == Verdict.NOGO && it.kind != null && !it.missing }
                     ?: reasons.firstOrNull { it.verdict == Verdict.NOGO }
                 val why = main?.let { GoNoGo.text(it, speed, alt).replaceFirstChar { c -> c.lowercase(Locale.UK) } }?.takeIf { it.isNotBlank() }
-                "This flight started outside your limits" + (why?.let { " ($it)" } ?: "") + ", so it does not count for trophies."
+                tr("This flight started outside your limits") + (why?.let { " ($it)" } ?: "") + tr(", so it does not count for trophies.")
             }
         }
     }
@@ -258,10 +259,10 @@ object Cabinet {
         if (sites > 0) parts += if (sites == 1) "1 site" else "$sites sites"
         if (stamps.isNotEmpty()) parts += stamps.first() + " stamp" + when (stamps.size) {
             1 -> ""
-            2 -> " and 1 more"
-            else -> " and ${stamps.size - 1} more"
+            2 -> tr(" and 1 more")
+            else -> tr(" and {0} more", stamps.size - 1)
         }
-        return if (parts.isEmpty()) null else "Found in your history: " + parts.joinToString(", ")
+        return if (parts.isEmpty()) null else tr("Found in your history: ") + parts.joinToString(", ")
     }
 
     /**

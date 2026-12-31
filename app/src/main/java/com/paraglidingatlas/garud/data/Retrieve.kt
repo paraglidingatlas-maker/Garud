@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * The "landed safely" text for the retrieve driver. Pure, so it can be tested. Garud never sends it:
@@ -47,12 +48,12 @@ object Retrieve {
         val pos = String.format(Locale.US, "%.5f, %.5f", lat, lon)
         val link = String.format(Locale.US, "%.5f,%.5f", lat, lon)
         val lines = ArrayList<String>()
-        lines += (if (test) "TEST ONLY. " else "") + "Landed safely at $clock."
-        near?.let { lines += "Near ${it.place.name}." }
-        lines += "Position: $pos."
+        lines += (if (test) tr("TEST ONLY. ") else "") + tr("Landed safely at {0}.", clock)
+        near?.let { lines += tr("Near {0}.", it.place.name) }
+        lines += tr("Position: {0}.", pos)
         lines += "Map: https://maps.google.com/?q=$link"
-        altText?.let { lines += "Altitude $it." }
-        lines += "Sent from Garud."
+        altText?.let { lines += tr("Altitude {0}.", it) }
+        lines += tr("Sent from Garud.")
         return lines.joinToString("\n")
     }
 }

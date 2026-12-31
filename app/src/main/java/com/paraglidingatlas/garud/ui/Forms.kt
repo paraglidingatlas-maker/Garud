@@ -32,6 +32,7 @@ import androidx.compose.ui.window.Dialog
 import com.paraglidingatlas.garud.data.Coords
 import com.paraglidingatlas.garud.data.Place
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** A labelled Bento text box. */
 @Composable
@@ -80,9 +81,9 @@ fun PlaceDialog(
         val pos = if (askCoords) Coords.parse(coords) else start?.let { it.lat to it.lon }
         val a = alt.trim().replace(" ", "").toDoubleOrNull()
         error = when {
-            name.isBlank() -> "Give the place a name."
-            pos == null -> "Those coordinates could not be read. Try 0.6705, 35.5160"
-            a == null || a < -500 || a > 9000 -> "Type the height of the place in metres above sea level."
+            name.isBlank() -> tr("Give the place a name.")
+            pos == null -> tr("Those coordinates could not be read. Try 0.6705, 35.5160")
+            a == null || a < -500 || a > 9000 -> tr("Type the height of the place in metres above sea level.")
             else -> null
         }
         return if (error == null) Place(name.trim(), pos!!.first, pos.second, a!!) else null
@@ -94,16 +95,16 @@ fun PlaceDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(title, color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            BentoField("Name", name, { name = it }, "Landing field")
-            if (askCoords) BentoField("Coordinates", coords, { coords = it }, "0.6705, 35.5160")
+            BentoField(tr("Name"), name, { name = it }, tr("Landing field"))
+            if (askCoords) BentoField(tr("Coordinates"), coords, { coords = it }, "0.6705, 35.5160")
             else start?.let { Kicker(Coords.format(it.lat, it.lon)) }
-            BentoField("Height above sea level, m", alt, { alt = it.filter { ch -> ch.isDigit() || ch == '-' } }, "1200", KeyboardType.Number)
-            Body("The glide maths needs the height of the goal itself, not your height above it.", c.mu, 13.sp)
+            BentoField(tr("Height above sea level, m"), alt, { alt = it.filter { ch -> ch.isDigit() || ch == '-' } }, "1200", KeyboardType.Number)
+            Body(tr("The glide maths needs the height of the goal itself, not your height above it."), c.mu, 13.sp)
             error?.let { Body(it, c.orange, 14.sp) }
             Spacer(Modifier.height(2.dp))
-            WidePill("Save and fly to it", { build()?.let { onSave(it, true) } }, strong = true)
-            WidePill("Save place only", { build()?.let { onSave(it, false) } })
-            WidePill("Cancel", onDismiss)
+            WidePill(tr("Save and fly to it"), { build()?.let { onSave(it, true) } }, strong = true)
+            WidePill(tr("Save place only"), { build()?.let { onSave(it, false) } })
+            WidePill(tr("Cancel"), onDismiss)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.data
 
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * The playback clock of the animated replay. Positions are milliseconds of flight time from the first fix
@@ -136,14 +137,14 @@ object ReplayTrack {
         for (e in events) {
             val t = (e.t - t0).coerceIn(0, end)
             when (e) {
-                is FlightEvent.TakeOff -> out += ReplayStop(t, "Take-off")
-                is FlightEvent.Landing -> out += ReplayStop(t, "Landing")
-                is FlightEvent.ThermalEntered -> out += ReplayStop(t, "Thermal ${++thermal}")
+                is FlightEvent.TakeOff -> out += ReplayStop(t, tr("Take-off"))
+                is FlightEvent.Landing -> out += ReplayStop(t, tr("Landing"))
+                is FlightEvent.ThermalEntered -> out += ReplayStop(t, tr("Thermal {0}", ++thermal))
                 else -> {}
             }
         }
-        if (out.none { it.label == "Take-off" }) out += ReplayStop(0, "Take-off")
-        if (out.none { it.label == "Landing" }) out += ReplayStop(end, "Landing")
+        if (out.none { it.label == "Take-off" }) out += ReplayStop(0, tr("Take-off"))
+        if (out.none { it.label == "Landing" }) out += ReplayStop(end, tr("Landing"))
         findings.forEach { out += ReplayStop((it.atS * 1000).coerceIn(0, end), it.title) }
         out.sortBy { it.tMs }
         val kept = ArrayList<ReplayStop>()

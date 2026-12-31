@@ -32,6 +32,7 @@ import com.paraglidingatlas.garud.data.AirspaceGeo
 import com.paraglidingatlas.garud.data.AirspaceTypes
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
+import com.paraglidingatlas.garud.l10n.tr
 
 /*
  * Airspace on the flight map and the ground map (I2, beta): outlines coloured by type, a legend with the beta
@@ -97,7 +98,7 @@ fun AirspaceLegend(tapped: List<Airspace>, onClose: () -> Unit, modifier: Modifi
         ) {
             LegendDot(BLUE)
             Spacer(Modifier.width(6.dp))
-            Kicker("Airspace", c.tx)
+            Kicker(tr("Airspace"), c.tx)
             Spacer(Modifier.width(6.dp))
             Text("BETA", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                 modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(c.orange).padding(horizontal = 4.dp, vertical = 1.dp))
@@ -115,14 +116,14 @@ fun AirspaceLegend(tapped: List<Airspace>, onClose: () -> Unit, modifier: Modifi
             Kicker(a.summary, c.tx)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LegendDot(RED); Kicker(" Restricted", c.tx)
+            LegendDot(RED); Kicker(tr(" Restricted"), c.tx)
             Spacer(Modifier.width(8.dp))
-            LegendDot(BLUE); Kicker(" Controlled", c.tx)
+            LegendDot(BLUE); Kicker(tr(" Controlled"), c.tx)
             Spacer(Modifier.width(8.dp))
-            LegendDot(GREY); Kicker(" Other", c.tx)
+            LegendDot(GREY); Kicker(tr(" Other"), c.tx)
         }
-        Kicker("Airspace beta: do not rely on it", c.orange)
-        if (close == null) Kicker("Tap an area for its limits", c.mu) else Kicker("Tap here to close", c.mu)
+        Kicker(tr("Airspace beta: do not rely on it"), c.orange)
+        if (close == null) Kicker(tr("Tap an area for its limits"), c.mu) else Kicker(tr("Tap here to close"), c.mu)
     }
 }
 

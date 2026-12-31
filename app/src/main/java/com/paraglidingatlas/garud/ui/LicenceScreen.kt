@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 7, 7.4: licence logbook: pilot details, skills with dates, totals from the logbook, and the PDF.
 
@@ -100,7 +101,7 @@ fun LicenceScreen(onBack: () -> Unit) {
                         }.getOrNull()
                     }
                     busy = false
-                    if (file == null) problem = "The PDF could not be made. Try again." else sharePdf(context, file)
+                    if (file == null) problem = tr("The PDF could not be made. Try again.") else sharePdf(context, file)
                 }
             }
         }
@@ -123,9 +124,9 @@ private fun sharePdf(context: Context, file: File) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND).setType("application/pdf")
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "Pilot logbook")
+        .putExtra(Intent.EXTRA_SUBJECT, tr("Pilot logbook"))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(send, "Share logbook PDF"))
+    context.startActivity(Intent.createChooser(send, tr("Share logbook PDF")))
 }
 
 /** The layout, apart from storage, so it can be checked without a phone. [data] null while loading. */
@@ -145,26 +146,26 @@ fun LicenceContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Logbook", "Licence logbook", onBack)
+        ScreenHeader(tr("Logbook"), tr("Licence logbook"), onBack)
         Spacer(Modifier.height(2.dp))
 
         val totals = data?.let { Licence.totals(it.flights) }
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker(listOfNotNull(fed?.label, prefs.licenceLevel.ifBlank { null }).joinToString(" · ").ifEmpty { "Your licence" }, Color(0xFF9BA3AF))
-                Big(prefs.pilotName.ifBlank { "Your name" }, 28.sp, if (prefs.pilotName.isBlank()) Color(0xFF9BA3AF) else Color.White)
-                if (totals == null) Body("Loading…", Color(0xFFC9CED6), 14.sp)
-                else Body("${totals.flights} flight${if (totals.flights == 1) "" else "s"} · ${hm(totals.airtimeS)} h airtime · " +
-                    "${dates.keys.count { k -> skills.any { it.id == k } }} of ${skills.size} skills", Color(0xFFC9CED6), 14.sp)
+                Kicker(listOfNotNull(fed?.label, prefs.licenceLevel.ifBlank { null }).joinToString(" · ").ifEmpty { tr("Your licence") }, Color(0xFF9BA3AF))
+                Big(prefs.pilotName.ifBlank { tr("Your name") }, 28.sp, if (prefs.pilotName.isBlank()) Color(0xFF9BA3AF) else Color.White)
+                if (totals == null) Body(tr("Loading…"), Color(0xFFC9CED6), 14.sp)
+                else Body(tr("{0} flight{1} · {2} h airtime · ", totals.flights, if (totals.flights == 1) "" else "s", hm(totals.airtimeS)) +
+                    tr("{0} of {1} skills", dates.keys.count { k -> skills.any { it.id == k } }, skills.size), Color(0xFFC9CED6), 14.sp)
             }
         }
-        WidePill(if (busy) "Making the PDF…" else "Make PDF", onPdf, strong = true)
+        WidePill(if (busy) tr("Making the PDF…") else tr("Make PDF"), onPdf, strong = true)
         problem?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
         Body(Licence.PERSONAL_LOG, c.mu, 13.sp)
 
-        LicenceSectionTile("Pilot") {
-            LicenceField("Name", prefs.pilotName, "As on your licence") { v -> onChange { it.copy(pilotName = v) } }
-            Kicker("Federation")
+        LicenceSectionTile(tr("Pilot")) {
+            LicenceField(tr("Name"), prefs.pilotName, tr("As on your licence")) { v -> onChange { it.copy(pilotName = v) } }
+            Kicker(tr("Federation"))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Federation.entries.forEach { f ->
                     val on = f == fed
@@ -176,14 +177,14 @@ fun LicenceContent(
             }
             fed?.let { Kicker(it.full) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LicenceField("Licence level", prefs.licenceLevel, (fed ?: Federation.OTHER).levelHint, Modifier.weight(1f)) { v -> onChange { it.copy(licenceLevel = v) } }
-                LicenceField("Licence number", prefs.licenceNumber, "Optional", Modifier.weight(1f)) { v -> onChange { it.copy(licenceNumber = v) } }
+                LicenceField(tr("Licence level"), prefs.licenceLevel, (fed ?: Federation.OTHER).levelHint, Modifier.weight(1f)) { v -> onChange { it.copy(licenceLevel = v) } }
+                LicenceField(tr("Licence number"), prefs.licenceNumber, tr("Optional"), Modifier.weight(1f)) { v -> onChange { it.copy(licenceNumber = v) } }
             }
-            LicenceField("Instructor or school", prefs.licenceSchool, "Optional") { v -> onChange { it.copy(licenceSchool = v) } }
+            LicenceField(tr("Instructor or school"), prefs.licenceSchool, tr("Optional")) { v -> onChange { it.copy(licenceSchool = v) } }
         }
 
-        LicenceSectionTile("Skills") {
-            Body("Tap a skill to set the date you first did it. Your instructor signs each one on the PDF.", c.mu, 13.sp)
+        LicenceSectionTile(tr("Skills")) {
+            Body(tr("Tap a skill to set the date you first did it. Your instructor signs each one on the PDF."), c.mu, 13.sp)
             val signed = rememberSignOffs() // Wave 8, 8.3: signed off by a guide in a tour group
             skills.forEach { s ->
                 val d = dates[s.id]
@@ -193,7 +194,7 @@ fun LicenceContent(
                 ) {
                     Text(s.label, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     val hint = suggested[s.id]?.takeIf { d == null }
-                    Text(d?.let { dayText(it) } ?: hint?.let { "Logged ${dayText(it)}" } ?: "Not yet",
+                    Text(d?.let { dayText(it) } ?: hint?.let { tr("Logged {0}", dayText(it)) } ?: tr("Not yet"),
                         color = when { d != null -> c.ok; hint != null -> c.orange; else -> c.mu }, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 }
@@ -202,31 +203,31 @@ fun LicenceContent(
                     if (so.note.isNotBlank()) Body(so.note, c.mu, 13.sp)
                 }
             }
-            if (fed == null) Kicker("Pick your federation for its list.")
+            if (fed == null) Kicker(tr("Pick your federation for its list."))
         }
 
-        LicenceSectionTile("Totals") {
-            if (data == null || totals == null) Body("Loading…", c.mu, 14.sp)
-            else if (totals.flights == 0) Body("No flights yet. Sample flights do not count.", c.mu, 14.sp)
+        LicenceSectionTile(tr("Totals")) {
+            if (data == null || totals == null) Body(tr("Loading…"), c.mu, 14.sp)
+            else if (totals.flights == 0) Body(tr("No flights yet. Sample flights do not count."), c.mu, 14.sp)
             else {
-                TotalRow("Flights", "${totals.flights}")
-                TotalRow("Airtime", "${hm(totals.airtimeS)} h")
-                totals.longest?.let { TotalRow("Longest flight", "${hm(it.airtimeS)} h · ${dayText(it.startMs)}") }
-                totals.highest?.let { TotalRow("Highest altitude", "${u.alt(it.maxAltM.toDouble())} ${u.alt} · ${dayText(it.startMs)}") }
+                TotalRow(tr("Flights"), "${totals.flights}")
+                TotalRow(tr("Airtime"), "${hm(totals.airtimeS)} h")
+                totals.longest?.let { TotalRow(tr("Longest flight"), "${hm(it.airtimeS)} h · ${dayText(it.startMs)}") }
+                totals.highest?.let { TotalRow(tr("Highest altitude"), "${u.alt(it.maxAltM.toDouble())} ${u.alt} · ${dayText(it.startMs)}") }
                 totals.xcBest?.let {
-                    TotalRow("Cross-country distance", "${u.dist(totals.xcTotalKm * 1000)} ${u.dist}")
-                    TotalRow("Best cross-country", "${u.dist((it.xcKm ?: 0.0) * 1000)} ${u.dist} · ${dayText(it.startMs)}")
+                    TotalRow(tr("Cross-country distance"), "${u.dist(totals.xcTotalKm * 1000)} ${u.dist}")
+                    TotalRow(tr("Best cross-country"), "${u.dist((it.xcKm ?: 0.0) * 1000)} ${u.dist} · ${dayText(it.startMs)}")
                 }
-                if (totals.firstMs != null && totals.lastMs != null) TotalRow("First and last", "${dayText(totals.firstMs)} to ${dayText(totals.lastMs)}")
-                Kicker("Take-offs by site")
+                if (totals.firstMs != null && totals.lastMs != null) TotalRow(tr("First and last"), "${dayText(totals.firstMs)} to ${dayText(totals.lastMs)}")
+                Kicker(tr("Take-offs by site"))
                 totals.sites.take(8).forEach { (s, n) -> TotalRow(s, "$n") }
-                if (totals.sites.size > 8) Kicker("and ${totals.sites.size - 8} more on the PDF")
+                if (totals.sites.size > 8) Kicker(tr("and {0} more on the PDF", totals.sites.size - 8))
                 val ms = Licence.manoeuvreCounts(data.manoeuvres, data.flights)
                 if (ms.isNotEmpty()) {
-                    Kicker("Manoeuvres logged")
+                    Kicker(tr("Manoeuvres logged"))
                     ms.forEach { (t, n, first) -> TotalRow(t, "$n · first ${dayText(first)}") }
                 }
-                Body("Real flights only; sample flights are left out. Cross-country distance counts the flights with a score.", c.mu, 12.sp)
+                Body(tr("Real flights only; sample flights are left out. Cross-country distance counts the flights with a score."), c.mu, 12.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -282,22 +283,22 @@ private fun SkillDateDialog(s: LicenceSkill, value: Long?, suggested: Long?, onD
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(s.label, color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            Body("The date you first did it.", c.mu, 14.sp)
-            BentoField("Date", text, { text = it }, "yyyy-mm-dd", error = text.isNotBlank() && parsed == null)
+            Body(tr("The date you first did it."), c.mu, 14.sp)
+            BentoField(tr("Date"), text, { text = it }, "yyyy-mm-dd", error = text.isNotBlank() && parsed == null)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Today", { text = Gear.formatDate(System.currentTimeMillis()) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                suggested?.let { Pill("Logged ${dayText(it)}", { text = Gear.formatDate(it) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
+                Pill(tr("Today"), { text = Gear.formatDate(System.currentTimeMillis()) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                suggested?.let { Pill(tr("Logged {0}", dayText(it)), { text = Gear.formatDate(it) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
             }
             Box(
                 Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(if (parsed != null) c.orange else c.tile)
                     .then(if (parsed != null) Modifier.clickable(role = Role.Button) { onDone(parsed) } else Modifier),
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (parsed != null) "Save" else "Type a date to save", color = if (parsed != null) Color.White else c.mu,
+                Text(if (parsed != null) tr("Save") else tr("Type a date to save"), color = if (parsed != null) Color.White else c.mu,
                     fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             }
-            if (value != null) WidePill("Clear the date", { onDone(null) })
-            WidePill("Cancel", onDismiss)
+            if (value != null) WidePill(tr("Clear the date"), { onDone(null) })
+            WidePill(tr("Cancel"), onDismiss)
         }
     }
 }
@@ -309,13 +310,13 @@ fun LicenceSection(onLicence: () -> Unit) {
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val fed = Licence.federation(prefs.licenceFederation)
     Spacer(Modifier.height(4.dp))
-    Text("Licence logbook", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Licence logbook"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Body(listOfNotNull(fed?.label, prefs.licenceLevel.ifBlank { null }).joinToString(" · ").ifEmpty { "No federation set" }, c.tx, 16.sp, FontWeight.Bold)
-        Body("Your federation, licence and skills, the totals from your logbook, and a PDF for your instructor.", c.mu, 13.sp)
-        Pill("Open licence logbook", onLicence, Modifier.fillMaxWidth(), strong = true)
+        Body(listOfNotNull(fed?.label, prefs.licenceLevel.ifBlank { null }).joinToString(" · ").ifEmpty { tr("No federation set") }, c.tx, 16.sp, FontWeight.Bold)
+        Body(tr("Your federation, licence and skills, the totals from your logbook, and a PDF for your instructor."), c.mu, 13.sp)
+        Pill(tr("Open licence logbook"), onLicence, Modifier.fillMaxWidth(), strong = true)
     }
 }

@@ -38,6 +38,7 @@ import com.paraglidingatlas.garud.data.Wind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.hypot
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.2: the thermal assistant on the Thermal page. Rule 5: it shows where the lift was, nothing more.
 
@@ -79,15 +80,15 @@ internal fun ThermalAssistHero(climbText: String, avgText: String, unit: String,
         }
         Box(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(AssistPanel)) { // review fix (screenshots): dark, so the strongest-lift green stands out on the green tile
             AssistDrawing(view, trackDeg, northUp, Modifier.fillMaxSize().padding(8.dp))
-            Text(if (northUp || trackDeg == null) "North up" else "Track up", color = Color.White.copy(alpha = 0.7f),
+            Text(if (northUp || trackDeg == null) tr("North up") else tr("Track up"), color = Color.White.copy(alpha = 0.7f),
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 modifier = Modifier.align(Alignment.TopStart).padding(10.dp))
-            if (view != null && !view.driftCorrected) Text("No wind yet", color = Color.White.copy(alpha = 0.7f),
+            if (view != null && !view.driftCorrected) Text(tr("No wind yet"), color = Color.White.copy(alpha = 0.7f),
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 modifier = Modifier.align(Alignment.TopEnd).padding(10.dp))
         }
         Text(
-            if (view == null) "Thermal assistant: circling needed" else ThermalAssist.coreLine(view) { u.height(it) },
+            if (view == null) tr("Thermal assistant: circling needed") else ThermalAssist.coreLine(view) { u.height(it) },
             color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp)
         )

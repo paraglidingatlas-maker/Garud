@@ -10,6 +10,7 @@ import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 6, 6.5: one battery reading during a recording (phone clock). */
 data class BatterySample(val tMs: Long, val percent: Int, val charging: Boolean)
@@ -88,7 +89,7 @@ object BatteryPlan {
 
     /** What the alert says, shown and spoken. */
     fun alertText(percent: Int, hoursLeft: Double?): String =
-        "Battery $percent%" + (hoursLeft?.let { ", about ${hm(it)} left" } ?: "") + "."
+        tr("Battery {0}%", percent) + (hoursLeft?.let { tr(", about {0} left", hm(it)) } ?: "") + "."
 
     /**
      * Offer low-power mode now? Once a flight ([offered]), not when it is on or the phone is charging, and only when the
@@ -100,7 +101,7 @@ object BatteryPlan {
         return sunsetMs != null && sunsetMs > nowMs && nowMs + (hoursLeft * 3_600_000).toLong() < sunsetMs
     }
 
-    fun offerText(hoursLeft: Double): String = "Battery may run out in ${hm(hoursLeft)}. Low-power mode?"
+    fun offerText(hoursLeft: Double): String = tr("Battery may run out in {0}. Low-power mode?", hm(hoursLeft))
 
     /** "5 h 40", "50 min". */
     fun hm(hours: Double): String {

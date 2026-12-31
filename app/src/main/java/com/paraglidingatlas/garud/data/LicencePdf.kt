@@ -9,6 +9,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 7, 7.4: the licence logbook as a PDF, drawn with android.graphics.pdf (no libraries). Page maths in [LicencePages].
 
@@ -84,7 +85,7 @@ object LicencePdf {
         val y = LicencePages.HEIGHT - LicencePages.MARGIN + 14f
         val p = paint(8.5f, color = MUTED)
         c.drawText(LicencePages.pageText(n, total), LicencePages.MARGIN, y, p)
-        val right = "Personal log made by Garud"
+        val right = tr("Personal log made by Garud")
         c.drawText(right, LicencePages.WIDTH - LicencePages.MARGIN - p.measureText(right), y, p)
     }
 
@@ -92,32 +93,32 @@ object LicencePdf {
         val m = LicencePages.MARGIN
         val w = LicencePages.WIDTH - 2 * m
         var y = m + 24f
-        c.drawText("PILOT LOGBOOK", m, y, paint(11f, true, ORANGE))
+        c.drawText(tr("PILOT LOGBOOK"), m, y, paint(11f, true, ORANGE))
         y += 34f
-        c.drawText(fit(d.pilot.ifBlank { "Pilot name not set" }, paint(28f, true), w), m, y, paint(28f, true))
+        c.drawText(fit(d.pilot.ifBlank { tr("Pilot name not set") }, paint(28f, true), w), m, y, paint(28f, true))
         y += 26f
-        val fed = d.federation?.let { if (it == Federation.OTHER) "Federation: other" else "${it.label} · ${it.full}" } ?: "Federation not set"
+        val fed = d.federation?.let { if (it == Federation.OTHER) tr("Federation: other") else "${it.label} · ${it.full}" } ?: tr("Federation not set")
         c.drawText(fit(fed, paint(12f), w), m, y, paint(12f))
         y += 18f
-        val lic = listOfNotNull(d.level.ifBlank { null }?.let { "Level $it" }, d.number.ifBlank { null }?.let { "Licence no. $it" }).joinToString("   ·   ")
+        val lic = listOfNotNull(d.level.ifBlank { null }?.let { tr("Level {0}", it) }, d.number.ifBlank { null }?.let { tr("Licence no. {0}", it) }).joinToString("   ·   ")
         if (lic.isNotEmpty()) { c.drawText(fit(lic, paint(12f), w), m, y, paint(12f)); y += 18f }
-        if (d.school.isNotBlank()) { c.drawText(fit("Instructor or school: ${d.school}", paint(12f), w), m, y, paint(12f)); y += 18f }
-        c.drawText("Made ${date(d.madeMs)}", m, y, paint(10f, color = MUTED))
+        if (d.school.isNotBlank()) { c.drawText(fit(tr("Instructor or school: {0}", d.school), paint(12f), w), m, y, paint(12f)); y += 18f }
+        c.drawText(tr("Made {0}", date(d.madeMs)), m, y, paint(10f, color = MUTED))
         y += 30f
 
         c.drawText("TOTALS", m, y, paint(11f, true, ORANGE))
         y += 8f
         val t = d.totals
         val rows = buildList {
-            add("Flights" to "${t.flights}")
-            add("Airtime" to "${hm(t.airtimeS)} h")
-            t.longest?.let { add("Longest flight" to "${hm(it.airtimeS)} h · ${date(it.startMs)}${it.site.ifBlank { null }?.let { s -> " · $s" } ?: ""}") }
-            t.highest?.let { add("Highest altitude" to "${alt(it.maxAltM, d.feet)} · ${date(it.startMs)}") }
+            add(tr("Flights") to "${t.flights}")
+            add(tr("Airtime") to "${hm(t.airtimeS)} h")
+            t.longest?.let { add(tr("Longest flight") to "${hm(it.airtimeS)} h · ${date(it.startMs)}${it.site.ifBlank { null }?.let { s -> " · $s" } ?: ""}") }
+            t.highest?.let { add(tr("Highest altitude") to "${alt(it.maxAltM, d.feet)} · ${date(it.startMs)}") }
             if (t.xcBest != null) {
-                add("Cross-country distance" to "${dist(t.xcTotalKm, d.miles)} over the scored flights")
-                add("Best cross-country" to "${dist(t.xcBest.xcKm ?: 0.0, d.miles)} · ${date(t.xcBest.startMs)}")
+                add(tr("Cross-country distance") to tr("{0} over the scored flights", dist(t.xcTotalKm, d.miles)))
+                add(tr("Best cross-country") to "${dist(t.xcBest.xcKm ?: 0.0, d.miles)} · ${date(t.xcBest.startMs)}")
             }
-            if (t.firstMs != null && t.lastMs != null) add("First and last flight" to "${date(t.firstMs)} to ${date(t.lastMs)}")
+            if (t.firstMs != null && t.lastMs != null) add(tr("First and last flight") to "${date(t.firstMs)} to ${date(t.lastMs)}")
         }
         val label = paint(11f, color = MUTED)
         val value = paint(11f, true)
@@ -128,7 +129,7 @@ object LicencePdf {
         }
         if (t.sites.isNotEmpty()) {
             y += 28f
-            c.drawText("TAKE-OFFS BY SITE", m, y, paint(11f, true, ORANGE))
+            c.drawText(tr("TAKE-OFFS BY SITE"), m, y, paint(11f, true, ORANGE))
             y += 4f
             val shown = t.sites.take(10)
             for ((s, n) in shown) {
@@ -136,11 +137,11 @@ object LicencePdf {
                 c.drawText(fit(s, label, w - 80f), m, y, paint(11f))
                 c.drawText("$n", m + w - 40f, y, value)
             }
-            if (t.sites.size > shown.size) { y += 16f; c.drawText("and ${t.sites.size - shown.size} more sites", m, y, label) }
+            if (t.sites.size > shown.size) { y += 16f; c.drawText(tr("and {0} more sites", t.sites.size - shown.size), m, y, label) }
         }
         if (d.manoeuvres.isNotEmpty()) {
             y += 28f
-            c.drawText("MANOEUVRES LOGGED", m, y, paint(11f, true, ORANGE))
+            c.drawText(tr("MANOEUVRES LOGGED"), m, y, paint(11f, true, ORANGE))
             y += 4f
             for ((type, n, first) in d.manoeuvres.take(6)) {
                 y += 16f
@@ -161,17 +162,17 @@ object LicencePdf {
     private fun flightPage(c: Canvas, d: LicenceDoc, rows: IntRange) {
         val m = LicencePages.MARGIN
         val w = LicencePages.WIDTH - 2 * m
-        var y = title(c, "Flights")
+        var y = title(c, tr("Flights"))
         // Columns: no., date, site, wing, airtime, distance, notes.
         val x = floatArrayOf(0f, 26f, 96f, 206f, 296f, 344f, 400f).map { m + it }
         val widths = listOf(24f, 68f, 106f, 86f, 44f, 52f, w - 400f)
         val head = paint(8.5f, true, MUTED)
-        listOf("No.", "Date", "Site", "Wing", "Airtime", "Distance", "Notes").forEachIndexed { i, h -> c.drawText(h, x[i], y, head) }
+        listOf("No.", tr("Date"), tr("Site"), tr("Wing"), tr("Airtime"), tr("Distance"), tr("Notes")).forEachIndexed { i, h -> c.drawText(h, x[i], y, head) }
         y += 6f
         val line = Paint().apply { color = LINE; strokeWidth = 0.6f }
         c.drawLine(m, y, m + w, y, line)
         y += LicencePages.HEADS - 6f
-        if (d.flights.isEmpty()) { c.drawText("No flights yet.", m, y, paint(10f, color = MUTED)); return }
+        if (d.flights.isEmpty()) { c.drawText(tr("No flights yet."), m, y, paint(10f, color = MUTED)); return }
         val p = paint(9f)
         for (i in rows) {
             val f = d.flights[i]
@@ -185,11 +186,11 @@ object LicencePdf {
     private fun skillPage(c: Canvas, d: LicenceDoc, rows: IntRange) {
         val m = LicencePages.MARGIN
         val w = LicencePages.WIDTH - 2 * m
-        var y = title(c, "Skills")
+        var y = title(c, tr("Skills"))
         val head = paint(8.5f, true, MUTED)
-        c.drawText("Skill", m, y, head)
-        c.drawText("First done", m + 190f, y, head)
-        c.drawText("Instructor signature", m + 290f, y, head)
+        c.drawText(tr("Skill"), m, y, head)
+        c.drawText(tr("First done"), m + 190f, y, head)
+        c.drawText(tr("Instructor signature"), m + 290f, y, head)
         y += LicencePages.HEADS
         val name = paint(11f, true)
         val p = paint(10f)
@@ -199,7 +200,7 @@ object LicencePdf {
             val s = d.skills[i]
             c.drawText(fit(s.label, name, 184f), m, y, name)
             val done = d.skillDates[s.id]
-            c.drawText(done?.let { date(it) } ?: "Not yet", m + 190f, y, if (done != null) p else muted)
+            c.drawText(done?.let { date(it) } ?: tr("Not yet"), m + 190f, y, if (done != null) p else muted)
             c.drawLine(m + 290f, y + 2f, m + w, y + 2f, line)
             y += LicencePages.SKILL_ROW
         }

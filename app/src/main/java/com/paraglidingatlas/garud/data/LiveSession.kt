@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.data
 
 import org.json.JSONObject
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 3, S2: what live tracking cost on one recording: battery % at the start and end and the number of points
@@ -18,9 +19,9 @@ data class LiveSession(
     /** "Live tracking: 112 points sent, battery 86% to 71%". */
     val text: String
         get() {
-            val pts = if (pointsSent == 1) "1 point sent" else "$pointsSent points sent"
+            val pts = if (pointsSent == 1) tr("1 point sent") else tr("{0} points sent", pointsSent)
             val bat = if (batteryStart != null && batteryEnd != null) ", battery $batteryStart% to $batteryEnd%" else ""
-            return "Live tracking: $pts$bat"
+            return tr("Live tracking: {0}{1}", pts, bat)
         }
 
     fun toJson(): JSONObject = JSONObject().apply {

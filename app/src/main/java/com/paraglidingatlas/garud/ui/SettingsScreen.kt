@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 @Composable
 fun SettingsScreen(
@@ -156,7 +157,7 @@ fun SettingsContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Garud", "Settings", onBack)
+        ScreenHeader(tr("Garud"), tr("Settings"), onBack)
         Spacer(Modifier.height(2.dp))
 
         // Starter Garud: "Your flying" leads, and a student or new pilot sees the basic settings first. The rest is
@@ -164,79 +165,79 @@ fun SettingsContent(
         val starter = com.paraglidingatlas.garud.data.Starter.isStarter(prefs.pilotLevel)
         var more by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         val all = !starter || more
-        val levels = listOf("" to "Auto", "student" to "Student", "new" to "New", "club" to "Club", "xc" to "XC", "comp" to "Comp")
-        Section("Your flying") {
-            Choice("How you fly", levels.map { it.second }, levels.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0), perRow = 3) { i ->
+        val levels = listOf("" to tr("Auto"), "student" to tr("Student"), "new" to tr("New"), "club" to tr("Club"), "xc" to "XC", "comp" to tr("Comp"))
+        Section(tr("Your flying")) {
+            Choice(tr("How you fly"), levels.map { it.second }, levels.indexOfFirst { it.first == prefs.pilotLevel }.coerceAtLeast(0), perRow = 3) { i ->
                 onChange { it.copy(pilotLevel = levels[i].first) }
             }
-            Note("Student and New start with a short home screen, one simple flight page and the basic settings. " +
-                "Comp starts with the competition flight pages. The others start with everything. A home screen or flight pages you have arranged yourself are kept. " +
-                "Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot, with the full app.")
+            Note(tr("Student and New start with a short home screen, one simple flight page and the basic settings. ") +
+                tr("Comp starts with the competition flight pages. The others start with everything. A home screen or flight pages you have arranged yourself are kept. ") +
+                tr("Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot, with the full app."))
         }
 
         if (all) WingSection(prefs, u, onChange)
-        Pill("Gear log: wing hours, line check, reserve repack", onGear, Modifier.fillMaxWidth())
+        Pill(tr("Gear log: wing hours, line check, reserve repack"), onGear, Modifier.fillMaxWidth())
         LimitsSettingsSection(prefs, onLimits) // Wave 7, 7.1
 
-        Section("Pilot") {
+        Section(tr("Pilot")) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberField("Body weight, kg", prefs.bodyKg, { v -> v?.let { w -> onChange { it.copy(bodyKg = w) } } },
+                NumberField(tr("Body weight, kg"), prefs.bodyKg, { v -> v?.let { w -> onChange { it.copy(bodyKg = w) } } },
                     0, 30.0..200.0, Modifier.weight(1f), allowEmpty = false)
-                NumberField("Born (year)", prefs.birthYear?.toDouble(), { v -> onChange { it.copy(birthYear = v?.toInt()) } },
+                NumberField(tr("Born (year)"), prefs.birthYear?.toDouble(), { v -> onChange { it.copy(birthYear = v?.toInt()) } },
                     0, 1920.0..2020.0, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberField("Resting pulse, bpm", prefs.restingHr?.toDouble(), { v -> onChange { it.copy(restingHr = v?.toInt()) } },
+                NumberField(tr("Resting pulse, bpm"), prefs.restingHr?.toDouble(), { v -> onChange { it.copy(restingHr = v?.toInt()) } },
                     0, 30.0..120.0, Modifier.weight(1f))
-                NumberField("Highest pulse, bpm", prefs.maxHr?.toDouble(), { v -> onChange { it.copy(maxHr = v?.toInt()) } },
+                NumberField(tr("Highest pulse, bpm"), prefs.maxHr?.toDouble(), { v -> onChange { it.copy(maxHr = v?.toInt()) } },
                     0, 120.0..230.0, Modifier.weight(1f))
             }
-            Note("Pulse values are optional. They help compare a flight with your own body.")
+            Note(tr("Pulse values are optional. They help compare a flight with your own body."))
         }
 
-        Section("Units") {
-            Choice("Height", AltUnit.entries.map { it.label }, prefs.alt.ordinal) { i -> onChange { it.copy(alt = AltUnit.entries[i]) } }
-            Choice("Climb", listOf("m/s", "ft/min ×100"), prefs.climb.ordinal) { i -> onChange { it.copy(climb = ClimbUnit.entries[i]) } }
-            Choice("Speed", SpeedUnit.entries.map { it.label }, prefs.speed.ordinal) { i -> onChange { it.copy(speed = SpeedUnit.entries[i]) } }
-            Choice("Distance", DistUnit.entries.map { it.label }, prefs.dist.ordinal) { i -> onChange { it.copy(dist = DistUnit.entries[i]) } }
+        Section(tr("Units")) {
+            Choice(tr("Height"), AltUnit.entries.map { it.label }, prefs.alt.ordinal) { i -> onChange { it.copy(alt = AltUnit.entries[i]) } }
+            Choice(tr("Climb"), listOf("m/s", tr("ft/min ×100")), prefs.climb.ordinal) { i -> onChange { it.copy(climb = ClimbUnit.entries[i]) } }
+            Choice(tr("Speed"), SpeedUnit.entries.map { it.label }, prefs.speed.ordinal) { i -> onChange { it.copy(speed = SpeedUnit.entries[i]) } }
+            Choice(tr("Distance"), DistUnit.entries.map { it.label }, prefs.dist.ordinal) { i -> onChange { it.copy(dist = DistUnit.entries[i]) } }
         }
 
-        Section("Sound and voice") {
-            Toggle("Vario sound", "Beeps in lift, low tone in strong sink", prefs.varioSound) { v -> onChange { it.copy(varioSound = v) } }
-            Toggle("Voice", if (prefs.voice) "On. Take-off and landing for now" else "Off. Nothing is spoken in flight", prefs.voice) { v -> onChange { it.copy(voice = v) } }
+        Section(tr("Sound and voice")) {
+            Toggle(tr("Vario sound"), tr("Beeps in lift, low tone in strong sink"), prefs.varioSound) { v -> onChange { it.copy(varioSound = v) } }
+            Toggle(tr("Voice"), if (prefs.voice) tr("On. Take-off and landing for now") else tr("Off. Nothing is spoken in flight"), prefs.voice) { v -> onChange { it.copy(voice = v) } }
             if (prefs.voice) {
-                Choice("Every", Prefs.VOICE_INTERVALS.map { "$it min" }, Prefs.VOICE_INTERVALS.indexOf(prefs.voiceEveryMin)) { i ->
+                Choice(tr("Every"), Prefs.VOICE_INTERVALS.map { "$it min" }, Prefs.VOICE_INTERVALS.indexOf(prefs.voiceEveryMin)) { i ->
                     onChange { it.copy(voiceEveryMin = Prefs.VOICE_INTERVALS[i]) }
                 }
-                Kicker("What to say")
+                Kicker(tr("What to say"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Altitude", prefs.sayAltitude, Modifier.weight(1f)) { onChange { it.copy(sayAltitude = !it.sayAltitude) } }
-                    Chip("Climb", prefs.sayClimb, Modifier.weight(1f)) { onChange { it.copy(sayClimb = !it.sayClimb) } }
-                    Chip("Goal", prefs.sayGoal, Modifier.weight(1f)) { onChange { it.copy(sayGoal = !it.sayGoal) } }
-                    Chip("Wind", prefs.sayWind, Modifier.weight(1f)) { onChange { it.copy(sayWind = !it.sayWind) } }
+                    Chip(tr("Altitude"), prefs.sayAltitude, Modifier.weight(1f)) { onChange { it.copy(sayAltitude = !it.sayAltitude) } }
+                    Chip(tr("Climb"), prefs.sayClimb, Modifier.weight(1f)) { onChange { it.copy(sayClimb = !it.sayClimb) } }
+                    Chip(tr("Goal"), prefs.sayGoal, Modifier.weight(1f)) { onChange { it.copy(sayGoal = !it.sayGoal) } }
+                    Chip(tr("Wind"), prefs.sayWind, Modifier.weight(1f)) { onChange { it.copy(sayWind = !it.sayWind) } }
                 }
                 // Wave 4, I4-score
-                Toggle("Cross-country score", if (prefs.sayScore) "Adds \"Score 23 kilometres\", an estimate" else "Off", prefs.sayScore) { v -> onChange { it.copy(sayScore = v) } }
-                Toggle("Quiet in strong climbs", "Waits while climbing over +1.5 m/s", prefs.quietInClimb) { v -> onChange { it.copy(quietInClimb = v) } }
-                Toggle("Voice over the vario", "Turns the beeps right down while speaking", prefs.voiceOverVario) { v -> onChange { it.copy(voiceOverVario = v) } }
+                Toggle(tr("Cross-country score"), if (prefs.sayScore) tr("Adds \"Score 23 kilometres\", an estimate") else tr("Off"), prefs.sayScore) { v -> onChange { it.copy(sayScore = v) } }
+                Toggle(tr("Quiet in strong climbs"), tr("Waits while climbing over +1.5 m/s"), prefs.quietInClimb) { v -> onChange { it.copy(quietInClimb = v) } }
+                Toggle(tr("Voice over the vario"), tr("Turns the beeps right down while speaking"), prefs.voiceOverVario) { v -> onChange { it.copy(voiceOverVario = v) } }
             }
-            Pill("Test voice", onTestVoice, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-            if (voiceUnavailable) Body("Voice not available on this phone. Check that a text-to-speech engine is installed in the phone's settings.", c.orange, 13.sp)
-            Note("Muted in flight means silent: no beeps and no voice.")
+            Pill(tr("Test voice"), onTestVoice, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            if (voiceUnavailable) Body(tr("Voice not available on this phone. Check that a text-to-speech engine is installed in the phone's settings."), c.orange, 13.sp)
+            Note(tr("Muted in flight means silent: no beeps and no voice."))
         }
 
         RecordingSection(prefs, onChange, onBattery) // Wave 5, R3
         if (all) VarioAltimeterSections(prefs, onExtVario, onAltimeter) // Wave 6, 6.1 and 6.4 (ui/ExtVarioScreen.kt)
         if (all) BatterySection(prefs, onChange) // Wave 6, 6.5: low-power mode (ui/BatteryUi.kt)
 
-        Section("Reminders") {
-            Toggle("Drink", if (prefs.drinkOn) "Every ${prefs.drinkEveryMin} min of airtime" else "Off", prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
-            if (prefs.drinkOn) NumberField("Every, minutes", prefs.drinkEveryMin.toDouble(),
+        Section(tr("Reminders")) {
+            Toggle(tr("Drink"), if (prefs.drinkOn) tr("Every {0} min of airtime", prefs.drinkEveryMin) else tr("Off"), prefs.drinkOn) { v -> onChange { it.copy(drinkOn = v) } }
+            if (prefs.drinkOn) NumberField(tr("Every, minutes"), prefs.drinkEveryMin.toDouble(),
                 { v -> v?.let { m -> onChange { it.copy(drinkEveryMin = m.toInt()) } } }, 0, 10.0..240.0, allowEmpty = false)
-            Toggle("Fatigue", if (prefs.fatigueOn) "After ${fmt(prefs.fatigueAfterH, 1)} h in the air" else "Off", prefs.fatigueOn) { v -> onChange { it.copy(fatigueOn = v) } }
-            if (prefs.fatigueOn) NumberField("After, hours", prefs.fatigueAfterH,
+            Toggle(tr("Fatigue"), if (prefs.fatigueOn) tr("After {0} h in the air", fmt(prefs.fatigueAfterH, 1)) else tr("Off"), prefs.fatigueOn) { v -> onChange { it.copy(fatigueOn = v) } }
+            if (prefs.fatigueOn) NumberField(tr("After, hours"), prefs.fatigueAfterH,
                 { v -> v?.let { h -> onChange { it.copy(fatigueAfterH = h) } } }, 1, 0.5..12.0, allowEmpty = false)
-            Note("Stored now; shown and spoken in flight once reminders are built.")
+            Note(tr("Stored now; shown and spoken in flight once reminders are built."))
         }
 
         if (all) AirspaceTerrainSection(prefs, onChange)
@@ -249,38 +250,38 @@ fun SettingsContent(
         if (all) FlightPagesSection(prefs, onChange, onFlightPages) // Wave 6, 6.2 and 6.3: flight pages, thermal assistant (ui/FlightPagesScreen.kt)
         ReportsSection(prefs, onChange, onFeedback) // Wave 5, R8: crash reports and feedback (ui/ReportsUi.kt)
 
-        Section("Retrieve") {
-            TextSetting("Driver's name", prefs.retrieveName, "e.g. Joseph") { t -> onChange { it.copy(retrieveName = t) } }
-            TextSetting("Driver's number", prefs.retrieveNumber, "+254 700 000000", KeyboardType.Phone) { t ->
+        Section(tr("Retrieve")) {
+            TextSetting(tr("Driver's name"), prefs.retrieveName, tr("e.g. Joseph")) { t -> onChange { it.copy(retrieveName = t) } }
+            TextSetting(tr("Driver's number"), prefs.retrieveNumber, "+254 700 000000", KeyboardType.Phone) { t ->
                 onChange { it.copy(retrieveNumber = t.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' }) }
             }
             if (sosContact != null && sosContact.number != prefs.retrieveNumber) {
-                Pill("Use SOS contact (${sosContact.name.ifBlank { sosContact.number }})", {
+                Pill(tr("Use SOS contact ({0})", sosContact.name.ifBlank { sosContact.number }), {
                     onChange { it.copy(retrieveName = sosContact.name, retrieveNumber = sosContact.number) }
                 }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
-            Note("Gets your landing spot from “Send to retrieve” after a flight.")
+            Note(tr("Gets your landing spot from “Send to retrieve” after a flight."))
         }
 
         YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
         AccountSection(onAccount) // Wave 8, 8.4, in ui/AccountScreen.kt
         LicenceSection(onLicence) // Wave 7, 7.4: licence logbook, in ui/LicenceScreen.kt
 
-        Section("Demo") {
-            Toggle("Demo mode", if (prefs.demo) "Readings, strap and flights are invented" else "Uses the real GPS, barometer and strap", prefs.demo) { v ->
+        Section(tr("Demo")) {
+            Toggle(tr("Demo mode"), if (prefs.demo) tr("Readings, strap and flights are invented") else tr("Uses the real GPS, barometer and strap"), prefs.demo) { v ->
                 onChange { it.copy(demo = v) }
             }
             Pill(
-                when { busy -> "Working…"; hasSamples -> "Remove sample flights"; else -> "Add sample flights" },
+                when { busy -> tr("Working…"); hasSamples -> tr("Remove sample flights"); else -> tr("Add sample flights") },
                 onSamples, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
             )
-            Pill("Show the welcome cards again", onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
+            Pill(tr("Show the welcome cards again"), onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
         TrophiesSettingsSection(prefs, onChange, onGameCheck, onFeatures) // G1, builder B (ui/GameSettings.kt)
         if (starter) {
-            WidePill(if (more) "Show fewer settings" else "More settings", { more = !more })
-            if (!more) Note("Wing and polar, external vario and altimeter, low-power mode, airspace and terrain, live tracking, " +
-                "watch or ring, in-flight controls and flight pages.")
+            WidePill(if (more) tr("Show fewer settings") else tr("More settings"), { more = !more })
+            if (!more) Note(tr("Wing and polar, external vario and altimeter, low-power mode, airspace and terrain, live tracking, ") +
+                tr("watch or ring, in-flight controls and flight pages."))
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -295,26 +296,26 @@ fun SettingsContent(
 private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val builtIn = com.paraglidingatlas.garud.BuildConfig.OPENAIP_API_KEY.isNotEmpty()
     val hasKey = prefs.openAipKey.isNotBlank() || builtIn
-    Section("Airspace and terrain") {
+    Section(tr("Airspace and terrain")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Badge("BETA", LocalBento.current.orange)
             Spacer(Modifier.width(8.dp))
-            Body("$SAFETY_BETA. Check the official charts and NOTAMs.", LocalBento.current.mu, 13.sp)
+            Body(tr("{0}. Check the official charts and NOTAMs.", SAFETY_BETA), LocalBento.current.mu, 13.sp)
         }
-        Toggle("Airspace warnings",
-            when { !hasKey -> "Needs an OpenAIP key"; prefs.airspaceWarn -> "Banner and voice when you get close"; else -> "Off" },
+        Toggle(tr("Airspace warnings"),
+            when { !hasKey -> tr("Needs an OpenAIP key"); prefs.airspaceWarn -> tr("Banner and voice when you get close"); else -> tr("Off") },
             prefs.airspaceWarn && hasKey) { v -> onChange { it.copy(airspaceWarn = v) } }
-        Toggle("Include class E, F and G", if (prefs.airspaceEfg) "Warns about these too" else "Drawn on the map only", prefs.airspaceEfg) { v ->
+        Toggle(tr("Include class E, F and G"), if (prefs.airspaceEfg) tr("Warns about these too") else tr("Drawn on the map only"), prefs.airspaceEfg) { v ->
             onChange { it.copy(airspaceEfg = v) }
         }
-        Toggle("Terrain warnings", if (prefs.terrainWarn) "\u201cTerrain close\u201d when low with rising ground ahead" else "Off. Height above ground still shows",
+        Toggle(tr("Terrain warnings"), if (prefs.terrainWarn) tr("\u201cTerrain close\u201d when low with rising ground ahead") else tr("Off. Height above ground still shows"),
             prefs.terrainWarn) { v -> onChange { it.copy(terrainWarn = v) } }
-        TextSetting("OpenAIP key", prefs.openAipKey, if (builtIn) "Optional: the app has its own" else "From openaip.net, API clients") { t ->
+        TextSetting(tr("OpenAIP key"), prefs.openAipKey, if (builtIn) tr("Optional: the app has its own") else "From openaip.net, API clients") { t ->
             onChange { it.copy(openAipKey = t) }
         }
-        Note("Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map.")
+        Note(tr("Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map."))
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            Note("Height above ground (AGL ~) is uncorrected on this phone: Android before 14 cannot turn GPS height into height above sea level, so it can be off by tens of metres.")
+            Note(tr("Height above ground (AGL ~) is uncorrected on this phone: Android before 14 cannot turn GPS height into height above sea level, so it can be off by tens of metres."))
     }
 }
 
@@ -331,25 +332,25 @@ private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> 
     val (bgKmh, bgRatio) = polar.bestGlide
     val (msKmh, msSink) = polar.minSink
 
-    Section("Wing and polar") {
+    Section(tr("Wing and polar")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (w.generic) "No wing entered yet" else w.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                Text(if (w.generic) tr("No wing entered yet") else w.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
                     fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Kicker(if (w.generic) "A typical EN-B polar until you enter yours" else w.cert.label)
+                Kicker(if (w.generic) tr("A typical EN-B polar until you enter yours") else w.cert.label)
             }
-            if (w.generic) Badge("Generic EN-B", c.warn)
+            if (w.generic) Badge(tr("Generic EN-B"), c.warn)
         }
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 14.dp) {
             Column {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
-                        Kicker("Best glide", Color(0xFF9BA3AF))
+                        Kicker(tr("Best glide"), Color(0xFF9BA3AF))
                         ValueUnit(String.format(Locale.US, "%.1f", bgRatio), ": 1", 40.sp, Color.White, Color(0xFF9BA3AF))
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Kicker("at ${u.speed(bgKmh / 3.6)} ${u.speed}", Color.White)
-                        Kicker("Min sink ${String.format(Locale.US, "%.1f", u.climbOf(msSink))} ${u.climb} at ${u.speed(msKmh / 3.6)} ${u.speed}", Color(0xFF9BA3AF))
+                        Kicker(tr("Min sink {0} {1} at {2} {3}", String.format(Locale.US, "%.1f", u.climbOf(msSink)), u.climb, u.speed(msKmh / 3.6), u.speed), Color(0xFF9BA3AF))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -358,28 +359,28 @@ private fun WingSection(prefs: Prefs, u: Units, onChange: ((Prefs) -> Prefs) -> 
         }
         androidx.compose.runtime.key(reset, w.generic) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextSetting("Make", w.make, "e.g. Advance", modifier = Modifier.weight(1f)) { t -> edit { it.copy(make = t) } }
-                TextSetting("Model", w.model, "e.g. Iota 2", modifier = Modifier.weight(1f)) { t -> edit { it.copy(model = t) } }
+                TextSetting(tr("Make"), w.make, tr("e.g. Advance"), modifier = Modifier.weight(1f)) { t -> edit { it.copy(make = t) } }
+                TextSetting(tr("Model"), w.model, tr("e.g. Iota 2"), modifier = Modifier.weight(1f)) { t -> edit { it.copy(model = t) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextSetting("Size", w.size, "e.g. 26", modifier = Modifier.weight(1f)) { t -> edit { it.copy(size = t) } }
-                NumberField("Hours before Garud", w.hoursOffset, { v -> onChange { it.copy(wing = it.wing.copy(hoursOffset = v ?: 0.0)) } }, 0, 0.0..10000.0, Modifier.weight(1f))
+                TextSetting(tr("Size"), w.size, "e.g. 26", modifier = Modifier.weight(1f)) { t -> edit { it.copy(size = t) } }
+                NumberField(tr("Hours before Garud"), w.hoursOffset, { v -> onChange { it.copy(wing = it.wing.copy(hoursOffset = v ?: 0.0)) } }, 0, 0.0..10000.0, Modifier.weight(1f))
             }
-            Choice("Class", Cert.entries.map { it.label }, w.cert.ordinal) { i -> edit { it.copy(cert = Cert.entries[i]) } }
-            Note("Polar: airspeed in km/h and sink in m/s at three points, from the wing's manual or a test report.")
-            PolarRow("Min sink", w.minSinkKmh, w.minSink, { v -> edit { it.copy(minSinkKmh = v) } }, { s -> edit { it.copy(minSink = s) } })
-            PolarRow("Trim", w.trimKmh, w.trimSink, { v -> edit { it.copy(trimKmh = v) } }, { s -> edit { it.copy(trimSink = s) } })
-            PolarRow("Full bar", w.fullBarKmh, w.fullBarSink, { v -> edit { it.copy(fullBarKmh = v) } }, { s -> edit { it.copy(fullBarSink = s) } })
-            NumberField("Polar measured at, kg all-up (blank: my weight)", w.referenceKg,
+            Choice(tr("Class"), Cert.entries.map { it.label }, w.cert.ordinal) { i -> edit { it.copy(cert = Cert.entries[i]) } }
+            Note(tr("Polar: airspeed in km/h and sink in m/s at three points, from the wing's manual or a test report."))
+            PolarRow(tr("Min sink"), w.minSinkKmh, w.minSink, { v -> edit { it.copy(minSinkKmh = v) } }, { s -> edit { it.copy(minSink = s) } })
+            PolarRow(tr("Trim"), w.trimKmh, w.trimSink, { v -> edit { it.copy(trimKmh = v) } }, { s -> edit { it.copy(trimSink = s) } })
+            PolarRow(tr("Full bar"), w.fullBarKmh, w.fullBarSink, { v -> edit { it.copy(fullBarKmh = v) } }, { s -> edit { it.copy(fullBarSink = s) } })
+            NumberField(tr("Polar measured at, kg all-up (blank: my weight)"), w.referenceKg,
                 { v -> edit { it.copy(referenceKg = v) } }, 0, 40.0..250.0)
         }
         // Speed to fly (A4): MacCready setting, also changed by tapping the tile on the Glide page.
-        Choice("Speed to fly: MacCready (m/s)", StfMcOrder.map { stfMcLabel(it) }, StfMcOrder.indexOf(prefs.mcSetting).coerceAtLeast(0)) { i ->
+        Choice(tr("Speed to fly: MacCready (m/s)"), StfMcOrder.map { stfMcLabel(it) }, StfMcOrder.indexOf(prefs.mcSetting).coerceAtLeast(0)) { i ->
             onChange { it.copy(mcSetting = StfMcOrder[i]) }
         }
-        Note("0 is best glide. Auto uses the last thermal's average climb. The Glide page shows the airspeed to fly, as a number only.")
-        if (!w.polarValid) Body("These points do not make a polar: speeds must rise from min sink to full bar. Using the generic one.", c.orange, 13.sp)
-        if (!w.generic) Pill("Use generic EN-B again", {
+        Note(tr("0 is best glide. Auto uses the last thermal's average climb. The Glide page shows the airspeed to fly, as a number only."))
+        if (!w.polarValid) Body(tr("These points do not make a polar: speeds must rise from min sink to full bar. Using the generic one."), c.orange, 13.sp)
+        if (!w.generic) Pill(tr("Use generic EN-B again"), {
             onChange { it.copy(wing = Wing(hoursOffset = it.wing.hoursOffset)) }; reset++
         }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
     }
@@ -402,7 +403,7 @@ private fun PolarCurve(prefs: Prefs, modifier: Modifier) {
     val pts = if (w.polarValid) listOf(w.minSinkKmh to w.minSink, w.trimKmh to w.trimSink, w.fullBarKmh to w.fullBarSink)
         .map { (v, s) -> v * polar.load to s * polar.load } else emptyList()
     val (bg, _) = polar.bestGlide
-    Canvas(modifier.semantics { contentDescription = "Polar curve" }) {
+    Canvas(modifier.semantics { contentDescription = tr("Polar curve") }) {
         // Sink grows downwards, as on a printed polar. The view starts a little below the slowest point.
         val v0 = polar.minKmh - 10
         val v1 = polar.maxKmh + 4

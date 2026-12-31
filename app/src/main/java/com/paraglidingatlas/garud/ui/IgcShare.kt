@@ -8,6 +8,7 @@ import com.paraglidingatlas.garud.data.LogbookIndex
 import com.paraglidingatlas.garud.data.Settings
 import org.json.JSONObject
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R7: the IGC file to share. A flight Garud recorded is shared with the pilot's name and the flight's wing in
@@ -28,7 +29,7 @@ object IgcShare {
             val wing = LogbookIndex.wingName(FlightFiles.readNotes(dir), meta)
             val out = Igc.withHeader(text, Igc.pilotOf(Settings.state.value.pilotName), Igc.clean(wing, Igc.DEFAULT_GLIDER))
             if (out == text) saved
-            else File(File(context.cacheDir, "share").apply { mkdirs() }, "garud-$id.igc").apply { writeText(out, Charsets.ISO_8859_1) }
+            else File(File(context.cacheDir, "share").apply { mkdirs() }, tr("garud-{0}.igc", id)).apply { writeText(out, Charsets.ISO_8859_1) }
         }.getOrDefault(saved)
     }
 }

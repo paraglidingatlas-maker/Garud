@@ -43,6 +43,7 @@ import com.paraglidingatlas.garud.record.DemoFlight
 import com.paraglidingatlas.garud.record.LiveState
 import com.paraglidingatlas.garud.record.RecordingService
 import kotlinx.coroutines.delay
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R4: the in-flight screen while armed. Big and plain: armed since when, GPS, "Start now" and a held
@@ -75,7 +76,7 @@ fun ArmedCard(
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(c.orange))
                 Spacer(Modifier.width(8.dp))
-                Text("Armed  ${formatDuration(((now - live.armedAtMs) / 1000).coerceAtLeast(0))}", color = c.tx, fontSize = 16.sp,
+                Text(tr("Armed  {0}", formatDuration(((now - live.armedAtMs) / 1000).coerceAtLeast(0))), color = c.tx, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, fontFamily = InterTight)
             }
             Spacer(Modifier.width(8.dp))
@@ -83,7 +84,7 @@ fun ArmedCard(
             Spacer(Modifier.weight(1f))
             if (live.demo) {
                 Text(
-                    "Sim", color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    tr("Sim"), color = c.sky, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.sky.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
@@ -93,16 +94,16 @@ fun ArmedCard(
 
         BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = c.heroTx, pad = 20.dp) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                Kicker("Armed", c.orange)
+                Kicker(tr("Armed"), c.orange)
                 Spacer(Modifier.height(6.dp))
-                Text("Recording starts at take-off", color = c.heroTx, fontSize = 36.sp, lineHeight = 38.sp,
+                Text(tr("Recording starts at take-off"), color = c.heroTx, fontSize = 36.sp, lineHeight = 38.sp,
                     fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, letterSpacing = (-1).sp)
                 Spacer(Modifier.height(12.dp))
                 Body(
-                    if (live.autoStop) "Saves by itself a minute after landing." else "After landing, hold to land and save.",
+                    if (live.autoStop) tr("Saves by itself a minute after landing.") else tr("After landing, hold to land and save."),
                     c.heroTx.copy(alpha = 0.8f), 16.sp, FontWeight.SemiBold
                 )
-                Body("Stops by itself after 4 h without take-off.", c.heroTx.copy(alpha = 0.6f), 14.sp)
+                Body(tr("Stops by itself after 4 h without take-off."), c.heroTx.copy(alpha = 0.6f), 14.sp)
                 Body(ARM_ON_LAUNCH, c.heroTx.copy(alpha = 0.6f), 14.sp) // Wave 5 fix
             }
         }
@@ -113,7 +114,7 @@ fun ArmedCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(CircleShape).background(if (live.hasFix) c.ok else c.warn))
                         Spacer(Modifier.width(6.dp))
-                        Kicker(if (live.hasFix) "GPS fix" else "Waiting for GPS")
+                        Kicker(if (live.hasFix) tr("GPS fix") else tr("Waiting for GPS"))
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(if (live.hasFix) "${u.alt(live.altM)} ${u.alt}" else "—", color = c.sky, fontSize = 30.sp,
@@ -122,7 +123,7 @@ fun ArmedCard(
             }
             BTile(Modifier.weight(1f).height(96.dp)) {
                 Column {
-                    Kicker("Ground speed")
+                    Kicker(tr("Ground speed"))
                     Spacer(Modifier.height(4.dp))
                     Text(if (live.hasFix) "${u.speed(live.speedMs.toDouble())} ${u.speed}" else "—", color = c.tx, fontSize = 30.sp,
                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
@@ -135,9 +136,9 @@ fun ArmedCard(
                 .clickable(role = Role.Button, onClick = onStartNow),
             contentAlignment = Alignment.Center
         ) {
-            Text("Start now", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Text(tr("Start now"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
         }
-        HoldButton("Hold to disarm", onDone = onDisarm)
+        HoldButton(tr("Hold to disarm"), onDone = onDisarm)
     }
     if (sos) LiveSosSheet(live, contact, onSosText, onSosShare, onSosCall) { sos = false }
     }
@@ -167,7 +168,7 @@ fun StartProblemNote() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(p, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             if (p.startsWith("Could not start")) { // Wave 5 fix: a start tapped while saving needs no advice
-                Body("Open Garud and start again. If it happens again, check location and battery saving for Garud.", c.mu, 13.sp)
+                Body(tr("Open Garud and start again. If it happens again, check location and battery saving for Garud."), c.mu, 13.sp)
             }
             Pill("OK", { RecordingService.clearStartProblem() })
         }
@@ -190,7 +191,7 @@ fun RecordingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onBatte
     var ignoring by remember { mutableStateOf(!preview && ignoresBatteryOptimisation(context)) }
     if (!preview) LaunchedEffect(Unit) { while (true) { ignoring = ignoresBatteryOptimisation(context); delay(2000) } }
     Spacer(Modifier.height(4.dp))
-    Text("Recording", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Recording"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -199,20 +200,20 @@ fun RecordingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onBatte
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (ignoring) c.ok else c.warn))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Battery saving", fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                Kicker(if (ignoring) "Off for Garud: recording keeps going with the screen off" else "On: Android may stop a recording")
+                Text(tr("Battery saving"), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                Kicker(if (ignoring) tr("Off for Garud: recording keeps going with the screen off") else tr("On: Android may stop a recording"))
             }
         }
-        Pill(if (ignoring) "Battery settings" else "Fix battery saving", onBattery,
+        Pill(if (ignoring) tr("Battery settings") else tr("Fix battery saving"), onBattery,
             Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)), strong = !ignoring)
-        Toggle("Pre-flight check before a flight", "GPS, battery and strap checked before Start", prefs.preflightCheck) { v ->
+        Toggle(tr("Pre-flight check before a flight"), tr("GPS, battery and strap checked before Start"), prefs.preflightCheck) { v ->
             onChange { it.copy(preflightCheck = v) }
         }
-        Toggle("Stop by itself after landing when armed", "Saves a minute after landing; a flight started by hand never stops by itself", prefs.autoStop) { v ->
+        Toggle(tr("Stop by itself after landing when armed"), tr("Saves a minute after landing; a flight started by hand never stops by itself"), prefs.autoStop) { v ->
             onChange { it.copy(autoStop = v) }
         }
         if (prefs.demo) {
-            Pill("Simulated flight, armed", { DemoFlight.start(context, armed = true) },
+            Pill(tr("Simulated flight, armed"), { DemoFlight.start(context, armed = true) },
                 Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }

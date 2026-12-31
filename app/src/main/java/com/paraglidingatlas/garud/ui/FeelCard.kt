@@ -39,6 +39,7 @@ import com.paraglidingatlas.garud.data.Stress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * "How did it feel?" at the top of the debrief: asked for a flight landed in the last few hours, then
@@ -86,17 +87,17 @@ fun FeelCard(flight: Flight, body: FlightBody?, nowMs: Long = System.currentTime
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("How it felt", modifier = Modifier.weight(1f))
-                Text("Change", color = c.orange, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                Kicker(tr("How it felt"), modifier = Modifier.weight(1f))
+                Text(tr("Change"), color = c.orange, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { editing = true })
             }
             if (stress != null) {
                 Body(FeelCheck.comparison(r.stress, stress.measured, stress.tenseMin), c.tx, 17.sp, FontWeight.Bold)
                 Body(FeelCheck.gapText(r.stress, stress.measured), c.mu, 14.sp)
             } else {
-                Body("You rated stress ${r.stress} of 5. No pulse on this flight to compare with.", c.tx, 17.sp, FontWeight.Bold)
+                Body(tr("You rated stress {0} of 5. No pulse on this flight to compare with.", r.stress), c.tx, 17.sp, FontWeight.Bold)
             }
-            Kicker("Confidence ${r.confidence} of 5 · fatigue ${r.fatigue} of 5")
+            Kicker(tr("Confidence {0} of 5 · fatigue {1} of 5", r.confidence, r.fatigue))
             if (r.text.isNotBlank()) Body("“${r.text}”", c.tx, 14.sp)
             // Over flights: this one (when it has pulse) and the earlier rated real flights.
             val pairs = buildList {
@@ -119,12 +120,12 @@ private fun FeelQuestion(start: SelfRating?, onSave: (SelfRating) -> Unit, onSki
     val ready = stress > 0 && confidence > 0 && fatigue > 0
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("How did it feel?", color = c.tx, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            Body("Rate it before you look at the numbers. 1 is low, 5 is high.", c.mu, 14.sp)
-            Scale("Stress", stress) { stress = it }
-            Scale("Confidence", confidence) { confidence = it }
-            Scale("Fatigue", fatigue) { fatigue = it }
-            BentoField("Note (optional)", note, { note = it.take(140) }, "One line on the flight", onTile = true)
+            Text(tr("How did it feel?"), color = c.tx, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Body(tr("Rate it before you look at the numbers. 1 is low, 5 is high."), c.mu, 14.sp)
+            Scale(tr("Stress"), stress) { stress = it }
+            Scale(tr("Confidence"), confidence) { confidence = it }
+            Scale(tr("Fatigue"), fatigue) { fatigue = it }
+            BentoField(tr("Note (optional)"), note, { note = it.take(140) }, tr("One line on the flight"), onTile = true)
             Spacer(Modifier.height(2.dp))
             Box(
                 Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp))
@@ -132,10 +133,10 @@ private fun FeelQuestion(start: SelfRating?, onSave: (SelfRating) -> Unit, onSki
                     .then(if (ready) Modifier.clickable(role = Role.Button) { onSave(SelfRating(stress, confidence, fatigue, note.trim())) } else Modifier),
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (ready) "Save" else "Pick all three to save", color = if (ready) Color.White else c.mu,
+                Text(if (ready) tr("Save") else tr("Pick all three to save"), color = if (ready) Color.White else c.mu,
                     fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             }
-            WidePill(if (start == null) "Skip" else "Cancel", onSkip)
+            WidePill(if (start == null) tr("Skip") else tr("Cancel"), onSkip)
         }
     }
 }

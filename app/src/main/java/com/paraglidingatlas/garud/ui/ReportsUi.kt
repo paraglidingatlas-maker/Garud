@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.data.Prefs
 import com.paraglidingatlas.garud.data.Reports
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R8: shown on home after the app closed unexpectedly, while the pilot has not chosen whether reports are
@@ -48,12 +49,12 @@ fun CrashReportCardContent(onSendOnce: () -> Unit, onAlways: () -> Unit, onDont:
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Garud closed unexpectedly last time", color = c.tx, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            Body("Send the report to the developer? It holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers.", c.tx, 14.sp)
-            Pill("Send once", onSendOnce, Modifier.fillMaxWidth(), strong = true)
+            Text(tr("Garud closed unexpectedly last time"), color = c.tx, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Body(tr("Send the report to the developer? It holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers."), c.tx, 14.sp)
+            Pill(tr("Send once"), onSendOnce, Modifier.fillMaxWidth(), strong = true)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill("Always send", onAlways, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                Pill("Don't send", onDont, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("Always send"), onAlways, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("Don't send"), onDont, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
         }
     }
@@ -64,17 +65,17 @@ fun CrashReportCardContent(onSendOnce: () -> Unit, onAlways: () -> Unit, onDont:
 fun ReportsSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onFeedback: () -> Unit) {
     val c = LocalBento.current
     Spacer(Modifier.height(4.dp))
-    Text("Crash reports", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Crash reports"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Toggle(
-            "Send crash reports",
-            when (prefs.reportsChoice) { 1 -> "Sent by themselves"; -1 -> "Never sent"; else -> "Asks after a crash" },
+            tr("Send crash reports"),
+            when (prefs.reportsChoice) { 1 -> tr("Sent by themselves"); -1 -> tr("Never sent"); else -> tr("Asks after a crash") },
             prefs.reportsChoice == 1
         ) { v -> onChange { it.copy(reportsChoice = if (v) 1 else -1) } }
-        Body("A report holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers.", c.mu, 12.sp)
-        Pill("Send feedback", onFeedback, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Body(tr("A report holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers."), c.mu, 12.sp)
+        Pill(tr("Send feedback"), onFeedback, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
     }
 }

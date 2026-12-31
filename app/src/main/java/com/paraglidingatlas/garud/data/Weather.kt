@@ -3,6 +3,7 @@ package com.paraglidingatlas.garud.data
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wind at one pressure level: its height above sea level (geopotential), speed in km/h and where it blows from. */
 data class WeatherLevel(val hPa: Int, val heightM: Double, val speedKmh: Double, val fromDeg: Double)
@@ -47,10 +48,10 @@ data class WeatherForecast(
 }
 
 /** A rough guess of thermal strength. */
-enum class WeatherThermals(val label: String) { NONE("No thermals"), WEAK("Weak"), MODERATE("Moderate"), STRONG("Strong") }
+enum class WeatherThermals(val label: String) { NONE(tr("No thermals")), WEAK(tr("Weak")), MODERATE(tr("Moderate")), STRONG(tr("Strong")) }
 
 /** A label for an hour, never a promise: the pilot judges on the hill. */
-enum class WeatherFlyable(val label: String) { FLYABLE("Looks flyable"), WINDY("Windy"), GUSTY("Gusty"), RAIN("Rain likely") }
+enum class WeatherFlyable(val label: String) { FLYABLE(tr("Looks flyable")), WINDY(tr("Windy")), GUSTY(tr("Gusty")), RAIN(tr("Rain likely")) }
 
 /**
  * Open-Meteo forecasts: the request, parsing and the values worked out from them. Pure (org.json only),
@@ -214,10 +215,10 @@ object Weather {
     fun ageText(fetchedMs: Long, nowMs: Long): String {
         val min = ((nowMs - fetchedMs) / 60_000).coerceAtLeast(0)
         return when {
-            min < 2 -> "just now"
-            min < 60 -> "$min min old"
+            min < 2 -> tr("just now")
+            min < 60 -> tr("{0} min old", min)
             min < 48 * 60 -> "${(min / 60.0).roundToInt()} h old"
-            else -> "${min / (24 * 60)} days old"
+            else -> tr("{0} days old", min / (24 * 60))
         }
     }
 }

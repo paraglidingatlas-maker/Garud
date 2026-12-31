@@ -1,19 +1,20 @@
 package com.paraglidingatlas.garud.data
 
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 7, 7.1: the pilot's personal limits for go or no-go. Each has a default for the wing class and can be set
  * by the pilot (stored in [Prefs], null meaning "the default"). Pure, so it can be tested.
  */
 enum class LimitKind(val label: String, val unit: String, val isMax: Boolean) {
-    WIND("Mean wind at take-off", "km/h", true),
-    GUST("Gusts", "km/h", true),
-    SPREAD("Gust spread (gust minus mean)", "km/h", true),
-    WIND_ALOFT("Wind at 1500 m", "km/h", true),
-    THERMALS("Thermal strength", "", true),
-    BASE("Lowest cloud base above take-off", "m", false),
-    RAIN("Rain chance", "%", true)
+    WIND(tr("Mean wind at take-off"), "km/h", true),
+    GUST(tr("Gusts"), "km/h", true),
+    SPREAD(tr("Gust spread (gust minus mean)"), "km/h", true),
+    WIND_ALOFT(tr("Wind at 1500 m"), "km/h", true),
+    THERMALS(tr("Thermal strength"), "", true),
+    BASE(tr("Lowest cloud base above take-off"), "m", false),
+    RAIN(tr("Rain chance"), "%", true)
 }
 
 /** The limits in force: a value per kind (thermals as a [WeatherThermals] ordinal) and which ones the pilot set. */
@@ -85,8 +86,8 @@ object PersonalLimits {
 
     /** "Defaults for EN-B" or "3 set by you, the rest EN-B defaults". */
     fun summary(l: Limits): String = when (val n = l.setByMe.size) {
-        0 -> "Defaults for ${l.cert.label} wings"
-        LimitKind.entries.size -> "All set by you"
-        else -> "$n set by you, the rest ${l.cert.label} defaults"
+        0 -> tr("Defaults for {0} wings", l.cert.label)
+        LimitKind.entries.size -> tr("All set by you")
+        else -> tr("{0} set by you, the rest {1} defaults", n, l.cert.label)
     }
 }

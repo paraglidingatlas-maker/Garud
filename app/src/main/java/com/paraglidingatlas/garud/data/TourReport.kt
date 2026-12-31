@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.data
 
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 8, 8.2: the end-of-tour report. Made on the pilot's own phone from the flights that carry the tour's tag
 // (FlightFiles.readTour); nothing is fetched and nothing leaves the phone unless the pilot shares it. Pure.
@@ -91,9 +92,9 @@ object TourReports {
 
     /** One line on how the stress moved, in words that claim no more than the pulse shows. */
     fun stressLine(p: StressProgress): String = when (p.trend) {
-        -1 -> "Your pulse was calmer on the later flights than on the first ones."
-        1 -> "Your pulse ran higher on the later flights than on the first ones."
-        else -> "Your pulse stayed at about the same level through the tour."
+        -1 -> tr("Your pulse was calmer on the later flights than on the first ones.")
+        1 -> tr("Your pulse ran higher on the later flights than on the first ones.")
+        else -> tr("Your pulse stayed at about the same level through the tour.")
     }
 
     /**
@@ -105,26 +106,26 @@ object TourReports {
         if (w.isEmpty()) return null
         val name = pilotName.trim().ifEmpty { "A pilot" }
         return buildString {
-            append("About the tour").append(if (groupName.isBlank()) "" else " \"${groupName.trim()}\"").append(":\n\n")
+            append(tr("About the tour")).append(if (groupName.isBlank()) "" else " \"${groupName.trim()}\"").append(":\n\n")
             append(w).append("\n\n— ").append(name).append("\n\n")
-            append(if (mayPublish) "You may publish this with my first name." else "Please keep this private; do not publish it.")
+            append(if (mayPublish) tr("You may publish this with my first name.") else tr("Please keep this private; do not publish it."))
         }
     }
 
     /** The message a guide sends the group at the end of the tour. */
     fun askGroup(groupName: String): String =
-        "The tour${if (groupName.isBlank()) "" else " \"${groupName.trim()}\""} is over. Thank you for flying with me. " +
-            "In Garud, open Tour, then My tour report: your flights, your progress and your best flight are there, " +
-            "and you can send me a few words on how it was."
+        tr("The tour{0} is over. Thank you for flying with me. ", if (groupName.isBlank()) "" else " \"${groupName.trim()}\"") +
+            tr("In Garud, open Tour, then My tour report: your flights, your progress and your best flight are there, ") +
+            tr("and you can send me a few words on how it was.")
 
     /** An invented tour for demo mode: six flights over five days in the Kerio Valley, getting longer and calmer. */
     fun sample(nowMs: Long): TourReport {
         val day0 = nowMs - 6 * DAY_MS
         fun line(n: Int, day: Int, min: Int, km: Float, alt: Int, climb: Float, measured: Int, conf: Int) = TourFlightLine(
-            "demo-tour-$n", day0 + day * DAY_MS + 10 * 3_600_000L, min * 60L, km, alt, climb, "Kerio View",
+            "demo-tour-$n", day0 + day * DAY_MS + 10 * 3_600_000L, min * 60L, km, alt, climb, tr("Kerio View"),
             measured, tenseMin = (min * (measured - 1) / 12), rated = SelfRating(stress = measured, confidence = conf, fatigue = 2)
         )
-        return build(TourTag("SAMPLE", "Kerio Valley, sample tour", TourRole.PILOT, sample = true), listOf(
+        return build(TourTag("SAMPLE", tr("Kerio Valley, sample tour"), TourRole.PILOT, sample = true), listOf(
             line(1, 0, 18, 3.2f, 2480, 2.1f, 4, 2), line(2, 1, 34, 7.5f, 2710, 2.8f, 4, 3), line(3, 2, 52, 14.0f, 2950, 3.4f, 3, 3),
             line(4, 2, 25, 5.1f, 2600, 2.2f, 3, 3), line(5, 3, 96, 31.4f, 3320, 4.1f, 2, 4), line(6, 4, 74, 22.8f, 3180, 3.6f, 2, 4)
         ))

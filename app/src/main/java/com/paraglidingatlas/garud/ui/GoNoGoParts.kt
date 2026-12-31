@@ -54,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /*
  * Wave 7, 7.1 and 7.2 (Agent D): the pieces other screens call with one line: the home tile and currency card, the
@@ -170,36 +171,36 @@ fun GoNoGoTileContent(wide: Boolean, d: HomeData) {
     val v = shownPlan?.verdict
     val big = when {
         forecast == null || pending -> "—"
-        outOfDate -> "Out of date"
+        outOfDate -> tr("Out of date")
         shownPlan?.best != null -> shownPlan.best.text.replace(" to ", "–")
-        v == null -> "Later"
-        else -> "No window"
+        v == null -> tr("Later")
+        else -> tr("No window")
     }
     val sub = when {
-        forecast == null -> "Needs a forecast"
-        pending -> "Reading your logbook…"
-        outOfDate -> "Forecast out of date"
-        v == null -> "No hours left today"
-        else -> (if (tomorrow != null) "Tomorrow · " else "") + v.label + if (d.demo) " · sample" else ""
+        forecast == null -> tr("Needs a forecast")
+        pending -> tr("Reading your logbook…")
+        outOfDate -> tr("Forecast out of date")
+        v == null -> tr("No hours left today")
+        else -> (if (tomorrow != null) tr("Tomorrow · ") else "") + v.label + if (d.demo) " · sample" else ""
     }
     @Composable fun Dot() = Box(Modifier.size(12.dp).clip(CircleShape).background(verdictColour(v)))
     if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Dot()
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Kicker("Go or no-go · beta")
+            Kicker(tr("Go or no-go · beta"))
             Text(big, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
             Kicker(sub, verdictColour(v))
-            Kicker("A guide, you decide")
+            Kicker(tr("A guide, you decide"))
         }
     } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(verticalAlignment = Alignment.CenterVertically) { Dot(); Spacer(Modifier.width(8.dp)); Kicker("Go or no-go · beta") }
+        Row(verticalAlignment = Alignment.CenterVertically) { Dot(); Spacer(Modifier.width(8.dp)); Kicker(tr("Go or no-go · beta")) }
         Text(big, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Column {
             Kicker(sub, verdictColour(v))
-            Kicker("A guide, you decide")
+            Kicker(tr("A guide, you decide"))
         }
     }
 }
@@ -218,13 +219,13 @@ fun GoNoGoHomeCards(saved: com.paraglidingatlas.garud.data.WeatherSaved?, onGoNo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(c.warn))
                 Spacer(Modifier.width(8.dp))
-                Kicker("Currency", c.warn)
+                Kicker(tr("Currency"), c.warn)
             }
             flags.forEach { Body(it.line, c.tx, 15.sp, FontWeight.SemiBold) }
-            Kicker("Tap for go or no-go")
+            Kicker(tr("Tap for go or no-go"))
         }
     }
-    Pill("Flyable for you: your places, three days", onFlyable, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+    Pill(tr("Flyable for you: your places, three days"), onFlyable, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 }
 
 // ---------- settings ----------
@@ -232,10 +233,10 @@ fun GoNoGoHomeCards(saved: com.paraglidingatlas.garud.data.WeatherSaved?, onGoNo
 /** Wave 7, 7.1: the "Your limits" section of the settings screen. */
 @Composable
 fun LimitsSettingsSection(prefs: Prefs, onLimits: () -> Unit) {
-    D7Section("Your limits") {
-        Body("Wind, gusts, thermals, cloud base and rain you fly in. Go or no-go judges each hour against them.", LocalBento.current.mu, 13.sp)
+    D7Section(tr("Your limits")) {
+        Body(tr("Wind, gusts, thermals, cloud base and rain you fly in. Go or no-go judges each hour against them."), LocalBento.current.mu, 13.sp)
         Kicker(PersonalLimits.summary(PersonalLimits.of(prefs)), LocalBento.current.tx)
-        Pill("Your limits", onLimits, Modifier.fillMaxWidth(), strong = true)
+        Pill(tr("Your limits"), onLimits, Modifier.fillMaxWidth(), strong = true)
     }
 }
 

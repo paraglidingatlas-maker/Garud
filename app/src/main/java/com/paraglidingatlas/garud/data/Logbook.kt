@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R7: one flight as the logbook shows it. Built once per flight on IO ([LogbookIndex]); searching and
@@ -61,7 +62,7 @@ object Logbook {
 
     /** Dates the search box understands: "24 Dec 2026", "24 December 2026", "2026-12-24", "24/12/2026". */
     fun dateText(startMs: Long, zone: TimeZone = TimeZone.getDefault()): String =
-        listOf("d MMM yyyy", "d MMMM yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "EEEE").joinToString(" ") {
+        listOf(tr("d MMM yyyy"), tr("d MMMM yyyy"), "yyyy-MM-dd", "dd/MM/yyyy", "EEEE").joinToString(" ") {
             SimpleDateFormat(it, Locale.UK).apply { timeZone = zone }.format(Date(startMs))
         }
 

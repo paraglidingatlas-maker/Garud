@@ -40,6 +40,7 @@ import com.paraglidingatlas.garud.data.PersonalLimits
 import com.paraglidingatlas.garud.data.Prefs
 import com.paraglidingatlas.garud.data.Settings
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.1: the pilot's personal limits, each with its wing-class default and a "set by you" mark. */
 @Composable
@@ -75,9 +76,9 @@ fun LimitsContent(prefs: Prefs, onBack: () -> Unit, onChange: ((Prefs) -> Prefs)
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Go or no-go", "Your limits", onBack)
-        Body("The conditions you fly in. Each starts at a default for ${prefs.wing.cert.label} wings (the class in your wing " +
-            "settings); change any to your own. Go or no-go marks an hour red past a limit and yellow within 15% of it.", c.mu, 13.sp)
+        ScreenHeader("Go or no-go", tr("Your limits"), onBack)
+        Body(tr("The conditions you fly in. Each starts at a default for {0} wings (the class in your wing ", prefs.wing.cert.label) +
+            tr("settings); change any to your own. Go or no-go marks an hour red past a limit and yellow within 15% of it."), c.mu, 13.sp)
         for (k in LimitKind.entries) {
             val v = limits[k]
             val mine = k in limits.setByMe
@@ -85,28 +86,28 @@ fun LimitsContent(prefs: Prefs, onBack: () -> Unit, onChange: ((Prefs) -> Prefs)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Kicker(k.label + if (k.isMax) ", at most" else ", at least")
+                            Kicker(k.label + if (k.isMax) tr(", at most") else tr(", at least"))
                             Text(GoNoGo.valueText(k, v, prefs.speed, prefs.alt), color = c.tx, fontSize = 26.sp,
                                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                             Kicker(
-                                if (mine) "Set by you · default ${GoNoGo.valueText(k, defaults[k], prefs.speed, prefs.alt)}"
-                                else "Default for ${prefs.wing.cert.label}",
+                                if (mine) tr("Set by you · default {0}", GoNoGo.valueText(k, defaults[k], prefs.speed, prefs.alt))
+                                else tr("Default for {0}", prefs.wing.cert.label),
                                 if (mine) c.orange else c.mu
                             )
                         }
-                        StepButton("−", "Lower") { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], false, p)) } }
+                        StepButton("−", tr("Lower")) { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], false, p)) } }
                         Spacer(Modifier.width(8.dp))
-                        StepButton("+", "Higher") { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], true, p)) } }
+                        StepButton("+", tr("Higher")) { onChange { p -> PersonalLimits.set(p, k, limitStep(k, PersonalLimits.of(p)[k], true, p)) } }
                     }
-                    if (mine) Pill("Back to the default", { onChange { p -> PersonalLimits.set(p, k, null) } },
+                    if (mine) Pill(tr("Back to the default"), { onChange { p -> PersonalLimits.set(p, k, null) } },
                         Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
             }
         }
-        Body("Thermals: none, weak, moderate or strong, the rough guess from the forecast. Cloud base: above take-off.", c.mu, 12.sp)
-        if (limits.setByMe.isNotEmpty()) Pill("All back to the ${prefs.wing.cert.label} defaults", { onChange { PersonalLimits.reset(it) } },
+        Body(tr("Thermals: none, weak, moderate or strong, the rough guess from the forecast. Cloud base: above take-off."), c.mu, 12.sp)
+        if (limits.setByMe.isNotEmpty()) Pill(tr("All back to the {0} defaults", prefs.wing.cert.label), { onChange { PersonalLimits.reset(it) } },
             Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-        Body("Beta: a guide, you decide. The defaults are starting points, not advice for you.", c.mu, 12.sp)
+        Body(tr("Beta: a guide, you decide. The defaults are starting points, not advice for you."), c.mu, 12.sp)
         Spacer(Modifier.height(16.dp))
     }
 }

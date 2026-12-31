@@ -4,12 +4,13 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.1: green, yellow or red for one hour. Never "safe": a guide, the pilot decides on the hill. */
 enum class Verdict(val label: String, val short: String) {
-    GO("Inside your limits", "Go"),
-    CLOSE("Close to a limit", "Care"),
-    NOGO("Outside your limits", "No-go")
+    GO(tr("Inside your limits"), "Go"),
+    CLOSE(tr("Close to a limit"), tr("Care")),
+    NOGO(tr("Outside your limits"), "No-go")
 }
 
 /**
@@ -30,7 +31,7 @@ data class Reason(
 /** Today's readiness as go or no-go reads it: the score of today's check, and whether it is low. */
 data class ReadinessNote(val score: Int, val sample: Boolean = false) {
     val low: Boolean get() = score < GoNoGo.LOW_READINESS
-    val line: String get() = "Readiness $score today" + (if (low) ", lower than usual" else "") + (if (sample) " (sample)" else "")
+    val line: String get() = tr("Readiness {0} today", score) + (if (low) tr(", lower than usual") else "") + (if (sample) " (sample)" else "")
 }
 
 /**
@@ -190,24 +191,24 @@ object GoNoGo {
      */
     fun text(r: Reason, speed: SpeedUnit = SpeedUnit.KMH, alt: AltUnit = AltUnit.M): String {
         val k = r.kind ?: return r.note
-        if (r.missing) return "${missingWord(k)}: no forecast"
+        if (r.missing) return tr("{0}: no forecast", missingWord(k))
         return when (k) {
-            LimitKind.THERMALS -> "Thermals ${thermalWord(r.value)}, your limit ${thermalWord(r.limit)}"
-            LimitKind.BASE -> "Cloud base ${height(r.value, alt)} above take-off, your limit ${height(r.limit, alt, false)}"
-            LimitKind.RAIN -> "Rain chance ${r.value.roundToInt()}%, your limit ${r.limit.roundToInt()}"
-            LimitKind.WIND_ALOFT -> "${aloftWord(r.heightM, alt)} ${speed(r.value, speed)}, your limit ${speed(r.limit, speed, false)}"
-            else -> "${word(k)} ${speed(r.value, speed)}, your limit ${speed(r.limit, speed, false)}"
+            LimitKind.THERMALS -> tr("Thermals {0}, your limit {1}", thermalWord(r.value), thermalWord(r.limit))
+            LimitKind.BASE -> tr("Cloud base {0} above take-off, your limit {1}", height(r.value, alt), height(r.limit, alt, false))
+            LimitKind.RAIN -> tr("Rain chance {0}%, your limit {1}", r.value.roundToInt(), r.limit.roundToInt())
+            LimitKind.WIND_ALOFT -> tr("{0} {1}, your limit {2}", aloftWord(r.heightM, alt), speed(r.value, speed), speed(r.limit, speed, false))
+            else -> tr("{0} {1}, your limit {2}", word(k), speed(r.value, speed), speed(r.limit, speed, false))
         }
     }
 
     /** "Wind at 1 520 m": the real height of the level read (sea level), or the nominal 1500 m when unknown. */
     fun aloftWord(heightM: Double?, alt: AltUnit = AltUnit.M): String =
-        "Wind at " + height(heightM?.takeIf { !it.isNaN() } ?: ALOFT_M, alt)
+        tr("Wind at ") + height(heightM?.takeIf { !it.isNaN() } ?: ALOFT_M, alt)
 
     private fun missingWord(k: LimitKind) = when (k) {
-        LimitKind.THERMALS -> "Thermals"
-        LimitKind.BASE -> "Cloud base"
-        LimitKind.RAIN -> "Rain chance"
+        LimitKind.THERMALS -> tr("Thermals")
+        LimitKind.BASE -> tr("Cloud base")
+        LimitKind.RAIN -> tr("Rain chance")
         else -> word(k)
     }
 
@@ -220,10 +221,10 @@ object GoNoGo {
     }
 
     private fun word(k: LimitKind) = when (k) {
-        LimitKind.WIND -> "Wind"
-        LimitKind.GUST -> "Gusts"
-        LimitKind.SPREAD -> "Gust spread"
-        LimitKind.WIND_ALOFT -> "Wind at 1500 m"
+        LimitKind.WIND -> tr("Wind")
+        LimitKind.GUST -> tr("Gusts")
+        LimitKind.SPREAD -> tr("Gust spread")
+        LimitKind.WIND_ALOFT -> tr("Wind at 1500 m")
         else -> k.label
     }
 
@@ -253,9 +254,9 @@ object GoNoGo {
     fun dayLine(p: DayPlan, dayName: String): String {
         val b = p.best
         return when {
-            p.hours.none { it.hour >= p.fromHour } -> "No hours left to judge $dayName"
-            b == null -> "Nothing inside your limits $dayName"
-            else -> "Best $dayName ${b.text}, ${b.verdict.label.lowercase()}"
+            p.hours.none { it.hour >= p.fromHour } -> tr("No hours left to judge {0}", dayName)
+            b == null -> tr("Nothing inside your limits {0}", dayName)
+            else -> tr("Best {0} {1}, {2}", dayName, b.text, b.verdict.label.lowercase())
         }
     }
 

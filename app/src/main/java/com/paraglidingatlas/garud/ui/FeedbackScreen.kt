@@ -41,6 +41,7 @@ import com.paraglidingatlas.garud.data.Sos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 5, R8: feedback to the developer. The pilot writes a message; the app log (this app's own lines only, the
@@ -62,10 +63,10 @@ fun FeedbackScreen(onBack: () -> Unit) {
             state = FeedbackState.SENDING
             scope.launch {
                 val body = buildString {
-                    append("Feedback\nApp: ").append(Reports.appVersion()).append("\nAndroid: ").append(Reports.osText())
-                    append("\nPhone: ").append(Reports.deviceText()).append("\n\n")
+                    append(tr("Feedback\nApp: ")).append(Reports.appVersion()).append(tr("\nAndroid: ")).append(Reports.osText())
+                    append(tr("\nPhone: ")).append(Reports.deviceText()).append("\n\n")
                     append(Scrub.text(text.trim(), personalNames()))
-                    if (withLog && !log.isNullOrBlank()) append("\n\n--- App log ---\n").append(log)
+                    if (withLog && !log.isNullOrBlank()) append(tr("\n\n--- App log ---\n")).append(log)
                 }
                 state = if (Reports.sendFeedback(context, body)) FeedbackState.SENT else FeedbackState.QUEUED
             }
@@ -87,20 +88,20 @@ fun FeedbackContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Settings", "Send feedback", onBack)
+        ScreenHeader(tr("Settings"), tr("Send feedback"), onBack)
         Spacer(Modifier.height(2.dp))
         if (state == FeedbackState.SENT || state == FeedbackState.QUEUED) {
             BTile(Modifier.fillMaxWidth()) {
-                Body(if (state == FeedbackState.SENT) "Sent. Thank you." else "Saved. It will be sent when Garud can reach the server.", c.tx)
+                Body(if (state == FeedbackState.SENT) tr("Sent. Thank you.") else tr("Saved. It will be sent when Garud can reach the server."), c.tx)
             }
-            WidePill("Done", onBack, strong = true)
+            WidePill(tr("Done"), onBack, strong = true)
             return@Column
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Kicker("Your message")
+                Kicker(tr("Your message"))
                 Box(Modifier.fillMaxWidth().heightIn(min = 160.dp).clip(RoundedCornerShape(16.dp)).background(c.bg).padding(14.dp)) {
-                    if (text.isEmpty()) Text("What happened, what you expected, or an idea", color = c.mu.copy(alpha = 0.7f),
+                    if (text.isEmpty()) Text(tr("What happened, what you expected, or an idea"), color = c.mu.copy(alpha = 0.7f),
                         fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                     BasicTextField(
                         text, { text = it.take(8000) },
@@ -108,24 +109,24 @@ fun FeedbackContent(
                         cursorBrush = SolidColor(c.orange), modifier = Modifier.fillMaxWidth()
                     )
                 }
-                Kicker("Leave out names and numbers. Coordinates and phone numbers are removed.")
+                Kicker(tr("Leave out names and numbers. Coordinates and phone numbers are removed."))
             }
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Toggle("Include the app log", if (withLog) "Shown below: this is what is sent" else "Helps find a fault", withLog, onWithLog)
+                Toggle(tr("Include the app log"), if (withLog) tr("Shown below: this is what is sent") else tr("Helps find a fault"), withLog, onWithLog)
                 if (withLog) {
                     Box(
                         Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(14.dp)).background(c.bg)
                             .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(10.dp)
                     ) {
-                        Text(log ?: "Reading the log…", color = c.tx, fontSize = 11.sp, lineHeight = 14.sp, fontFamily = FontFamily.Monospace)
+                        Text(log ?: tr("Reading the log…"), color = c.tx, fontSize = 11.sp, lineHeight = 14.sp, fontFamily = FontFamily.Monospace)
                     }
                 }
             }
         }
-        if (!canSend) Body("This build cannot send yet: your message is kept on the phone and sent once it can.", c.mu, 13.sp)
-        WidePill(if (state == FeedbackState.SENDING) "Sending…" else "Send", {
+        if (!canSend) Body(tr("This build cannot send yet: your message is kept on the phone and sent once it can."), c.mu, 13.sp)
+        WidePill(if (state == FeedbackState.SENDING) tr("Sending…") else tr("Send"), {
             if (state == FeedbackState.WRITING && text.isNotBlank()) onSend(text)
         }, strong = text.isNotBlank())
         Spacer(Modifier.height(16.dp))
@@ -137,9 +138,9 @@ private fun appLog(context: Context): String = try {
     val p = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "500", "--pid=${android.os.Process.myPid()}"))
     val out = p.inputStream.bufferedReader().use { it.readText() }
     p.waitFor()
-    Scrub.text(out.takeLast(Reports.MAX_TEXT / 2), personalNames()).ifBlank { "The log is empty." }
+    Scrub.text(out.takeLast(Reports.MAX_TEXT / 2), personalNames()).ifBlank { tr("The log is empty.") }
 } catch (e: Exception) {
-    "The log could not be read."
+    tr("The log could not be read.")
 }
 
 /**

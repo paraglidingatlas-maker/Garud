@@ -45,6 +45,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 5, R6: export every flight as one zip, restore from one, and what Android's own backup keeps.
 
@@ -120,8 +121,8 @@ internal fun restoreSettingsZip(context: Context, input: java.io.InputStream): S
     if (r.error != null) return r.error
     val done = afterRestore(context, r, withSettings = true)
     val sos = if (done.settingsRestored) r.settings?.let { Backup.sosFrom(it) } else null
-    return listOf(if (done.settingsRestored) "Settings restored." else "No settings were in the cloud copy.",
-        sos?.let { "SOS contact is now ${it.name.ifBlank { it.number }}." } ?: "", done.extrasText)
+    return listOf(if (done.settingsRestored) tr("Settings restored.") else tr("No settings were in the cloud copy."),
+        sos?.let { tr("SOS contact is now {0}.", it.name.ifBlank { it.number }) } ?: "", done.extrasText)
         .filter { it.isNotEmpty() }.joinToString(" ")
 }
 
@@ -131,7 +132,7 @@ private fun exportTo(context: Context, uri: Uri, samples: Boolean, progress: (In
     val r = out.use { Backup.export(ImportStore.flights(context), it, settings, samples, extras = extras, onProgress = progress) }
     BackupPhase.Exported(r.flights, r.bytes)
 } catch (e: Exception) {
-    BackupPhase.Failed("Could not write the zip. Try another place, or free some space.")
+    BackupPhase.Failed(tr("Could not write the zip. Try another place, or free some space."))
 }
 
 private fun restoreFrom(context: Context, uri: Uri, withSettings: Boolean, progress: (Int) -> Unit): BackupPhase = try {
@@ -139,7 +140,7 @@ private fun restoreFrom(context: Context, uri: Uri, withSettings: Boolean, progr
     val r = input.use { Backup.restore(it, ImportStore.flights(context), ImportStore.tmp(context, "restore"), progress) }
     afterRestore(context, r, withSettings)
 } catch (e: Exception) {
-    BackupPhase.Failed("Could not read that file.")
+    BackupPhase.Failed(tr("Could not read that file."))
 }
 
 /** What follows reading a zip: the game's files, the logbook's listeners, and, when asked, the settings and extras. */
@@ -184,51 +185,51 @@ fun BackupContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Your flights", "Backup and export", onBack)
+        ScreenHeader(tr("Your flights"), tr("Backup and export"), onBack)
         Spacer(Modifier.height(2.dp))
 
         when (phase) {
-            is BackupPhase.Exporting -> StatusTile("Exporting", if (phase.total == 0) "Starting…" else "${minOf(phase.done + 1, phase.total)} of ${phase.total}")
-            is BackupPhase.Exported -> StatusTile("Saved",
+            is BackupPhase.Exporting -> StatusTile(tr("Exporting"), if (phase.total == 0) tr("Starting…") else "${minOf(phase.done + 1, phase.total)} of ${phase.total}")
+            is BackupPhase.Exported -> StatusTile(tr("Saved"),
                 (if (phase.flights == 1) "1 flight" else "${phase.flights} flights") + " · ${sizeText(phase.bytes)}")
-            is BackupPhase.Restoring -> StatusTile("Restoring", if (phase.flights == 0) "Reading the zip…" else "${phase.flights} flights read")
+            is BackupPhase.Restoring -> StatusTile(tr("Restoring"), if (phase.flights == 0) tr("Reading the zip…") else tr("{0} flights read", phase.flights))
             is BackupPhase.Restored -> {
                 val r = phase.result
-                if (r.error != null) StatusTile("Nothing restored", r.error, warn = true)
-                else StatusTile("Restored", r.text + (if (phase.settingsRestored) ". Settings restored." else ".") +
+                if (r.error != null) StatusTile(tr("Nothing restored"), r.error, warn = true)
+                else StatusTile(tr("Restored"), r.text + (if (phase.settingsRestored) tr(". Settings restored.") else ".") +
                     (if (phase.extrasText.isNotEmpty()) " " + phase.extrasText else ""))
             }
-            is BackupPhase.Failed -> StatusTile("Not done", phase.text, warn = true)
+            is BackupPhase.Failed -> StatusTile(tr("Not done"), phase.text, warn = true)
             BackupPhase.Idle -> {}
         }
 
-        Heading("Export all")
+        Heading(tr("Export all"))
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Body("One zip with every flight as Garud keeps it (track, IGC, data, notes, voice notes), your settings " +
-                    "without keys or tokens, the gear log, saved places, readiness checks and saved tasks. " +
-                    "Keep it on a computer or a cloud drive.", c.tx, 14.sp)
-                Toggle("Include sample flights", if (includeSamples) "The invented flights go in too" else "Left out", includeSamples, onIncludeSamples)
+                Body(tr("One zip with every flight as Garud keeps it (track, IGC, data, notes, voice notes), your settings ") +
+                    tr("without keys or tokens, the gear log, saved places, readiness checks and saved tasks. ") +
+                    tr("Keep it on a computer or a cloud drive."), c.tx, 14.sp)
+                Toggle(tr("Include sample flights"), if (includeSamples) tr("The invented flights go in too") else tr("Left out"), includeSamples, onIncludeSamples)
             }
         }
-        WidePill("Export all flights", onExport, strong = true)
+        WidePill(tr("Export all flights"), onExport, strong = true)
 
-        Heading("Restore from a zip")
+        Heading(tr("Restore from a zip"))
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Body("Adds the flights from a Garud zip that are not on this phone yet. A flight already here is never changed.", c.tx, 14.sp)
-                Toggle("Restore settings too", if (restoreSettings) "Settings from the zip; places, tasks and readiness checks added, gear only if empty here" else "Off: settings stay as they are",
+                Body(tr("Adds the flights from a Garud zip that are not on this phone yet. A flight already here is never changed."), c.tx, 14.sp)
+                Toggle(tr("Restore settings too"), if (restoreSettings) tr("Settings from the zip; places, tasks and readiness checks added, gear only if empty here") else tr("Off: settings stay as they are"),
                     restoreSettings, onRestoreSettings)
             }
         }
-        WidePill("Restore from a zip", onRestore)
+        WidePill(tr("Restore from a zip"), onRestore)
 
-        Heading("Android backup")
+        Heading(tr("Android backup"))
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Body("Android's own backup keeps your settings, saved places, saved tasks, the gear log and readiness checks, " +
-                    "and moves them to a new phone. It does not keep flights: Android allows only 25 MB per app.", c.tx, 14.sp)
-                Body("To keep your flights, export the zip. Live tracking links and tour groups are not backed up.", c.mu, 13.sp)
+                Body(tr("Android's own backup keeps your settings, saved places, saved tasks, the gear log and readiness checks, ") +
+                    tr("and moves them to a new phone. It does not keep flights: Android allows only 25 MB per app."), c.tx, 14.sp)
+                Body(tr("To keep your flights, export the zip. Live tracking links and tour groups are not backed up."), c.mu, 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -264,13 +265,13 @@ private fun sizeText(bytes: Long): String = when {
 fun YourFlightsSection(onImport: () -> Unit, onBackup: () -> Unit) {
     val c = LocalBento.current
     Spacer(Modifier.height(4.dp))
-    Text("Your flights", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Your flights"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Pill("Import flights (IGC files)", onImport, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-        Pill("Backup and export", onBackup, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-        Body("Bring in flights from XCTrack, SeeYou Navigator, Flymaster and other varios. Export every flight as one zip.", c.mu, 12.sp)
+        Pill(tr("Import flights (IGC files)"), onImport, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Pill(tr("Backup and export"), onBackup, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Body(tr("Bring in flights from XCTrack, SeeYou Navigator, Flymaster and other varios. Export every flight as one zip."), c.mu, 12.sp)
     }
 }

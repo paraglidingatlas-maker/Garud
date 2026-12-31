@@ -8,6 +8,7 @@ import com.paraglidingatlas.garud.data.GeoidCache
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.4: what the altimeter needs from Android and the network.
 @android.annotation.SuppressLint("StaticFieldLeak") // only the application context is kept
@@ -64,7 +65,7 @@ object AltimeterFeed {
         val c = URL(Altimeter.qnhUrl(lat, lon)).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", "Garud")
+        c.setRequestProperty("User-Agent", tr("Garud"))
         try {
             if (c.responseCode != 200) null else Altimeter.parseQnh(c.inputStream.bufferedReader().use { it.readText() })
         } finally { c.disconnect() }

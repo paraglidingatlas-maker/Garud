@@ -72,6 +72,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder C: the Atlas passport, the season story, "On this day", the hub row and the "Where you have flown"
 // switch of the ground map. Ground only: every piece checks Show trophies and the in-air guard; nothing here is
@@ -119,27 +120,27 @@ fun PassportContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Journeys", "Atlas passport", onBack)
-        if (!show) { Body("Trophies are off. Turn on Show trophies in Settings to see your passport.", c.mu, 14.sp); return@Column }
-        if (atlas == null) { BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Loading the site guide…", c.mu) }; return@Column }
+        ScreenHeader(tr("Journeys"), tr("Atlas passport"), onBack)
+        if (!show) { Body(tr("Trophies are off. Turn on Show trophies in Settings to see your passport."), c.mu, 14.sp); return@Column }
+        if (atlas == null) { BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body(tr("Loading the site guide…"), c.mu) }; return@Column }
         val stamps = remember(report) { Passport.stamps(report?.state) }
-        Body("A stamp for each Atlas site you fly from: a take-off within 5 km of one of its take-offs, or near the " +
-            "site's area when it has none yet. Flights from your history count too.", c.mu, 13.sp)
-        if (demo) Body("Sample flights never stamp the passport.", c.mu, 13.sp)
-        if (report == null) Body("Working out your stamps…", c.mu, 13.sp)
+        Body(tr("A stamp for each Atlas site you fly from: a take-off within 5 km of one of its take-offs, or near the ") +
+            tr("site's area when it has none yet. Flights from your history count too."), c.mu, 13.sp)
+        if (demo) Body(tr("Sample flights never stamp the passport."), c.mu, 13.sp)
+        if (report == null) Body(tr("Working out your stamps…"), c.mu, 13.sp)
         val views = Passport.regions(atlas, stamps)
         Passport.withStamps(views).forEach { v -> RegionPassportTile(v, onScreen, onLink) }
         val others = Passport.others(views)
         if (others.isNotEmpty()) { // G1 review: no "0 of 6" count; name and tour link only
-            Text("Other Atlas regions", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+            Text(tr("Other Atlas regions"), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                 modifier = Modifier.padding(top = 6.dp))
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { others.forEach { OtherRegionRow(it, onLink) } }
             }
         }
-        Pill("Map of where you have flown", { onScreen(Screen.Map) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Pill(tr("Map of where you have flown"), { onScreen(Screen.Map) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         if (atlas.newsletter.startsWith("https://")) {
-            Pill("The Atlas newsletter", { onLink(atlas.newsletter) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Pill(tr("The Atlas newsletter"), { onLink(atlas.newsletter) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -159,27 +160,27 @@ private fun RegionPassportTile(v: Passport.RegionView, onScreen: (Screen) -> Uni
                     Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                     // G1 screenshots: the region's name is the heading just above, so the count drops it here.
-                    Kicker(if (v.comingSoon) "Coming soon" else v.countText.removePrefix(r.name + ": "), if (v.comingSoon) c.mu else c.tx)
+                    Kicker(if (v.comingSoon) tr("Coming soon") else v.countText.removePrefix(r.name + ": "), if (v.comingSoon) c.mu else c.tx)
                 }
             }
             if (v.comingSoon) {
                 // Only the enquiry link: the passport points at the next trip without selling it.
-                if (r.tour.isNotBlank()) Pill("Ask about the tour", { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                if (r.tour.isNotBlank()) Pill(tr("Ask about the tour"), { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 return@Column
             }
             v.stamped.forEach { (site, stamp) ->
                 StampRow(site.name, stamp, onOpen = { onScreen(Screen.Trophy(stamp.awardKey)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Site briefing", { onScreen(Screen.Site(site.id)) }, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                    Pill(tr("Site briefing"), { onScreen(Screen.Site(site.id)) }, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
                 site.episodes.forEach { e ->
                     // G1 screenshots: with two episodes, each button names its guest so they are told apart.
-                    val label = if (site.episodes.size > 1 && e.guest.isNotBlank()) "Listen to the episode with ${e.guest}"
-                        else "Listen to the episode about this site"
+                    val label = if (site.episodes.size > 1 && e.guest.isNotBlank()) tr("Listen to the episode with {0}", e.guest)
+                        else tr("Listen to the episode about this site")
                     Pill(label, { onLink(e.url) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
             }
-            if (r.tour.isNotBlank()) Pill("Fly it with the Atlas", { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            if (r.tour.isNotBlank()) Pill(tr("Fly it with the Atlas"), { onLink(r.tour) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -191,9 +192,9 @@ private fun OtherRegionRow(v: Passport.RegionView, onLink: (String) -> Unit) {
     val r = v.region
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(r.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (v.comingSoon) Kicker("Coming soon", c.mu)
+        if (v.comingSoon) Kicker(tr("Coming soon"), c.mu)
         if (r.tour.isNotBlank()) {
-            Pill(if (v.comingSoon) "Ask about the tour" else "Fly it with the Atlas", { onLink(r.tour) },
+            Pill(if (v.comingSoon) tr("Ask about the tour") else tr("Fly it with the Atlas"), { onLink(r.tour) },
                 Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
@@ -211,7 +212,7 @@ private fun StampRow(name: String, stamp: Passport.Stamp, onOpen: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Kicker("Flown " + dayText(stamp.flownMs) + if (stamp.history) ", from your history" else "")
+            Kicker(tr("Flown ") + dayText(stamp.flownMs) + if (stamp.history) tr(", from your history") else "")
         }
         Text("›", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = c.mu)
     }
@@ -257,15 +258,15 @@ fun PassportHubRow(onScreen: (Screen) -> Unit) {
         BTile(Modifier.fillMaxWidth(), onClick = { onScreen(Screen.Passport) }, pad = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Kicker("Journeys")
-                    Text(if (count > 0) Passport.hubText(count) else "Atlas passport", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
+                    Kicker(tr("Journeys"))
+                    Text(if (count > 0) Passport.hubText(count) else tr("Atlas passport"), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
                         fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Kicker(first?.countText ?: "Atlas sites, episodes and tours", c.mu)
+                    Kicker(first?.countText ?: tr("Atlas sites, episodes and tours"), c.mu)
                 }
                 Text("→", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.mu)
             }
         }
-        Pill("Season story", { onScreen(Screen.Season) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Pill(tr("Season story"), { onScreen(Screen.Season) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
     }
 }
 
@@ -325,12 +326,12 @@ fun OnThisDayContent(memory: Passport.Memory, text: String, onOpen: () -> Unit, 
     BTile(Modifier.fillMaxWidth(), onClick = onOpen, pad = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("On this day")
+                Kicker(tr("On this day"))
                 Text(text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
                 Kicker(Passport.memoryText(memory) + ", " + dayText(memory.startMs), c.mu)
             }
-            RoundButton("✕", "Close", onClose)
+            RoundButton("✕", tr("Close"), onClose)
         }
     }
 }
@@ -389,29 +390,29 @@ fun SeasonStoryContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Journeys", "Season " + (story?.season?.label ?: year.toString()), onBack)
-        if (!show) { Body("Trophies are off. Turn on Show trophies in Settings to see your season.", c.mu, 14.sp); return@Column }
-        if (story == null) { Body("Working out your season…", c.mu); return@Column }
-        if (demo) Body("Sample flights are left out.", c.mu, 13.sp)
+        ScreenHeader(tr("Journeys"), tr("Season ") + (story?.season?.label ?: year.toString()), onBack)
+        if (!show) { Body(tr("Trophies are off. Turn on Show trophies in Settings to see your season."), c.mu, 14.sp); return@Column }
+        if (story == null) { Body(tr("Working out your season…"), c.mu); return@Column }
+        if (demo) Body(tr("Sample flights are left out."), c.mu, 13.sp)
         if (story.empty) {
-            BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Nothing this season yet. Your flights, stamps and Good Calls show here.", c.tx, 15.sp) }
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body(tr("Nothing this season yet. Your flights, stamps and Good Calls show here."), c.tx, 15.sp) }
             return@Column
         }
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Row {
-                Column(Modifier.weight(1f)) { Kicker("Flights", Color(0xFF9BA3AF)); ValueUnit("${story.flights}", "", 36.sp, Color.White) }
+                Column(Modifier.weight(1f)) { Kicker(tr("Flights"), Color(0xFF9BA3AF)); ValueUnit("${story.flights}", "", 36.sp, Color.White) }
                 Column(Modifier.weight(1f)) {
                     // G1 review: no decimal from 100 h, and a smaller size from 1000 h, so it fits a third of 360 dp wide.
                     val air = Passport.airtimeHours(story.airtimeS)
-                    Kicker("Airtime", Color(0xFF9BA3AF)); ValueUnit(air, "h", if (air.length >= 4 && '.' !in air) 30.sp else 36.sp, Color.White)
+                    Kicker(tr("Airtime"), Color(0xFF9BA3AF)); ValueUnit(air, "h", if (air.length >= 4 && '.' !in air) 30.sp else 36.sp, Color.White)
                 }
-                Column(Modifier.weight(1f)) { Kicker("Sites", Color(0xFF9BA3AF)); ValueUnit("${story.sites}", "", 36.sp, c.lime) }
+                Column(Modifier.weight(1f)) { Kicker(tr("Sites"), Color(0xFF9BA3AF)); ValueUnit("${story.sites}", "", 36.sp, c.lime) }
             }
         }
         if (story.stamps.isNotEmpty()) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("Atlas stamps")
+                    Kicker(tr("Atlas stamps"))
                     story.stamps.forEach { s ->
                         StampRow(names[s.siteId] ?: s.siteId, s, onOpen = { onScreen(Screen.Trophy(s.awardKey)) })
                     }
@@ -420,11 +421,11 @@ fun SeasonStoryContent(
         }
         if (story.goodCalls > 0) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Column { Kicker("Good Calls"); Body("Decided not to fly and logged why: ${story.goodCalls}.", c.tx, 15.sp) }
+                Column { Kicker(tr("Good Calls")); Body(tr("Decided not to fly and logged why: {0}.", story.goodCalls), c.tx, 15.sp) }
             }
         }
         if (moments.isNotEmpty()) {
-            Kicker("Best moments")
+            Kicker(tr("Best moments"))
             moments.forEach { mo ->
                 BTile(Modifier.fillMaxWidth(), onClick = { onScreen(Screen.Debrief(mo.flightId)) }, pad = 16.dp) {
                     Column { Kicker(mo.title); Body(mo.text, c.tx, 15.sp) }
@@ -434,12 +435,12 @@ fun SeasonStoryContent(
         if (story.improved.isNotEmpty()) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("What changed")
+                    Kicker(tr("What changed"))
                     story.improved.forEach { Body(it.text, c.tx, 14.sp) }
                 }
             }
         }
-        WidePill("Share the season", { onShare(story) }, strong = true)
+        WidePill(tr("Share the season"), { onShare(story) }, strong = true)
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -448,8 +449,8 @@ fun SeasonStoryContent(
 private fun momentLine(h: Passport.Highlight, u: Units): MomentLine {
     val date = dayText(h.takeoffMs)
     val text = when (h.kind) {
-        Passport.HighlightKind.LONGEST -> "${Passport.hoursText(h.value.toLong())} in the air on $date."
-        Passport.HighlightKind.DISTANCE -> "${u.dist(h.value * 1000)} ${u.dist} free distance on $date."
+        Passport.HighlightKind.LONGEST -> tr("{0} in the air on {1}.", Passport.hoursText(h.value.toLong()), date)
+        Passport.HighlightKind.DISTANCE -> tr("{0} {1} free distance on {2}.", u.dist(h.value * 1000), u.dist, date)
     }
     return MomentLine(h.kind.title, text, h.flightId)
 }
@@ -466,12 +467,12 @@ private fun renderSeasonCard(context: Context, s: Passport.SeasonStory, stampNam
     val m = 64f
     cv.drawColor(c.bg.toArgb())
     p.color = c.orange.toArgb(); cv.drawRoundRect(RectF(m, m, m + 72f, m + 72f), 18f, 18f, p)
-    p.typeface = heavy; p.textSize = 44f; p.color = c.tx.toArgb(); cv.drawText("Garud", m + 96f, m + 52f, p)
-    p.typeface = heavy; p.textSize = 96f; cv.drawText("Season ${s.season.label}", m, m + 220f, p)
+    p.typeface = heavy; p.textSize = 44f; p.color = c.tx.toArgb(); cv.drawText(tr("Garud"), m + 96f, m + 52f, p)
+    p.typeface = heavy; p.textSize = 96f; cv.drawText(tr("Season {0}", s.season.label), m, m + 220f, p)
     // Three numbers on the dark tile.
     val top = m + 280f
     p.color = c.hero.toArgb(); cv.drawRoundRect(RectF(m, top, f.width - m, top + 300f), 40f, 40f, p)
-    val cols = listOf("Flights" to "${s.flights}", "Airtime" to Passport.hoursText(s.airtimeS), "Sites" to "${s.sites}")
+    val cols = listOf(tr("Flights") to "${s.flights}", tr("Airtime") to Passport.hoursText(s.airtimeS), tr("Sites") to "${s.sites}")
     val w = (f.width - 2 * m) / 3
     cols.forEachIndexed { i, (k, v) ->
         val x = m + 40f + i * w
@@ -483,29 +484,29 @@ private fun renderSeasonCard(context: Context, s: Passport.SeasonStory, stampNam
     var y = top + 400f
     p.color = c.tx.toArgb()
     if (stampNames.isNotEmpty()) {
-        p.typeface = semi; p.textSize = 36f; p.color = c.mu.toArgb(); cv.drawText("Atlas stamps", m, y, p); y += 70f
+        p.typeface = semi; p.textSize = 36f; p.color = c.mu.toArgb(); cv.drawText(tr("Atlas stamps"), m, y, p); y += 70f
         p.typeface = heavy; p.textSize = 52f; p.color = c.tx.toArgb()
         stampNames.take(5).forEach { n ->
             p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = journeysColor(c).toArgb(); cv.drawCircle(m + 24f, y - 18f, 22f, p)
             p.style = Paint.Style.FILL; p.color = c.tx.toArgb(); cv.drawText(n, m + 70f, y, p); y += 76f
         }
-        if (stampNames.size > 5) { p.typeface = semi; p.textSize = 36f; cv.drawText("and ${stampNames.size - 5} more", m + 70f, y, p); y += 60f }
+        if (stampNames.size > 5) { p.typeface = semi; p.textSize = 36f; cv.drawText(tr("and {0} more", stampNames.size - 5), m + 70f, y, p); y += 60f }
     }
     if (s.goodCalls > 0 && y < f.height - 160f) {
         y += 20f; p.typeface = semi; p.textSize = 40f; p.color = c.tx.toArgb()
-        cv.drawText("Good Calls: ${s.goodCalls}", m, y, p)
+        cv.drawText(tr("Good Calls: {0}", s.goodCalls), m, y, p)
     }
     p.typeface = semi; p.textSize = 30f; p.color = c.mu.toArgb()
-    cv.drawText("Recorded with Garud", m, f.height - m, p)
+    cv.drawText(tr("Recorded with Garud"), m, f.height - m, p)
     return bmp
 }
 
 private fun shareSeasonImage(context: Context, file: File) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "My season").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    send.clipData = ClipData.newRawUri("My season", uri)
-    runCatching { context.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .putExtra(Intent.EXTRA_SUBJECT, tr("My season")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri(tr("My season"), uri)
+    runCatching { context.startActivity(Intent.createChooser(send, tr("Share")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 // ---------------------------------------------------------------- where you have flown (ground map)
@@ -553,6 +554,6 @@ fun WhereFlownSwitch(on: Boolean, onSet: (Boolean) -> Unit, modifier: Modifier =
     val inAir = rememberInAir(report)
     if (inAir) return
     BTile(modifier.widthIn(max = 260.dp), pad = 12.dp) {
-        Toggle("Where you have flown", if (on) "Your take-offs and stamps" else "Off", on, onSet)
+        Toggle(tr("Where you have flown"), if (on) tr("Your take-offs and stamps") else tr("Off"), on, onSet)
     }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Terrarium elevation tiles on the phone (I3, beta): files/terrain/12/x/y.png, downloaded with "Save map for
@@ -79,7 +80,7 @@ object TerrainStore : TerrainSource {
             try {
                 conn.connectTimeout = 10_000
                 conn.readTimeout = 20_000
-                conn.setRequestProperty("User-Agent", "Garud/${BuildConfig.VERSION_NAME} (Android)")
+                conn.setRequestProperty("User-Agent", tr("Garud/{0} (Android)", BuildConfig.VERSION_NAME))
                 if (conn.responseCode != 200) return false
                 f.parentFile?.mkdirs()
                 val tmp = File(f.parentFile, f.name + ".tmp")

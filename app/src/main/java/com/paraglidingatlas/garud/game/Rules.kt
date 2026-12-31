@@ -1,6 +1,7 @@
 package com.paraglidingatlas.garud.game
 
 import org.json.JSONObject
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0.2: rules as data (05, section 3.4). A rules file can add a trophy, a tier or new words; it cannot add a metric,
 // so it cannot add code or reward anything the app does not already count safely.
@@ -89,7 +90,7 @@ enum class Each(val wire: String) { SITE("site"), REGION("region"), SKILL("skill
  * the next item; Journeys shows earned items only (nothing before it is earned).
  */
 enum class Shelf(val wire: String, val label: String, val showsProgress: Boolean) {
-    CRAFT("craft", "Craft", true), JUDGEMENT("judgement", "Judgement", true), JOURNEYS("journeys", "Journeys", false);
+    CRAFT("craft", tr("Craft"), true), JUDGEMENT("judgement", tr("Judgement"), true), JOURNEYS("journeys", tr("Journeys"), false);
 
     companion object {
         fun of(wire: String?): Shelf? = entries.firstOrNull { it.wire == wire }
@@ -154,33 +155,33 @@ object Rules {
      */
     fun lint(text: String): List<String> {
         val problems = ArrayList<String>()
-        if (text.contains(EM_DASH)) problems += "an em-dash in the text"
-        Regex("http://[^\"\\s]*").findAll(text).forEach { problems += "a link that is not https: ${it.value}" }
-        val o = runCatching { JSONObject(text) }.getOrNull() ?: return problems + "not JSON"
-        if (o.optInt("version", 0) <= 0) problems += "no version"
-        val rules = o.optJSONArray("rules") ?: return problems + "no rules"
+        if (text.contains(EM_DASH)) problems += tr("an em-dash in the text")
+        Regex("http://[^\"\\s]*").findAll(text).forEach { problems += tr("a link that is not https: {0}", it.value) }
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return problems + tr("not JSON")
+        if (o.optInt("version", 0) <= 0) problems += tr("no version")
+        val rules = o.optJSONArray("rules") ?: return problems + tr("no rules")
         val ids = HashSet<String>()
         for (i in 0 until rules.length()) {
-            val r = rules.optJSONObject(i) ?: run { problems += "rule $i is not an object"; null } ?: continue
+            val r = rules.optJSONObject(i) ?: run { problems += tr("rule {0} is not an object", i); null } ?: continue
             val id = r.optString("id")
-            if (id.isBlank()) problems += "rule $i has no id"
-            if (!ids.add(id)) problems += "$id: id used twice"
+            if (id.isBlank()) problems += tr("rule {0} has no id", i)
+            if (!ids.add(id)) problems += tr("{0}: id used twice", id)
             val m = r.optString("metric")
-            if (Metric.of(m) == null) problems += "$id: metric \"$m\" is not in the vocabulary"
-            if (denied(m)) problems += "$id: metric \"$m\" is on the deny list"
-            if (r.has("scope") && Scope.entries.none { it.wire == r.optString("scope") }) problems += "$id: unknown scope"
+            if (Metric.of(m) == null) problems += tr("{0}: metric \"{1}\" is not in the vocabulary", id, m)
+            if (denied(m)) problems += tr("{0}: metric \"{1}\" is on the deny list", id, m)
+            if (r.has("scope") && Scope.entries.none { it.wire == r.optString("scope") }) problems += tr("{0}: unknown scope", id)
             // Review fix: a missing grade is no grade (never taken as green).
-            if (!r.has("grade") || Grade.entries.none { it.wire == r.optString("grade") }) problems += "$id: missing or unknown grade"
-            if (r.has("each") && Each.entries.none { it.wire == r.optString("each") }) problems += "$id: unknown each"
+            if (!r.has("grade") || Grade.entries.none { it.wire == r.optString("grade") }) problems += tr("{0}: missing or unknown grade", id)
+            if (r.has("each") && Each.entries.none { it.wire == r.optString("each") }) problems += tr("{0}: unknown each", id)
             val tiers = r.optJSONArray("tiers")?.let { a -> (0 until a.length()).map { a.optDouble(it) } }.orEmpty()
-            if (tiers.any { it.isNaN() || it <= 0 } || tiers.zipWithNext().any { (a, b) -> b <= a }) problems += "$id: tiers must be positive and rising"
-            if (r.has("atLeast") && !(r.optDouble("atLeast") > 0)) problems += "$id: atLeast must be positive"
-            if (r.optInt("rev", 1) < 1) problems += "$id: rev must be 1 or more"
+            if (tiers.any { it.isNaN() || it <= 0 } || tiers.zipWithNext().any { (a, b) -> b <= a }) problems += tr("{0}: tiers must be positive and rising", id)
+            if (r.has("atLeast") && !(r.optDouble("atLeast") > 0)) problems += tr("{0}: atLeast must be positive", id)
+            if (r.optInt("rev", 1) < 1) problems += tr("{0}: rev must be 1 or more", id)
             // G1: a shelf, when given, must be known; from version 2 every rule needs one. Stages must be known.
-            if (r.has("shelf") && Shelf.of(r.optString("shelf")) == null) problems += "$id: unknown shelf"
-            if (!r.has("shelf") && o.optInt("version", 0) >= 2) problems += "$id: no shelf"
-            r.optJSONArray("stages")?.let { a -> for (k in 0 until a.length()) if (PilotStage.of(a.optString(k)) == null) problems += "$id: unknown stage" }
-            if (r.optString("each") == Each.SKILL.wire && Metric.of(m) != Metric.LICENCE_SKILL) problems += "$id: each skill needs licence_skill_signed"
+            if (r.has("shelf") && Shelf.of(r.optString("shelf")) == null) problems += tr("{0}: unknown shelf", id)
+            if (!r.has("shelf") && o.optInt("version", 0) >= 2) problems += tr("{0}: no shelf", id)
+            r.optJSONArray("stages")?.let { a -> for (k in 0 until a.length()) if (PilotStage.of(a.optString(k)) == null) problems += tr("{0}: unknown stage", id) }
+            if (r.optString("each") == Each.SKILL.wire && Metric.of(m) != Metric.LICENCE_SKILL) problems += tr("{0}: each skill needs licence_skill_signed", id)
         }
         return problems
     }

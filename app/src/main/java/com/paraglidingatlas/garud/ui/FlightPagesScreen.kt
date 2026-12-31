@@ -53,6 +53,7 @@ import com.paraglidingatlas.garud.data.Wind
 import com.paraglidingatlas.garud.record.LiveState
 import kotlin.math.cos
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.3: choose and arrange the in-flight pages; 6.2's thermal assistant setting sits in the same Settings section.
 
@@ -71,7 +72,7 @@ fun FlightPagesScreen(onBack: () -> Unit) {
         onShare = { text ->
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(android.content.Intent.EXTRA_TEXT, text)
-            context.startActivity(android.content.Intent.createChooser(send, "Share flight pages"))
+            context.startActivity(android.content.Intent.createChooser(send, tr("Share flight pages")))
         }
     )
 }
@@ -97,9 +98,9 @@ fun FlightPagesContent(
         val e = editing
         if (e != null) CustomEditor(e, setup, glove, onChange) { editing = null }
         else {
-            ScreenHeader("Settings", "Flight pages", onBack)
-            Body("Pick the pages you swipe through in flight and their order. Task only shows while a task is set. " +
-                "At least one page stays on.", c.mu, 14.sp)
+            ScreenHeader(tr("Settings"), tr("Flight pages"), onBack)
+            Body(tr("Pick the pages you swipe through in flight and their order. Task only shows while a task is set. ") +
+                tr("At least one page stays on."), c.mu, 14.sp)
             setup.pages.forEachIndexed { i, slot ->
                 PageRow(slot.page, setup.labelOf(slot.page), slot.on, setup.canSwitchOff(slot.page), first = i == 0, last = i == setup.pages.lastIndex,
                     boxes = setup.boxesOf(slot.page).size,
@@ -110,35 +111,35 @@ fun FlightPagesContent(
             // Build 3: the two switches that change how the pages behave in flight.
             BTile(Modifier.fillMaxWidth(), pad = 12.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Toggle("Switch pages by itself",
-                        if (prefs.autoPage) "Circling opens Thermal, the glide goes back"
-                        else "Off: pages change only when you do it",
+                    Toggle(tr("Switch pages by itself"),
+                        if (prefs.autoPage) tr("Circling opens Thermal, the glide goes back")
+                        else tr("Off: pages change only when you do it"),
                         prefs.autoPage) { v -> onPrefs { it.copy(autoPage = v) } }
-                    Toggle("Phone held sideways",
-                        if (prefs.sideways) "Flight screen sideways, either way round"
-                        else "Off: the flight screen stays upright",
+                    Toggle(tr("Phone held sideways"),
+                        if (prefs.sideways) tr("Flight screen sideways, either way round")
+                        else tr("Off: the flight screen stays upright"),
                         prefs.sideways) { v -> onPrefs { it.copy(sideways = v) } }
                 }
             }
-            Body("With the switch on, circling takes you to the Thermal page; 20 seconds into the glide you are back on the page " +
-                "you came from, or on Glide. A page you swipe to yourself is left alone. Sideways turns only the flight screen.", c.mu, 13.sp)
+            Body(tr("With the switch on, circling takes you to the Thermal page; 20 seconds into the glide you are back on the page ") +
+                tr("you came from, or on Glide. A page you swipe to yourself is left alone. Sideways turns only the flight screen."), c.mu, 13.sp)
             Spacer(Modifier.height(4.dp))
-            Kicker("Preview with sample numbers, circling. Swipe or tap the tabs. No task in the preview.")
+            Kicker(tr("Preview with sample numbers, circling. Swipe or tap the tabs. No task in the preview."))
             Box(Modifier.fillMaxWidth().height(640.dp).clip(RoundedCornerShape(26.dp))) {
                 key(setup, glove, assistMode, northUp) { PreviewFlight(setup, glove, assistMode, northUp) }
             }
             // Build 2: the competition setup in one tap.
-            WidePill("Competition setup", { confirmComp = true })
-            Body("Task, a page of race boxes (time to start, next turnpoint, end of speed, task speed, glide to goal, " +
-                "arrival, altitude, nearest airspace), Thermal, Glide and Map. Change any of it afterwards.", c.mu, 13.sp)
-            WidePill("Reset to the standard pages", { confirmReset = true })
+            WidePill(tr("Competition setup"), { confirmComp = true })
+            Body(tr("Task, a page of race boxes (time to start, next turnpoint, end of speed, task speed, glide to goal, ") +
+                tr("arrival, altitude, nearest airspace), Thermal, Glide and Map. Change any of it afterwards."), c.mu, 13.sp)
+            WidePill(tr("Reset to the standard pages"), { confirmReset = true })
             SetupsTile(setup, prefs, onPrefs, onChange, onShare)
             Spacer(Modifier.height(12.dp))
         }
     }
     if (confirmComp) BentoConfirm(
-        "Use the competition setup?", "It replaces your page order and the boxes on Custom 1. Custom 2 and 3 keep their boxes, switched off.",
-        "Use it", "Keep mine",
+        tr("Use the competition setup?"), tr("It replaces your page order and the boxes on Custom 1. Custom 2 and 3 keep their boxes, switched off."),
+        tr("Use it"), tr("Keep mine"),
         onConfirm = {
             confirmComp = false
             onChange(FlightPagesSetup.COMPETITION.copy(boxes = listOf(FlightPagesSetup.COMPETITION_BOXES, setup.boxesOf(FlightPage.CUSTOM2), setup.boxesOf(FlightPage.CUSTOM3))))
@@ -146,8 +147,8 @@ fun FlightPagesContent(
         onDismiss = { confirmComp = false }
     )
     if (confirmReset) BentoConfirm(
-        "Reset flight pages?", "Back to the pages Garud started with. The custom pages go back to their standard boxes.",
-        "Reset", "Keep mine", onConfirm = { confirmReset = false; onReset() }, onDismiss = { confirmReset = false }
+        tr("Reset flight pages?"), tr("Back to the pages Garud started with. The custom pages go back to their standard boxes."),
+        tr("Reset"), tr("Keep mine"), onConfirm = { confirmReset = false; onReset() }, onDismiss = { confirmReset = false }
     )
 }
 
@@ -165,24 +166,24 @@ private fun PageRow(
                     Text(label, color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                     Kicker(pageNote(page, boxes))
                 }
-                Arrow("↑", "Move $label up", !first) { onMove(-1) }
+                Arrow("↑", tr("Move {0} up", label), !first) { onMove(-1) }
                 Spacer(Modifier.width(6.dp))
-                Arrow("↓", "Move $label down", !last) { onMove(1) }
+                Arrow("↓", tr("Move {0} down", label), !last) { onMove(1) }
                 Spacer(Modifier.width(10.dp))
                 OnOff(on, enabled = !on || canOff, label = label) { onSwitch(it) }
             }
-            if (page.custom) Row { Pill("Edit boxes", onEdit, strong = true) }
+            if (page.custom) Row { Pill(tr("Edit boxes"), onEdit, strong = true) }
         }
     }
 }
 
 private fun pageNote(p: FlightPage, boxes: Int): String = when (p) {
-    FlightPage.THERMAL -> "Climb, vario ring or thermal assistant, pulse"
-    FlightPage.GLIDE -> "Glide ratio, speed to fly, goal or take-off"
-    FlightPage.TASK -> "Only while a task is set"
-    FlightPage.MAP -> "Map with track, goal and airspace"
-    FlightPage.VARIO -> "One huge climb number, 30 s average, altitude"
-    FlightPage.SIMPLE -> "Climb, height, speed, the way back, time and wind"
+    FlightPage.THERMAL -> tr("Climb, vario ring or thermal assistant, pulse")
+    FlightPage.GLIDE -> tr("Glide ratio, speed to fly, goal or take-off")
+    FlightPage.TASK -> tr("Only while a task is set")
+    FlightPage.MAP -> tr("Map with track, goal and airspace")
+    FlightPage.VARIO -> tr("One huge climb number, 30 s average, altitude")
+    FlightPage.SIMPLE -> tr("Climb, height, speed, the way back, time and wind")
     else -> if (boxes == 1) "1 box" else "$boxes boxes"
 }
 
@@ -217,34 +218,34 @@ private fun ColumnScope.CustomEditor(page: FlightPage, setup: FlightPagesSetup, 
     var sel by remember(page) { mutableIntStateOf(if (boxes.isEmpty()) -1 else 0) }
     val at = sel.coerceAtMost(boxes.lastIndex)
     fun set(list: List<PageBox>) = onChange(setup.withBoxes(page, list))
-    ScreenHeader("Flight pages", setup.labelOf(page), onDone)
+    ScreenHeader(tr("Flight pages"), setup.labelOf(page), onDone)
     var name by remember(page) { mutableStateOf(setup.nameOf(page)) }
-    BentoField("Name on the tab", name, { name = it.take(FlightPagesSetup.NAME_MAX); onChange(setup.withName(page, it)) }, page.tab)
-    Body("Tap a box, then choose what it shows, how wide and how high. Boxes fill the rows in order; the page holds four normal rows.", c.mu, 14.sp)
+    BentoField(tr("Name on the tab"), name, { name = it.take(FlightPagesSetup.NAME_MAX); onChange(setup.withName(page, it)) }, page.tab)
+    Body(tr("Tap a box, then choose what it shows, how wide and how high. Boxes fill the rows in order; the page holds four normal rows."), c.mu, 14.sp)
     Box(Modifier.fillMaxWidth().height(480.dp)) {
         CustomPage(boxes, BoxInputs.SAMPLE, glove, onBox = { sel = it }, selected = at)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PageGrid.toAdd(boxes, BoxValue.ALTITUDE)?.let { add -> Pill("Add a box", { set(boxes + add); sel = boxes.size }, strong = true) }
+        PageGrid.toAdd(boxes, BoxValue.ALTITUDE)?.let { add -> Pill(tr("Add a box"), { set(boxes + add); sel = boxes.size }, strong = true) }
         if (at in boxes.indices) {
-            Pill("Remove", { set(boxes.filterIndexed { i, _ -> i != at }); sel = if (boxes.size > 1) (at - 1).coerceAtLeast(0) else -1 })
-            if (at > 0) Pill("Earlier", { set(boxes.swap(at, at - 1)); sel = at - 1 })
-            if (at < boxes.lastIndex) Pill("Later", { set(boxes.swap(at, at + 1)); sel = at + 1 })
+            Pill(tr("Remove"), { set(boxes.filterIndexed { i, _ -> i != at }); sel = if (boxes.size > 1) (at - 1).coerceAtLeast(0) else -1 })
+            if (at > 0) Pill(tr("Earlier"), { set(boxes.swap(at, at - 1)); sel = at - 1 })
+            if (at < boxes.lastIndex) Pill(tr("Later"), { set(boxes.swap(at, at + 1)); sel = at + 1 })
         }
     }
     val b = boxes.getOrNull(at)
     if (b != null) BTile(Modifier.fillMaxWidth(), pad = 12.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             fun resized(n: PageBox) = boxes.toMutableList().also { it[at] = n }
-            Text("Box ${at + 1}: ${b.value.label}", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Text(tr("Box {0}: {1}", at + 1, b.value.label), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             // Build 3: a third, half, two thirds or the whole row; short, normal or tall. A size with no room is greyed.
-            Kicker("Width")
-            SizeRow(listOf("Third" to 2, "Half" to 3, "Two thirds" to 4, "Whole row" to 6), b.span,
+            Kicker(tr("Width"))
+            SizeRow(listOf(tr("Third") to 2, tr("Half") to 3, tr("Two thirds") to 4, tr("Whole row") to 6), b.span,
                 fits = { PageGrid.fits(resized(b.sized(span = it))) }) { set(resized(b.sized(span = it))) }
-            Kicker("Height")
-            SizeRow(listOf("Short" to PageBox.SHORT, "Normal" to PageBox.NORMAL, "Tall" to PageBox.TALL), b.units,
+            Kicker(tr("Height"))
+            SizeRow(listOf(tr("Short") to PageBox.SHORT, tr("Normal") to PageBox.NORMAL, tr("Tall") to PageBox.TALL), b.units,
                 fits = { PageGrid.fits(resized(b.sized(height = it))) }) { set(resized(b.sized(height = it))) }
-            Kicker("Shows")
+            Kicker(tr("Shows"))
             BoxValue.entries.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { v ->
@@ -264,7 +265,7 @@ private fun ColumnScope.CustomEditor(page: FlightPage, setup: FlightPagesSetup, 
             }
         }
     }
-    WidePill("Done", onDone)
+    WidePill(tr("Done"), onDone)
     Spacer(Modifier.height(12.dp))
 }
 
@@ -300,42 +301,42 @@ private fun SetupsTile(
     var loading by remember { mutableStateOf(false) }
     var use by remember { mutableStateOf<SetupShare.Saved?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
-    Text("Save and share", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Save and share"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     BTile(Modifier.fillMaxWidth(), pad = 12.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Body("Keep these pages under a name, for example one setup for competitions and one for evening flights. " +
-                "Up to ${SetupShare.MAX_SAVED}; saving a name again replaces it.", c.mu, 13.sp)
-            BentoField("Name", name, { name = it.take(FlightPagesSetup.NAME_MAX) }, "Competition", onTile = true)
-            WidePill("Save these pages", {
-                val n = FlightPagesSetup.cleanName(name).ifBlank { "My setup" }
+            Body(tr("Keep these pages under a name, for example one setup for competitions and one for evening flights. ") +
+                tr("Up to {0}; saving a name again replaces it.", SetupShare.MAX_SAVED), c.mu, 13.sp)
+            BentoField(tr("Name"), name, { name = it.take(FlightPagesSetup.NAME_MAX) }, tr("Competition"), onTile = true)
+            WidePill(tr("Save these pages"), {
+                val n = FlightPagesSetup.cleanName(name).ifBlank { tr("My setup") }
                 onPrefs { it.copy(savedSetups = SetupShare.save(it.savedSetups, n, setup)) }
-                said = "Saved as \"$n\"."; name = ""
+                said = tr("Saved as \"{0}\".", n); name = ""
             }, strong = true)
             saved.forEach { sv ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(sv.name, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                         maxLines = 1, modifier = Modifier.weight(1f))
-                    Pill("Use", { use = sv }, strong = true)
-                    Pill("Remove", { onPrefs { it.copy(savedSetups = SetupShare.remove(it.savedSetups, sv.name)) } })
+                    Pill(tr("Use"), { use = sv }, strong = true)
+                    Pill(tr("Remove"), { onPrefs { it.copy(savedSetups = SetupShare.remove(it.savedSetups, sv.name)) } })
                 }
             }
-            WidePill("Send these pages to another pilot", { onShare(SetupShare.toText(setup)) })
-            WidePill(if (loading) "Close" else "Load a setup someone sent", { loading = !loading; said = null })
+            WidePill(tr("Send these pages to another pilot"), { onShare(SetupShare.toText(setup)) })
+            WidePill(if (loading) tr("Close") else tr("Load a setup someone sent"), { loading = !loading; said = null })
             if (loading) {
-                BentoField("Paste the message here", paste, { paste = it }, SetupShare.PREFIX + "…", onTile = true)
+                BentoField(tr("Paste the message here"), paste, { paste = it }, SetupShare.PREFIX + "…", onTile = true)
                 val got = remember(paste) { SetupShare.fromText(paste) }
-                if (paste.isNotBlank() && got == null) Body("No Garud setup in this text. Paste the whole message.", c.warn, 13.sp)
-                if (got != null) WidePill("Use the pasted setup", {
-                    onChange(got); paste = ""; loading = false; said = "Loaded. Your pages above now follow it."
+                if (paste.isNotBlank() && got == null) Body(tr("No Garud setup in this text. Paste the whole message."), c.warn, 13.sp)
+                if (got != null) WidePill(tr("Use the pasted setup"), {
+                    onChange(got); paste = ""; loading = false; said = tr("Loaded. Your pages above now follow it.")
                 }, strong = true)
             }
             said?.let { Body(it, c.ok, 13.sp, FontWeight.Bold) }
         }
     }
     use?.let { sv ->
-        BentoConfirm("Use \"${sv.name}\"?", "It replaces your page order, the boxes and the names of the custom pages. Save the present pages first if you want them back.",
-            "Use it", "Keep mine",
-            onConfirm = { onChange(FlightPagesSetup.decode(sv.code)); said = "Now using \"${sv.name}\"."; use = null },
+        BentoConfirm(tr("Use \"{0}\"?", sv.name), tr("It replaces your page order, the boxes and the names of the custom pages. Save the present pages first if you want them back."),
+            tr("Use it"), tr("Keep mine"),
+            onConfirm = { onChange(FlightPagesSetup.decode(sv.code)); said = tr("Now using \"{0}\".", sv.name); use = null },
             onDismiss = { use = null })
     }
 }
@@ -385,18 +386,18 @@ fun FlightPagesSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onFli
     val c = LocalBento.current
     val setup = remember(prefs.flightPages, prefs.pilotLevel) { FlightPagesSetup.decode(prefs.flightPages, prefs.pilotLevel) }
     Spacer(Modifier.height(4.dp))
-    Text("Flight pages", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Flight pages"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Body(setup.pages.filter { it.on }.joinToString(", ") { it.page.label + if (it.page == FlightPage.TASK) " (with a task)" else "" },
+        Body(setup.pages.filter { it.on }.joinToString(", ") { it.page.label + if (it.page == FlightPage.TASK) tr(" (with a task)") else "" },
             c.tx, 15.sp, FontWeight.Bold)
-        WidePill("Choose flight pages", onFlightPages)
-        Kicker("Thermal assistant")
+        WidePill(tr("Choose flight pages"), onFlightPages)
+        Kicker(tr("Thermal assistant"))
         val mode = AssistMode.of(prefs.thermalAssist)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg).padding(3.dp)) {
-            listOf(AssistMode.CIRCLING to "When circling", AssistMode.ALWAYS to "Always", AssistMode.OFF to "Off").forEach { (m, label) ->
+            listOf(AssistMode.CIRCLING to tr("When circling"), AssistMode.ALWAYS to tr("Always"), AssistMode.OFF to tr("Off")).forEach { (m, label) ->
                 val on = m == mode
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) c.tx else Color.Transparent)
@@ -405,13 +406,13 @@ fun FlightPagesSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onFli
                 ) { Text(label, color = if (on) c.bg else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
             }
         }
-        Toggle("North up", if (prefs.thermalAssistNorthUp) "North at the top" else "Off: track up, the way you fly points up",
+        Toggle(tr("North up"), if (prefs.thermalAssistNorthUp) tr("North at the top") else tr("Off: track up, the way you fly points up"),
             prefs.thermalAssistNorthUp) { v -> onChange { it.copy(thermalAssistNorthUp = v) } }
         Body(when (mode) {
-            AssistMode.CIRCLING -> "On the Thermal page it takes the vario ring's place while you circle; the ring comes back after 20 s of gliding. "
-            AssistMode.ALWAYS -> "Always in place of the vario ring on the Thermal page. "
-            AssistMode.OFF -> "Off: the Thermal page keeps its vario ring. "
-        } + "It shows your last circles from above with the drift taken out, coloured by climb, and where the lift was strongest. " +
-            "The climb number is never covered.", c.mu, 12.sp)
+            AssistMode.CIRCLING -> tr("On the Thermal page it takes the vario ring's place while you circle; the ring comes back after 20 s of gliding. ")
+            AssistMode.ALWAYS -> tr("Always in place of the vario ring on the Thermal page. ")
+            AssistMode.OFF -> tr("Off: the Thermal page keeps its vario ring. ")
+        } + tr("It shows your last circles from above with the drift taken out, coloured by climb, and where the lift was strongest. ") +
+            tr("The climb number is never covered."), c.mu, 12.sp)
     }
 }

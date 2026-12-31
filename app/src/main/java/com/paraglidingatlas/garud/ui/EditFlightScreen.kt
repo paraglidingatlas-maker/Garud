@@ -46,6 +46,7 @@ import com.paraglidingatlas.garud.data.SiteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the edit screen needs, read on IO. */
 private class EditData(val entry: LogbookEntry, val sites: List<String>, val wings: List<String>, val cut: CutData? = null)
@@ -113,14 +114,14 @@ fun EditFlightContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(entry?.let { formatDate(it.startMs) } ?: "Logbook", "Edit flight", onBack)
+        ScreenHeader(entry?.let { formatDate(it.startMs) } ?: tr("Logbook"), tr("Edit flight"), onBack)
         Spacer(Modifier.height(2.dp))
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This flight could not be opened."), c.tx) }
             return@Column
         }
         if (entry == null) {
-            Body("Loading…", c.mu)
+            Body(tr("Loading…"), c.mu)
             return@Column
         }
         var site by remember(entry.id) { mutableStateOf(entry.site) }
@@ -129,28 +130,28 @@ fun EditFlightContent(
 
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BentoField("Site", site, { site = it.take(80) }, "e.g. Kerio View", onTile = true)
+                BentoField(tr("Site"), site, { site = it.take(80) }, tr("e.g. Kerio View"), onTile = true)
                 if (siteSuggestions.isNotEmpty()) {
-                    Kicker("Nearest")
+                    Kicker(tr("Nearest"))
                     Suggestions(siteSuggestions, site) { site = it }
                 }
             }
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BentoField("Wing", wing, { wing = it.take(80) }, "e.g. Advance Iota 2 26", onTile = true)
+                BentoField(tr("Wing"), wing, { wing = it.take(80) }, tr("e.g. Advance Iota 2 26"), onTile = true)
                 if (wingSuggestions.isNotEmpty()) {
-                    Kicker("Your wings")
+                    Kicker(tr("Your wings"))
                     Suggestions(wingSuggestions, wing) { wing = it }
                 }
-                if (!entry.imported) Kicker("Also used as the glider in the IGC file you share.")
+                if (!entry.imported) Kicker(tr("Also used as the glider in the IGC file you share."))
             }
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Kicker("Notes")
+                Kicker(tr("Notes"))
                 Box(Modifier.fillMaxWidth().heightIn(min = 120.dp).clip(RoundedCornerShape(16.dp)).background(c.bg).padding(14.dp)) {
-                    if (text.isEmpty()) Text("Conditions, what went well, what to work on", color = c.mu.copy(alpha = 0.7f),
+                    if (text.isEmpty()) Text(tr("Conditions, what went well, what to work on"), color = c.mu.copy(alpha = 0.7f),
                         fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                     BasicTextField(
                         text, { text = it.take(4000) },
@@ -160,7 +161,7 @@ fun EditFlightContent(
                 }
             }
         }
-        WidePill("Save", { onSave(site, wing, text) }, strong = true)
+        WidePill(tr("Save"), { onSave(site, wing, text) }, strong = true)
         if (cut != null && !entry.sample) CutRecordingTile(cut, onCut, onUndoCut) // G0, E4
         Spacer(Modifier.height(16.dp))
     }

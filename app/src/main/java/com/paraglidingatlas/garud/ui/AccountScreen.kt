@@ -40,6 +40,7 @@ import com.paraglidingatlas.garud.data.LiveResult
 import com.paraglidingatlas.garud.data.ShareCard
 import com.paraglidingatlas.garud.data.SyncStatus
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Where the sign-in is: asking for the email, or for the code that was sent to [email]. */
 data class SignInStep(val email: String = "", val code: String = "", val codeSent: Boolean = false)
@@ -73,8 +74,8 @@ fun AccountScreen(onBack: () -> Unit) {
         val email = Account.cleanEmail(step.email)
         val api = AccountStore.api
         when {
-            api == null -> note = "Accounts are not set up in this build."
-            email == null -> note = "Check the email address."
+            api == null -> note = tr("Accounts are not set up in this build.")
+            email == null -> note = tr("Check the email address.")
             else -> {
                 busy = true; note = ""
                 scope.launch {
@@ -92,7 +93,7 @@ fun AccountScreen(onBack: () -> Unit) {
     fun signIn() {
         val email = Account.cleanEmail(step.email)
         val code = Account.cleanCode(step.code)
-        if (email == null || code == null) { note = "Type the code from the email: digits only."; return }
+        if (email == null || code == null) { note = tr("Type the code from the email: digits only."); return }
         busy = true; note = ""
         scope.launch {
             val r = CloudSync.signIn(context, email, code)
@@ -117,7 +118,7 @@ fun AccountScreen(onBack: () -> Unit) {
         onFetchSettings = {
             if (!busy) { busy = true; note = ""; scope.launch { note = CloudSync.fetchSettings(context); busy = false } }
         },
-        onOpenPage = { p -> if (!openLink(context, p.url)) note = "No browser on this phone could open the page." },
+        onOpenPage = { p -> if (!openLink(context, p.url)) note = tr("No browser on this phone could open the page.") },
         onRemovePage = { removePage = it },
         onSignOut = { confirmSignOut = true },
         onDelete = { confirmDelete = true },
@@ -126,9 +127,9 @@ fun AccountScreen(onBack: () -> Unit) {
 
     removePage?.let { p ->
         BentoConfirm(
-            title = "Remove this page from the web?",
-            text = "${p.site.ifBlank { "Flight" }}, ${p.date}. The link stops working for everyone who has it. The flight stays in your logbook.",
-            confirm = "Remove from the web", dismiss = "Keep it",
+            title = tr("Remove this page from the web?"),
+            text = tr("{0}, {1}. The link stops working for everyone who has it. The flight stays in your logbook.", p.site.ifBlank { tr("Flight") }, p.date),
+            confirm = tr("Remove from the web"), dismiss = tr("Keep it"),
             onConfirm = {
                 removePage = null
                 scope.launch {
@@ -141,26 +142,26 @@ fun AccountScreen(onBack: () -> Unit) {
     }
     if (confirmSignOut) {
         BentoConfirm(
-            title = "Sign out on this phone?",
-            text = "Copying to the cloud stops. Your flights stay on this phone and in the cloud, and you can sign in again at any time.",
-            confirm = "Sign out", dismiss = "Stay signed in",
+            title = tr("Sign out on this phone?"),
+            text = tr("Copying to the cloud stops. Your flights stay on this phone and in the cloud, and you can sign in again at any time."),
+            confirm = tr("Sign out"), dismiss = tr("Stay signed in"),
             onConfirm = { confirmSignOut = false; scope.launch { CloudSync.signOut(context) } },
             onDismiss = { confirmSignOut = false }
         )
     }
     if (confirmDelete) {
         BentoConfirm(
-            title = "Delete your account and everything in the cloud?",
-            text = "Every flight copy, your settings copy and your flight pages on the web are removed for good, and the account is closed. " +
-                "The flights on this phone stay. This cannot be undone.",
-            confirm = "Delete it all", dismiss = "Keep my account",
+            title = tr("Delete your account and everything in the cloud?"),
+            text = tr("Every flight copy, your settings copy and your flight pages on the web are removed for good, and the account is closed. ") +
+                tr("The flights on this phone stay. This cannot be undone."),
+            confirm = tr("Delete it all"), dismiss = tr("Keep my account"),
             onConfirm = {
                 confirmDelete = false
                 busy = true; note = ""
                 scope.launch {
                     val r = CloudSync.deleteAccount(context)
                     busy = false
-                    if (r is LiveResult.Failed) note = "Not deleted yet. " + Account.words(r)
+                    if (r is LiveResult.Failed) note = tr("Not deleted yet. ") + Account.words(r)
                 }
             },
             onDismiss = { confirmDelete = false }
@@ -183,7 +184,7 @@ fun AccountContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Settings", "Account and cloud", onBack)
+        ScreenHeader(tr("Settings"), tr("Account and cloud"), onBack)
         Spacer(Modifier.height(2.dp))
         val s = state.session
         if (s == null) SignedOut(state, step, busy, note, configured, onEmail, onCode, onSendCode, onSignIn, onOtherEmail)
@@ -202,37 +203,37 @@ private fun SignedOut(
     if (state.note.isNotEmpty()) BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx) { Body(state.note, c.tx, 15.sp, FontWeight.SemiBold) }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("You do not need an account")
-            Body("Garud works fully without one. An account keeps a second copy of your logbook in the cloud, so a lost or new phone gets your flights back.", c.tx, 15.sp, FontWeight.SemiBold)
-            Body("Copied after you sign in: every real flight as the export zip keeps it (track, data, notes, voice notes), and, if you leave it on, your settings, gear log, places and tasks. " +
-                "Stored in the EU, private to your account: no other pilot can open it. Live tracking links and tour groups are not copied.", c.mu, 13.sp)
-            Body("No flight or setting is sent before you sign in. The flights and settings on this phone are copied into the account you sign in to. " +
-                "You can delete the account and everything in the cloud at any time, here or on the web.", c.mu, 13.sp)
+            Kicker(tr("You do not need an account"))
+            Body(tr("Garud works fully without one. An account keeps a second copy of your logbook in the cloud, so a lost or new phone gets your flights back."), c.tx, 15.sp, FontWeight.SemiBold)
+            Body(tr("Copied after you sign in: every real flight as the export zip keeps it (track, data, notes, voice notes), and, if you leave it on, your settings, gear log, places and tasks. ") +
+                tr("Stored in the EU, private to your account: no other pilot can open it. Live tracking links and tour groups are not copied."), c.mu, 13.sp)
+            Body(tr("No flight or setting is sent before you sign in. The flights and settings on this phone are copied into the account you sign in to. ") +
+                tr("You can delete the account and everything in the cloud at any time, here or on the web."), c.mu, 13.sp)
         }
     }
     if (!configured) {
-        BTile(Modifier.fillMaxWidth()) { Body("Accounts are not set up in this build.", c.tx, 15.sp, FontWeight.SemiBold) }
+        BTile(Modifier.fillMaxWidth()) { Body(tr("Accounts are not set up in this build."), c.tx, 15.sp, FontWeight.SemiBold) }
         return
     }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!step.codeSent) {
-                BentoField("Your email", step.email, onEmail, hint = "name@example.com", keyboard = KeyboardType.Email, onTile = true)
-                Body("Garud emails you a one-time code. No password.", c.mu, 13.sp)
+                BentoField(tr("Your email"), step.email, onEmail, hint = "name@example.com", keyboard = KeyboardType.Email, onTile = true)
+                Body(tr("Garud emails you a one-time code. No password."), c.mu, 13.sp)
             } else {
-                Kicker("Code sent to")
+                Kicker(tr("Code sent to"))
                 Body(step.email, c.tx, 16.sp, FontWeight.Bold)
-                BentoField("The code from the email", step.code, onCode, hint = "digits", keyboard = KeyboardType.Number, onTile = true)
-                Body("It can take a minute and may land in spam. Ask for a new one if it does not come.", c.mu, 13.sp)
+                BentoField(tr("The code from the email"), step.code, onCode, hint = "digits", keyboard = KeyboardType.Number, onTile = true)
+                Body(tr("It can take a minute and may land in spam. Ask for a new one if it does not come."), c.mu, 13.sp)
             }
         }
     }
-    if (busy) BTile(Modifier.fillMaxWidth()) { Body("Working…", c.mu) }
-    else if (!step.codeSent) WidePill("Send me a code", onSendCode, strong = true)
+    if (busy) BTile(Modifier.fillMaxWidth()) { Body(tr("Working…"), c.mu) }
+    else if (!step.codeSent) WidePill(tr("Send me a code"), onSendCode, strong = true)
     else {
-        WidePill("Sign in", onSignIn, strong = true)
-        WidePill("Send a new code", onSendCode)
-        WidePill("Use another email", onOtherEmail)
+        WidePill(tr("Sign in"), onSignIn, strong = true)
+        WidePill(tr("Send a new code"), onSendCode)
+        WidePill(tr("Use another email"), onOtherEmail)
     }
     if (note.isNotEmpty()) Body(note, c.tx, 15.sp, FontWeight.Bold)
 }
@@ -246,49 +247,49 @@ private fun SignedIn(
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Kicker("Signed in as", Color(0xFF9BA3AF))
+            Kicker(tr("Signed in as"), Color(0xFF9BA3AF))
             // The phone's own font: Inter Tight joins some letter pairs in an address.
             Text(email, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                if (state.lastSyncMs == 0L) "Not copied yet"
-                else (if (state.cloudFlights == 1) "1 flight" else "${state.cloudFlights} flights") + " in the cloud",
+                if (state.lastSyncMs == 0L) tr("Not copied yet")
+                else (if (state.cloudFlights == 1) "1 flight" else "${state.cloudFlights} flights") + tr(" in the cloud"),
                 color = Color.White, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight
             )
             if (state.lastSyncMs > 0L) Body(
                 Account.sizeText(state.cloudBytes) + (if (state.cloudMaxBytes > 0) " of ${Account.sizeText(state.cloudMaxBytes)}" else "") +
-                    " · last copied ${ShareCard.dateText(state.lastSyncMs)}", Color(0xFF9BA3AF), 13.sp)
+                    tr(" · last copied {0}", ShareCard.dateText(state.lastSyncMs)), Color(0xFF9BA3AF), 13.sp)
         }
     }
     when {
-        sync.running -> BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx) { Body(sync.text.ifEmpty { "Working…" }, c.tx, 15.sp, FontWeight.SemiBold) }
-        busy -> BTile(Modifier.fillMaxWidth()) { Body("Working…", c.mu) }
-        else -> WidePill("Sync now", onSyncNow, strong = true)
+        sync.running -> BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx) { Body(sync.text.ifEmpty { tr("Working…") }, c.tx, 15.sp, FontWeight.SemiBold) }
+        busy -> BTile(Modifier.fillMaxWidth()) { Body(tr("Working…"), c.mu) }
+        else -> WidePill(tr("Sync now"), onSyncNow, strong = true)
     }
     val line = note.ifEmpty { state.note }
     if (line.isNotEmpty() && !sync.running) Body(line, c.tx, 15.sp, FontWeight.Bold)
 
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Kicker("How it copies")
-            Toggle("Only on Wi-Fi", if (state.wifiOnly) "Mobile data is not used, except for \"Sync now\"" else "Mobile data is used too", state.wifiOnly, onWifiOnly)
-            Toggle("Copy my settings too", if (state.syncSettings) "Settings, SOS contact, gear, places, tasks" else "Only flights are copied", state.syncSettings, onSyncSettings)
-            Body("Copies when Garud is open, never while a flight is being recorded. A flight you delete here while signed in is removed from the cloud at the next copy. " +
-                "Sample flights are never copied.", c.mu, 13.sp)
+            Kicker(tr("How it copies"))
+            Toggle(tr("Only on Wi-Fi"), if (state.wifiOnly) tr("Mobile data is not used, except for \"Sync now\"") else tr("Mobile data is used too"), state.wifiOnly, onWifiOnly)
+            Toggle(tr("Copy my settings too"), if (state.syncSettings) tr("Settings, SOS contact, gear, places, tasks") else tr("Only flights are copied"), state.syncSettings, onSyncSettings)
+            Body(tr("Copies when Garud is open, never while a flight is being recorded. A flight you delete here while signed in is removed from the cloud at the next copy. ") +
+                tr("Sample flights are never copied."), c.mu, 13.sp)
         }
     }
-    if (!sync.running && !busy) WidePill("Get my settings from the cloud", onFetchSettings)
+    if (!sync.running && !busy) WidePill(tr("Get my settings from the cloud"), onFetchSettings)
 
     if (pages.isNotEmpty()) {
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Kicker("Your flight pages on the web")
+                Kicker(tr("Your flight pages on the web"))
                 pages.forEach { p ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Body(listOf(p.site.ifBlank { "Flight" }, p.date).filter { it.isNotBlank() }.joinToString(", "), c.tx, 15.sp, FontWeight.Bold)
-                        Body("On the web until ${ShareCard.dateText(p.untilMs)}", c.mu, 13.sp)
-                        Pill("Open the page", { onOpenPage(p) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                        Pill("Remove from the web", { onRemovePage(p) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                        Body(listOf(p.site.ifBlank { tr("Flight") }, p.date).filter { it.isNotBlank() }.joinToString(", "), c.tx, 15.sp, FontWeight.Bold)
+                        Body(tr("On the web until {0}", ShareCard.dateText(p.untilMs)), c.mu, 13.sp)
+                        Pill(tr("Open the page"), { onOpenPage(p) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                        Pill(tr("Remove from the web"), { onRemovePage(p) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                     }
                 }
             }
@@ -296,12 +297,12 @@ private fun SignedIn(
     }
 
     if (!sync.running && !busy) {
-        WidePill("Sign out", onSignOut)
-        WidePill("Delete my account and cloud data", onDelete, color = c.pulse)
+        WidePill(tr("Sign out"), onSignOut)
+        WidePill(tr("Delete my account and cloud data"), onDelete, color = c.pulse)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Body("Deleting removes every copy in the cloud and closes the account. Flights on this phone stay. The same can be done without the app:", c.mu, 13.sp)
-        Pill("Open the account page on the web", onWeb, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Body(tr("Deleting removes every copy in the cloud and closes the account. Flights on this phone stay. The same can be done without the app:"), c.mu, 13.sp)
+        Pill(tr("Open the account page on the web"), onWeb, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
     }
 }
 
@@ -311,14 +312,14 @@ fun AccountSection(onAccount: () -> Unit) {
     val c = LocalBento.current
     val state by AccountStore.state.collectAsState()
     Spacer(Modifier.height(4.dp))
-    Text("Account and cloud", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+    Text(tr("Account and cloud"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Pill(if (state.signedIn) "Your account" else "Sign in (optional)", onAccount, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Pill(if (state.signedIn) tr("Your account") else tr("Sign in (optional)"), onAccount, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         Body(
-            if (state.signedIn) "Signed in. Your flights are copied to the cloud when Garud is open."
-            else "A second copy of your logbook in the cloud, for a lost or new phone. Garud works without it.", c.mu, 12.sp)
+            if (state.signedIn) tr("Signed in. Your flights are copied to the cloud when Garud is open.")
+            else tr("A second copy of your logbook in the cloud, for a lost or new phone. Garud works without it."), c.mu, 12.sp)
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /** A rounded Bento tile of any size, for screens laid out by hand rather than on the home grid. */
 @Composable
@@ -85,7 +86,7 @@ fun ScreenHeader(kicker: String, title: String, onBack: (() -> Unit)?, trailing:
     val c = LocalBento.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            RoundButton("‹", "Back", onBack)
+            RoundButton("‹", tr("Back"), onBack)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {

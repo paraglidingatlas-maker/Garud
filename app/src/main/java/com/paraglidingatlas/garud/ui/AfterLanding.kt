@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * True when [flight] is the newest of its kind (real, or sample and simulated) in the logbook, so it is
@@ -74,7 +75,7 @@ fun rememberIsLatest(flight: Flight): Boolean {
 fun RetrieveButton(latest: Boolean, onRetrieve: () -> Unit) {
     if (!latest) return
     TourLandedButtons() // Wave 3, T1: "Landed OK" / "Need pickup" for a pilot in a tour group
-    WidePill("Send to retrieve", onRetrieve, strong = true)
+    WidePill(tr("Send to retrieve"), onRetrieve, strong = true)
 }
 
 /**
@@ -96,8 +97,8 @@ fun TourLandedButtons() {
     val alarm = open.isNotEmpty() || crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(
-            com.paraglidingatlas.garud.data.PilotState.LANDED_OK to "Landed OK",
-            com.paraglidingatlas.garud.data.PilotState.NEED_PICKUP to "Need pickup"
+            com.paraglidingatlas.garud.data.PilotState.LANDED_OK to tr("Landed OK"),
+            com.paraglidingatlas.garud.data.PilotState.NEED_PICKUP to tr("Need pickup")
         ).forEach { (state, label) ->
             val on = chosen == state
             // The chosen one is a quiet selected tile with a tick; orange stays for the action below.
@@ -115,16 +116,16 @@ fun TourLandedButtons() {
         }
     }
     if (alarm) {
-        Body("An alert from this phone is still open. Cancel it first, then tell your guide how it went.", c.orange, 13.sp, FontWeight.Bold)
+        Body(tr("An alert from this phone is still open. Cancel it first, then tell your guide how it went."), c.orange, 13.sp, FontWeight.Bold)
         CancelAlertPart()
         return
     }
     Body(
         when {
             !com.paraglidingatlas.garud.data.Live.configured -> com.paraglidingatlas.garud.data.Live.NOT_SET_UP_TEXT
-            s.pending != null -> "No signal yet: Garud keeps trying to tell your guide."
-            s.sent != null -> "Your guide sees: ${stateWord(s.sent!!)}. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
-            else -> "Tell your guide how it went. " + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+            s.pending != null -> tr("No signal yet: Garud keeps trying to tell your guide.")
+            s.sent != null -> tr("Your guide sees: {0}. ", stateWord(s.sent!!)) + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+            else -> tr("Tell your guide how it went. ") + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
         },
         if (s.pending != null) c.orange else c.mu, 13.sp
     )
@@ -155,13 +156,13 @@ private fun rememberRecorder(flightId: String, pinMs: Long, taken: () -> Collect
         rec = if (note != null) {
             VoiceNotes.save(context, flightId, note)
             onSaved(note)
-            Rec.Done("Saved")
-        } else Rec.Done("Too short or not recorded. Hold the phone near your mouth and try again.")
+            Rec.Done(tr("Saved"))
+        } else Rec.Done(tr("Too short or not recorded. Hold the phone near your mouth and try again."))
     }
 
     fun start() {
         val ok = VoiceNotes.start(context, flightId, pinMs, taken()) { stop() }
-        rec = if (ok) Rec.Running(0) else Rec.Done("The microphone would not start. Try again.")
+        rec = if (ok) Rec.Running(0) else Rec.Done(tr("The microphone would not start. Try again."))
     }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
@@ -204,25 +205,25 @@ private fun RecordControl(label: String, h: RecorderHandle) {
                 .clickable(role = Role.Button, onClick = h.onTap),
             contentAlignment = Alignment.Center
         ) {
-            Text("● Recording · $left s left · tap to stop", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+            Text(tr("● Recording · {0} s left · tap to stop", left), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
         }
     } else WidePill(label, h.onTap, strong = true)
     when {
         s is Rec.Done -> Body(s.text, if (s.text == "Saved") c.ok else c.orange, 13.sp)
-        h.refused -> Body("Microphone not allowed, so no note was recorded. You can allow it in the phone's app settings.", c.mu, 13.sp)
-        !h.granted && s !is Rec.Running -> Body("Up to 20 seconds. Garud asks for the microphone once, only to record your notes.", c.mu, 13.sp)
-        s !is Rec.Running -> Body("Up to 20 seconds, pinned to the moment.", c.mu, 13.sp)
+        h.refused -> Body(tr("Microphone not allowed, so no note was recorded. You can allow it in the phone's app settings."), c.mu, 13.sp)
+        !h.granted && s !is Rec.Running -> Body(tr("Up to 20 seconds. Garud asks for the microphone once, only to record your notes."), c.mu, 13.sp)
+        s !is Rec.Running -> Body(tr("Up to 20 seconds, pinned to the moment."), c.mu, 13.sp)
     }
 }
 
 /** "Add voice note here" for the Finding view, pinned to that moment. */
 @Composable
 fun VoiceNoteHere(flight: Flight, pinMs: Long) {
-    if (LocalInspectionMode.current) { WidePill("Add voice note here", {}); return }
+    if (LocalInspectionMode.current) { WidePill(tr("Add voice note here"), {}); return }
     val context = LocalContext.current
     val id = flight.summary.id
     val h = rememberRecorder(id, pinMs, { FlightStore.loadNotes(context, id).voiceNotes.map { it.file } }) {}
-    RecordControl("Add voice note here", h)
+    RecordControl(tr("Add voice note here"), h)
 }
 
 /**
@@ -232,7 +233,7 @@ fun VoiceNoteHere(flight: Flight, pinMs: Long) {
 @Composable
 fun VoiceNotesCard(flight: Flight, latest: Boolean) {
     if (LocalInspectionMode.current) {
-        VoiceNotesContent(flight, flight.notes.voiceNotes, null, {}, {}) { WidePill("Record a voice note", {}, strong = true) }
+        VoiceNotesContent(flight, flight.notes.voiceNotes, null, {}, {}) { WidePill(tr("Record a voice note"), {}, strong = true) }
         return
     }
     val context = LocalContext.current
@@ -252,13 +253,13 @@ fun VoiceNotesCard(flight: Flight, latest: Boolean) {
     ) {
         if (latest) {
             val h = rememberRecorder(id, pin, { notes.map { it.file } }) { notes = FlightStore.loadNotes(context, id).voiceNotes }
-            RecordControl("Record a voice note", h)
+            RecordControl(tr("Record a voice note"), h)
         }
     }
     confirm?.let { n ->
         BentoConfirm(
-            title = "Delete this voice note?", text = "The recording is removed from this phone.",
-            confirm = "Delete note", dismiss = "Keep it",
+            title = tr("Delete this voice note?"), text = tr("The recording is removed from this phone."),
+            confirm = "Delete note", dismiss = tr("Keep it"),
             onConfirm = {
                 if (playing == n.file) playing = null
                 notes = VoiceNotes.delete(context, id, n).voiceNotes
@@ -283,19 +284,19 @@ fun VoiceNotesContent(
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Voice notes", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                Kicker(if (notes.isEmpty()) "None yet" else "${notes.size} note${if (notes.size == 1) "" else "s"}")
+                Text(tr("Voice notes"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                Kicker(if (notes.isEmpty()) tr("None yet") else "${notes.size} note${if (notes.size == 1) "" else "s"}")
             }
             if (notes.isNotEmpty()) {
                 val alt = remember(flight) { flight.samples.map { it.gpsAlt.toFloat() } }
-                BentoChart(alt, c.sky, "Voice notes along the flight", VoiceNoteRules.fractions(notes, start, s.durationS), 70.dp,
+                BentoChart(alt, c.sky, tr("Voice notes along the flight"), VoiceNoteRules.fractions(notes, start, s.durationS), 70.dp,
                     notes.indices.map { "${it + 1}" })
                 notes.forEachIndexed { i, n ->
-                    val at = if (abs(n.t - landing) < 5_000) "At landing" else formatDuration((n.t - start) / 1000) + " into the flight"
+                    val at = if (abs(n.t - landing) < 5_000) tr("At landing") else formatDuration((n.t - start) / 1000) + tr(" into the flight")
                     NoteRow(i + 1, at, n.lengthMs, playing == n.file, { onPlay(n) }, { onDelete(n) })
                 }
             } else {
-                Body("Say what you noticed while it is fresh: the thermal you missed, how the landing felt.", c.mu, 14.sp)
+                Body(tr("Say what you noticed while it is fresh: the thermal you missed, how the landing felt."), c.mu, 14.sp)
             }
             record()
         }
@@ -316,13 +317,13 @@ private fun NoteRow(n: Int, at: String, lengthMs: Long, playing: Boolean, onPlay
         }
         Box(
             Modifier.size(44.dp).clip(CircleShape).background(if (playing) c.orange else c.bg)
-                .clickable(role = Role.Button, onClick = onPlay).semantics { contentDescription = if (playing) "Stop" else "Play" },
+                .clickable(role = Role.Button, onClick = onPlay).semantics { contentDescription = if (playing) tr("Stop") else tr("Play") },
             contentAlignment = Alignment.Center
         ) { Text(if (playing) "■" else "▶", color = if (playing) Color.White else c.orange, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
         Spacer(Modifier.width(8.dp))
         Box(
             Modifier.size(44.dp).clip(CircleShape).background(c.bg)
-                .clickable(role = Role.Button, onClick = onDelete).semantics { contentDescription = "Delete" },
+                .clickable(role = Role.Button, onClick = onDelete).semantics { contentDescription = tr("Delete") },
             contentAlignment = Alignment.Center
         ) { Text("✕", color = c.mu, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
     }
@@ -339,9 +340,9 @@ fun HomeGearRetrieveRow(landedId: String?, onGear: () -> Unit, onRetrieve: (Stri
         GearHomeTile(Modifier.weight(1f).height(96.dp), onGear)
         if (landedId != null) BTile(Modifier.weight(1f).height(96.dp), bg = c.orange, fg = Color.White, onClick = { onRetrieve(landedId) }) {
             Column {
-                Kicker("Just landed", Color(0xFFFFE1CC))
-                Text("Send to retrieve", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, color = Color.White)
-                Kicker("Position for your driver", Color(0xFFFFE1CC))
+                Kicker(tr("Just landed"), Color(0xFFFFE1CC))
+                Text(tr("Send to retrieve"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, color = Color.White)
+                Kicker(tr("Position for your driver"), Color(0xFFFFE1CC))
             }
         }
     }

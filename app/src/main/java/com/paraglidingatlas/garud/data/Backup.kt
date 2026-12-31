@@ -9,6 +9,7 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 5, R6: export every flight as one zip, restore from it, and keep live-service state out of Android backup.
 
@@ -26,9 +27,9 @@ data class RestoreResult(
     /** "Added 31 flights, 9 already here". */
     val text: String
         get() = error ?: buildString {
-            append(if (added == 1) "Added 1 flight" else "Added $added flights")
-            if (alreadyHere > 0) append(", $alreadyHere already here")
-            if (damaged > 0) append(", ${if (damaged == 1) "1 could not be read" else "$damaged could not be read"}")
+            append(if (added == 1) tr("Added 1 flight") else tr("Added {0} flights", added))
+            if (alreadyHere > 0) append(tr(", {0} already here", alreadyHere))
+            if (damaged > 0) append(", ${if (damaged == 1) tr("1 could not be read") else tr("{0} could not be read", damaged)}")
         }
 }
 
@@ -202,10 +203,10 @@ object Backup {
 
     /** Why an entry name is refused, or null when it is safe. */
     fun unsafe(name: String): String? = when {
-        name.isEmpty() || name.length > 240 -> "a name too long or empty"
-        name.startsWith("/") || name.startsWith("\\") -> "an absolute path"
-        name.contains('\\') || name.contains(':') || name.any { it.code < 32 } -> "a name with odd characters"
-        name.split('/').any { it == ".." || it == "." } -> "a path that leaves its folder"
+        name.isEmpty() || name.length > 240 -> tr("a name too long or empty")
+        name.startsWith("/") || name.startsWith("\\") -> tr("an absolute path")
+        name.contains('\\') || name.contains(':') || name.any { it.code < 32 } -> tr("a name with odd characters")
+        name.split('/').any { it == ".." || it == "." } -> tr("a path that leaves its folder")
         else -> null
     }
 
@@ -245,9 +246,9 @@ object Backup {
             ZipInputStream(input.buffered(64 * 1024)).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
-                    if (++entries > MAX_ENTRIES) return refuse(tmpRoot, "Too many files for a Garud export.")
+                    if (++entries > MAX_ENTRIES) return refuse(tmpRoot, tr("Too many files for a Garud export."))
                     val name = e.name
-                    unsafe(name)?.let { return refuse(tmpRoot, "Not restored: the zip has $it ($name).") }
+                    unsafe(name)?.let { return refuse(tmpRoot, tr("Not restored: the zip has {0} ({1}).", it, name)) }
                     if (e.isDirectory) continue
                     if (name == SETTINGS) {
                         val bytes = Limited(zip, SETTINGS_MAX).readBytes()
@@ -257,7 +258,7 @@ object Backup {
                     }
                     if (name in ALL_EXTRAS) {
                         val bytes = try { Limited(zip, EXTRA_MAX).readBytes() } catch (x: TooLarge) {
-                            return refuse(tmpRoot, "Not restored: $name is larger than Garud ever writes.")
+                            return refuse(tmpRoot, tr("Not restored: {0} is larger than Garud ever writes.", name))
                         }
                         total += bytes.size
                         extras[name] = String(bytes, Charsets.UTF_8)
@@ -267,7 +268,7 @@ object Backup {
                     if (parts.size != 3 || parts[0] != "flights") { skipped++; continue }
                     val id = parts[1]
                     val file = parts[2]
-                    if (!validId(id)) return refuse(tmpRoot, "Not restored: a flight folder has an odd name ($id).")
+                    if (!validId(id)) return refuse(tmpRoot, tr("Not restored: a flight folder has an odd name ({0}).", id))
                     if (onlyId != null && id != onlyId) { skipped++; continue }
                     val cap = capFor(file)
                     if (cap == null) { skipped++; continue }
@@ -277,21 +278,21 @@ object Backup {
                     val target = File(dir, file)
                     // Belt and braces: the file must end up inside the temporary folder.
                     if (!target.canonicalPath.startsWith(tmpRoot.canonicalPath + File.separator))
-                        return refuse(tmpRoot, "Not restored: the zip has a path that leaves its folder ($name).")
+                        return refuse(tmpRoot, tr("Not restored: the zip has a path that leaves its folder ({0}).", name))
                     val lim = Limited(zip, cap)
                     try {
                         target.outputStream().use { lim.copyTo(it, 64 * 1024) }
                     } catch (x: TooLarge) {
-                        return refuse(tmpRoot, "Not restored: $name is larger than Garud ever writes.")
+                        return refuse(tmpRoot, tr("Not restored: {0} is larger than Garud ever writes.", name))
                     }
                     total += lim.count
-                    if (total > maxTotal) return refuse(tmpRoot, "Not restored: the zip unpacks to more than Garud can take.")
+                    if (total > maxTotal) return refuse(tmpRoot, tr("Not restored: the zip unpacks to more than Garud can take."))
                     staged += id
                     if (staged.size % 10 == 0) onProgress(staged.size)
                 }
             }
         } catch (x: Exception) {
-            return refuse(tmpRoot, "Not restored: the file is not a zip Garud can read.")
+            return refuse(tmpRoot, tr("Not restored: the file is not a zip Garud can read."))
         }
         // A staging folder left by a restore that was cut off: never a flight.
         (root.listFiles() ?: emptyArray()).filter { it.isDirectory && it.name.startsWith(STAGING) }.forEach { it.deleteRecursively() }
@@ -362,15 +363,15 @@ object BackupExtras {
         val text: String
             get() {
                 val parts = listOfNotNull(
-                    count(placesAdded, "place", "places"), if (goalAdded) "the goal" else null, count(tasksAdded, "task", "tasks"),
-                    count(checksAdded, "readiness check", "readiness checks"), if (gear != null) "the gear log" else null
+                    count(placesAdded, "place", "places"), if (goalAdded) tr("the goal") else null, count(tasksAdded, "task", "tasks"),
+                    count(checksAdded, tr("readiness check"), tr("readiness checks")), if (gear != null) tr("the gear log") else null
                 )
                 val added = when (parts.size) {
                     0 -> ""
                     1 -> parts[0] + " added."
                     else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last() + " added."
                 }
-                return listOf(added, if (gearKept) "Gear log on this phone kept." else "").filter { it.isNotEmpty() }.joinToString(" ")
+                return listOf(added, if (gearKept) tr("Gear log on this phone kept.") else "").filter { it.isNotEmpty() }.joinToString(" ")
             }
 
         private fun count(n: Int, one: String, many: String) = when (n) { 0 -> null; 1 -> "1 $one"; else -> "$n $many" }

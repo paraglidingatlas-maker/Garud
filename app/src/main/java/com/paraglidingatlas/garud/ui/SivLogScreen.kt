@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.5: the SIV and manoeuvre log over all flights. Each entry opens that flight's manoeuvres. */
 @Composable
@@ -59,31 +60,31 @@ fun SivLogContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Manoeuvres", "SIV log", onBack)
+        ScreenHeader(tr("Manoeuvres"), tr("SIV log"), onBack)
         Spacer(Modifier.height(2.dp))
-        if (all == null) { Body("Loading…", c.mu); return@Column }
+        if (all == null) { Body(tr("Loading…"), c.mu); return@Column }
         val log = remember(all) { SivLog.of(all) }
         if (log.entries.isEmpty()) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Body("Nothing logged yet. Open a flight's debrief, then Manoeuvres, to tag big ears, spirals, collapses, " +
-                    "a reserve throw and more. Garud suggests some by itself; you confirm them.", c.tx, 15.sp)
+                Body(tr("Nothing logged yet. Open a flight's debrief, then Manoeuvres, to tag big ears, spirals, collapses, ") +
+                    tr("a reserve throw and more. Garud suggests some by itself; you confirm them."), c.tx, 15.sp)
             }
             return@Column
         }
-        if (log.samplesOnly) Body("Only sample flights have tags so far. They are invented and are left out once you log your own.", c.mu, 13.sp)
+        if (log.samplesOnly) Body(tr("Only sample flights have tags so far. They are invented and are left out once you log your own."), c.mu, 13.sp)
 
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Row {
-                Column(Modifier.weight(1f)) { Kicker("Logged", Color(0xFF9BA3AF)); ValueUnit("${log.entries.size}", "", 44.sp, Color.White) }
-                Column(Modifier.weight(1f)) { Kicker("Flights", Color(0xFF9BA3AF)); ValueUnit("${log.flights}", "", 44.sp, Color.White) }
-                Column(Modifier.weight(1f)) { Kicker("SIV course flights", Color(0xFF9BA3AF)); ValueUnit("${log.sivFlights}", "", 44.sp, c.lime) }
+                Column(Modifier.weight(1f)) { Kicker(tr("Logged"), Color(0xFF9BA3AF)); ValueUnit("${log.entries.size}", "", 44.sp, Color.White) }
+                Column(Modifier.weight(1f)) { Kicker(tr("Flights"), Color(0xFF9BA3AF)); ValueUnit("${log.flights}", "", 44.sp, Color.White) }
+                Column(Modifier.weight(1f)) { Kicker(tr("SIV course flights"), Color(0xFF9BA3AF)); ValueUnit("${log.sivFlights}", "", 44.sp, c.lime) }
             }
         }
 
         // Counts by type, with the last time done.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("By manoeuvre", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Text(tr("By manoeuvre"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 log.byType.forEach { row ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(row.type.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
@@ -96,15 +97,15 @@ fun SivLogContent(
         }
 
         // Flights, newest first, each opening its manoeuvres.
-        Kicker("Flights")
+        Kicker(tr("Flights"))
         log.byFlight.forEach { fl ->
             BTile(Modifier.fillMaxWidth(), onClick = { onOpen(fl.flightId) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(formatDate(fl.startMs), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                            if (fl.sivCourse) { Spacer(Modifier.width(8.dp)); Mark("SIV course", c.ok) }
-                            if (fl.sample) { Spacer(Modifier.width(8.dp)); Mark("Sample", c.mu) }
+                            if (fl.sivCourse) { Spacer(Modifier.width(8.dp)); Mark(tr("SIV course"), c.ok) }
+                            if (fl.sample) { Spacer(Modifier.width(8.dp)); Mark(tr("Sample"), c.mu) }
                         }
                         Body(fl.titles.joinToString(", "), c.mu, 14.sp)
                     }

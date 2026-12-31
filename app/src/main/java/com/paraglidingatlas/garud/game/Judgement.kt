@@ -16,6 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0, E1: the verdict with every flight, kept in the flight's judgement.json. Pure, apart from the two file helpers.
 
@@ -195,10 +196,10 @@ object Judge {
      */
     fun line(j: Judgement?, speed: SpeedUnit = SpeedUnit.KMH, alt: AltUnit = AltUnit.M,
              zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
-        if (j == null || j.state == JudgeState.PENDING) return "Conditions at take-off not checked yet"
+        if (j == null || j.state == JudgeState.PENDING) return tr("Conditions at take-off not checked yet")
         val v = j.verdict
-        if (j.state == JudgeState.UNKNOWN || v == null) return "Conditions at take-off unknown"
-        val head = "Take-off ${takeoffClock(j, zone)}: ${v.label.lowercase(Locale.UK)}"
+        if (j.state == JudgeState.UNKNOWN || v == null) return tr("Conditions at take-off unknown")
+        val head = tr("Take-off {0}: {1}", takeoffClock(j, zone), v.label.lowercase(Locale.UK))
         val main = j.reasons.firstOrNull { it.verdict == v } ?: return head
         return head + ", " + GoNoGo.text(main, speed, alt).replaceFirstChar { it.lowercase(Locale.UK) }
     }

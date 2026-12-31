@@ -65,6 +65,7 @@ import org.osmdroid.util.GeoPoint
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** What the replay needs from a flight, worked out once. */
 class ReplayData(val flight: Flight) {
@@ -141,14 +142,14 @@ fun ReplayContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(d?.let { formatDate(it.flight.summary.startMs) } ?: "Debrief", "Replay", onBack)
+        ScreenHeader(d?.let { formatDate(it.flight.summary.startMs) } ?: tr("Debrief"), tr("Replay"), onBack)
         Spacer(Modifier.height(2.dp))
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
-            WidePill("Back to debrief", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This flight could not be opened."), c.tx) }
+            WidePill(tr("Back to debrief"), onBack, strong = true)
             return@Column
         }
-        if (d == null) { Body("Loading…", c.mu); return@Column }
+        if (d == null) { Body(tr("Loading…"), c.mu); return@Column }
 
         val p = ReplayTrack.at(d.samples, d.times, posMs)
         val here = GeoPoint(p.lat, p.lon)
@@ -168,16 +169,16 @@ fun ReplayContent(
                     .background(Color(0xCC111418)).padding(horizontal = 10.dp, vertical = 5.dp)
             )
             if (!follow) Text(
-                "Follow", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                tr("Follow"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                 modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(10.dp)).background(c.orange)
                     .clickable(role = Role.Button, onClick = onFollow).padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Readout("Altitude", u.alt(p.altM), u.alt, c.sky, Modifier.weight(1.15f))
-            Readout("Climb", u.climb(p.climb), u.climb, if (p.climb >= 0.3f) c.ok else if (p.climb <= -2f) c.pulse else c.tx, Modifier.weight(1f))
-            Readout("Pulse", p.hr?.toString() ?: "—", "bpm", c.pulse, Modifier.weight(1f))
+            Readout(tr("Altitude"), u.alt(p.altM), u.alt, c.sky, Modifier.weight(1.15f))
+            Readout(tr("Climb"), u.climb(p.climb), u.climb, if (p.climb >= 0.3f) c.ok else if (p.climb <= -2f) c.pulse else c.tx, Modifier.weight(1f))
+            Readout(tr("Pulse"), p.hr?.toString() ?: "—", "bpm", c.pulse, Modifier.weight(1f))
         }
 
         // Altitude with a moving cursor, then the scrub bar with the stops marked.
@@ -186,7 +187,7 @@ fun ReplayContent(
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Altitude", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    Text(tr("Altitude"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     Kicker("${ReplayTrack.clock(posMs)} of ${ReplayTrack.clock(d.durationMs)}")
                 }
                 AltitudeCursorChart(d.chart, frac, stopMarks, Modifier.fillMaxWidth().height(84.dp)) { onSeek(ReplayTrack.atFraction(it, d.durationMs)) }
@@ -198,16 +199,16 @@ fun ReplayContent(
         val prev = ReplayTrack.previous(d.stops, posMs)
         val next = ReplayTrack.next(d.stops, posMs)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            StepButton("‹ ${prev?.label ?: "Start"}", prev != null, Modifier.weight(1f)) { prev?.let { onSeek(it.tMs) } }
+            StepButton("‹ ${prev?.label ?: tr("Start")}", prev != null, Modifier.weight(1f)) { prev?.let { onSeek(it.tMs) } }
             Box(
                 Modifier.size(64.dp).clip(CircleShape).background(c.orange).clickable(role = Role.Button, onClick = onPlay)
-                    .semantics { contentDescription = if (playing) "Pause" else "Play" },
+                    .semantics { contentDescription = if (playing) tr("Pause") else tr("Play") },
                 contentAlignment = Alignment.Center
             ) { PlayGlyph(playing, Color.White, 24.dp) }
-            StepButton("${next?.label ?: "End"} ›", next != null, Modifier.weight(1f)) { next?.let { onSeek(it.tMs) } }
+            StepButton("${next?.label ?: tr("End")} ›", next != null, Modifier.weight(1f)) { next?.let { onSeek(it.tMs) } }
         }
         SegmentPicker(ReplayClock.SPEEDS.map { "${it}x" }, ReplayClock.SPEEDS.indexOf(speed)) { onSpeed(ReplayClock.SPEEDS[it]) }
-        Body("Drag the bar or the chart to any moment. The map follows the glider until you move it.", c.mu, 13.sp)
+        Body(tr("Drag the bar or the chart to any moment. The map follows the glider until you move it."), c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -253,7 +254,7 @@ private fun AltitudeCursorChart(values: List<Float>, frac: Float, stops: List<Fl
     val c = LocalBento.current
     if (values.size < 2) return
     Canvas(
-        modifier.scrubInput(onScrub).semantics { contentDescription = "Altitude through the flight, with the replay position" }
+        modifier.scrubInput(onScrub).semantics { contentDescription = tr("Altitude through the flight, with the replay position") }
             .drawWithCache {
                 val lo = values.min(); val span = (values.max() - lo).takeIf { it > 0.5f } ?: 1f
                 val line = Path(); val area = Path()
@@ -279,7 +280,7 @@ private fun AltitudeCursorChart(values: List<Float>, frac: Float, stops: List<Fl
 @Composable
 private fun ScrubBar(frac: Float, stops: List<Float>, modifier: Modifier, onScrub: (Float) -> Unit) {
     val c = LocalBento.current
-    Canvas(modifier.scrubInput(onScrub).semantics { contentDescription = "Replay position" }) {
+    Canvas(modifier.scrubInput(onScrub).semantics { contentDescription = tr("Replay position") }) {
         val r = 11.dp.toPx()
         val h = 8.dp.toPx()
         val y = size.height / 2
@@ -315,7 +316,7 @@ private fun timeOfDay(ms: Long): String = SimpleDateFormat("HH:mm:ss", Locale.UK
 fun ReplayShareRow(onReplay: () -> Unit, onShareCard: () -> Unit) {
     val c = LocalBento.current
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf("Replay" to onReplay, "Share card" to onShareCard).forEachIndexed { i, (label, action) ->
+        listOf(tr("Replay") to onReplay, tr("Share card") to onShareCard).forEachIndexed { i, (label, action) ->
             Row(
                 Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(18.dp)).background(c.tile)
                     .clickable(role = Role.Button, onClick = action),

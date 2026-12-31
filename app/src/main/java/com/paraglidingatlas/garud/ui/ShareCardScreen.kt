@@ -52,6 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 /** P1: a picture of the flight to share, and the IGC file checked for XContest. */
 @Composable
@@ -87,7 +88,7 @@ fun ShareCardScreen(id: String, onBack: () -> Unit, onWebPage: () -> Unit = {}) 
             val bmp = image ?: return@ShareCardContent
             scope.launch {
                 val file = withContext(Dispatchers.IO) { savePng(context, bmp, format.fileName) }
-                shareFile(context, file, "image/png", "My flight")
+                shareFile(context, file, "image/png", tr("My flight"))
             }
         },
         onCheckIgc = {
@@ -98,7 +99,7 @@ fun ShareCardScreen(id: String, onBack: () -> Unit, onWebPage: () -> Unit = {}) 
             val f = flight ?: return@ShareCardContent
             scope.launch {
                 val file = withContext(Dispatchers.IO) { igcFile(context, f) }
-                shareFile(context, file, "application/octet-stream", "Garud flight ${f.summary.id}.igc")
+                shareFile(context, file, "application/octet-stream", tr("Garud flight {0}.igc", f.summary.id))
             }
         }
     )
@@ -117,14 +118,14 @@ fun ShareCardContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(info?.date ?: "Debrief", "Share card", onBack)
+        ScreenHeader(info?.date ?: tr("Debrief"), tr("Share card"), onBack)
         Spacer(Modifier.height(2.dp))
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
-            WidePill("Back to debrief", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This flight could not be opened."), c.tx) }
+            WidePill(tr("Back to debrief"), onBack, strong = true)
             return@Column
         }
-        if (info == null) { Body("Loading…", c.mu); return@Column }
+        if (info == null) { Body(tr("Loading…"), c.mu); return@Column }
 
         SegmentPicker(ShareCardFormat.entries.map { it.label + if (it == ShareCardFormat.POST) " 4:5" else " 9:16" },
             ShareCardFormat.entries.indexOf(format)) { onFormat(ShareCardFormat.entries[it]) }
@@ -137,36 +138,36 @@ fun ShareCardContent(
                     .clip(RoundedCornerShape(18.dp)).background(c.tile)
                     .border(1.5.dp, c.mu.copy(alpha = 0.3f), RoundedCornerShape(18.dp))
             ) {
-                if (image != null) Image(image.asImageBitmap(), "Share card preview", Modifier.fillMaxSize())
-                else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Body("Drawing…", c.mu) }
+                if (image != null) Image(image.asImageBitmap(), tr("Share card preview"), Modifier.fillMaxSize())
+                else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Body(tr("Drawing…"), c.mu) }
             }
         }
 
         if (info.avgPulse != null) BTile(Modifier.fillMaxWidth()) {
-            Toggle("Average pulse line", "Adds \"Average pulse ${info.avgPulse} bpm\" to the card", pulse, onPulse)
+            Toggle(tr("Average pulse line"), tr("Adds \"Average pulse {0} bpm\" to the card", info.avgPulse), pulse, onPulse)
         }
-        WidePill("Share image", onShareImage, strong = true)
-        Body("No map tiles on the card: the track is drawn to scale on a plain background.", c.mu, 13.sp)
+        WidePill(tr("Share image"), onShareImage, strong = true)
+        Body(tr("No map tiles on the card: the track is drawn to scale on a plain background."), c.mu, 13.sp)
 
         // Wave 8, 8.1: the flight as a page anyone can open in a browser.
         Spacer(Modifier.height(4.dp))
-        WidePill("Flight page on the web", onWebPage)
-        Body("A link to this flight's map and height line, for people without Garud. You choose what it shows.", c.mu, 13.sp)
+        WidePill(tr("Flight page on the web"), onWebPage)
+        Body(tr("A link to this flight's map and height line, for people without Garud. You choose what it shows."), c.mu, 13.sp)
 
         // IGC for XContest: checked first, then shared through the share sheet.
         Spacer(Modifier.height(4.dp))
-        WidePill("Share IGC for XContest", onCheckIgc)
+        WidePill(tr("Share IGC for XContest"), onCheckIgc)
         igc?.let { r ->
             BTile(Modifier.fillMaxWidth(), bg = if (r.ok) c.soft else c.pulse.copy(alpha = 0.12f), fg = c.tx, pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker(if (r.ok) "IGC file checked · ${r.fixes} track points" else "IGC file has problems", if (r.ok) c.softTx else c.pulse)
-                    if (r.ok && r.warnings.isEmpty()) Body("The file looks right for upload.", c.tx, 15.sp, FontWeight.SemiBold)
+                    Kicker(if (r.ok) tr("IGC file checked · {0} track points", r.fixes) else tr("IGC file has problems"), if (r.ok) c.softTx else c.pulse)
+                    if (r.ok && r.warnings.isEmpty()) Body(tr("The file looks right for upload."), c.tx, 15.sp, FontWeight.SemiBold)
                     r.problems.forEach { Body(it, c.pulse, 14.sp, FontWeight.SemiBold) }
                     r.warnings.forEach { Body(it, c.tx, 14.sp) }
-                    Body("XContest has no upload from apps: save this file and upload it at xcontest.org.", c.tx, 15.sp, FontWeight.Bold)
-                    Body("The file has no security record, so XContest will show it as not validated.", if (r.ok) c.softTx else c.mu, 12.sp)
+                    Body(tr("XContest has no upload from apps: save this file and upload it at xcontest.org."), c.tx, 15.sp, FontWeight.Bold)
+                    Body(tr("The file has no security record, so XContest will show it as not validated."), if (r.ok) c.softTx else c.mu, 12.sp)
                     Spacer(Modifier.height(2.dp))
-                    WidePill(if (r.ok) "Save or share the IGC file" else "Share it anyway", onShareIgc, strong = r.ok)
+                    WidePill(if (r.ok) tr("Save or share the IGC file") else tr("Share it anyway"), onShareIgc, strong = r.ok)
                 }
             }
         }
@@ -201,7 +202,7 @@ private fun savePng(context: Context, bmp: Bitmap, name: String): File {
 /** The flight's saved IGC file, or one written now into the share folder when the flight has none. */
 private fun igcFile(context: Context, f: Flight): File {
     IgcShare.file(context, f.summary.id)?.let { return it } // Wave 5, R7: pilot and glider in the header
-    return File(shareDir(context), "garud-${f.summary.id}.igc").apply { writeText(Igc.write(f.samples, Igc.pilotOf(com.paraglidingatlas.garud.data.Settings.state.value.pilotName))) }
+    return File(shareDir(context), tr("garud-{0}.igc", f.summary.id)).apply { writeText(Igc.write(f.samples, Igc.pilotOf(com.paraglidingatlas.garud.data.Settings.state.value.pilotName))) }
 }
 
 private fun shareFile(context: Context, file: File, type: String, subject: String) {
@@ -211,5 +212,5 @@ private fun shareFile(context: Context, file: File, type: String, subject: Strin
         .putExtra(Intent.EXTRA_SUBJECT, subject)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(subject, uri)
-    context.startActivity(Intent.createChooser(send, "Share"))
+    context.startActivity(Intent.createChooser(send, tr("Share")))
 }

@@ -71,13 +71,14 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 4, I4-task: building, importing and choosing the task for the next flight.
 
 /** Default cylinder radius for a new turnpoint, m. */
 private const val DEFAULT_RADIUS = 400.0
 
-private fun newTask() = FlightTask("Task " + SimpleDateFormat("d MMM", Locale.UK).format(Date()), emptyList())
+private fun newTask() = FlightTask(tr("Task ") + SimpleDateFormat("d MMM", Locale.UK).format(Date()), emptyList())
 
 /** A turnpoint's kind when it is added at the end of [points]: take-off first, then turnpoints; the last becomes the goal. */
 private fun kindFor(points: List<Turnpoint>) = if (points.isEmpty()) TpKind.TAKEOFF else TpKind.TURN
@@ -117,8 +118,8 @@ fun TaskScreen(onBack: () -> Unit) {
 
     fun addCup(pts: List<Place>, noHeight: Int) {
         Places.addAll(context, pts)
-        notice = "Added ${pts.size} waypoint${if (pts.size == 1) "" else "s"} to saved places." +
-            (if (noHeight > 0) " $noHeight had no height and were left out." else "") + " Pick them below to build the task."
+        notice = tr("Added {0} waypoint{1} to saved places.", pts.size, if (pts.size == 1) "" else "s") +
+            (if (noHeight > 0) tr(" {0} had no height and were left out.", noHeight) else "") + tr(" Pick them below to build the task.")
         picking = true
     }
 
@@ -127,7 +128,7 @@ fun TaskScreen(onBack: () -> Unit) {
         when (r) {
             is ImportRead.Failed -> notice = r.message
             is ImportRead.Cup -> {
-                if (r.places.isEmpty()) notice = "No waypoints with a height could be read from that file."
+                if (r.places.isEmpty()) notice = tr("No waypoints with a height could be read from that file.")
                 else if (r.places.size > CUP_CONFIRM) { cupPending = r.places; cupNoHeight = r.noHeight }
                 else addCup(r.places, r.noHeight)
             }
@@ -136,9 +137,9 @@ fun TaskScreen(onBack: () -> Unit) {
                 set(t)
                 val skipped = r.result.skipped
                 val goalHeight = t.points.last().place.alt.isFinite()
-                notice = "Read ${t.name}: ${t.points.size} points." +
-                    (if (skipped > 0) " $skipped point${if (skipped == 1) " was" else "s were"} left out: position out of range." else "") +
-                    (if (goalHeight) " Check it, then make it active." else " Goal height unknown: type it so the final glide can work.")
+                notice = tr("Read {0}: {1} points.", t.name, t.points.size) +
+                    (if (skipped > 0) tr(" {0} point{1} left out: position out of range.", skipped, if (skipped == 1) " was" else "s were") else "") +
+                    (if (goalHeight) tr(" Check it, then make it active.") else tr(" Goal height unknown: type it so the final glide can work."))
                 // Ask for the goal's height straight away when the task came without one.
                 if (!goalHeight) editing = draft.points.lastIndex
             }
@@ -157,8 +158,8 @@ fun TaskScreen(onBack: () -> Unit) {
                 val name = displayName(context, uri)
                 val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { readCapped(it, MAX_IMPORT_BYTES) } }.getOrNull()
                 when {
-                    bytes == null -> ImportRead.Failed("That file could not be opened.")
-                    bytes.size > MAX_IMPORT_BYTES -> ImportRead.Failed("That file is over 2 MB: too big for a task or waypoint file.")
+                    bytes == null -> ImportRead.Failed(tr("That file could not be opened."))
+                    bytes.size > MAX_IMPORT_BYTES -> ImportRead.Failed(tr("That file is over 2 MB: too big for a task or waypoint file."))
                     else -> readImport(bytes.toString(Charsets.UTF_8), name?.substringBeforeLast('.'), name?.lowercase()?.endsWith(".cup") == true)
                 }
             }
@@ -170,14 +171,14 @@ fun TaskScreen(onBack: () -> Unit) {
         importText(text, null, false)
     }
     fun startScan() = scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
-        .setOrientationLocked(false).setPrompt("Point the camera at the task QR code"))
+        .setOrientationLocked(false).setPrompt(tr("Point the camera at the task QR code")))
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) startScan() else notice = "Garud needs the camera only to read a task QR code. Allow it in the phone's app settings."
+        if (ok) startScan() else notice = tr("Garud needs the camera only to read a task QR code. Allow it in the phone's app settings.")
     }
 
     fun saveMap() {
         val pts = draft.points
-        if (pts.isEmpty()) { mapState = "Add turnpoints first."; return }
+        if (pts.isEmpty()) { mapState = tr("Add turnpoints first."); return }
         val pad = (pts.maxOf { it.radiusM } + 3000.0) / 111_195.0
         val n = pts.maxOf { it.place.lat } + pad; val s = pts.minOf { it.place.lat } - pad
         val lonPad = pad / cos(Math.toRadians((n + s) / 2)).coerceAtLeast(0.1)
@@ -185,10 +186,10 @@ fun TaskScreen(onBack: () -> Unit) {
         // Keep the download modest for OpenTopoMap's server: lower the closest zoom until it fits.
         var zoom = Maps.AREA_MAX_ZOOM
         while (zoom > 11 && Maps.tilesInBox(context, box, zoom) > MAX_TASK_TILES) zoom--
-        mapState = "Starting…"
+        mapState = tr("Starting…")
         Maps.saveBox(context, box, zoom,
-            onProgress = { done, total -> mapState = "Saving map tiles: $done of $total" },
-            onDone = { failed -> mapState = if (failed == 0) "Map saved around the task." else "Saved, but $failed tiles failed. Try again with better signal." })
+            onProgress = { done, total -> mapState = tr("Saving map tiles: {0} of {1}", done, total) },
+            onDone = { failed -> mapState = if (failed == 0) tr("Map saved around the task.") else tr("Saved, but {0} tiles failed. Try again with better signal.", failed) })
     }
 
     TaskContent(
@@ -205,11 +206,11 @@ fun TaskScreen(onBack: () -> Unit) {
             else camera.launch(Manifest.permission.CAMERA)
         },
         onMakeActive = {
-            if (!draft.usable) notice = "A task needs a take-off and at least one more point."
-            else { TaskStore.save(context, draft, makeActive = true); notice = "Active: the Task page shows it in flight." }
+            if (!draft.usable) notice = tr("A task needs a take-off and at least one more point.")
+            else { TaskStore.save(context, draft, makeActive = true); notice = tr("Active: the Task page shows it in flight.") }
         },
-        onSave = { if (draft.points.isEmpty()) notice = "Add turnpoints first." else { TaskStore.save(context, draft, makeActive = false); notice = "Saved." } },
-        onClearActive = { TaskStore.setActive(context, null); notice = "No active task: the in-flight screen has three pages again." },
+        onSave = { if (draft.points.isEmpty()) notice = tr("Add turnpoints first.") else { TaskStore.save(context, draft, makeActive = false); notice = tr("Saved.") } },
+        onClearActive = { TaskStore.setActive(context, null); notice = tr("No active task: the in-flight screen has three pages again.") },
         onNew = { draft = newTask(); notice = null },
         onOpenSaved = { draft = it; notice = null },
         onDeleteSaved = { TaskStore.delete(context, it) },
@@ -228,10 +229,10 @@ fun TaskScreen(onBack: () -> Unit) {
         Dialog(onDismissRequest = { cupPending = null }) {
             val c = LocalBento.current
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.bg).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Add ${formatThousands(pts.size)} waypoints?", color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                Body("They all go into saved places and show on the Map page. Places with the same name are replaced.", c.mu, 14.sp)
-                WidePill("Add ${formatThousands(pts.size)}", { cupPending = null; addCup(pts, cupNoHeight) }, strong = true)
-                WidePill("Cancel", { cupPending = null })
+                Text(tr("Add {0} waypoints?", formatThousands(pts.size)), color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Body(tr("They all go into saved places and show on the Map page. Places with the same name are replaced."), c.mu, 14.sp)
+                WidePill(tr("Add {0}", formatThousands(pts.size)), { cupPending = null; addCup(pts, cupNoHeight) }, strong = true)
+                WidePill(tr("Cancel"), { cupPending = null })
             }
         }
     }
@@ -244,7 +245,7 @@ fun TaskScreen(onBack: () -> Unit) {
 }
 
 /** "1,800 m", or "height unknown" for a point that came without one. */
-private fun heightText(alt: Double) = if (alt.isFinite()) "${formatThousands(alt.roundToInt())} m" else "height unknown"
+private fun heightText(alt: Double) = if (alt.isFinite()) "${formatThousands(alt.roundToInt())} m" else tr("height unknown")
 
 /** Largest task or waypoint file read, bytes. */
 private const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
@@ -265,7 +266,7 @@ private fun readImport(text: String, name: String?, isCup: Boolean): ImportRead 
         val (pts, noHeight) = TaskImport.readCup(text)
         return ImportRead.Cup(pts, noHeight)
     }
-    val r = TaskImport.read(text, name) ?: return ImportRead.Failed("That is not an XCTrack task or a SeeYou waypoint file.")
+    val r = TaskImport.read(text, name) ?: return ImportRead.Failed(tr("That is not an XCTrack task or a SeeYou waypoint file."))
     return ImportRead.Task(r)
 }
 
@@ -308,38 +309,38 @@ fun TaskContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Before take-off", "Task", onBack)
+        ScreenHeader(tr("Before take-off"), tr("Task"), onBack)
         Spacer(Modifier.height(2.dp))
 
         // The task at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker(if (isActive) "Active task" else if (active != null) "Editing · active is ${active.name}" else "No active task",
+                    Kicker(if (isActive) tr("Active task") else if (active != null) tr("Editing · active is {0}", active.name) else tr("No active task"),
                         Color(0xFF9BA3AF), Modifier.weight(1f))
-                    if (isActive) Text("Active", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                    if (isActive) Text(tr("Active"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.ok).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
                 Big(draft.name, 28.sp, Color.White)
                 if (distances != null) {
                     Row {
-                        TaskStat("Optimised", u.dist(distances.first), u.dist, Color.White, Modifier.weight(1f))
-                        TaskStat("Centres", u.dist(distances.second), u.dist, c.sky, Modifier.weight(1f))
-                        TaskStat("Points", "${draft.navCount}", "", c.lime, Modifier.weight(0.8f))
+                        TaskStat(tr("Optimised"), u.dist(distances.first), u.dist, Color.White, Modifier.weight(1f))
+                        TaskStat(tr("Centres"), u.dist(distances.second), u.dist, c.sky, Modifier.weight(1f))
+                        TaskStat(tr("Points"), "${draft.navCount}", "", c.lime, Modifier.weight(0.8f))
                     }
-                } else Body("Add a take-off, turnpoints and a goal, or import an XCTrack task.", Color(0xFFCDD2DA), 14.sp)
+                } else Body(tr("Add a take-off, turnpoints and a goal, or import an XCTrack task."), Color(0xFFCDD2DA), 14.sp)
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!isActive) Pill(if (editingActive) "Save changes" else "Make active", onMakeActive, strong = true)
-                    if (!isActive && !editingActive) Pill("Save", onSave)
-                    if (active != null) Pill("Clear active", onClearActive)
-                    Pill("New", onNew)
+                    if (!isActive) Pill(if (editingActive) tr("Save changes") else tr("Make active"), onMakeActive, strong = true)
+                    if (!isActive && !editingActive) Pill(tr("Save"), onSave)
+                    if (active != null) Pill(tr("Clear active"), onClearActive)
+                    Pill(tr("New"), onNew)
                 }
             }
         }
         notice?.let { Body(it, c.orange, 14.sp) }
 
-        BentoField("Task name", draft.name, { onChange(draft.copy(name = it)) }, "Day 1")
+        BentoField(tr("Task name"), draft.name, { onChange(draft.copy(name = it)) }, tr("Day 1"))
 
         // Map preview.
         if (draft.points.isNotEmpty()) {
@@ -353,7 +354,7 @@ fun TaskContent(
 
         // Turnpoints.
         if (draft.points.isNotEmpty()) {
-            Kicker("Turnpoints · tap one to change it")
+            Kicker(tr("Turnpoints · tap one to change it"))
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 draft.points.forEachIndexed { i, p ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -368,22 +369,22 @@ fun TaskContent(
                                 else "radius ${formatThousands(p.radiusM.roundToInt())} m") + " · " + heightText(p.place.alt),
                                 if (i == draft.goalIndex && !p.place.alt.isFinite()) c.orange else c.mu)
                         }
-                        if (i > 0) RoundButton("↑", "Move up") { onChange(draft.copy(points = draft.points.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) })) }
+                        if (i > 0) RoundButton("↑", tr("Move up")) { onChange(draft.copy(points = draft.points.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) })) }
                         Spacer(Modifier.width(4.dp))
-                        RoundButton("✕", "Remove") { onChange(draft.copy(points = draft.points.filterIndexed { j, _ -> j != i })) }
+                        RoundButton("✕", tr("Remove")) { onChange(draft.copy(points = draft.points.filterIndexed { j, _ -> j != i })) }
                     }
                 }
             }
         }
 
         // Ways to add points.
-        Kicker("Add turnpoints")
+        Kicker(tr("Add turnpoints"))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { WidePill(if (picking) "Hide saved places" else "From saved places", onTogglePick, strong = draft.points.isEmpty()) }
-            Box(Modifier.weight(1f)) { WidePill("Pick on the map", onMapPick) }
+            Box(Modifier.weight(1f)) { WidePill(if (picking) tr("Hide saved places") else tr("From saved places"), onTogglePick, strong = draft.points.isEmpty()) }
+            Box(Modifier.weight(1f)) { WidePill(tr("Pick on the map"), onMapPick) }
         }
         if (picking) {
-            if (places.isEmpty()) Body("No saved places yet. Add some on the Goal screen or import a .cup file.", c.mu, 14.sp)
+            if (places.isEmpty()) Body(tr("No saved places yet. Add some on the Goal screen or import a .cup file."), c.mu, 14.sp)
             else Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 places.forEachIndexed { i, p ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -397,17 +398,17 @@ fun TaskContent(
                 }
             }
         }
-        Kicker("Import")
+        Kicker(tr("Import"))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { WidePill("Open a file", onImport) }
-            Box(Modifier.weight(1f)) { WidePill("Scan QR", onScan) }
+            Box(Modifier.weight(1f)) { WidePill(tr("Open a file"), onImport) }
+            Box(Modifier.weight(1f)) { WidePill(tr("Scan QR"), onScan) }
         }
-        Body("XCTrack tasks (.xctsk) and QR codes, and SeeYou waypoints (.cup), which go into saved places.", c.mu, 13.sp)
+        Body(tr("XCTrack tasks (.xctsk) and QR codes, and SeeYou waypoints (.cup), which go into saved places."), c.mu, 13.sp)
 
         // Start and goal.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kicker("Start")
+                Kicker(tr("Start"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StartDir.entries.forEach { d -> Choice(d.label + " cylinder", draft.startDir == d) { onChange(draft.copy(startDir = d)) } }
                 }
@@ -416,43 +417,43 @@ fun TaskContent(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StartType.entries.forEach { t -> Choice(t.label, draft.startType == t) { onChange(draft.copy(startType = t)) } }
                     }
-                    Body(if (draft.startType == StartType.RACE) "Race: the time runs from the last gate before you start."
-                        else "Elapsed time: the time runs from when you start.", c.mu, 13.sp)
+                    Body(if (draft.startType == StartType.RACE) tr("Race: the time runs from the last gate before you start.")
+                        else tr("Elapsed time: the time runs from when you start."), c.mu, 13.sp)
                 }
                 if (draft.sssIndex == null && draft.points.size >= 2)
-                    Body("No start point yet: tap a turnpoint and make it the start for gates to count.", c.mu, 13.sp)
-                Kicker("Goal")
+                    Body(tr("No start point yet: tap a turnpoint and make it the start for gates to count."), c.mu, 13.sp)
+                Kicker(tr("Goal"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoalKind.entries.forEach { g -> Choice(g.label, draft.goal == g) { onChange(draft.copy(goal = g)) } }
                 }
-                TimeField("Deadline, UTC (optional)", draft.deadlineUtc ?: "") { onChange(draft.copy(deadlineUtc = it.ifBlank { null })) }
+                TimeField(tr("Deadline, UTC (optional)"), draft.deadlineUtc ?: "") { onChange(draft.copy(deadlineUtc = it.ifBlank { null })) }
             }
         }
 
         // Final glide margin.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kicker("Final glide margin")
+                Kicker(tr("Final glide margin"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Prefs.FINAL_GLIDE_MARGINS.forEach { m -> Choice("${m.roundToInt()} m", margin == m) { onMargin(m) } }
                 }
-                Body("The Task page's final glide is an estimate from your polar, the MacCready setting and the wind, " +
-                    "with this much height kept over the goal.", c.mu, 13.sp)
+                Body(tr("The Task page's final glide is an estimate from your polar, the MacCready setting and the wind, ") +
+                    tr("with this much height kept over the goal."), c.mu, 13.sp)
             }
         }
 
         // Offline map.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kicker("Map without signal")
-                Body("Save the map around every turnpoint of this task while you still have signal.", c.tx, 14.sp)
-                Pill("Save map for this task", onSaveMap, Modifier.fillMaxWidth(), strong = true)
+                Kicker(tr("Map without signal"))
+                Body(tr("Save the map around every turnpoint of this task while you still have signal."), c.tx, 14.sp)
+                Pill(tr("Save map for this task"), onSaveMap, Modifier.fillMaxWidth(), strong = true)
                 mapState?.let { Body(it, c.sky, 13.sp) }
             }
         }
 
         if (saved.isNotEmpty()) {
-            Kicker("Saved tasks")
+            Kicker(tr("Saved tasks"))
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 saved.forEachIndexed { i, t ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -463,11 +464,11 @@ fun TaskContent(
                             Kicker("${t.navCount} points · " + gatesLine(t.startGatesUtc))
                         }
                         if (active?.name == t.name) {
-                            Text("Active", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                            Text(tr("Active"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.ok).padding(horizontal = 8.dp, vertical = 3.dp))
                             Spacer(Modifier.width(8.dp))
                         }
-                        RoundButton("✕", "Delete") { onDeleteSaved(t) }
+                        RoundButton("✕", tr("Delete")) { onDeleteSaved(t) }
                     }
                 }
             }
@@ -505,7 +506,7 @@ private fun GatesField(gates: List<String>, onChange: (List<String>) -> Unit) {
     var text by remember(gates) { mutableStateOf(gates.joinToString(", ")) }
     val parts = text.split(',', ' ', ';').filter { it.isNotBlank() }
     val ok = parts.all { TaskTime.clean(it) != null }
-    BentoField("Start gates, UTC (e.g. 12:00, 12:15)", text, { t ->
+    BentoField(tr("Start gates, UTC (e.g. 12:00, 12:15)"), text, { t ->
         text = t
         val p = t.split(',', ' ', ';').filter { it.isNotBlank() }
         if (p.all { TaskTime.clean(it) != null }) onChange(p.mapNotNull { TaskTime.clean(it) })
@@ -538,26 +539,26 @@ private fun TurnpointDialog(tp: Turnpoint, isLast: Boolean, isFirst: Boolean, on
             Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.bg).verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Turnpoint", color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Text(tr("Turnpoint"), color = c.tx, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Kicker(Coords.format(tp.place.lat, tp.place.lon))
-            BentoField("Name", name, { name = it }, "Kapsowar")
-            BentoField("Height above sea level, m", alt, { alt = it.filter { ch -> ch.isDigit() || ch == '-' } }, "1800", KeyboardType.Number)
-            BentoField("Radius, m", radius, { radius = it.filter { ch -> ch.isDigit() } }, "400", KeyboardType.Number)
+            BentoField(tr("Name"), name, { name = it }, tr("Kapsowar"))
+            BentoField(tr("Height above sea level, m"), alt, { alt = it.filter { ch -> ch.isDigit() || ch == '-' } }, "1800", KeyboardType.Number)
+            BentoField(tr("Radius, m"), radius, { radius = it.filter { ch -> ch.isDigit() } }, "400", KeyboardType.Number)
             if (kinds.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { kinds.forEach { k -> Choice(k.label, kind == k) { kind = k } } }
-            else Kicker(if (isLast) "The last point is the goal." else kinds.first().label)
+            else Kicker(if (isLast) tr("The last point is the goal.") else kinds.first().label)
             error?.let { Body(it, c.orange, 14.sp) }
-            WidePill("Save", {
+            WidePill(tr("Save"), {
                 val a = alt.toDoubleOrNull(); val r = radius.toDoubleOrNull()
                 error = when {
-                    name.isBlank() -> "Give the turnpoint a name."
-                    a == null || a < -500 || a > 9000 -> "Type its height in metres above sea level."
-                    r == null || r > 100_000 -> "Type the radius in metres."
-                    kind != TpKind.TAKEOFF && r < MIN_TP_RADIUS_M -> "The radius needs to be at least ${MIN_TP_RADIUS_M.roundToInt()} m."
+                    name.isBlank() -> tr("Give the turnpoint a name.")
+                    a == null || a < -500 || a > 9000 -> tr("Type its height in metres above sea level.")
+                    r == null || r > 100_000 -> tr("Type the radius in metres.")
+                    kind != TpKind.TAKEOFF && r < MIN_TP_RADIUS_M -> tr("The radius needs to be at least {0} m.", MIN_TP_RADIUS_M.roundToInt())
                     else -> null
                 }
                 if (error == null) onSave(Turnpoint(tp.place.copy(name = name.trim(), alt = a!!), r!!, if (kind in kinds) kind else kinds.first()))
             }, strong = true)
-            WidePill("Cancel", onDismiss)
+            WidePill(tr("Cancel"), onDismiss)
         }
     }
 }
@@ -576,9 +577,9 @@ private fun TaskMapPick(task: FlightTask, route: List<DoubleArray>, onPick: (Dou
             FlightMap(MapMarks(task = taskMarks(task, route)), Modifier.fillMaxSize(), follow = false, zoom = 11.0, centre = centre,
                 onLongPress = onPick)
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton("‹", "Back", onClose)
+                RoundButton("‹", tr("Back"), onClose)
                 Spacer(Modifier.width(10.dp))
-                Text("Long-press to add a turnpoint", color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                Text(tr("Long-press to add a turnpoint"), color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(c.tile).padding(horizontal = 12.dp, vertical = 9.dp))
             }
         }

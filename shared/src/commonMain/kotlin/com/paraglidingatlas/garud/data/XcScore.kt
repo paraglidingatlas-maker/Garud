@@ -8,6 +8,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 4, I4-score: the cross-country score, XContest World rules. Pure: no Android, no clock.
 
@@ -62,7 +63,7 @@ object XcRules {
 }
 
 enum class XcType(val label: String, val short: String) {
-    FREE("Free flight", "free"), FLAT("Flat triangle", "flat"), FAI("FAI triangle", "FAI")
+    FREE(tr("Free flight"), "free"), FLAT(tr("Flat triangle"), "flat"), FAI(tr("FAI triangle"), "FAI")
 }
 
 data class XcPoint(val t: Long, val lat: Double, val lon: Double)

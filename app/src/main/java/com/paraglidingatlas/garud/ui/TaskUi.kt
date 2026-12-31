@@ -56,6 +56,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 4, I4-task: the task on the map, the in-flight Task page, the debrief tile and the home tile.
 
@@ -88,10 +89,10 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = Color.White, pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("Task" + (flown?.let { " · ${it.name}" } ?: ""), Color.White.copy(alpha = 0.7f))
-                    Big("Waiting for GPS", 30.sp, Color.White)
+                    Kicker(tr("Task") + (flown?.let { " · ${it.name}" } ?: ""), Color.White.copy(alpha = 0.7f))
+                    Big(tr("Waiting for GPS"), 30.sp, Color.White)
                     flown?.points?.getOrNull(flown.firstNavIndex)?.let { p ->
-                        Text("First: ${p.place.name}", color = Color.White.copy(alpha = 0.8f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                        Text(tr("First: {0}", p.place.name), color = Color.White.copy(alpha = 0.8f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
                             fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -116,9 +117,9 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
                         val turn = if (nx != null) s.bearingDeg?.let { b -> live.trackDeg?.let { Glide.turn(it.toDouble(), b).toFloat() } } else null
                         if (nx != null) { TaskArrow(turn, Modifier.size(if (roomy) 56.dp else 46.dp)); Spacer(Modifier.width(12.dp)) }
                         Column(Modifier.weight(1f)) {
-                            Kicker(if (nx != null) "TP ${task.number(nx)} of ${task.navCount} · ${task.points[nx].kind.label}" else "Task complete",
+                            Kicker(if (nx != null) "TP ${task.number(nx)} of ${task.navCount} · ${task.points[nx].kind.label}" else tr("Task complete"),
                                 Color.White.copy(alpha = 0.7f))
-                            Text(if (nx != null) task.points[nx].place.name else "Goal", color = Color.White, fontSize = 26.sp,
+                            Text(if (nx != null) task.points[nx].place.name else tr("Goal"), color = Color.White, fontSize = 26.sp,
                                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -126,7 +127,7 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
                         val big = minOf(84f, (maxHeight.value - 22f) * 0.9f).coerceAtLeast(28f)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             if (nx == null) {
-                                Text("In goal", color = c.ok, fontSize = big.sp, lineHeight = big.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
+                                Text(tr("In goal"), color = c.ok, fontSize = big.sp, lineHeight = big.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
                                 s.goalMs?.let { Text("at ${localClock(it)}", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight) }
                             } else {
                                 Row(verticalAlignment = Alignment.Bottom) {
@@ -137,17 +138,17 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
                                 }
                                 val isLine = nx == task.goalIndex && task.goal == GoalKind.LINE
                                 val exitFromInside = nx == task.sssIndex && task.startDir == StartDir.EXIT && s.insideStart
-                                Text(when { isLine -> "to the goal line"; exitFromInside -> "out to the start edge"; else -> "to the cylinder edge" },
+                                Text(when { isLine -> tr("to the goal line"); exitFromInside -> tr("out to the start edge"); else -> tr("to the cylinder edge") },
                                     color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight, maxLines = 1)
                             }
                         }
                     }
                     val started = task.sssIndex == null || s.startMs != null
                     val line = when {
-                        nx == null -> s.speedSectionMs?.let { "Speed section ${countdown(it)}" } ?: "Task complete"
-                        !started && s.gateInMs != null && s.gateInMs!! > 0 -> "Start opens in ${countdown(s.gateInMs!!)}"
-                        !started -> "Start open" + if (task.startDir == StartDir.EXIT && s.insideStart) " · you are in the cylinder" else ""
-                        else -> "Left on route ${u.dist(s.leftM)} ${u.dist}"
+                        nx == null -> s.speedSectionMs?.let { tr("Speed section {0}", countdown(it)) } ?: tr("Task complete")
+                        !started && s.gateInMs != null && s.gateInMs!! > 0 -> tr("Start opens in {0}", countdown(s.gateInMs!!))
+                        !started -> tr("Start open") + if (task.startDir == StartDir.EXIT && s.insideStart) tr(" · you are in the cylinder") else ""
+                        else -> tr("Left on route {0} {1}", u.dist(s.leftM), u.dist)
                     }
                     Text(line, color = if (!started && (s.gateInMs ?: 0) == 0L) c.ok else Color.White.copy(alpha = 0.9f), fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -168,32 +169,32 @@ private fun FinalGlideTile(tl: TaskLive, margin: Double) {
     val started = tl.status.task.sssIndex == null || tl.status.startMs != null
     BTile(Modifier.fillMaxWidth().height(108.dp)) {
         Column {
-            Kicker("Final glide to goal · estimate")
+            Kicker(tr("Final glide to goal · estimate"))
             // One short line instead of empty numbers when there is nothing to estimate.
             val none = when {
-                tl.status.madeGoal -> "In goal."
-                !tl.goalHeightKnown -> "Goal height unknown."
-                g == null && !started -> "Final glide shows after the start."
-                g == null -> "No glide estimate yet."
+                tl.status.madeGoal -> tr("In goal.")
+                !tl.goalHeightKnown -> tr("Goal height unknown.")
+                g == null && !started -> tr("Final glide shows after the start.")
+                g == null -> tr("No glide estimate yet.")
                 else -> null
             }
-            if (none != null || g == null) { Body(none ?: "No glide estimate yet.", c.mu, 15.sp); return@Column }
+            if (none != null || g == null) { Body(none ?: tr("No glide estimate yet."), c.mu, 15.sp); return@Column }
             // Red is for SOS and crash only: out of reach is the warning colour.
             val (verdict, col) = when (g.reach) {
-                Glide.Reach.EASY -> "In reach" to c.ok
-                Glide.Reach.TIGHT -> "Tight" to c.warn
-                else -> "Out of reach" to c.warn
+                Glide.Reach.EASY -> tr("In reach") to c.ok
+                Glide.Reach.TIGHT -> tr("Tight") to c.warn
+                else -> tr("Out of reach") to c.warn
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     val a = g.arrivalM
                     if (a == null) {
-                        Text("No progress", color = c.warn, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                        Kicker("into this wind")
+                        Text(tr("No progress"), color = c.warn, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
+                        Kicker(tr("into this wind"))
                     } else {
                         Text((if (a >= 0) "+" else "") + u.height(kotlin.math.abs(a)), color = if (a >= 0) c.tx else c.warn,
                             fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                        Kicker((if (a >= 0) "above" else "short of") + " goal + ${u.height(margin)}" + if (!tl.hasWind) " · no wind yet" else "")
+                        Kicker((if (a >= 0) "above" else tr("short of")) + " goal + ${u.height(margin)}" + if (!tl.hasWind) tr(" · no wind yet") else "")
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -280,18 +281,18 @@ fun FlightTaskTile(flight: Flight) {
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Task · ${task.name}", modifier = Modifier.weight(1f))
-                Text(if (s.madeGoal) "Goal" else "Not in goal", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                Kicker(tr("Task · {0}", task.name), modifier = Modifier.weight(1f))
+                Text(if (s.madeGoal) tr("Goal") else tr("Not in goal"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (s.madeGoal) c.ok else c.mu).padding(horizontal = 8.dp, vertical = 3.dp))
             }
             val ss = s.speedSectionMs
             if (ss != null) {
                 val kmh = x.speedDistM?.let { it / (ss / 1000.0) }
                 Big(countdown(ss), 34.sp)
-                Kicker("Speed section" + (kmh?.let { " · ${u.speed(it)} ${u.speed}" } ?: ""))
+                Kicker(tr("Speed section") + (kmh?.let { " · ${u.speed(it)} ${u.speed}" } ?: ""))
             } else if (!s.madeGoal) {
                 Big("${u.dist(s.leftM)} ${u.dist}", 34.sp)
-                Kicker("short of goal, along the optimised route from where the track ends")
+                Kicker(tr("short of goal, along the optimised route from where the track ends"))
             }
             Column {
                 task.points.forEachIndexed { i, p ->
@@ -302,7 +303,7 @@ fun FlightTaskTile(flight: Flight) {
                         Spacer(Modifier.width(10.dp))
                         Text("${task.number(i)}  ${p.place.name}", fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Kicker(t?.let { localClock(it) } ?: "not reached", if (t != null) c.tx else c.mu)
+                        Kicker(t?.let { localClock(it) } ?: tr("not reached"), if (t != null) c.tx else c.mu)
                     }
                 }
             }
@@ -331,13 +332,13 @@ fun TaskTileContent(big: Boolean) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (t != null) c.ok else c.mu))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Kicker("Task")
-                Text(t?.name ?: "Set one up", fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Kicker(tr("Task"))
+                Text(t?.name ?: tr("Set one up"), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (big) Body(t?.let { "${it.navCount} points" + (km?.let { k -> " · ${u.dist(k)} ${u.dist}" } ?: "") } ?: "Turnpoints, start gate and goal for the Task page.", c.mu, 13.sp)
+        if (big) Body(t?.let { "${it.navCount} points" + (km?.let { k -> " · ${u.dist(k)} ${u.dist}" } ?: "") } ?: tr("Turnpoints, start gate and goal for the Task page."), c.mu, 13.sp)
     }
 }
 
 /** Start gates for a line of text: "12:00 UTC, 12:15 UTC". */
-fun gatesLine(gates: List<String>): String = if (gates.isEmpty()) "No start gate" else gates.joinToString(", ") { "$it UTC" }
+fun gatesLine(gates: List<String>): String = if (gates.isEmpty()) tr("No start gate") else gates.joinToString(", ") { "$it UTC" }

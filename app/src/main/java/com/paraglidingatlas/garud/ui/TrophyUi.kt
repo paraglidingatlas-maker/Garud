@@ -61,6 +61,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: the game's pieces on other screens (home, debrief) and the parts the cabinet and the trophy screen
 // share: the emblem, the shelf colours and the cabinet's data. Ground only: every piece checks Show trophies and the
@@ -189,7 +190,7 @@ object TrophyHome {
 /** Home: the way in to the Progress hub (replaces the three pills of ui/ProgressPills.kt). */
 @Composable
 fun ProgressEntry(onOpen: () -> Unit) {
-    Pill("Progress", onOpen, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))
+    Pill(tr("Progress"), onOpen, Modifier.fillMaxWidth().border(1.dp, LocalBento.current.ln, RoundedCornerShape(18.dp)))
 }
 
 /**
@@ -226,16 +227,16 @@ fun TrophiesTileContent(wide: Boolean) {
     val items = if (v.show && !GameSync.inAir()) v.items else emptyList()
     val newest = Cabinet.newest(items)
     Column(Modifier.fillMaxSize()) {
-        Kicker(if (items.isEmpty()) "Progress" else "Progress · ${items.size} ${if (items.size == 1) "trophy" else "trophies"}")
+        Kicker(if (items.isEmpty()) tr("Progress") else tr("Progress · {0} {1}", items.size, if (items.size == 1) "trophy" else "trophies"))
         Spacer(Modifier.height(6.dp))
         if (newest == null) {
-            Body("Your cabinet", c.tx, 15.sp, FontWeight.SemiBold)
+            Body(tr("Your cabinet"), c.tx, 15.sp, FontWeight.SemiBold)
             return@Column
         }
         if (wide) {
             Emblem(newest.rule.shelf, 44.dp)
             Spacer(Modifier.weight(1f))
-            Kicker("Newest")
+            Kicker(tr("Newest"))
         }
         Text(newest.title, color = c.tx, fontSize = if (wide) 17.sp else 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = if (wide) 20.sp else 18.sp)
@@ -261,11 +262,11 @@ fun HistorySummaryCard(moment: Moment, onScreen: (Screen) -> Unit) {
     }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("From your history")
+            Kicker(tr("From your history"))
             Body(line, c.tx, 15.sp, FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Open Progress", { done(); onScreen(Screen.Progress) }, Modifier.weight(1f), strong = true)
-                Pill("Close", { done() }, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("Open Progress"), { done(); onScreen(Screen.Progress) }, Modifier.weight(1f), strong = true)
+                Pill(tr("Close"), { done() }, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
         }
     }
@@ -298,13 +299,13 @@ fun GameDebriefTile(flight: Flight, latest: Boolean, settled: Boolean, onScreen:
         DebriefGame.None -> {}
         is DebriefGame.Line -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker("Trophies")
+                Kicker(tr("Trophies"))
                 Body(keepUnits(d.text), c.mu, 14.sp)
             }
         }
         is DebriefGame.Earned -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kicker("Earned on this flight")
+                Kicker(tr("Earned on this flight"))
                 d.items.forEach { item -> TrophyRow(item, null) { onScreen(Screen.Trophy(item.award.key)) } }
             }
         }
@@ -325,8 +326,8 @@ fun TrophyRow(item: CabinetItem, sub: String?, onClick: () -> Unit) {
             Text(item.title, color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             // G1 screenshots: a region and its one site can share a name (Bir Billing); "Region" tells the two apart.
-            val region = if (item.rule.id == com.paraglidingatlas.garud.game.Passport.REGION_RULE) "Region · " else ""
-            Text(sub ?: (region + trophyDate(item.award.evidenceMs) + if (item.history) " · from your history" else ""),
+            val region = if (item.rule.id == com.paraglidingatlas.garud.game.Passport.REGION_RULE) tr("Region · ") else ""
+            Text(sub ?: (region + trophyDate(item.award.evidenceMs) + if (item.history) tr(" · from your history") else ""),
                 color = c.mu, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterTight, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
@@ -342,6 +343,6 @@ fun TrophyRow(item: CabinetItem, sub: String?, onClick: () -> Unit) {
 fun NewMark() {
     val c = LocalBento.current
     Box(Modifier.clip(RoundedCornerShape(8.dp)).background(c.ok.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-        Text("New", color = c.ok, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+        Text(tr("New"), color = c.ok, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
     }
 }

@@ -64,6 +64,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Where the forecast is for: the goal, else where the phone is, else the last take-off. Null when none is
@@ -82,11 +83,11 @@ fun rememberWeatherPlace(): WeatherPlace? {
             Here.lastKnown(context)?.let { loc ->
                 val near = places.minByOrNull { Stats.haversine(loc.latitude, loc.longitude, it.lat, it.lon) }
                     ?.takeIf { Stats.haversine(loc.latitude, loc.longitude, it.lat, it.lon) < 3000 }
-                WeatherPlace(near?.name?.let { "Near $it" } ?: "Where you are", loc.latitude, loc.longitude,
+                WeatherPlace(near?.name?.let { tr("Near {0}", it) } ?: tr("Where you are"), loc.latitude, loc.longitude,
                     if (loc.hasAltitude()) loc.altitude else Double.NaN)
             } ?: FlightStore.list(context).filterNot { com.paraglidingatlas.garud.data.DemoFlights.isDemo(it.id) }
                 .maxByOrNull { it.startMs }?.let { FlightStore.load(context, it.id) }?.samples?.firstOrNull()?.let {
-                    WeatherPlace("Last take-off", it.lat, it.lon, it.gpsAlt)
+                    WeatherPlace(tr("Last take-off"), it.lat, it.lon, it.gpsAlt)
                 }
         }
     }
@@ -124,8 +125,8 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(place?.name ?: "Forecast", "Weather", onBack) {
-            RoundButton("↻", "Refresh", onRefresh)
+        ScreenHeader(place?.name ?: tr("Forecast"), tr("Weather"), onBack) {
+            RoundButton("↻", tr("Refresh"), onRefresh)
         }
         Spacer(Modifier.height(2.dp))
         val saved = state.saved
@@ -133,9 +134,9 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Body(
                     when {
-                        place == null -> "No place for a forecast yet. Set a goal, or allow location, and come back."
-                        state.loading -> "Loading the forecast for ${place.name}…"
-                        else -> state.problem ?: "No forecast yet."
+                        place == null -> tr("No place for a forecast yet. Set a goal, or allow location, and come back.")
+                        state.loading -> tr("Loading the forecast for {0}…", place.name)
+                        else -> state.problem ?: tr("No forecast yet.")
                     }, c.tx, 15.sp
                 )
             }
@@ -151,9 +152,9 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker("Now · ${now?.time?.substringAfter('T') ?: "—"}", Color(0xFF9BA3AF), Modifier.weight(1f))
+                    Kicker(tr("Now · {0}", now?.time?.substringAfter('T') ?: "—"), Color(0xFF9BA3AF), Modifier.weight(1f))
                     Kicker(
-                        "Updated ${SimpleDateFormat("HH:mm", Locale.UK).format(Date(saved.fetchedMs))}" +
+                        tr("Updated {0}", SimpleDateFormat("HH:mm", Locale.UK).format(Date(saved.fetchedMs))) +
                             if (stale) " · stale, ${Weather.ageText(saved.fetchedMs, nowMs)}" else "",
                         if (stale) c.warn else Color(0xFF9BA3AF)
                     )
@@ -165,7 +166,7 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
                         Column(Modifier.weight(1f)) {
                             ValueUnit(now.windKmh?.let { u.speed(it / 3.6) } ?: "—", u.speed, 44.sp, Color.White, Color(0xFF9BA3AF))
                             Kicker(
-                                (now.windFromDeg?.let { "From ${compass(it)}" } ?: "") +
+                                (now.windFromDeg?.let { tr("From {0}", compass(it)) } ?: "") +
                                     (now.gustKmh?.let { " · gusts ${u.speed(it / 3.6)}" } ?: ""),
                                 Color(0xFFC9CED6)
                             )
@@ -173,13 +174,13 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
                         FlyableChip(Weather.flyable(now))
                     }
                     Row {
-                        HeroFigure("Cloud base", Weather.cloudBaseMsl(now, f.elevationM)?.let { "${u.alt(it)} ${u.alt}" } ?: "—", Modifier.weight(1f))
-                        HeroFigure("Thermals", Weather.thermals(now, f.day(now.date)).label, Modifier.weight(1f))
-                        HeroFigure("Rain", now.rainProbPct?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(0.7f))
+                        HeroFigure(tr("Cloud base"), Weather.cloudBaseMsl(now, f.elevationM)?.let { "${u.alt(it)} ${u.alt}" } ?: "—", Modifier.weight(1f))
+                        HeroFigure(tr("Thermals"), Weather.thermals(now, f.day(now.date)).label, Modifier.weight(1f))
+                        HeroFigure(tr("Rain"), now.rainProbPct?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(0.7f))
                     }
                 }
                 state.problem?.let { Kicker(it, c.warn) }
-                if (state.loading) Kicker("Updating…", Color(0xFF9BA3AF))
+                if (state.loading) Kicker(tr("Updating…"), Color(0xFF9BA3AF))
             }
         }
 
@@ -205,8 +206,8 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
             BTile(Modifier.fillMaxWidth(), pad = 14.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row {
-                        Kicker("Sunrise ${day?.sunrise ?: "—"} · sunset ${day?.sunset ?: "—"}", modifier = Modifier.weight(1f))
-                        Kicker(window?.let { "Best ${hh(it.first)} to ${hh(it.second)}" } ?: "No flyable window", if (window != null) c.ok else c.mu)
+                        Kicker(tr("Sunrise {0} · sunset {1}", day?.sunrise ?: "—", day?.sunset ?: "—"), modifier = Modifier.weight(1f))
+                        Kicker(window?.let { tr("Best {0} to {1}", hh(it.first), hh(it.second)) } ?: tr("No flyable window"), if (window != null) c.ok else c.mu)
                     }
                     DayBar(f, date, if (date == nowKey.substringBefore('T')) nowKey.substringAfter('T').toIntOrNull() else null, Modifier.fillMaxWidth().height(14.dp))
                 }
@@ -219,29 +220,29 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
             // Height columns that have a level above the ground on this day.
             val showLevels = listOf(800.0, 1500.0, 3000.0).filter { n -> hours.any { Weather.levelNear(it, n, saved.groundM) != null } }
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
-                if (hours.isEmpty()) Box(Modifier.padding(16.dp)) { Body("No more daylight hours today.", c.mu, 14.sp) }
+                if (hours.isEmpty()) Box(Modifier.padding(16.dp)) { Body(tr("No more daylight hours today."), c.mu, 14.sp) }
                 hours.forEachIndexed { i, h ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(c.ln))
                     HourRow(h, f, saved.groundM, showLevels)
                 }
             }
         }
-        Body("Heights are above sea level; wind levels under the ground are left out. Cloud base is 125 m for each degree " +
-            "between temperature and dew point, above the forecast's ground height (${u.alt(f.elevationM)} ${u.alt}). Thermal strength is a rough guess from the boundary layer depth and CAPE. " +
-            "Labels are a first look, not a go: judge the air on the hill.", c.mu, 13.sp)
+        Body(tr("Heights are above sea level; wind levels under the ground are left out. Cloud base is 125 m for each degree ") +
+            tr("between temperature and dew point, above the forecast's ground height ({0} {1}). Thermal strength is a rough guess from the boundary layer depth and CAPE. ", u.alt(f.elevationM), u.alt) +
+            tr("Labels are a first look, not a go: judge the air on the hill."), c.mu, 13.sp)
         WeatherCredit()
         Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun WeatherCredit() = Kicker("Weather data by Open-Meteo.com (CC BY 4.0)")
+private fun WeatherCredit() = Kicker(tr("Weather data by Open-Meteo.com (CC BY 4.0)"))
 
 private fun hh(h: Int) = String.format(Locale.US, "%02d:00", h)
 
 private fun dayLabel(i: Int, date: String): String = when (i) {
-    0 -> "Today"
-    1 -> "Tomorrow"
+    0 -> tr("Today")
+    1 -> tr("Tomorrow")
     else -> runCatching { SimpleDateFormat("EEEE", Locale.UK).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!) }.getOrDefault(date)
 }
 
@@ -297,7 +298,7 @@ private fun HourRow(h: WeatherHour, f: WeatherForecast, groundM: Double, levels:
             }
         }
         Weather.cloudBaseMsl(h, f.elevationM)?.let {
-            Kicker("Cloud base ${u.alt(it)} ${u.alt}" + (h.cloudLowPct?.let { p -> " · low cloud ${p.toInt()}%" } ?: ""),
+            Kicker(tr("Cloud base {0} {1}", u.alt(it), u.alt) + (h.cloudLowPct?.let { p -> tr(" · low cloud {0}%", p.toInt()) } ?: ""),
                 modifier = Modifier.padding(start = 62.dp))
         }
     }
@@ -384,7 +385,7 @@ fun WeatherWindTile(saved: WeatherSaved, big: Boolean, nowMs: Long = System.curr
     val h = Weather.hourAt(saved.forecast, Weather.localNow(saved.forecast, nowMs))
     val stale = Weather.isStale(saved.fetchedMs, nowMs)
     if (big) Column(Modifier.fillMaxSize()) {
-        Kicker("Wind · ${saved.place.name}")
+        Kicker(tr("Wind · {0}", saved.place.name))
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             WeatherArrow(h?.windFromDeg, c.sky, c.ln, Modifier.size(54.dp))
@@ -397,11 +398,11 @@ fun WeatherWindTile(saved: WeatherSaved, big: Boolean, nowMs: Long = System.curr
         Spacer(Modifier.weight(1f))
         if (h != null) {
             val fl = Weather.flyable(h)
-            Kicker("Gusts ${h.gustKmh?.let { u.speed(it / 3.6) } ?: "—"} · ${fl.label}", if (stale) c.mu else flyableColor(fl))
+            Kicker(tr("Gusts {0} · {1}", h.gustKmh?.let { u.speed(it / 3.6) } ?: "—", fl.label), if (stale) c.mu else flyableColor(fl))
         }
-        if (stale) Kicker("Stale · ${Weather.ageText(saved.fetchedMs, nowMs)}", c.warn)
+        if (stale) Kicker(tr("Stale · {0}", Weather.ageText(saved.fetchedMs, nowMs)), c.warn)
     } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        Kicker("Wind " + (h?.windFromDeg?.let { compass(it) } ?: ""), modifier = Modifier.weight(1f))
+        Kicker(tr("Wind ") + (h?.windFromDeg?.let { compass(it) } ?: ""), modifier = Modifier.weight(1f))
         Big(h?.windKmh?.let { u.speed(it / 3.6) } ?: "—", 30.sp, c.sky)
     }
 }
@@ -418,13 +419,13 @@ fun WeatherWindowTile(saved: WeatherSaved, nowMs: Long = System.currentTimeMilli
     val base = window?.let { (a, b) -> f.hoursOn(date).filter { it.hour in a until b }.mapNotNull { Weather.cloudBaseMsl(it, f.elevationM) }.maxOrNull() }
     Column(Modifier.fillMaxSize()) {
         Row {
-            Kicker("Thermals today · ${saved.place.name}", modifier = Modifier.weight(1f))
-            base?.let { Kicker("Base ${u.alt(it)} ${u.alt}", c.ok) }
+            Kicker(tr("Thermals today · {0}", saved.place.name), modifier = Modifier.weight(1f))
+            base?.let { Kicker(tr("Base {0} {1}", u.alt(it), u.alt), c.ok) }
         }
         Spacer(Modifier.height(6.dp))
         DayBar(f, date, nowKey.substringAfter('T').toIntOrNull(), Modifier.fillMaxWidth().height(10.dp), labels = false)
         Spacer(Modifier.height(4.dp))
-        Kicker(window?.let { "Best ${hh(it.first)} to ${hh(it.second)}" } ?: "No flyable window today", if (window != null) c.tx else c.mu)
+        Kicker(window?.let { tr("Best {0} to {1}", hh(it.first), hh(it.second)) } ?: tr("No flyable window today"), if (window != null) c.tx else c.mu)
     }
 }
 
@@ -434,8 +435,8 @@ fun weatherLine(saved: WeatherSaved, u: Units, nowMs: Long = System.currentTimeM
     val nowKey = Weather.localNow(f, nowMs)
     val h = Weather.hourAt(f, nowKey) ?: return null
     val window = Weather.bestWindow(f, nowKey.substringBefore('T'))
-    return "Wind " + (h.windKmh?.let { u.speed(it / 3.6) } ?: "—") + " ${u.speed}" + (h.windFromDeg?.let { " " + compass(it) } ?: "") +
+    return tr("Wind ") + (h.windKmh?.let { u.speed(it / 3.6) } ?: "—") + " ${u.speed}" + (h.windFromDeg?.let { " " + compass(it) } ?: "") +
         (h.gustKmh?.let { ", gusts ${u.speed(it / 3.6)}" } ?: "") + " · " + Weather.flyable(h).label +
-        (window?.let { " · best ${hh(it.first)} to ${hh(it.second)}" } ?: "") +
+        (window?.let { tr(" · best {0} to {1}", hh(it.first), hh(it.second)) } ?: "") +
         if (Weather.isStale(saved.fetchedMs, nowMs)) " · stale" else ""
 }

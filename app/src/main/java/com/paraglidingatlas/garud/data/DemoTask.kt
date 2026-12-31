@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Build 2 (28 Dec 2026): invented data for a simulated flight, so the task pages, the competition boxes, the way
@@ -19,7 +20,7 @@ object DemoTask {
         Place(name, LAT + northKm / 111.32, LON + km / (111.32 * Math.cos(Math.toRadians(LAT))), alt)
 
     /** Where the sample task ends; also the goal the flight screen uses in a simulated flight with no goal set. */
-    val goal: Place = east(13.0, name = "Sample goal", alt = 1250.0)
+    val goal: Place = east(13.0, name = tr("Sample goal"), alt = 1250.0)
 
     /**
      * A race to goal: leave the 2 km start cylinder round launch once the gate opens (two minutes after [nowMs],
@@ -29,12 +30,12 @@ object DemoTask {
         val gate = (nowMs / 60_000L + 3) * 60_000L // between two and three minutes away
         val hhmm = SimpleDateFormat("HH:mm", Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(gate))
         return FlightTask(
-            "Sample task",
+            tr("Sample task"),
             listOf(
-                Turnpoint(Place("Sample launch", LAT, LON, 2350.0), 400.0, TpKind.TAKEOFF),
-                Turnpoint(Place("Sample start", LAT, LON, 2350.0), 2_000.0, TpKind.SSS),
-                Turnpoint(east(7.0, name = "Sample TP1", alt = 1300.0), 3_500.0, TpKind.TURN),
-                Turnpoint(goal.copy(name = "Sample ESS"), 3_000.0, TpKind.ESS),
+                Turnpoint(Place(tr("Sample launch"), LAT, LON, 2350.0), 400.0, TpKind.TAKEOFF),
+                Turnpoint(Place(tr("Sample start"), LAT, LON, 2350.0), 2_000.0, TpKind.SSS),
+                Turnpoint(east(7.0, name = tr("Sample TP1"), alt = 1300.0), 3_500.0, TpKind.TURN),
+                Turnpoint(goal.copy(name = tr("Sample ESS")), 3_000.0, TpKind.ESS),
                 Turnpoint(goal, 1_000.0, TpKind.GOAL)
             ),
             startDir = StartDir.EXIT, startGatesUtc = listOf(hhmm)
@@ -45,7 +46,7 @@ object DemoTask {
     val airspace: Airspace = run {
         fun p(km: Double, northKm: Double) = east(km, northKm, "", 0.0).let { doubleArrayOf(it.lat, it.lon) }
         Airspace(
-            "demo-airspace", "Sample airspace", 4, 3,
+            "demo-airspace", tr("Sample airspace"), 4, 3,
             listOf(p(6.0, 6.0), p(16.0, 6.0), p(16.0, 14.0), p(6.0, 14.0), p(6.0, 6.0)),
             AirspaceLimit(9500.0, AirspaceUnit.FT, AirspaceRef.MSL), AirspaceLimit(145.0, AirspaceUnit.FL, AirspaceRef.STD)
         )

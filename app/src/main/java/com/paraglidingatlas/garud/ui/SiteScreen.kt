@@ -72,6 +72,7 @@ import org.osmdroid.views.overlay.Overlay
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.paraglidingatlas.garud.l10n.tr
 
 const val NOT_CHECKED = "Not yet checked by the Atlas guide"
 
@@ -112,35 +113,35 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
     if (site == null || region == null) {
         val c = LocalBento.current
         Column(Modifier.fillMaxSize().background(c.bg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ScreenHeader("Sites", "Site", onBack)
-            Body(if (atlas == null) "Loading…" else "This site is no longer in the guide.", c.mu)
+            ScreenHeader(tr("Sites"), tr("Site"), onBack)
+            Body(if (atlas == null) tr("Loading…") else tr("This site is no longer in the guide."), c.mu)
         }
         return
     }
 
     fun setGoal(p: SitePoint) {
-        val place = sitePlace(p, landing = true) ?: run { notice = "No height on record for ${p.name}."; return }
+        val place = sitePlace(p, landing = true) ?: run { notice = tr("No height on record for {0}.", p.name); return }
         Places.add(context, place, makeGoal = true)
-        notice = if (site.checked) "${p.name} is the goal."
-            else "${p.name} is the goal. It is a reported landing: check it yourself before you rely on it."
+        notice = if (site.checked) tr("{0} is the goal.", p.name)
+            else tr("{0} is the goal. It is a reported landing: check it yourself before you rely on it.", p.name)
     }
 
     SiteContent(
         site, region, online, notice, listOfNotNull(mapState, terrainState, airState),
         onBack = onBack,
-        onLink = { url -> if (!openLink(context, url)) notice = "No browser on this phone to open the link." },
+        onLink = { url -> if (!openLink(context, url)) notice = tr("No browser on this phone to open the link.") },
         onSetGoal = { p -> setGoal(p) },
         onSetLandingGoal = {
             when (site.landings.size) {
-                0 -> notice = "No landing on record for this site yet."
+                0 -> notice = tr("No landing on record for this site yet.")
                 else -> setGoal(site.landings.first())
             }
         },
         onAddPlaces = {
             val all = site.takeoffs.mapNotNull { sitePlace(it, false) } + site.landings.mapNotNull { sitePlace(it, true) }
             all.forEach { Places.add(context, it, makeGoal = false) }
-            notice = if (all.isEmpty()) "No take-offs or landings on record for this site yet."
-                else "Added ${all.size} place${if (all.size == 1) "" else "s"} to your places."
+            notice = if (all.isEmpty()) tr("No take-offs or landings on record for this site yet.")
+                else tr("Added {0} place{1} to your places.", all.size, if (all.size == 1) "" else "s")
         },
         onSaveMap = {
             saveAreaOffline(context, site.lat, site.lon, site.name, onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
@@ -181,8 +182,8 @@ fun SiteContent(
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (site.checked) c.ok else c.orange))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(if (site.checked) "Checked by the Atlas guide" else NOT_CHECKED, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                    Body("Facts from paraglidingatlas.com. Ask locally before you fly.", size = 13.sp)
+                    Text(if (site.checked) tr("Checked by the Atlas guide") else NOT_CHECKED, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                    Body(tr("Facts from paraglidingatlas.com. Ask locally before you fly."), size = 13.sp)
                 }
             }
         }
@@ -195,23 +196,23 @@ fun SiteContent(
                 WindRose(site.wind, site.windBad, Modifier.size(96.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Kicker("Wind")
+                    Kicker(tr("Wind"))
                     Text(
                         when {
-                            site.wind.isNotEmpty() -> "Best from " + site.wind.joinToString(", ")
-                            site.windBad.isNotEmpty() -> "Back wind from " + site.windBad.joinToString(", ")
-                            else -> "No best direction on record"
+                            site.wind.isNotEmpty() -> tr("Best from ") + site.wind.joinToString(", ")
+                            site.windBad.isNotEmpty() -> tr("Back wind from ") + site.windBad.joinToString(", ")
+                            else -> tr("No best direction on record")
                         }, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight
                     )
-                    if (site.wind.isNotEmpty() && site.windBad.isNotEmpty()) Kicker("Back wind from " + site.windBad.joinToString(", "), c.warn)
+                    if (site.wind.isNotEmpty() && site.windBad.isNotEmpty()) Kicker(tr("Back wind from ") + site.windBad.joinToString(", "), c.warn)
                     if (site.windNote.isNotBlank()) Body(site.windNote, c.tx, 13.sp)
                 }
             }
         }
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker("Season"); Body(site.season.ifBlank { region.season.ifBlank { "Not on record" } }, c.tx)
-                if (site.rating.isNotBlank()) { Spacer(Modifier.height(4.dp)); Kicker("Rating"); Body(site.rating, c.tx, 14.sp) }
+                Kicker(tr("Season")); Body(site.season.ifBlank { region.season.ifBlank { tr("Not on record") } }, c.tx)
+                if (site.rating.isNotBlank()) { Spacer(Modifier.height(4.dp)); Kicker(tr("Rating")); Body(site.rating, c.tx, 14.sp) }
             }
         }
 
@@ -219,13 +220,13 @@ fun SiteContent(
         val hazards = site.hazards + region.hazards
         if (site.takeoffs.isNotEmpty() || site.landings.isNotEmpty()) {
             Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(22.dp))) { SiteMap(site, hazards, Modifier.fillMaxSize()) }
-            Kicker("▲ take-off   ■ " + (if (site.checked) "landing" else "reported landing") + "   ! hazard")
+            Kicker(tr("▲ take-off   ■ ") + (if (site.checked) "landing" else tr("reported landing")) + "   ! hazard")
         }
         if (site.takeoffs.isNotEmpty() || site.landings.isNotEmpty() || site.coordsNote.isNotBlank()) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    site.takeoffs.forEach { p -> PointRow("▲", "Take-off", p, null) }
-                    site.landings.forEach { p -> PointRow("■", if (site.checked) "Landing" else "Reported landing", p) { onSetGoal(p) } }
+                    site.takeoffs.forEach { p -> PointRow("▲", tr("Take-off"), p, null) }
+                    site.landings.forEach { p -> PointRow("■", if (site.checked) tr("Landing") else tr("Reported landing"), p) { onSetGoal(p) } }
                     if (site.coordsNote.isNotBlank()) Body(site.coordsNote, c.mu, 13.sp)
                 }
             }
@@ -233,7 +234,7 @@ fun SiteContent(
 
         if (hazards.isNotEmpty()) BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kicker("Hazards")
+                Kicker(tr("Hazards"))
                 hazards.forEach { HazardRow(it) }
             }
         }
@@ -242,15 +243,15 @@ fun SiteContent(
         val rules = listOf(site.rules, region.rules).filter { it.isNotBlank() }
         if (rules.isNotEmpty() || site.contacts.isNotBlank()) BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (rules.isNotEmpty()) { Kicker("Rules and advice"); rules.forEach { Body(it, c.tx, 14.sp) } }
-                if (site.contacts.isNotBlank()) { Kicker("Local contacts"); Body(site.contacts, c.tx, 14.sp) }
+                if (rules.isNotEmpty()) { Kicker(tr("Rules and advice")); rules.forEach { Body(it, c.tx, 14.sp) } }
+                if (site.contacts.isNotBlank()) { Kicker(tr("Local contacts")); Body(site.contacts, c.tx, 14.sp) }
             }
         }
 
         val episodes = (site.episodes + region.episodes).distinctBy { it.url }
         if (episodes.isNotEmpty() || region.tour.isNotBlank()) BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker("From the podcast" + if (!online) " · needs internet" else "")
+                Kicker(tr("From the podcast") + if (!online) tr(" · needs internet") else "")
                 episodes.forEach { e ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg)
@@ -264,21 +265,21 @@ fun SiteContent(
                         Text("↗", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = c.orange)
                     }
                 }
-                if (region.tour.isNotBlank()) Pill("Atlas tour page", { onLink(region.tour) }, Modifier.fillMaxWidth())
+                if (region.tour.isNotBlank()) Pill(tr("Atlas tour page"), { onLink(region.tour) }, Modifier.fillMaxWidth())
             }
         }
 
         // Actions.
-        if (site.landings.isNotEmpty()) WidePill("Set landing as goal", onSetLandingGoal, strong = true)
-        WidePill("Add take-offs and landings to my places", onAddPlaces)
-        WidePill("Save map for this area", onSaveMap)
+        if (site.landings.isNotEmpty()) WidePill(tr("Set landing as goal"), onSetLandingGoal, strong = true)
+        WidePill(tr("Add take-offs and landings to my places"), onAddPlaces)
+        WidePill(tr("Save map for this area"), onSaveMap)
         saveLines.forEach { Body(it, c.mu, 13.sp) }
-        WidePill("Weather here", onWeather)
+        WidePill(tr("Weather here"), onWeather)
         notice?.let { Body(it, c.orange, 14.sp) }
 
         // A required credit: shown in full, wrapping.
         if (site.credit.isNotBlank()) Body(site.credit, c.mu, 12.sp, FontWeight.SemiBold)
-        if (site.source.isNotBlank()) Body("Sources: ${site.source}", c.mu, 12.sp)
+        if (site.source.isNotBlank()) Body(tr("Sources: {0}", site.source), c.mu, 12.sp)
         if (hazards.isEmpty()) Spacer(readMark)
         Spacer(Modifier.height(12.dp))
     }
@@ -296,7 +297,7 @@ private fun PointRow(symbol: String, kind: String, p: SitePoint, onGoal: (() -> 
                 String.format(java.util.Locale.US, " · %.4f, %.4f", p.lat, p.lon))
             if (p.notes.isNotBlank()) Body(p.notes, c.tx, 13.sp)
         }
-        if (onGoal != null) Pill("Goal", onGoal)
+        if (onGoal != null) Pill(tr("Goal"), onGoal)
     }
 }
 

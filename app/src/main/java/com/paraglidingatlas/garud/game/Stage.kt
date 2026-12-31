@@ -3,14 +3,15 @@ package com.paraglidingatlas.garud.game
 import com.paraglidingatlas.garud.data.LimitKind
 import com.paraglidingatlas.garud.data.Limits
 import com.paraglidingatlas.garud.data.WeatherThermals
+import com.paraglidingatlas.garud.l10n.tr
 
 /** G0: the pilot's stage for the game (03, section 1.1). [key] is the value kept in `Prefs.pilotLevel`. */
 enum class PilotStage(val key: String, val label: String) {
-    STUDENT("student", "Student"),
-    NEW("new", "New pilot"),
-    CLUB("club", "Club pilot"),
-    XC("xc", "Cross-country pilot"),
-    COMP("comp", "Competition pilot");
+    STUDENT("student", tr("Student")),
+    NEW("new", tr("New pilot")),
+    CLUB("club", tr("Club pilot")),
+    XC("xc", tr("Cross-country pilot")),
+    COMP("comp", tr("Competition pilot"));
 
     companion object {
         fun of(key: String?): PilotStage? = entries.firstOrNull { it.key == key }

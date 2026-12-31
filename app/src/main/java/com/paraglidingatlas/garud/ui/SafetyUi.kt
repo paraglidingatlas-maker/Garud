@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /*
  * The live screen's view of the safety layers (I2, I3, beta): height above ground for the Thermal and Glide
@@ -159,14 +160,14 @@ object AirspaceRefresh {
 fun saveAirspaceFor(context: Context, lat: Double, lon: Double, place: String, onState: (String) -> Unit) {
     val app = context.applicationContext
     val p = Settings.state.value
-    if (!AirspaceStore.hasKey(p)) { onState("Airspace needs an OpenAIP key: add one in Settings."); return }
-    onState("Saving airspace…")
+    if (!AirspaceStore.hasKey(p)) { onState(tr("Airspace needs an OpenAIP key: add one in Settings.")); return }
+    onState(tr("Saving airspace…"))
     CoroutineScope(Dispatchers.IO).launch {
         val msg = try {
             val n = AirspaceStore.download(app, lat, lon, AirspaceStore.key(p))
-            "Airspace saved: $n areas within ${AirspaceStore.AREA_RADIUS_M / 1000} km of $place. $SAFETY_BETA."
+            tr("Airspace saved: {0} areas within {1} km of {2}. {3}.", n, AirspaceStore.AREA_RADIUS_M / 1000, place, SAFETY_BETA)
         } catch (e: Exception) {
-            "Airspace not saved: ${e.message ?: "no signal"}. The last saved copy is kept."
+            tr("Airspace not saved: {0}. The last saved copy is kept.", e.message ?: tr("no signal"))
         }
         launch(Dispatchers.Main) { onState(msg) }
     }
@@ -181,11 +182,11 @@ fun saveTerrainFor(context: Context, lat: Double, lon: Double, onState: (String)
             val now = System.currentTimeMillis()
             if (now - last > 300 || done == total) {
                 last = now
-                launch(Dispatchers.Main) { onState("Saving terrain: $done of $total") }
+                launch(Dispatchers.Main) { onState(tr("Saving terrain: {0} of {1}", done, total)) }
             }
         }
         launch(Dispatchers.Main) {
-            onState(if (failed == 0) "Terrain saved for height above ground. $SAFETY_BETA." else "Terrain saved, but $failed tiles failed. Try again with better signal.")
+            onState(if (failed == 0) tr("Terrain saved for height above ground. {0}.", SAFETY_BETA) else tr("Terrain saved, but {0} tiles failed. Try again with better signal.", failed))
         }
     }
 }
@@ -195,10 +196,10 @@ fun airspaceAgeLine(savedMs: Long?, nowMs: Long = System.currentTimeMillis()): S
     savedMs ?: return null
     val d = ((nowMs - savedMs) / 86_400_000.0).roundToInt().coerceAtLeast(0)
     return when {
-        d > AirspaceStore.OLD_DAYS -> "Airspace data is $d days old"
-        d == 0 -> "Airspace saved today"
-        d == 1 -> "Airspace saved yesterday"
-        else -> "Airspace saved $d days ago"
+        d > AirspaceStore.OLD_DAYS -> tr("Airspace data is {0} days old", d)
+        d == 0 -> tr("Airspace saved today")
+        d == 1 -> tr("Airspace saved yesterday")
+        else -> tr("Airspace saved {0} days ago", d)
     }
 }
 

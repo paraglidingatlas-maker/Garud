@@ -72,6 +72,7 @@ import java.io.File
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 7, 7.3: fear and confidence trend, and the return-after-a-scare plan.
 
@@ -144,9 +145,9 @@ fun ConfidenceContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Fear and confidence", "Confidence", onBack)
+        ScreenHeader(tr("Fear and confidence"), tr("Confidence"), onBack)
         Spacer(Modifier.height(2.dp))
-        if (feels == null) { Body("Loading…", c.mu); return@Column }
+        if (feels == null) { Body(tr("Loading…"), c.mu); return@Column }
         val real = ConfidenceTrend.real(feels)
         val rated = real.count { it.rating != null }
         // Demo mode with too few real flights: invented flights show what the screen looks like.
@@ -159,46 +160,46 @@ fun ConfidenceContent(
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker("Over your flights", Color(0xFF9BA3AF), Modifier.weight(1f))
+                    Kicker(tr("Over your flights"), Color(0xFF9BA3AF), Modifier.weight(1f))
                     Tag("BETA", c.orange)
                     if (sample) { Spacer(Modifier.width(6.dp)); Tag("SAMPLE", c.lime) }
                 }
                 val main = trend(FeelMetric.CONFIDENCE)
-                Big(main?.text ?: "Not enough flights yet", 26.sp, Color.White)
+                Big(main?.text ?: tr("Not enough flights yet"), 26.sp, Color.White)
                 Body(main?.confidenceText ?: ConfidenceTrend.notYet(shown, FeelMetric.CONFIDENCE), Color(0xFFC9CED6), 14.sp)
-                Body("A guide, you decide. Sample flights do not count.", Color(0xFF9BA3AF), 13.sp)
+                Body(tr("A guide, you decide. Sample flights do not count."), Color(0xFF9BA3AF), 13.sp)
             }
         }
-        if (sample) Body("Sample data: invented flights, to show the screen. Rate your flights after landing to see your own.", c.mu, 13.sp)
+        if (sample) Body(tr("Sample data: invented flights, to show the screen. Rate your flights after landing to see your own."), c.mu, 13.sp)
 
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker("Trends")
+                Kicker(tr("Trends"))
                 for (m in listOf(FeelMetric.STRESS, FeelMetric.FATIGUE, FeelMetric.LAUNCH_PULSE, FeelMetric.ROUGH_PULSE)) {
                     TrendRow(trend(m), m, shown, if (m == FeelMetric.LAUNCH_PULSE && !sample) restingLine(shown, restingHr) else null)
                 }
-                Body("${ConfidenceTrend.CONFOUNDERS} Pulse at launch is read over your resting pulse that day when it is known.", c.mu, 12.sp)
-                Body("Nothing is said from fewer than ${ConfidenceTrend.MIN_FLIGHTS} flights. Ratings: your last ${ConfidenceTrend.RATING_WINDOW} rated flights. " +
-                    "Pulse: your last ${ConfidenceTrend.PULSE_WINDOW} flights with a strap.", c.mu, 12.sp)
+                Body(tr("{0} Pulse at launch is read over your resting pulse that day when it is known.", ConfidenceTrend.CONFOUNDERS), c.mu, 12.sp)
+                Body(tr("Nothing is said from fewer than {0} flights. Ratings: your last {1} rated flights. ", ConfidenceTrend.MIN_FLIGHTS, ConfidenceTrend.RATING_WINDOW) +
+                    tr("Pulse: your last {0} flights with a strap.", ConfidenceTrend.PULSE_WINDOW), c.mu, 12.sp)
             }
         }
 
         var picked by remember(shown) { mutableStateOf<Int?>(null) }
-        FeelChart("How it felt", "1 to 5", shown,
+        FeelChart(tr("How it felt"), "1 to 5", shown,
             listOf(FeelMetric.CONFIDENCE to c.ok, FeelMetric.STRESS to c.pulse, FeelMetric.FATIGUE to c.sky), picked) { picked = it }
-        FeelChart("Pulse", "bpm", shown,
+        FeelChart(tr("Pulse"), "bpm", shown,
             listOf(FeelMetric.LAUNCH_PULSE to c.orange, FeelMetric.ROUGH_PULSE to c.pulse), picked) { picked = it }
         picked?.let { i -> shown.getOrNull(i) }?.let { f -> PickedFlight(f, !sample, onOpen) }
 
         if (plan == null) BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("Return after a scare")
-                Body("Had a scare? Open the flight's debrief and tap “I had a scare”. A step-by-step plan back to your normal flying shows here.", c.tx, 14.sp)
+                Kicker(tr("Return after a scare"))
+                Body(tr("Had a scare? Open the flight's debrief and tap “I had a scare”. A step-by-step plan back to your normal flying shows here."), c.tx, 14.sp)
             }
         }
 
         if (!sample && real.isNotEmpty()) {
-            Text("Recent flights", color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Text(tr("Recent flights"), color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 real.takeLast(10).reversed().forEachIndexed { i, f ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.ln))
@@ -212,7 +213,7 @@ fun ConfidenceContent(
 
 private fun restingLine(feels: List<FlightFeel>, restingHr: Int?): String? {
     val last = feels.lastOrNull { it.launchHr != null } ?: return null
-    return ConfidenceTrend.aboveResting(last.launchHr, last.restingHr?.roundToInt() ?: restingHr)?.let { "Last flight: ${it.coerceAtLeast(0)} bpm over your resting pulse" }
+    return ConfidenceTrend.aboveResting(last.launchHr, last.restingHr?.roundToInt() ?: restingHr)?.let { tr("Last flight: {0} bpm over your resting pulse", it.coerceAtLeast(0)) }
 }
 
 @Composable
@@ -251,7 +252,7 @@ private fun FeelChart(
                 Kicker(unit)
             }
             if (used.isEmpty() || feels.size < 2) {
-                Body(if (ratings) "No rated flights yet. Rate a flight on its debrief." else "No flights with a chest strap yet.", c.mu, 14.sp)
+                Body(if (ratings) tr("No rated flights yet. Rate a flight on its debrief.") else tr("No flights with a chest strap yet."), c.mu, 14.sp)
                 return@Column
             }
             val all = used.flatMap { (m, _) -> feels.mapNotNull { ConfidenceTrend.value(it, m) } }
@@ -268,7 +269,7 @@ private fun FeelChart(
                 Spacer(Modifier.width(6.dp))
                 Canvas(
                     Modifier.weight(1f).height(130.dp).padding(vertical = 4.dp)
-                        .semantics { contentDescription = "$title over your last $n flights. Tap a flight to see it." }
+                        .semantics { contentDescription = tr("{0} over your last {1} flights. Tap a flight to see it.", title, n) }
                         .pointerInput(n) {
                             detectTapGestures { o -> onPick(((o.x / size.width) * (n - 1)).roundToInt().coerceIn(0, n - 1)) }
                         }
@@ -315,10 +316,10 @@ private fun PickedFlight(f: FlightFeel, canOpen: Boolean, onOpen: (String) -> Un
 }
 
 private fun feelLine(f: FlightFeel): String = listOfNotNull(
-    f.rating?.let { "confidence ${it.confidence}, stress ${it.stress}, fatigue ${it.fatigue}" },
-    f.launchHr?.let { "launch ${it.roundToInt()} bpm" },
-    f.roughHr?.let { "rough air ${it.roundToInt()} bpm" }
-).joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { "Not rated" }
+    f.rating?.let { tr("confidence {0}, stress {1}, fatigue {2}", it.confidence, it.stress, it.fatigue) },
+    f.launchHr?.let { tr("launch {0} bpm", it.roundToInt()) },
+    f.roughHr?.let { tr("rough air {0} bpm", it.roundToInt()) }
+).joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { tr("Not rated") }
 
 @Composable
 private fun FeelRow(f: FlightFeel, onClick: () -> Unit) {
@@ -345,8 +346,8 @@ private fun ScarePlanCard(plan: ScarePlan, real: List<FlightFeel>, onPlan: (Scar
     val ba = remember(plan, real) { ScarePlans.beforeAfter(plan, real) }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("Return after a scare · flight of ${dayText(plan.flightMs)}")
-            Text(if (finished) "All steps done" else ScarePlans.progressText(plan), color = c.tx, fontSize = 24.sp,
+            Kicker(tr("Return after a scare · flight of {0}", dayText(plan.flightMs)))
+            Text(if (finished) tr("All steps done") else ScarePlans.progressText(plan), color = c.tx, fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.bg)) {
                 Box(Modifier.fillMaxWidth(ScarePlans.progress(plan) / ScarePlans.STEPS.size.toFloat()).height(8.dp)
@@ -358,7 +359,7 @@ private fun ScarePlanCard(plan: ScarePlan, real: List<FlightFeel>, onPlan: (Scar
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                         .clickable(role = Role.Checkbox) { onPlan(ScarePlans.tick(plan, step.id, if (day == null) todayStart() else null)) }
-                        .semantics { contentDescription = "${step.title}, ${if (day != null) "done" else "not done"}" }
+                        .semantics { contentDescription = "${step.title}, ${if (day != null) "done" else tr("not done")}" }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -372,21 +373,21 @@ private fun ScarePlanCard(plan: ScarePlan, real: List<FlightFeel>, onPlan: (Scar
                         Text(step.title, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                         Body(step.detail, c.mu, 13.sp)
                         if (step.id == "normal" && day == null) Body(ScarePlans.compareText(ba, false), c.softTx, 13.sp, FontWeight.SemiBold)
-                        if (day != null) Kicker("Done ${dayText(day)}", c.softTx)
+                        if (day != null) Kicker(tr("Done {0}", dayText(day)), c.softTx)
                     }
                 }
             }
             if (finished) {
-                Text("Before and after", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Text(tr("Before and after"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 Body(ScarePlans.compareText(ba, true), c.tx, 14.sp)
             }
             ScarePlans.nearText(ba)?.let { Body(it, c.softTx, 14.sp, FontWeight.SemiBold) }
-            Pill("Remove this plan", { confirm = true }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Pill(tr("Remove this plan"), { confirm = true }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
     if (confirm) BentoConfirm(
-        "Remove the plan?", "The scare mark and the ticked steps are removed. The flight stays in your logbook.",
-        "Remove plan", "Keep it", { confirm = false; onRemove(plan) }, { confirm = false }
+        tr("Remove the plan?"), tr("The scare mark and the ticked steps are removed. The flight stays in your logbook."),
+        tr("Remove plan"), tr("Keep it"), { confirm = false; onRemove(plan) }, { confirm = false }
     )
 }
 
@@ -420,8 +421,8 @@ fun ScareLine(flight: Flight, onOpenPlan: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("I had a scare on this flight", color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                Kicker("Opens a step-by-step plan back to your normal flying")
+                Text(tr("I had a scare on this flight"), color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                Kicker(tr("Opens a step-by-step plan back to your normal flying"))
             }
             Text("›", color = c.mu, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
@@ -429,8 +430,8 @@ fun ScareLine(flight: Flight, onOpenPlan: () -> Unit) {
         BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, onClick = onOpenPlan) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Kicker("Return after a scare", c.softTx)
-                    Body(if (ScarePlans.finished(plan)) "All steps done" else ScarePlans.progressText(plan), c.tx, 16.sp, FontWeight.Bold)
+                    Kicker(tr("Return after a scare"), c.softTx)
+                    Body(if (ScarePlans.finished(plan)) tr("All steps done") else ScarePlans.progressText(plan), c.tx, 16.sp, FontWeight.Bold)
                 }
                 Text("›", color = c.softTx, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }

@@ -90,6 +90,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder D: the ground log, "Landed early by choice", active weeks and season goals. The ground log and the
 // landed-by-choice toggle are records and stay with Show trophies off; the weeks and goals cards hide with it.
@@ -160,7 +161,7 @@ internal fun GMark(text: String, color: Color) {
 
 private val KINDS = listOf(GroundKind.GROUND_HANDLING, GroundKind.RESERVE_PRACTICE, GroundKind.WALKED_DOWN, GroundKind.GEAR_CHECK)
 private val MINUTES = listOf(15, 20, 30, 45, 60, 90)
-private val GEAR = listOf("Lines and risers", "Harness", "Reserve handle", "Full check")
+private val GEAR = listOf(tr("Lines and risers"), tr("Harness"), tr("Reserve handle"), tr("Full check"))
 
 @Composable
 fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
@@ -178,8 +179,8 @@ fun GroundLogScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.add(context, item) }.isFailure }; reload++ }
     }, onDelete = { deleting = it })
     deleting?.let { d ->
-        BentoConfirm("Delete this entry?", "${GroundLog.label(d.entry.kind)} on ${groundDay(d.entry.t)} goes from your ground log.",
-            "Delete", "Keep", onConfirm = {
+        BentoConfirm(tr("Delete this entry?"), tr("{0} on {1} goes from your ground log.", GroundLog.label(d.entry.kind), groundDay(d.entry.t)),
+            tr("Delete"), tr("Keep"), onConfirm = {
                 deleting = null
                 scope.launch { failed = withContext(Dispatchers.IO) { runCatching { GroundStore.delete(context, d.entry.id) }.isFailure }; reload++ }
             }, onDismiss = { deleting = null })
@@ -197,15 +198,15 @@ fun GroundLogContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("On the ground", "Ground log", onBack)
+        ScreenHeader(tr("On the ground"), tr("Ground log"), onBack)
         Spacer(Modifier.height(2.dp))
         AddEntryCard(near, demo, onSave)
-        if (failed) Body("Could not save to the phone. Try again.", c.mu, 13.sp)
+        if (failed) Body(tr("Could not save to the phone. Try again."), c.mu, 13.sp)
         when {
-            items == null -> Body("Loading…", c.mu)
-            items.isEmpty() -> Body("Nothing logged yet. Ground handling, reserve practice, a walk down and gear checks go here.", c.mu, 14.sp)
+            items == null -> Body(tr("Loading…"), c.mu)
+            items.isEmpty() -> Body(tr("Nothing logged yet. Ground handling, reserve practice, a walk down and gear checks go here."), c.mu, 14.sp)
             else -> {
-                Kicker("Logged")
+                Kicker(tr("Logged"))
                 items.sortedByDescending { it.entry.t }.forEach { EntryRow(it) { onDelete(it) } }
             }
         }
@@ -232,39 +233,39 @@ private fun AddEntryCard(near: List<NearPlace>, demo: Boolean, onSave: (GroundIt
     }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Add to the log", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            if (demo) Body("Demo mode: entries are kept as samples and never count.", c.sky, 13.sp, FontWeight.SemiBold)
+            Text(tr("Add to the log"), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            if (demo) Body(tr("Demo mode: entries are kept as samples and never count."), c.sky, 13.sp, FontWeight.SemiBold)
             ChipGrid(KINDS.map { GroundLog.label(it) }, 2, { KINDS[it] == kind }) { i -> kind = KINDS[i]; detail = "" }
             when (kind) {
                 GroundKind.GROUND_HANDLING -> {
-                    Kicker("Minutes")
+                    Kicker(tr("Minutes"))
                     ChipGrid(MINUTES.map { "$it" }, 6, { minutes == MINUTES[it].toString() }) { i -> minutes = MINUTES[i].toString() }
-                    BentoField("Or type the minutes", minutes, { minutes = it.filter { ch -> ch.isDigit() }.take(3) }, "40", KeyboardType.Number, onTile = true)
+                    BentoField(tr("Or type the minutes"), minutes, { minutes = it.filter { ch -> ch.isDigit() }.take(3) }, "40", KeyboardType.Number, onTile = true)
                 }
                 GroundKind.RESERVE_PRACTICE -> {
-                    Kicker("What kind")
+                    Kicker(tr("What kind"))
                     ChipGrid(ReserveDetail.ALL.map { ReserveDetail.label(it) }, 1, { ReserveDetail.ALL[it] == detail }) { i -> detail = ReserveDetail.ALL[i] }
                 }
                 GroundKind.GEAR_CHECK -> {
-                    Kicker("What you checked")
+                    Kicker(tr("What you checked"))
                     ChipGrid(GEAR, 2, { GEAR[it] == detail }) { i -> detail = GEAR[i] }
                 }
-                GroundKind.WALKED_DOWN -> Body("Hiked up and chose not to launch.", c.mu, 13.sp)
+                GroundKind.WALKED_DOWN -> Body(tr("Hiked up and chose not to launch."), c.mu, 13.sp)
             }
             if (kind != GroundKind.GEAR_CHECK) {
-                Kicker("Where")
+                Kicker(tr("Where"))
                 val shown = near.take(4)
                 if (shown.isNotEmpty()) ChipGrid(shown.map { it.name }, 2, { shown[it].name == place }) { i -> place = shown[i].name }
-                BentoField("Place", place, { place = it }, "Training slope", onTile = true)
+                BentoField(tr("Place"), place, { place = it }, tr("Training slope"), onTile = true)
             }
-            Kicker("When")
+            Kicker(tr("When"))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GChip("‹", false, Modifier.width(48.dp), enabled = back < 365) { back++ }
-                Text(when (back) { 0 -> "Today"; 1 -> "Yesterday"; else -> day.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.UK)) },
+                Text(when (back) { 0 -> tr("Today"); 1 -> tr("Yesterday"); else -> day.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.UK)) },
                     fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 GChip("›", false, Modifier.width(48.dp), enabled = back > 0) { back-- }
             }
-            Pill("Save", {
+            Pill(tr("Save"), {
                 if (!ok) return@Pill
                 val entry = GroundEntry(UUID.randomUUID().toString(), GroundLog.timeFor(day, System.currentTimeMillis(), zone), kind,
                     minutes = if (kind == GroundKind.GROUND_HANDLING) mins ?: 0 else 0, detail = detail.trim(),
@@ -285,7 +286,7 @@ private fun EntryRow(item: GroundItem, onDelete: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(GroundLog.label(e.kind), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                    if (item.sample) { Spacer(Modifier.width(8.dp)); GMark("Sample", c.mu) }
+                    if (item.sample) { Spacer(Modifier.width(8.dp)); GMark(tr("Sample"), c.mu) }
                 }
                 val words = listOfNotNull(
                     e.minutes.takeIf { e.kind == GroundKind.GROUND_HANDLING && it > 0 }?.let { "$it min" },
@@ -294,7 +295,7 @@ private fun EntryRow(item: GroundItem, onDelete: () -> Unit) {
                 )
                 Kicker((listOf(groundDay(e.t)) + words).joinToString(" · "))
             }
-            Pill("Delete", onDelete, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Pill(tr("Delete"), onDelete, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -329,14 +330,14 @@ fun LandedByChoiceContent(id: String, start: Choice, onWrite: (Choice) -> Unit) 
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Toggle("Landed early by choice", "Kept in your logbook", on) { v -> on = v; save(Choice(v, reason.trim())) }
+            Toggle(tr("Landed early by choice"), tr("Kept in your logbook"), on) { v -> on = v; save(Choice(v, reason.trim())) }
             if (on) {
                 ChipGrid(LandedChoice.REASONS, 2, { LandedChoice.REASONS[it] == reason }) { i ->
                     reason = LandedChoice.REASONS[i]; save(Choice(true, reason))
                 }
-                BentoField("Reason", reason, { reason = it }, "Wind picking up at the landing", onTile = true)
-                if (reason.trim() != savedReason) Pill("Save reason", { save(Choice(true, reason.trim())) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                else if (reason.isBlank()) Body("A reason helps when you read this later.", c.mu, 13.sp)
+                BentoField(tr("Reason"), reason, { reason = it }, tr("Wind picking up at the landing"), onTile = true)
+                if (reason.trim() != savedReason) Pill(tr("Save reason"), { save(Choice(true, reason.trim())) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                else if (reason.isBlank()) Body(tr("A reason helps when you read this later."), c.mu, 13.sp)
             }
         }
     }
@@ -415,21 +416,21 @@ fun ActiveWeeksContent(
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("Airtime or ground time · season ${season.label}")
+            Kicker(tr("Airtime or ground time · season {0}", season.label))
             Text(Weeks.headline(weeks.size), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Weeks.thisWeek(weeks, now, zone)?.let { Body(it, c.tx, 14.sp, FontWeight.SemiBold) }
             Body(Weeks.sub(file.pause, zone), c.mu, 13.sp)
             val pause = file.pause
             if (pause == null) {
-                Kicker("Pause for")
+                Kicker(tr("Pause for"))
                 ChipGrid(PauseReason.entries.map { it.label.replaceFirstChar { ch -> ch.uppercase() } }, 3, { false }) { i ->
                     change { it.copy(pause = Pause(PauseReason.entries[i], System.currentTimeMillis()), pauseMs = System.currentTimeMillis()) }
                 }
             } else {
-                Pill("Back from ${pause.reason.label}", { change { it.copy(pause = null, pauseMs = System.currentTimeMillis()) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("Back from {0}", pause.reason.label), { change { it.copy(pause = null, pauseMs = System.currentTimeMillis()) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
-            Toggle("Southern hemisphere season", "1 July to 30 June", south) { v -> change { it.copy(southern = v) } }
-            Pill("Ground log", { onScreen(Screen.GroundLog) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Toggle(tr("Southern hemisphere season"), tr("1 July to 30 June"), south) { v -> change { it.copy(southern = v) } }
+            Pill(tr("Ground log"), { onScreen(Screen.GroundLog) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -474,21 +475,21 @@ fun SeasonGoalsContent(
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("Season goals · ${season.label}")
-            if (shown.isEmpty()) Body("Pick up to three things to work on this season, on the ground or in your routine.", c.tx, 14.sp)
+            Kicker(tr("Season goals · {0}", season.label))
+            if (shown.isEmpty()) Body(tr("Pick up to three things to work on this season, on the ground or in your routine."), c.tx, 14.sp)
             shown.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(p.goal.kind.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                        Kicker(Goals.line(p, zone) + if (p.from != season) " · chosen in ${p.from.label}" else "")
+                        Kicker(Goals.line(p, zone) + if (p.from != season) tr(" · chosen in {0}", p.from.label) else "")
                     }
-                    if (!p.done) { Spacer(Modifier.width(8.dp)); Pill("Remove", { change { it.copy(removed = it.removed + p.goal.id) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
+                    if (!p.done) { Spacer(Modifier.width(8.dp)); Pill(tr("Remove"), { change { it.copy(removed = it.removed + p.goal.id) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
                 }
             }
             if (Goals.canAdd(shown, season)) {
-                if (!choosing) Pill("Choose a goal", { onChoosing(true) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                if (!choosing) Pill(tr("Choose a goal"), { onChoosing(true) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 else {
-                    Kicker("For ${stage.label.lowercase(Locale.UK)}s")
+                    Kicker(tr("For {0}s", stage.label.lowercase(Locale.UK)))
                     Goals.offer(stage, shown).forEach { k ->
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bg)
                             .clickable(role = Role.Button) {
@@ -498,10 +499,10 @@ fun SeasonGoalsContent(
                             Text(k.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                         }
                     }
-                    Pill("Cancel", { onChoosing(false) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                    Pill(tr("Cancel"), { onChoosing(false) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 }
             }
-            Body("No end date: a goal not reached carries into the next season with what it has.", c.mu, 12.sp)
+            Body(tr("No end date: a goal not reached carries into the next season with what it has."), c.mu, 12.sp)
         }
     }
 }

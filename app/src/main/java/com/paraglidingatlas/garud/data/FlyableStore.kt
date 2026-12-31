@@ -13,6 +13,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.7: the forecasts for many places from one download, by place key, and when it was made. */
 data class FlyableSaved(val fetchedMs: Long, val forecasts: Map<String, WeatherForecast>)
@@ -82,14 +83,14 @@ object FlyableStore {
         }
         lastFailMs = if (fresh != null) 0L else now
         _state.value = if (fresh != null) FlyableState(fresh)
-            else FlyableState(cached, problem = if (cached != null) "No signal: showing the last forecast" else "No forecast yet: it needs signal once")
+            else FlyableState(cached, problem = if (cached != null) tr("No signal: showing the last forecast") else tr("No forecast yet: it needs signal once"))
     }
 
     private fun download(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Garud")
+        c.setRequestProperty("User-Agent", tr("Garud"))
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.bufferedReader().use { it.readText() }

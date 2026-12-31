@@ -46,6 +46,7 @@ import com.paraglidingatlas.garud.data.TourSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 3, T1 (beta): tour mode. Start a group as guide (a code to share, then the guide view), or join one
@@ -83,11 +84,11 @@ fun TourScreen(onBack: () -> Unit, onGuide: () -> Unit, onReport: () -> Unit = {
     if (confirm) {
         val guide = session.role == TourRole.GUIDE
         BentoConfirm(
-            title = if (guide) "End the group?" else "Leave the group?",
-            text = if (guide) "The group is deleted on the service. Pilots drop out of it and you no longer see them."
-                else "The guide no longer sees you or the flights you showed them, and live tracking is no longer forced on. Comments and sign-offs you already have stay on this phone.",
-            confirm = if (guide) "End the group" else "Leave",
-            dismiss = "Keep it",
+            title = if (guide) tr("End the group?") else tr("Leave the group?"),
+            text = if (guide) tr("The group is deleted on the service. Pilots drop out of it and you no longer see them.")
+                else tr("The guide no longer sees you or the flights you showed them, and live tracking is no longer forced on. Comments and sign-offs you already have stay on this phone."),
+            confirm = if (guide) tr("End the group") else tr("Leave"),
+            dismiss = tr("Keep it"),
             onConfirm = {
                 confirm = false
                 if (guide) act { Tour.endGroup(context, Live.api) }
@@ -105,7 +106,7 @@ private fun onGuideLater(scope: kotlinx.coroutines.CoroutineScope, onGuide: () -
 
 private fun shareCode(context: Context, code: String, name: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, TourCodes.shareText(code, name))
-    context.startActivity(Intent.createChooser(send, "Share the group code"))
+    context.startActivity(Intent.createChooser(send, tr("Share the group code")))
 }
 
 /** The Tour screen's layout, apart from the service, so it can be checked without a phone. */
@@ -121,21 +122,21 @@ fun TourContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Groups", "Tour", onBack)
+        ScreenHeader(tr("Groups"), tr("Tour"), onBack)
         BetaLine()
 
         when {
             !configured -> {
                 BTile(Modifier.fillMaxWidth(), pad = 18.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Kicker("Tour mode")
+                        Kicker(tr("Tour mode"))
                         Big(Live.NOT_SET_UP_TEXT, 26.sp)
-                        Body("Groups need the small online service that live tracking uses. It is switched on in a later build.", c.mu, 14.sp)
+                        Body(tr("Groups need the small online service that live tracking uses. It is switched on in a later build."), c.mu, 14.sp)
                     }
                 }
                 if (demo) {
-                    WidePill("See the sample group", onGuide, strong = true)
-                    Body("Four invented pilots over the Kerio Valley, moving on the map, so you can see what a guide sees.", c.mu, 13.sp)
+                    WidePill(tr("See the sample group"), onGuide, strong = true)
+                    Body(tr("Four invented pilots over the Kerio Valley, moving on the map, so you can see what a guide sees."), c.mu, 13.sp)
                 }
             }
             session.role == TourRole.GUIDE && session.inGroup -> GuidePart(session, onGuide, onShare, onLeave)
@@ -143,11 +144,11 @@ fun TourContent(
             else -> StartOrJoin(session, busy, onStart, onJoin)
         }
         // Wave 8, 8.2: the end-of-tour report, from the flights on this phone; it needs no signal and no service.
-        WidePill("My tour report", onReport)
-        Body("Your flights in a tour group, your progress and your best flight, with a few words for your guide.", c.mu, 13.sp)
+        WidePill(tr("My tour report"), onReport)
+        Body(tr("Your flights in a tour group, your progress and your best flight, with a few words for your guide."), c.mu, 13.sp)
         CancelAlertPart() // Wave 3, review fix 1: "I'm OK: cancel the alert" while an SOS or crash alert is open
         notice?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
-        if (busy) Body("Talking to the service…", c.mu, 14.sp)
+        if (busy) Body(tr("Talking to the service…"), c.mu, 14.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -165,19 +166,19 @@ private fun GuidePart(session: TourSession, onGuide: () -> Unit, onShare: () -> 
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Kicker("You are the guide of", Color(0xFF9BA3AF))
-            Text(session.groupName.ifBlank { "Your group" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
+            Kicker(tr("You are the guide of"), Color(0xFF9BA3AF))
+            Text(session.groupName.ifBlank { tr("Your group") }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                 fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
-            Kicker("Join code", Color(0xFF9BA3AF))
+            Kicker(tr("Join code"), Color(0xFF9BA3AF))
             Big(session.code.chunked(3).joinToString(" "), 54.sp, c.lime)
         }
     }
-    WidePill("Share the code", onShare)
-    WidePill("Open the guide view", onGuide, strong = true)
-    Body("Pilots type the code under Tour, Join a group. You see them on the map once they fly with signal.", c.mu, 13.sp)
-    Body("Open a pilot in the guide view for their readiness, the flights they show you, comments and sign-offs.", c.mu, 13.sp)
-    WidePill("End the group", onEnd)
+    WidePill(tr("Share the code"), onShare)
+    WidePill(tr("Open the guide view"), onGuide, strong = true)
+    Body(tr("Pilots type the code under Tour, Join a group. You see them on the map once they fly with signal."), c.mu, 13.sp)
+    Body(tr("Open a pilot in the guide view for their readiness, the flights they show you, comments and sign-offs."), c.mu, 13.sp)
+    WidePill(tr("End the group"), onEnd)
 }
 
 @Composable
@@ -185,26 +186,26 @@ private fun PilotPart(session: TourSession, onLeave: () -> Unit) {
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Kicker("You are in", Color(0xFF9BA3AF))
-            Big(session.groupName.ifBlank { "A tour group" }, 30.sp, Color.White)
-            Kicker("as ${session.pilotName} · code ${session.code.chunked(3).joinToString(" ")}", Color(0xFF9BA3AF))
+            Kicker(tr("You are in"), Color(0xFF9BA3AF))
+            Big(session.groupName.ifBlank { tr("A tour group") }, 30.sp, Color.White)
+            Kicker(tr("as {0} · code {1}", session.pilotName, session.code.chunked(3).joinToString(" ")), Color(0xFF9BA3AF))
         }
     }
     BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Kicker("While you are in this group", c.softTx)
-            Body("Live tracking is on for every flight, so the guide sees where you are. Leave the group to stop it.", c.tx, 15.sp)
-            Body("After landing, tap Landed OK or Need pickup on the flight's debrief. SOS also tells the guide.", c.tx, 15.sp)
+            Kicker(tr("While you are in this group"), c.softTx)
+            Body(tr("Live tracking is on for every flight, so the guide sees where you are. Leave the group to stop it."), c.tx, 15.sp)
+            Body(tr("After landing, tap Landed OK or Need pickup on the flight's debrief. SOS also tells the guide."), c.tx, 15.sp)
         }
     }
     val st = when {
-        session.pending != null -> "Waiting for signal to send: ${stateWord(session.pending)}"
-        session.sent != null -> "Guide sees: ${stateWord(session.sent)}"
+        session.pending != null -> tr("Waiting for signal to send: {0}", stateWord(session.pending))
+        session.sent != null -> tr("Guide sees: {0}", stateWord(session.sent))
         else -> null
     }
     st?.let { Body(it, if (session.pending != null) c.orange else c.ok, 14.sp, FontWeight.Bold) }
     SchoolPilotPart(session) // Wave 8, 8.3: what the guide sees of the pilot's flights and readiness
-    WidePill("Leave the group", onLeave)
+    WidePill(tr("Leave the group"), onLeave)
 }
 
 @Composable
@@ -216,34 +217,34 @@ private fun StartOrJoin(session: TourSession, busy: Boolean, onStart: (String) -
 
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("Guide")
-            Text("Start a tour group", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            Body("You get a code to give your pilots. You then see each of them on a map, with who needs picking up first.", c.mu, 14.sp)
-            BentoField("Group name", groupName, { groupName = it.take(60) }, "Kerio Valley, Jan 2027", onTile = true)
-            WidePill(if (busy) "Starting…" else "Start a group", { if (!busy) onStart(groupName) }, strong = true)
+            Kicker(tr("Guide"))
+            Text(tr("Start a tour group"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Body(tr("You get a code to give your pilots. You then see each of them on a map, with who needs picking up first."), c.mu, 14.sp)
+            BentoField(tr("Group name"), groupName, { groupName = it.take(60) }, tr("Kerio Valley, Jan 2027"), onTile = true)
+            WidePill(if (busy) tr("Starting…") else tr("Start a group"), { if (!busy) onStart(groupName) }, strong = true)
         }
     }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kicker("Pilot")
-            Text("Join a group", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            BentoField("Code from your guide", code, { code = it.take(9).uppercase() }, "K7P 2QX", onTile = true)
+            Kicker(tr("Pilot"))
+            Text(tr("Join a group"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            BentoField(tr("Code from your guide"), code, { code = it.take(9).uppercase() }, "K7P 2QX", onTile = true)
             // Wave 3: the name is kept as Prefs.pilotName (shared with live tracking).
-            BentoField("Your name", name, { name = it.take(40) }, "As the guide knows you", onTile = true)
-            WidePill(if (busy) "Joining…" else "Join", { if (!busy) onJoin(code, name) }, strong = true)
-            Body("While you are in a group, live tracking is on for every flight. You can leave at any time.", c.mu, 13.sp)
+            BentoField(tr("Your name"), name, { name = it.take(40) }, tr("As the guide knows you"), onTile = true)
+            WidePill(if (busy) tr("Joining…") else tr("Join"), { if (!busy) onJoin(code, name) }, strong = true)
+            Body(tr("While you are in a group, live tracking is on for every flight. You can leave at any time."), c.mu, 13.sp)
         }
     }
 }
 
 fun stateWord(s: PilotState): String = when (s) {
-    PilotState.GROUND -> "On the ground"
-    PilotState.FLYING -> "Flying"
-    PilotState.LANDED_OK -> "Landed OK"
-    PilotState.NEED_PICKUP -> "Need pickup"
-    PilotState.PICKED_UP -> "Picked up"
+    PilotState.GROUND -> tr("On the ground")
+    PilotState.FLYING -> tr("Flying")
+    PilotState.LANDED_OK -> tr("Landed OK")
+    PilotState.NEED_PICKUP -> tr("Need pickup")
+    PilotState.PICKED_UP -> tr("Picked up")
     PilotState.SOS -> "SOS"
-    PilotState.CRASH -> "Crash"
+    PilotState.CRASH -> tr("Crash")
 }
 
 /** Wave 3, T1: the Tour tile on home. Shows the group when there is one. */
@@ -254,19 +255,19 @@ fun TourTileContent(big: Boolean) {
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Tour.ensureLoaded(context) } }
     val s by Tour.state.collectAsStateWithLifecycle()
     val (line, col) = when {
-        s.role == TourRole.GUIDE && s.inGroup -> "Guide · ${s.code}" to c.ok
+        s.role == TourRole.GUIDE && s.inGroup -> tr("Guide · {0}", s.code) to c.ok
         s.role == TourRole.PILOT && s.inGroup -> (s.groupName.ifBlank { s.code }) to c.ok
-        else -> "Start or join" to c.mu
+        else -> tr("Start or join") to c.mu
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = if (big) Arrangement.SpaceBetween else Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(col))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Kicker("Tour (beta)")
+                Kicker(tr("Tour (beta)"))
                 Text(line, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (big) Body("A guide sees every pilot in the group on one map.", c.mu, 13.sp)
+        if (big) Body(tr("A guide sees every pilot in the group on one map."), c.mu, 13.sp)
     }
 }

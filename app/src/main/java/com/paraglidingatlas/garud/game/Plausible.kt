@@ -10,16 +10,17 @@ import com.paraglidingatlas.garud.data.TerrainSource
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0, E4: take-off to landing segments and whether each one was flown (05, section 1.7). Pure, apart from the cache.
 
 /** Why a segment counts or not. [text] is what the game check shows. */
 enum class SegmentCheck(val text: String) {
-    FLOWN("Flown"),
-    SHORT("Under 3 minutes, or under 50 m of height and 1 km of track"),
-    RIDE("A ride up: ended 100 m or more above take-off without a dip"),
-    ROAD_SPEED("A minute or more without a break above 110 km/h"),
-    ROAD_TERRAIN("Within 30 m of the ground for most of it, mostly at 60 km/h or more");
+    FLOWN(tr("Flown")),
+    SHORT(tr("Under 3 minutes, or under 50 m of height and 1 km of track")),
+    RIDE(tr("A ride up: ended 100 m or more above take-off without a dip")),
+    ROAD_SPEED(tr("A minute or more without a break above 110 km/h")),
+    ROAD_TERRAIN(tr("Within 30 m of the ground for most of it, mostly at 60 km/h or more"));
 
     /** Clearly a road drive: the only segments the logbook, gear hours and licence logbook leave out. */
     val road: Boolean get() = this == ROAD_SPEED || this == ROAD_TERRAIN

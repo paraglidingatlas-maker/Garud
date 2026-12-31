@@ -37,6 +37,7 @@ import com.paraglidingatlas.garud.data.Moments
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.osmdroid.util.GeoPoint
+import com.paraglidingatlas.garud.l10n.tr
 
 /** One finding from the debrief, shown at its moment: the minutes around it on charts and the map. */
 @Composable
@@ -65,15 +66,15 @@ fun FindingContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(if (finding != null) "Finding ${index + 1} of ${findings.size}" else "Debrief", finding?.title ?: "Finding", onBack)
+        ScreenHeader(if (finding != null) tr("Finding {0} of {1}", index + 1, findings.size) else tr("Debrief"), finding?.title ?: tr("Finding"), onBack)
         Spacer(Modifier.height(2.dp))
         val f = flight
         if (missing || (f != null && finding == null)) {
-            BTile(Modifier.fillMaxWidth()) { Body("This finding could not be opened.", c.tx) }
-            WidePill("Back to debrief", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This finding could not be opened."), c.tx) }
+            WidePill(tr("Back to debrief"), onBack, strong = true)
             return@Column
         }
-        if (f == null || finding == null) { Body("Loading…", c.mu); return@Column }
+        if (f == null || finding == null) { Body(tr("Loading…"), c.mu); return@Column }
 
         val s = f.samples
         val i = remember(f, index) { Moments.indexAt(s, finding.atS) }
@@ -85,21 +86,21 @@ fun FindingContent(
 
         BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("${formatDuration(finding.atS)} into the flight", c.softTx)
+                Kicker(tr("{0} into the flight", formatDuration(finding.atS)), c.softTx)
                 Body(finding.detail, c.tx, 16.sp, FontWeight.SemiBold)
             }
         }
 
         // The numbers at that moment.
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Stat("Altitude", u.alt(at.altM), u.alt, c.sky, Modifier.weight(1f))
-            Stat("Climb", u.climb(at.climb), u.climb, if (at.climb >= 0.3f) c.ok else c.tx, Modifier.weight(1f))
+            Stat(tr("Altitude"), u.alt(at.altM), u.alt, c.sky, Modifier.weight(1f))
+            Stat(tr("Climb"), u.climb(at.climb), u.climb, if (at.climb >= 0.3f) c.ok else c.tx, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Stat("Ground speed", u.speed(at.speedMs.toDouble()), u.speed, c.tx, Modifier.weight(1f))
-            if (hasPulse) Stat("Pulse", at.hr?.toString() ?: "—", "bpm", c.pulse, Modifier.weight(1f))
+            Stat(tr("Ground speed"), u.speed(at.speedMs.toDouble()), u.speed, c.tx, Modifier.weight(1f))
+            if (hasPulse) Stat(tr("Pulse"), at.hr?.toString() ?: "—", "bpm", c.pulse, Modifier.weight(1f))
             else BTile(Modifier.weight(1f).height(86.dp)) {
-                Column { Kicker("Pulse"); Spacer(Modifier.height(6.dp)); Body("No strap on this flight", c.mu, 15.sp, FontWeight.Bold) }
+                Column { Kicker(tr("Pulse")); Spacer(Modifier.height(6.dp)); Body(tr("No strap on this flight"), c.mu, 15.sp, FontWeight.Bold) }
             }
         }
 
@@ -109,15 +110,15 @@ fun FindingContent(
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$minutes minutes around it", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    Text(tr("{0} minutes around it", minutes), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 }
-                Kicker("Altitude")
-                BentoChart(part.map { it.gpsAlt.toFloat() }, c.sky, "Altitude around the moment", mark, 84.dp, label)
-                Kicker("Climb")
-                BentoChart(part.map { it.vario }, c.ok, "Climb around the moment", mark, 70.dp, label)
+                Kicker(tr("Altitude"))
+                BentoChart(part.map { it.gpsAlt.toFloat() }, c.sky, tr("Altitude around the moment"), mark, 84.dp, label)
+                Kicker(tr("Climb"))
+                BentoChart(part.map { it.vario }, c.ok, tr("Climb around the moment"), mark, 70.dp, label)
                 if (hasPulse) {
-                    Kicker("Pulse")
-                    BentoChart(part.map { it.hr?.toFloat() }, c.pulse, "Pulse around the moment", mark, 70.dp, label)
+                    Kicker(tr("Pulse"))
+                    BentoChart(part.map { it.hr?.toFloat() }, c.pulse, tr("Pulse around the moment"), mark, 70.dp, label)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
                     Kicker(formatDuration((s[win.first].t - s.first().t) / 1000), modifier = Modifier.weight(1f))
@@ -141,10 +142,10 @@ fun FindingContent(
 
         VoiceNoteHere(f, s[i].t)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StepButton("‹ Previous", index > 0, Modifier.weight(1f)) { onOpen(index - 1) }
-            StepButton("Next ›", index < findings.lastIndex, Modifier.weight(1f)) { onOpen(index + 1) }
+            StepButton(tr("‹ Previous"), index > 0, Modifier.weight(1f)) { onOpen(index - 1) }
+            StepButton(tr("Next ›"), index < findings.lastIndex, Modifier.weight(1f)) { onOpen(index + 1) }
         }
-        WidePill("Back to debrief", onBack)
+        WidePill(tr("Back to debrief"), onBack)
         Spacer(Modifier.height(16.dp))
     }
 }

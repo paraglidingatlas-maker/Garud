@@ -17,6 +17,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * G0, E1: writes judgement.json for flights that have none, and judges pending ones after the fact. Runs inside
@@ -186,7 +187,7 @@ object JudgeSync {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Garud")
+        c.setRequestProperty("User-Agent", tr("Garud"))
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.use { com.paraglidingatlas.garud.data.SiteStore.readCapped(it, MAX_BYTES) }

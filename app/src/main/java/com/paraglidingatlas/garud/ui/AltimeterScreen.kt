@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 6, 6.4: the altimeter setting screen.
 
@@ -87,7 +88,7 @@ fun AltimeterScreen(onBack: () -> Unit) {
                 scope.launch {
                     val q = withContext(Dispatchers.IO) { AltimeterFeed.fetchQnh(p[0], p[1]) }
                     busy = false
-                    if (q == null) notice = "No QNH: it needs signal. Type it from the airfield or weather report."
+                    if (q == null) notice = tr("No QNH: it needs signal. Type it from the airfield or weather report.")
                     else change { it.copy(altMode = AltMode.QNH, qnhHpa = q, qnhAtMs = System.currentTimeMillis(), qnhFromWeb = true) }
                 }
             }
@@ -100,7 +101,7 @@ fun AltimeterScreen(onBack: () -> Unit) {
                 scope.launch {
                     val k = withContext(Dispatchers.IO) { Altimeter.nearest(p[0], p[1], knownHeights(context)) }
                     busy = false
-                    if (k == null) notice = "No Atlas site or saved place with a height within 500 m."
+                    if (k == null) notice = tr("No Atlas site or saved place with a height within 500 m.")
                     else change { it.copy(altMode = AltMode.TAKEOFF, takeoffHeightM = k.altM, takeoffName = k.name, takeoffLat = k.lat, takeoffLon = k.lon) }
                 }
             }
@@ -113,8 +114,8 @@ fun AltimeterScreen(onBack: () -> Unit) {
                 scope.launch {
                     val h = withContext(Dispatchers.IO) { TerrainStore.init(context); TerrainStore.heightAt(p[0], p[1]) }
                     busy = false
-                    if (h == null) notice = "No terrain saved here. Save the map for this area on the Goal screen first."
-                    else change { it.copy(altMode = AltMode.TAKEOFF, takeoffHeightM = h.roundToInt().toDouble(), takeoffName = "terrain here", takeoffLat = p[0], takeoffLon = p[1]) }
+                    if (h == null) notice = tr("No terrain saved here. Save the map for this area on the Goal screen first.")
+                    else change { it.copy(altMode = AltMode.TAKEOFF, takeoffHeightM = h.roundToInt().toDouble(), takeoffName = tr("terrain here"), takeoffLat = p[0], takeoffLon = p[1]) }
                 }
             }
         }
@@ -166,18 +167,18 @@ fun AltimeterContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("In flight", "Altimeter", onBack)
+        ScreenHeader(tr("In flight"), tr("Altimeter"), onBack)
         Spacer(Modifier.height(2.dp))
 
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("Set to", Color(0xFF9BA3AF))
+                Kicker(tr("Set to"), Color(0xFF9BA3AF))
                 Big(Altimeter.describe(setup, prefs.qnhAtMs, nowMs, prefs.takeoffName, hasBarometer = true), 26.sp, Color.White)
-                liveHeight?.let { Kicker("Now $it", Color(0xFF9BA3AF)) }
+                liveHeight?.let { Kicker(tr("Now {0}", it), Color(0xFF9BA3AF)) }
             }
         }
 
-        Segmented(listOf("Auto", "QNH", "Take-off"), AltMode.entries.indexOf(prefs.altMode)) { i ->
+        Segmented(listOf(tr("Auto"), "QNH", tr("Take-off")), AltMode.entries.indexOf(prefs.altMode)) { i ->
             onChange { it.copy(altMode = AltMode.entries[i]) }
         }
 
@@ -185,32 +186,32 @@ fun AltimeterContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (prefs.altMode) {
                     AltMode.AUTO -> {
-                        Kicker("Auto")
-                        Body("The barometer gives the height, set from the average GPS height over the first minute with a good fix.", c.tx, 14.sp)
-                        Body("Set again only on the ground, so the height does not jump with GPS noise in the air.", c.mu, 13.sp)
+                        Kicker(tr("Auto"))
+                        Body(tr("The barometer gives the height, set from the average GPS height over the first minute with a good fix."), c.tx, 14.sp)
+                        Body(tr("Set again only on the ground, so the height does not jump with GPS noise in the air."), c.mu, 13.sp)
                     }
                     AltMode.QNH -> {
                         Kicker("QNH")
-                        NumberBox("QNH, hPa", hpaText(prefs.qnhHpa), Altimeter.QNH_RANGE, decimals = true) { q ->
+                        NumberBox(tr("QNH, hPa"), hpaText(prefs.qnhHpa), Altimeter.QNH_RANGE, decimals = true) { q ->
                             onChange { it.copy(qnhHpa = q, qnhAtMs = System.currentTimeMillis(), qnhFromWeb = false) }
                         }
                         val age = Altimeter.age(prefs.qnhAtMs, nowMs)
-                        if (age.isNotEmpty()) Body((if (prefs.qnhFromWeb) "From Open-Meteo, " else "Typed, ") + age,
+                        if (age.isNotEmpty()) Body((if (prefs.qnhFromWeb) tr("From Open-Meteo, ") else "Typed, ") + age,
                             if (Altimeter.isOld(prefs.qnhAtMs, nowMs)) c.orange else c.mu, 13.sp, FontWeight.SemiBold)
-                        WidePill(if (busy) "Getting QNH…" else "Get QNH here", onQnhHere, strong = true)
-                        Body("Sea level pressure for where you are, from Open-Meteo's forecast. Older than 6 h shows old, and a recording then uses Auto.", c.mu, 12.sp)
+                        WidePill(if (busy) tr("Getting QNH…") else tr("Get QNH here"), onQnhHere, strong = true)
+                        Body(tr("Sea level pressure for where you are, from Open-Meteo's forecast. Older than 6 h shows old, and a recording then uses Auto."), c.mu, 12.sp)
                     }
                     AltMode.TAKEOFF -> {
-                        Kicker("Take-off height")
+                        Kicker(tr("Take-off height"))
                         val shown = prefs.takeoffHeightM?.let { (if (feet) it / 0.3048 else it).roundToInt().toString() } ?: ""
-                        NumberBox("Take-off height above sea level, ${prefs.alt.label}", shown,
+                        NumberBox(tr("Take-off height above sea level, {0}", prefs.alt.label), shown,
                             if (feet) -1500.0..29500.0 else Altimeter.HEIGHT_RANGE, decimals = false) { v ->
                             onTakeoffTyped(if (feet) v * 0.3048 else v)
                         }
-                        if (prefs.takeoffName.isNotBlank()) Body("From ${prefs.takeoffName}", c.mu, 13.sp, FontWeight.SemiBold)
-                        WidePill(if (busy) "Looking…" else "Nearest Atlas site or saved place", onNearest, strong = true)
-                        WidePill("From the terrain map", onTerrain)
-                        Body("Set on the ground before take-off, used for the whole flight. Kept with where you set it: used only when you start within 1 km of it.", c.mu, 12.sp)
+                        if (prefs.takeoffName.isNotBlank()) Body(tr("From {0}", prefs.takeoffName), c.mu, 13.sp, FontWeight.SemiBold)
+                        WidePill(if (busy) tr("Looking…") else tr("Nearest Atlas site or saved place"), onNearest, strong = true)
+                        WidePill(tr("From the terrain map"), onTerrain)
+                        Body(tr("Set on the ground before take-off, used for the whole flight. Kept with where you set it: used only when you start within 1 km of it."), c.mu, 12.sp)
                     }
                 }
             }
@@ -219,10 +220,10 @@ fun AltimeterContent(
 
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("What it changes")
-                Body("The height on the flight screen and in the voice, glide to goal, back to take-off, terrain and airspace.", c.tx, 14.sp)
-                Body("Airspace given in flight levels always uses the standard setting. The IGC file keeps the standard 1013.25 hPa, as the IGC rules require.", c.mu, 13.sp)
-                Body("Without a barometer or a Bluetooth vario, the height is GPS height.", c.mu, 13.sp)
+                Kicker(tr("What it changes"))
+                Body(tr("The height on the flight screen and in the voice, glide to goal, back to take-off, terrain and airspace."), c.tx, 14.sp)
+                Body(tr("Airspace given in flight levels always uses the standard setting. The IGC file keeps the standard 1013.25 hPa, as the IGC rules require."), c.mu, 13.sp)
+                Body(tr("Without a barometer or a Bluetooth vario, the height is GPS height."), c.mu, 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))

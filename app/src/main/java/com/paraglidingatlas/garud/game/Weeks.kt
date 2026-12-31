@@ -11,6 +11,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder D: active weeks this season and season goals (files/game/season.json). Pure apart from SeasonStore.
 // Not a streak: weeks are counted, never chained; an empty week takes nothing away; a pause only changes the words.
@@ -37,8 +38,8 @@ data class Pause(val reason: PauseReason, val sinceMs: Long)
 
 /** What can make a week active. */
 enum class WeekKind(val label: String) {
-    FLIGHT("a flight"), GROUND_HANDLING("ground handling"), GEAR_CHECK("a gear check"), RESERVE_DRILL("reserve practice"),
-    WALKED_DOWN("a walk down"), BRIEFING("a site briefing"), GOOD_CALL("a Good Call")
+    FLIGHT("a flight"), GROUND_HANDLING(tr("ground handling")), GEAR_CHECK(tr("a gear check")), RESERVE_DRILL(tr("reserve practice")),
+    WALKED_DOWN(tr("a walk down")), BRIEFING(tr("a site briefing")), GOOD_CALL(tr("a Good Call"))
 }
 
 /** One dated thing that can make its week active. [minutes]: ground handling only. */
@@ -100,21 +101,21 @@ object Weeks {
     }
 
     /** "Active weeks this season: 9". */
-    fun headline(n: Int): String = "Active weeks this season: $n"
+    fun headline(n: Int): String = tr("Active weeks this season: {0}", n)
 
     /** The line under it: what counts, or the pause. Never "in a row", never a loss. */
     fun sub(pause: Pause?, zone: ZoneId): String = if (pause == null)
-        "A week counts with any one of: a flight not outside your limits, $GROUND_MIN minutes of ground handling, " +
-            "a gear check, reserve practice, a site briefing or a Good Call. An empty week takes nothing away."
-    else "Paused for ${pause.reason.label} since ${day(pause.sinceMs, zone)}. Nothing is lost while you are away; " +
-        "the count carries on when you are back."
+        tr("A week counts with any one of: a flight not outside your limits, {0} minutes of ground handling, ", GROUND_MIN) +
+            tr("a gear check, reserve practice, a site briefing or a Good Call. An empty week takes nothing away.")
+    else tr("Paused for {0} since {1}. Nothing is lost while you are away; ", pause.reason.label, day(pause.sinceMs, zone)) +
+        tr("the count carries on when you are back.")
 
     /** "This week: ground handling and a gear check", or null when nothing yet (nothing is said then). */
     fun thisWeek(weeks: List<ActiveWeek>, nowMs: Long, zone: ZoneId): String? {
         val mon = monday(Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate())
         val w = weeks.firstOrNull { it.monday == mon } ?: return null
         val words = WeekKind.entries.filter { it in w.kinds }.map { it.label }
-        return "This week: " + if (words.size <= 1) words.joinToString() else words.dropLast(1).joinToString(", ") + " and " + words.last()
+        return tr("This week: ") + if (words.size <= 1) words.joinToString() else words.dropLast(1).joinToString(", ") + " and " + words.last()
     }
 
     fun day(ms: Long, zone: ZoneId): String =
@@ -128,17 +129,17 @@ object Weeks {
  * flying targets left out: no flights, hours, top landings, sites or distances to chase). [target] in its own unit.
  */
 enum class GoalKind(val title: String, val target: Int) {
-    KITE_SESSIONS("10 ground handling sessions", 10),
-    KITE_HOURS("10 hours of ground handling", 10),
-    RESERVE_PRACTICE("Reserve throw practised (clinic, simulator or SIV)", 1),
-    HANDLE_DRILL("\"Know your handle\" drill, 3 times", 3),
-    SIV_COURSE("An SIV course", 1),
-    GEAR_CHECK("A full gear check", 1),
-    LIMITS_REVIEWED("Personal limits set or reviewed", 1),
-    BRIEFINGS("Briefings of 3 Atlas sites read", 3),
-    GOOD_CALLS("3 Good Calls, each with a reason", 3),
-    RATED("10 flights rated in the debrief", 10),
-    READINESS("14 mornings with a readiness check", 14);
+    KITE_SESSIONS(tr("10 ground handling sessions"), 10),
+    KITE_HOURS(tr("10 hours of ground handling"), 10),
+    RESERVE_PRACTICE(tr("Reserve throw practised (clinic, simulator or SIV)"), 1),
+    HANDLE_DRILL(tr("\"Know your handle\" drill, 3 times"), 3),
+    SIV_COURSE(tr("An SIV course"), 1),
+    GEAR_CHECK(tr("A full gear check"), 1),
+    LIMITS_REVIEWED(tr("Personal limits set or reviewed"), 1),
+    BRIEFINGS(tr("Briefings of 3 Atlas sites read"), 3),
+    GOOD_CALLS(tr("3 Good Calls, each with a reason"), 3),
+    RATED(tr("10 flights rated in the debrief"), 10),
+    READINESS(tr("14 mornings with a readiness check"), 14);
 
     companion object {
         fun of(name: String?) = entries.firstOrNull { it.name == name }
@@ -247,7 +248,7 @@ object Goals {
 
     /** "4 of 10", "2.5 of 10 h", "Done 3 May". */
     fun line(p: GoalProgress, zone: ZoneId): String = when {
-        p.doneMs != null -> "Done " + Instant.ofEpochMilli(p.doneMs).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK))
+        p.doneMs != null -> tr("Done ") + Instant.ofEpochMilli(p.doneMs).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK))
         p.goal.kind == GoalKind.KITE_HOURS -> String.format(Locale.UK, "%.1f of %d h", p.count, p.target)
         else -> "${p.count.toInt()} of ${p.target}"
     }

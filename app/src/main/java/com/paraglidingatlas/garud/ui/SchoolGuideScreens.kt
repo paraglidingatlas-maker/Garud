@@ -78,6 +78,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 8, 8.3: the guide's side of the dashboard. From a pilot in the guide view: the pilot card (today's
@@ -100,8 +101,8 @@ fun rememberGuideAccess(): GuideAccess? {
     return remember(session, demo, live, name) {
         when {
             live is SchoolApi && session.role == TourRole.GUIDE && session.inGroup ->
-                GuideAccess(live, session.code, session.guideToken, false, name.ifBlank { "Your guide" })
-            live == null && demo -> GuideAccess(SampleSchool, TourSample.ID_PREFIX, "", true, name.ifBlank { "Sample guide" })
+                GuideAccess(live, session.code, session.guideToken, false, name.ifBlank { tr("Your guide") })
+            live == null && demo -> GuideAccess(SampleSchool, TourSample.ID_PREFIX, "", true, name.ifBlank { tr("Sample guide") })
             else -> null
         }
     }
@@ -168,9 +169,9 @@ fun TourPilotContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(if (sample) "Tour · sample pilot" else "Tour · pilot", name.ifBlank { "Pilot" }, onBack)
+        ScreenHeader(if (sample) tr("Tour · sample pilot") else tr("Tour · pilot"), name.ifBlank { tr("Pilot") }, onBack)
         if (!available) {
-            BTile(Modifier.fillMaxWidth(), pad = 18.dp) { Body("Open this from the guide view of your group.", c.mu, 14.sp) }
+            BTile(Modifier.fillMaxWidth(), pad = 18.dp) { Body(tr("Open this from the guide view of your group."), c.mu, 14.sp) }
             return@Column
         }
         problem?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
@@ -179,24 +180,24 @@ fun TourPilotContent(
         val fresh = ready?.takeIf { School.sameDay(it.atMs, now) }
         BTile(Modifier.fillMaxWidth(), bg = if (fresh != null) c.soft else c.tile, fg = c.tx, pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Kicker("Readiness today", if (fresh != null) c.softTx else c.mu)
+                Kicker(tr("Readiness today"), if (fresh != null) c.softTx else c.mu)
                 if (fresh != null) {
-                    Big(fresh.score?.let { "$it of 100" } ?: "Check done", 30.sp)
+                    Big(fresh.score?.let { "$it of 100" } ?: tr("Check done"), 30.sp)
                     if (fresh.focus.isNotBlank()) Body(fresh.focus, c.tx, 15.sp)
-                    Kicker("Checked ${TourRules.age(fresh.atMs, now)} · against the pilot's own usual", c.softTx)
+                    Kicker(tr("Checked {0} · against the pilot's own usual", TourRules.age(fresh.atMs, now)), c.softTx)
                 } else {
-                    Body("No check today, or the pilot does not show it.", c.mu, 15.sp)
+                    Body(tr("No check today, or the pilot does not show it."), c.mu, 15.sp)
                 }
             }
         }
 
         // Flights.
-        Kicker("Flights the pilot shows you")
+        Kicker(tr("Flights the pilot shows you"))
         val flights = card?.flights
         when {
-            flights == null && problem == null -> Body("Reading…", c.mu, 14.sp)
+            flights == null && problem == null -> Body(tr("Reading…"), c.mu, 14.sp)
             flights.isNullOrEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Body("None yet. The pilot chooses under Tour, \"What your guide sees\". Flights flown in this group then arrive when the pilot's phone has signal.", c.mu, 14.sp)
+                Body(tr("None yet. The pilot chooses under Tour, \"What your guide sees\". Flights flown in this group then arrive when the pilot's phone has signal."), c.mu, 14.sp)
             }
             else -> Column(Modifier.clip(RoundedCornerShape(22.dp)).background(c.tile)) {
                 flights.forEachIndexed { i, f ->
@@ -207,7 +208,7 @@ fun TourPilotContent(
         }
 
         // Sign-offs.
-        Kicker("Skills you have seen")
+        Kicker(tr("Skills you have seen"))
         val signed = School.bySkill(card?.signoffs.orEmpty())
         var open by remember { mutableStateOf<String?>(null) }
         var note by remember { mutableStateOf("") }
@@ -225,28 +226,28 @@ fun TourPilotContent(
                         }
                         Spacer(Modifier.width(8.dp))
                         when {
-                            s != null -> Pill("Take back", { if (!busy) onUnsign(skill.id) })
-                            open != skill.id -> Pill("Sign off", { open = skill.id; note = "" })
+                            s != null -> Pill(tr("Take back"), { if (!busy) onUnsign(skill.id) })
+                            open != skill.id -> Pill(tr("Sign off"), { open = skill.id; note = "" })
                         }
                     }
                     if (s != null && s.note.isNotBlank()) Body(s.note, c.mu, 14.sp)
                     if (s == null && open == skill.id) {
-                        BentoField("A few words (optional)", note, { note = it.take(School.MAX_SIGN_NOTE) }, "Clean, held for 30 s", onTile = true)
+                        BentoField(tr("A few words (optional)"), note, { note = it.take(School.MAX_SIGN_NOTE) }, tr("Clean, held for 30 s"), onTile = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Pill("Sign off as $by", { if (!busy) { onSign(skill.id, note.trim()); open = null } }, strong = true)
-                            Pill("Cancel", { open = null })
+                            Pill(tr("Sign off as {0}", by), { if (!busy) { onSign(skill.id, note.trim()); open = null } }, strong = true)
+                            Pill(tr("Cancel"), { open = null })
                         }
                     }
                 }
             }
         }
-        Body("A sign-off is a note in the pilot's own logbook in Garud, with your name and the date. It is not a licence or a rating.", c.mu, 13.sp)
+        Body(tr("A sign-off is a note in the pilot's own logbook in Garud, with your name and the date. It is not a licence or a rating."), c.mu, 13.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
 
 fun signedLine(s: SignOff): String =
-    "Signed ${dayText(s.atMs)}" + (if (s.by.isNotBlank()) " · ${s.by}" else "") + (if (s.group.isNotBlank()) " · ${s.group}" else "")
+    tr("Signed {0}", dayText(s.atMs)) + (if (s.by.isNotBlank()) " · ${s.by}" else "") + (if (s.group.isNotBlank()) " · ${s.group}" else "")
 
 /** "2 January 2027 · Kerio View" over "1:20 · 12.4 km · 2 900 m · pulse · 2 comments". */
 @Composable
@@ -323,20 +324,20 @@ fun GuideFlightContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(flight?.let { listOf(it.date, it.site).filter { s -> s.isNotBlank() }.joinToString(" · ") }?.ifBlank { null } ?: "Flight",
-            "Flight review", onBack)
+        ScreenHeader(flight?.let { listOf(it.date, it.site).filter { s -> s.isNotBlank() }.joinToString(" · ") }?.ifBlank { null } ?: tr("Flight"),
+            tr("Flight review"), onBack)
         problem?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
-        if (!available) { Body("Open this from a pilot in the guide view of your group.", c.mu, 14.sp); return@Column }
+        if (!available) { Body(tr("Open this from a pilot in the guide view of your group."), c.mu, 14.sp); return@Column }
         val f = flight
-        if (f == null) { if (problem == null) Body("Reading the flight…", c.mu, 14.sp); return@Column }
-        if (f.sample) Body("Sample flight: invented, so you can try the comments.", c.mu, 13.sp)
+        if (f == null) { if (problem == null) Body(tr("Reading the flight…"), c.mu, 14.sp); return@Column }
+        if (f.sample) Body(tr("Sample flight: invented, so you can try the comments."), c.mu, 13.sp)
 
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 16.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Fact("Airtime", ShareCard.airtime(f.durS))
-                Fact("Distance", String.format(Locale.US, "%.1f km", f.distKm))
-                Fact("Highest", "${formatThousands(f.maxAltM)} m")
-                Fact("Best climb", String.format(Locale.US, "%.1f m/s", f.maxClimb))
+                Fact(tr("Airtime"), ShareCard.airtime(f.durS))
+                Fact(tr("Distance"), String.format(Locale.US, "%.1f km", f.distKm))
+                Fact(tr("Highest"), "${formatThousands(f.maxAltM)} m")
+                Fact(tr("Best climb"), String.format(Locale.US, "%.1f m/s", f.maxClimb))
             }
         }
 
@@ -346,24 +347,24 @@ fun GuideFlightContent(
 
         BTile(Modifier.fillMaxWidth(), pad = 14.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker("The track · green where it climbed")
+                Kicker(tr("The track · green where it climbed"))
                 TrackSketch(f, marks, at, Modifier.fillMaxWidth().height(210.dp))
-                Kicker("Height · touch or drag to pick a moment")
+                Kicker(tr("Height · touch or drag to pick a moment"))
                 HeightPicker(f, marks, at, Modifier.fillMaxWidth().height(120.dp)) { at = it }
                 val i = at
                 if (i != null && i in f.t.indices) {
                     val pulse = f.pulse?.getOrNull(i)?.takeIf { it >= 0 }
                     Body(listOfNotNull(School.clock(f.t[i]), "${formatThousands(f.alt[i])} m", String.format(Locale.US, "%+.1f m/s", f.climb[i]),
-                        pulse?.let { if (it >= 60) "pulse raised" else if (it >= 30) "pulse a little up" else "pulse calm" }).joinToString(" · "),
+                        pulse?.let { if (it >= 60) tr("pulse raised") else if (it >= 30) tr("pulse a little up") else tr("pulse calm") }).joinToString(" · "),
                         c.tx, 15.sp, FontWeight.Bold)
-                } else Body("No moment picked: a comment is for the whole flight.", c.mu, 14.sp)
+                } else Body(tr("No moment picked: a comment is for the whole flight."), c.mu, 14.sp)
             }
         }
         f.pulse?.let { p ->
             BTile(Modifier.fillMaxWidth(), pad = 14.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker("Pulse against the pilot's own calm · not a health measure")
-                    BentoChart(p.map { if (it >= 0) it.toFloat() else null }, c.pulse, "Pulse level through the flight",
+                    Kicker(tr("Pulse against the pilot's own calm · not a health measure"))
+                    BentoChart(p.map { if (it >= 0) it.toFloat() else null }, c.pulse, tr("Pulse level through the flight"),
                         marks = marks.map { it.toFloat() / (f.t.size - 1).coerceAtLeast(1) }, height = 90.dp)
                 }
             }
@@ -373,13 +374,13 @@ fun GuideFlightContent(
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val i = at?.takeIf { it in f.t.indices }
-                BentoField(if (i != null) "Comment at ${School.clock(f.t[i])}" else "Comment on the whole flight", text,
-                    { text = it.take(School.MAX_NOTE) }, "What you saw, and what to try next time", onTile = true)
-                WidePill(if (busy) "Saving…" else "Add the comment", {
+                BentoField(if (i != null) tr("Comment at {0}", School.clock(f.t[i])) else tr("Comment on the whole flight"), text,
+                    { text = it.take(School.MAX_NOTE) }, tr("What you saw, and what to try next time"), onTile = true)
+                WidePill(if (busy) tr("Saving…") else tr("Add the comment"), {
                     if (!busy && text.isNotBlank()) { onAdd(i?.let { f.t[it] }, text.trim()); text = "" }
                 }, strong = true)
-                if (i != null) Pill("Not at a moment: clear the pick", { at = null })
-                Body("The pilot reads it on this flight in their own Garud, at the moment you picked.", c.mu, 13.sp)
+                if (i != null) Pill(tr("Not at a moment: clear the pick"), { at = null })
+                Body(tr("The pilot reads it on this flight in their own Garud, at the moment you picked."), c.mu, 13.sp)
             }
         }
 
@@ -395,11 +396,11 @@ fun GuideFlightContent(
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Kicker(n.tS?.let { "At ${School.clock(it)}" } ?: "Whole flight")
+                        Kicker(n.tS?.let { "At ${School.clock(it)}" } ?: tr("Whole flight"))
                         Body(n.text, c.tx, 15.sp)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Pill("Remove", { if (!busy) onRemove(n.id) })
+                    Pill(tr("Remove"), { if (!busy) onRemove(n.id) })
                 }
             }
         }
@@ -426,7 +427,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.mark(at: Offset, la
 @Composable
 fun TrackSketch(f: SharedFlight, marks: List<Int>, at: Int?, modifier: Modifier = Modifier) {
     val c = LocalBento.current
-    Canvas(modifier.clip(RoundedCornerShape(14.dp)).background(c.bg).semantics { contentDescription = "The flown track from above" }) {
+    Canvas(modifier.clip(RoundedCornerShape(14.dp)).background(c.bg).semantics { contentDescription = tr("The flown track from above") }) {
         val n = f.lat.size
         if (n < 2) return@Canvas
         val k = cos(Math.toRadians(f.lat[0]))
@@ -459,7 +460,7 @@ fun HeightPicker(f: SharedFlight, marks: List<Int>, at: Int?, modifier: Modifier
     val n = f.alt.size
     fun index(x: Float, width: Int): Int = ((x / width.coerceAtLeast(1)) * (n - 1)).roundToInt().coerceIn(0, n - 1)
     Canvas(
-        modifier.semantics { contentDescription = "Height through the flight. Touch to pick a moment." }
+        modifier.semantics { contentDescription = tr("Height through the flight. Touch to pick a moment.") }
             .pointerInput(f.id) { detectTapGestures { onPick(index(it.x, size.width)) } }
             .pointerInput(f.id) { detectHorizontalDragGestures { change, _ -> onPick(index(change.position.x, size.width)) } }
     ) {

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 import java.io.File
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder B: discovery (05, sections 2.1 to 2.5 and 3.4). Discovery introduces; it never locks. Every feature stays
 // reachable from Settings, the logbook and "Everything Garud can do"; what changes is what home puts in front of the
@@ -14,7 +15,7 @@ import java.io.File
 
 /** The four groups of "Everything Garud can do". */
 enum class FeatureGroup(val label: String) {
-    BEFORE("Before you fly"), AIR("In the air"), AFTER("After landing"), MONTHS("Over months")
+    BEFORE(tr("Before you fly")), AIR(tr("In the air")), AFTER(tr("After landing")), MONTHS(tr("Over months"))
 }
 
 /**
@@ -35,49 +36,49 @@ enum class FeatureId(
     val link: String? = null
 ) {
     // ---- 05 section 2.2: day one, never hidden, never marked "new" ----
-    START("start", "Start, pre-flight check and armed mode", "Start flight on home. The check runs first when it is on.", FeatureGroup.BEFORE, always = true, inFlight = true),
-    SOS("sos", "SOS and your SOS contact", "Calls for help with your position, from home and in flight.", FeatureGroup.BEFORE, always = true, inFlight = true, link = "sos"),
-    CRASH_DETECTION("crash_detection", "Crash detection (beta)", "Off until you switch it on in Settings.", FeatureGroup.BEFORE, always = true, link = "settings"),
-    AIRSPACE_TERRAIN("airspace_terrain", "Airspace and terrain (beta)", "Warnings in flight; save the map for an area before you go.", FeatureGroup.BEFORE, always = true, link = "settings"),
-    GO_NO_GO("go_no_go", "Go or no-go, your limits, flyable for you", "The forecast against the limits you set.", FeatureGroup.BEFORE, always = true, link = "gonogo"),
-    CURRENCY("currency", "Currency check", "How recently you flew, in the pre-flight check and on home.", FeatureGroup.BEFORE, always = true, link = "logbook"),
-    LIVE_TRACKING("live_tracking", "Live tracking, retrieve and PureTrack", "Your position for your retrieve while you fly.", FeatureGroup.AIR, always = true, inFlight = true, link = "settings"),
-    WEATHER("weather", "Weather", "Wind and the thermal window for your site.", FeatureGroup.BEFORE, always = true, link = "weather"),
-    SITE_GUIDE("site_guide", "Site guide with its hazards", "Take-offs, landings and hazards of the Atlas sites.", FeatureGroup.BEFORE, always = true, link = "sites"),
-    READINESS_BREATHING("readiness_breathing", "Readiness and breathing", "A short check of sleep and reactions, and a calm breath.", FeatureGroup.BEFORE, always = true, link = "readiness"),
-    GEAR_LOG("gear_log", "Gear log and reserve repack", "Your wing, harness and reserve, and when each is due.", FeatureGroup.BEFORE, always = true, link = "gear"),
-    LOGBOOK("logbook", "Logbook, import and backup", "Every flight, your vario's files and a backup you keep.", FeatureGroup.AFTER, always = true, link = "logbook"),
-    RETURN_AFTER_SCARE("return_after_scare", "Return after a scare", "\"I had a scare\" on the debrief, and a plan back.", FeatureGroup.AFTER, always = true, link = "confidence"),
-    TOUR_MODE("tour_mode", "Tour mode", "Join your guide's group on a tour.", FeatureGroup.BEFORE, always = true, link = "tour"),
+    START("start", tr("Start, pre-flight check and armed mode"), tr("Start flight on home. The check runs first when it is on."), FeatureGroup.BEFORE, always = true, inFlight = true),
+    SOS("sos", tr("SOS and your SOS contact"), tr("Calls for help with your position, from home and in flight."), FeatureGroup.BEFORE, always = true, inFlight = true, link = "sos"),
+    CRASH_DETECTION("crash_detection", tr("Crash detection (beta)"), tr("Off until you switch it on in Settings."), FeatureGroup.BEFORE, always = true, link = "settings"),
+    AIRSPACE_TERRAIN("airspace_terrain", tr("Airspace and terrain (beta)"), tr("Warnings in flight; save the map for an area before you go."), FeatureGroup.BEFORE, always = true, link = "settings"),
+    GO_NO_GO("go_no_go", tr("Go or no-go, your limits, flyable for you"), tr("The forecast against the limits you set."), FeatureGroup.BEFORE, always = true, link = "gonogo"),
+    CURRENCY("currency", tr("Currency check"), tr("How recently you flew, in the pre-flight check and on home."), FeatureGroup.BEFORE, always = true, link = "logbook"),
+    LIVE_TRACKING("live_tracking", tr("Live tracking, retrieve and PureTrack"), tr("Your position for your retrieve while you fly."), FeatureGroup.AIR, always = true, inFlight = true, link = "settings"),
+    WEATHER("weather", tr("Weather"), tr("Wind and the thermal window for your site."), FeatureGroup.BEFORE, always = true, link = "weather"),
+    SITE_GUIDE("site_guide", tr("Site guide with its hazards"), tr("Take-offs, landings and hazards of the Atlas sites."), FeatureGroup.BEFORE, always = true, link = "sites"),
+    READINESS_BREATHING("readiness_breathing", tr("Readiness and breathing"), tr("A short check of sleep and reactions, and a calm breath."), FeatureGroup.BEFORE, always = true, link = "readiness"),
+    GEAR_LOG("gear_log", tr("Gear log and reserve repack"), tr("Your wing, harness and reserve, and when each is due."), FeatureGroup.BEFORE, always = true, link = "gear"),
+    LOGBOOK("logbook", tr("Logbook, import and backup"), tr("Every flight, your vario's files and a backup you keep."), FeatureGroup.AFTER, always = true, link = "logbook"),
+    RETURN_AFTER_SCARE("return_after_scare", tr("Return after a scare"), tr("\"I had a scare\" on the debrief, and a plan back."), FeatureGroup.AFTER, always = true, link = "confidence"),
+    TOUR_MODE("tour_mode", tr("Tour mode"), tr("Join your guide's group on a tour."), FeatureGroup.BEFORE, always = true, link = "tour"),
 
     // ---- 05 section 2.3: introduced through use ----
-    FINDINGS("findings", "Findings", "Short notes on what happened in a flight, and when.", FeatureGroup.AFTER, link = "debrief/{flight}"),
-    REPLAY_SHARE("replay_share", "Replay and share card", "Play a flight back and make a picture to share.", FeatureGroup.AFTER, link = "replay/{flight}"),
-    THERMALS("thermals", "Thermals and centring", "Each thermal of a flight, where the lift was and how you centred.", FeatureGroup.AFTER, link = "debrief/{flight}"),
-    THERMAL_ASSISTANT("thermal_assistant", "Thermal assistant", "The Thermal page shows where the lift was while you circle.", FeatureGroup.AIR, inFlight = true, link = "flightpages"),
-    TIME_SPLIT("time_split", "Time split", "How a flight split into climbing, gliding and the rest.", FeatureGroup.AFTER, link = "debrief/{flight}"),
-    MONTHLY_STATS("monthly_stats", "Monthly stats", "Your flights, hours and sites month by month.", FeatureGroup.MONTHS, tile = "MONTH", link = "stats"),
-    STRESS_MAP("stress_map", "Stress map and tensest moments", "Where your pulse rose in a flight, on the map.", FeatureGroup.AFTER, link = "debrief/{flight}"),
-    RATINGS_PULSE("ratings_pulse", "Your ratings and your pulse", "How your own ratings compare with your pulse.", FeatureGroup.AFTER, link = "confidence"),
-    CONFIDENCE("confidence", "Fear and confidence trend", "How your rated flights felt, over months.", FeatureGroup.MONTHS, link = "confidence"),
-    SPEED_TO_FLY("speed_to_fly", "Speed to fly", "The speed for your glides, on the Glide page and the debrief.", FeatureGroup.AIR, inFlight = true, link = "debrief/{flight}"),
-    XC_SCORE("xc_score", "Cross-country score and XContest", "The score of a flight, the season score and the upload.", FeatureGroup.AFTER, link = "debrief/{flight}"),
-    TASKS("tasks", "Tasks and final glide", "Set a task; the final glide shows in the air.", FeatureGroup.AIR, inFlight = true, tile = "TASK", link = "task"),
-    FLIGHT_PAGES("flight_pages", "Choose your flight pages", "Which pages you see in the air, and in what order.", FeatureGroup.AIR, inFlight = true, link = "flightpages"),
-    VOICE("voice", "Voice announcements", "Garud says take-off, landing and more out loud.", FeatureGroup.AIR, inFlight = true, link = "settings"),
-    REMINDERS("reminders", "Drink and fatigue reminders", "A reminder to drink, and one after hours in the air.", FeatureGroup.AIR, inFlight = true, link = "settings"),
-    LOW_POWER("low_power", "Low-power mode", "Longer flights on one charge.", FeatureGroup.AIR, inFlight = true, link = "battery"),
-    BLUETOOTH_VARIO("bluetooth_vario", "Bluetooth vario", "Your vario's pressure and sound through Garud.", FeatureGroup.AIR, inFlight = true, link = "extvario"),
-    WATCH_OR_RING("watch_or_ring", "Watch or ring", "Sleep, pulse and variability from your watch or ring.", FeatureGroup.BEFORE, link = "healthlink"),
-    MANOEUVRES_SIV("manoeuvres_siv", "Manoeuvres and SIV log", "Big ears, spirals and the rest, tagged on your flights.", FeatureGroup.AFTER, link = "sivlog"),
-    LICENCE("licence", "Licence logbook", "Your licence skills, signed off as you go.", FeatureGroup.MONTHS, link = "licence"),
-    GLOVE_SUNLIGHT("glove_sunlight", "Glove and sunlight mode", "Bigger buttons and high contrast in flight.", FeatureGroup.AIR, inFlight = true, link = "settings"),
+    FINDINGS("findings", tr("Findings"), tr("Short notes on what happened in a flight, and when."), FeatureGroup.AFTER, link = "debrief/{flight}"),
+    REPLAY_SHARE("replay_share", tr("Replay and share card"), tr("Play a flight back and make a picture to share."), FeatureGroup.AFTER, link = "replay/{flight}"),
+    THERMALS("thermals", tr("Thermals and centring"), tr("Each thermal of a flight, where the lift was and how you centred."), FeatureGroup.AFTER, link = "debrief/{flight}"),
+    THERMAL_ASSISTANT("thermal_assistant", tr("Thermal assistant"), tr("The Thermal page shows where the lift was while you circle."), FeatureGroup.AIR, inFlight = true, link = "flightpages"),
+    TIME_SPLIT("time_split", tr("Time split"), tr("How a flight split into climbing, gliding and the rest."), FeatureGroup.AFTER, link = "debrief/{flight}"),
+    MONTHLY_STATS("monthly_stats", tr("Monthly stats"), tr("Your flights, hours and sites month by month."), FeatureGroup.MONTHS, tile = "MONTH", link = "stats"),
+    STRESS_MAP("stress_map", tr("Stress map and tensest moments"), tr("Where your pulse rose in a flight, on the map."), FeatureGroup.AFTER, link = "debrief/{flight}"),
+    RATINGS_PULSE("ratings_pulse", tr("Your ratings and your pulse"), tr("How your own ratings compare with your pulse."), FeatureGroup.AFTER, link = "confidence"),
+    CONFIDENCE("confidence", tr("Fear and confidence trend"), tr("How your rated flights felt, over months."), FeatureGroup.MONTHS, link = "confidence"),
+    SPEED_TO_FLY("speed_to_fly", tr("Speed to fly"), tr("The speed for your glides, on the Glide page and the debrief."), FeatureGroup.AIR, inFlight = true, link = "debrief/{flight}"),
+    XC_SCORE("xc_score", tr("Cross-country score and XContest"), tr("The score of a flight, the season score and the upload."), FeatureGroup.AFTER, link = "debrief/{flight}"),
+    TASKS("tasks", tr("Tasks and final glide"), tr("Set a task; the final glide shows in the air."), FeatureGroup.AIR, inFlight = true, tile = "TASK", link = "task"),
+    FLIGHT_PAGES("flight_pages", tr("Choose your flight pages"), tr("Which pages you see in the air, and in what order."), FeatureGroup.AIR, inFlight = true, link = "flightpages"),
+    VOICE("voice", tr("Voice announcements"), tr("Garud says take-off, landing and more out loud."), FeatureGroup.AIR, inFlight = true, link = "settings"),
+    REMINDERS("reminders", tr("Drink and fatigue reminders"), tr("A reminder to drink, and one after hours in the air."), FeatureGroup.AIR, inFlight = true, link = "settings"),
+    LOW_POWER("low_power", tr("Low-power mode"), tr("Longer flights on one charge."), FeatureGroup.AIR, inFlight = true, link = "battery"),
+    BLUETOOTH_VARIO("bluetooth_vario", tr("Bluetooth vario"), tr("Your vario's pressure and sound through Garud."), FeatureGroup.AIR, inFlight = true, link = "extvario"),
+    WATCH_OR_RING("watch_or_ring", tr("Watch or ring"), tr("Sleep, pulse and variability from your watch or ring."), FeatureGroup.BEFORE, link = "healthlink"),
+    MANOEUVRES_SIV("manoeuvres_siv", tr("Manoeuvres and SIV log"), tr("Big ears, spirals and the rest, tagged on your flights."), FeatureGroup.AFTER, link = "sivlog"),
+    LICENCE("licence", tr("Licence logbook"), tr("Your licence skills, signed off as you go."), FeatureGroup.MONTHS, link = "licence"),
+    GLOVE_SUNLIGHT("glove_sunlight", tr("Glove and sunlight mode"), tr("Bigger buttons and high contrast in flight."), FeatureGroup.AIR, inFlight = true, link = "settings"),
 
     // ---- G1: the game's own features (hidden when "Show trophies" is off) ----
-    TROPHIES("trophies", "Progress and trophies", "What you have done, with the date and the flight.", FeatureGroup.MONTHS, game = true, tile = "TROPHIES", link = "progress"),
-    PASSPORT("passport", "Atlas passport", "A stamp for each Atlas site you fly.", FeatureGroup.MONTHS, game = true, link = "passport"),
-    GOOD_CALLS("good_calls", "Good Calls", "Days you decided not to fly, and why.", FeatureGroup.MONTHS, game = true, link = "goodcall"),
-    GROUND_LOG("ground_log", "Ground log", "Ground handling, reserve practice and gear checks.", FeatureGroup.MONTHS, game = true, link = "groundlog");
+    TROPHIES("trophies", tr("Progress and trophies"), tr("What you have done, with the date and the flight."), FeatureGroup.MONTHS, game = true, tile = "TROPHIES", link = "progress"),
+    PASSPORT("passport", tr("Atlas passport"), tr("A stamp for each Atlas site you fly."), FeatureGroup.MONTHS, game = true, link = "passport"),
+    GOOD_CALLS("good_calls", tr("Good Calls"), tr("Days you decided not to fly, and why."), FeatureGroup.MONTHS, game = true, link = "goodcall"),
+    GROUND_LOG("ground_log", tr("Ground log"), tr("Ground handling, reserve practice and gear checks."), FeatureGroup.MONTHS, game = true, link = "groundlog");
 
     companion object {
         fun of(wire: String?): FeatureId? = entries.firstOrNull { it.wire == wire }
@@ -271,43 +272,43 @@ object Discovery {
      * introductions is clean. Runs in the tests and on every download, with [Rules.lint].
      */
     fun lint(text: String): List<String> {
-        val o = runCatching { JSONObject(text) }.getOrNull() ?: return listOf("not JSON")
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return listOf(tr("not JSON"))
         if (!o.has("introductions")) return emptyList()
-        val a = o.optJSONArray("introductions") ?: return listOf("introductions is not a list")
+        val a = o.optJSONArray("introductions") ?: return listOf(tr("introductions is not a list"))
         val problems = ArrayList<String>()
         val seen = HashMap<FeatureId, MutableList<Set<PilotStage>>>()
         for (i in 0 until a.length()) {
-            val e = a.optJSONObject(i) ?: run { problems += "introduction $i is not an object"; null } ?: continue
+            val e = a.optJSONObject(i) ?: run { problems += tr("introduction {0} is not an object", i); null } ?: continue
             val name = "introduction $i (${e.optString("feature")})"
             val f = FeatureId.of(e.optString("feature"))
-            if (f == null) problems += "$name: unknown feature"
-            if (f != null && f.always) problems += "$name: a day-one feature is never introduced"
-            if (Trigger.of(e.optString("trigger")) == null) problems += "$name: unknown trigger \"${e.optString("trigger")}\""
-            if (e.has("atLeast") && !(e.optDouble("atLeast") > 0)) problems += "$name: atLeast must be positive"
+            if (f == null) problems += tr("{0}: unknown feature", name)
+            if (f != null && f.always) problems += tr("{0}: a day-one feature is never introduced", name)
+            if (Trigger.of(e.optString("trigger")) == null) problems += tr("{0}: unknown trigger \"{1}\"", name, e.optString("trigger"))
+            if (e.has("atLeast") && !(e.optDouble("atLeast") > 0)) problems += tr("{0}: atLeast must be positive", name)
             val stages = HashSet<PilotStage>()
             e.optJSONArray("stages")?.let { s ->
                 for (k in 0 until s.length()) {
                     val st = PilotStage.of(s.optString(k))
-                    if (st == null) problems += "$name: unknown stage" else stages += st
+                    if (st == null) problems += tr("{0}: unknown stage", name) else stages += st
                 }
             }
             if (f != null) {
                 val before = seen.getOrPut(f) { ArrayList() }
-                if (before.any { it.isEmpty() || stages.isEmpty() || it.intersect(stages).isNotEmpty() }) problems += "$name: two introductions for one stage"
+                if (before.any { it.isEmpty() || stages.isEmpty() || it.intersect(stages).isNotEmpty() }) problems += tr("{0}: two introductions for one stage", name)
                 before += stages
             }
             val title = e.optJSONObject("title")?.optString("en").orEmpty()
             val body = e.optJSONObject("text")?.optString("en").orEmpty()
-            if (title.isBlank() || body.isBlank()) problems += "$name: needs a title and a text in English"
+            if (title.isBlank() || body.isBlank()) problems += tr("{0}: needs a title and a text in English", name)
             for (w in listOf(title, body)) {
-                if (w.contains(EM_DASH)) problems += "$name: an em-dash"
-                if (w.contains('!')) problems += "$name: an exclamation mark"
-                if (w.contains("http://")) problems += "$name: a link that is not https"
-                PLACEHOLDER.findAll(w).map { it.value }.filter { it !in PLACEHOLDERS }.forEach { problems += "$name: unknown placeholder $it" }
+                if (w.contains(EM_DASH)) problems += tr("{0}: an em-dash", name)
+                if (w.contains('!')) problems += tr("{0}: an exclamation mark", name)
+                if (w.contains("http://")) problems += tr("{0}: a link that is not https", name)
+                PLACEHOLDER.findAll(w).map { it.value }.filter { it !in PLACEHOLDERS }.forEach { problems += tr("{0}: unknown placeholder {1}", name, it) }
             }
             val screen = e.optString("screen")
-            if (screen.isBlank() || screen.substringBefore('/') !in SCREENS) problems += "$name: screen \"$screen\" is not one an introduction may open"
-            PLACEHOLDER.findAll(screen).map { it.value }.filter { it != "{flight}" }.forEach { problems += "$name: unknown screen placeholder $it" }
+            if (screen.isBlank() || screen.substringBefore('/') !in SCREENS) problems += tr("{0}: screen \"{1}\" is not one an introduction may open", name, screen)
+            PLACEHOLDER.findAll(screen).map { it.value }.filter { it != "{flight}" }.forEach { problems += tr("{0}: unknown screen placeholder {1}", name, it) }
         }
         return problems
     }
@@ -393,7 +394,7 @@ object Discovery {
     /** The green "New" mark for a home tile (by [com.paraglidingatlas.garud.ui.TileId] name), or null. */
     fun badge(s: DiscoveryState, tile: String, demo: Boolean, introduce: Boolean, trophies: Boolean): String? {
         if (demo || !introduce) return null
-        return if (FeatureId.entries.any { it.tile == tile && (trophies || !it.game) && s.isNew(it) }) "New" else null
+        return if (FeatureId.entries.any { it.tile == tile && (trophies || !it.game) && s.isNew(it) }) tr("New") else null
     }
 
     // ---------- the file ----------

@@ -65,6 +65,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** A place go or no-go can judge: what to call it on its pill, the forecast point, and the Atlas site when it is one. */
 data class GoPlace(val label: String, val place: WeatherPlace, val siteId: String? = null)
@@ -130,7 +131,7 @@ fun goPlaces(auto: WeatherPlace?, goal: Place?, saved: List<Place>, sites: List<
     val out = ArrayList<GoPlace>()
     fun add(p: GoPlace) { if (out.none { it.place.key == p.place.key }) out += p }
     auto?.let { add(GoPlace(it.name, it)) }
-    goal?.let { add(GoPlace("Goal: ${it.name}", WeatherPlace(it.name, it.lat, it.lon, it.alt))) }
+    goal?.let { add(GoPlace(tr("Goal: {0}", it.name), WeatherPlace(it.name, it.lat, it.lon, it.alt))) }
     val from = here ?: auto?.let { it.lat to it.lon }
     val near = if (from != null) SiteGeo.nearest(sites, from.first, from.second).map { it.site } else sites
     near.take(6).forEach { s ->
@@ -173,10 +174,10 @@ fun GoNoGoContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Beta · a guide, you decide", "Go or no-go", onBack) {
-            if (!demo) RoundButton("↻", "Refresh", onRefresh)
+        ScreenHeader(tr("Beta · a guide, you decide"), "Go or no-go", onBack) {
+            if (!demo) RoundButton("↻", tr("Refresh"), onRefresh)
         }
-        if (demo) Body("Demo mode: the forecast is a sample.", c.sky, 13.sp, FontWeight.SemiBold)
+        if (demo) Body(tr("Demo mode: the forecast is a sample."), c.sky, 13.sp, FontWeight.SemiBold)
 
         // Place picker.
         if (choices.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -188,11 +189,11 @@ fun GoNoGoContent(
 
         if (chosen == null) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Body("No place to judge yet. Set a goal, allow location, or open the site guide, and come back.", c.tx, 15.sp)
+                Body(tr("No place to judge yet. Set a goal, allow location, or open the site guide, and come back."), c.tx, 15.sp)
             }
         } else if (saved == null) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Body(if (loading) "Loading the forecast for ${chosen.place.name}…" else problem ?: "No forecast yet.", c.tx, 15.sp)
+                Body(if (loading) tr("Loading the forecast for {0}…", chosen.place.name) else problem ?: tr("No forecast yet."), c.tx, 15.sp)
             }
         } else {
             // The answer first: the best window today and tomorrow.
@@ -207,7 +208,7 @@ fun GoNoGoContent(
                                 fontWeight = if (i == 0) FontWeight.ExtraBold else FontWeight.Bold, fontFamily = InterTight)
                         }
                     }
-                    if (plans.isEmpty()) Body(if (pending) "Reading your logbook…" else "The saved forecast does not cover today.", Color.White, 15.sp)
+                    if (plans.isEmpty()) Body(if (pending) tr("Reading your logbook…") else tr("The saved forecast does not cover today."), Color.White, 15.sp)
                 }
             }
 
@@ -222,22 +223,22 @@ fun GoNoGoContent(
                     }
                 }
             }
-            Body("Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or " +
-                "currency to think about. Red: a limit broken.", c.mu, 12.sp)
+            Body(tr("Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or ") +
+                tr("currency to think about. Red: a limit broken."), c.mu, 12.sp)
         }
 
         // Readiness (today only) and currency.
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("Readiness, today")
-                Body(readiness?.line ?: "No readiness check today", if (readiness?.low == true) c.warn else c.tx, 15.sp, FontWeight.SemiBold)
-                Pill("Readiness check", onReadiness, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Kicker(tr("Readiness, today"))
+                Body(readiness?.line ?: tr("No readiness check today"), if (readiness?.low == true) c.warn else c.tx, 15.sp, FontWeight.SemiBold)
+                Pill(tr("Readiness check"), onReadiness, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("Currency")
-                if (currency == null) Body(if (demo) "Not checked in demo mode." else "Reading your logbook…", c.mu, 14.sp)
+                Kicker(tr("Currency"))
+                if (currency == null) Body(if (demo) tr("Not checked in demo mode.") else tr("Reading your logbook…"), c.mu, 14.sp)
                 else {
                     Body(currency.summary, c.tx, 15.sp, FontWeight.SemiBold)
                     currency.flags.forEach { f ->
@@ -246,9 +247,9 @@ fun GoNoGoContent(
                             Spacer(Modifier.width(8.dp))
                             Body(f.line, c.tx, 14.sp)
                         }
-                        f.siteId?.let { id -> Pill("Site guide", { onSite(id) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
+                        f.siteId?.let { id -> Pill(tr("Site guide"), { onSite(id) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp))) }
                     }
-                    if (currency.flags.isEmpty() && currency.flights > 0) Body("Nothing to flag.", c.mu, 14.sp)
+                    if (currency.flags.isEmpty() && currency.flights > 0) Body(tr("Nothing to flag."), c.mu, 14.sp)
                 }
             }
         }
@@ -257,24 +258,24 @@ fun GoNoGoContent(
         if (saved != null) {
             val stale = Weather.isStale(saved.fetchedMs, nowMs)
             Kicker(
-                (if (demo) "Sample forecast" else "Open-Meteo forecast, updated " +
+                (if (demo) tr("Sample forecast") else tr("Open-Meteo forecast, updated ") +
                     SimpleDateFormat("HH:mm", Locale.UK).format(Date(saved.fetchedMs)) + " (${Weather.ageText(saved.fetchedMs, nowMs)})") +
                     (if (problem != null) " · $problem" else ""),
                 if (stale) c.warn else c.mu
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill("Your limits", onLimits, Modifier.weight(1f), strong = true)
-            Pill("Hour by hour", onWeather, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Pill(tr("Your limits"), onLimits, Modifier.weight(1f), strong = true)
+            Pill(tr("Hour by hour"), onWeather, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
-        Pill("Flyable for you: all your places", onFlyable, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-        Body("Beta. A forecast is a model, not the air on the hill: a guide, you decide. ${PersonalLimits.summary(limits)}.", c.mu, 12.sp)
+        Pill(tr("Flyable for you: all your places"), onFlyable, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        Body(tr("Beta. A forecast is a model, not the air on the hill: a guide, you decide. {0}.", PersonalLimits.summary(limits)), c.mu, 12.sp)
         NotFlyingButton(demo, onNotFlying) // G1, builder D (ui/GoodCallScreen.kt): a plain button, no trophy words
         Spacer(Modifier.height(16.dp))
     }
 }
 
-internal fun dayName(i: Int) = when (i) { 0 -> "Today"; 1 -> "Tomorrow"; else -> "Day after" }
+internal fun dayName(i: Int) = when (i) { 0 -> tr("Today"); 1 -> tr("Tomorrow"); else -> tr("Day after") }
 
 internal fun dateText(date: String): String = runCatching {
     val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!
@@ -312,14 +313,14 @@ private fun HourDetail(h: HourVerdict, limits: Limits, prefs: Prefs) {
         Text(String.format(Locale.UK, "%02d:00 · %s", h.hour, h.verdict.label), color = verdictColour(h.verdict),
             fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
         h.reasons.forEach { r -> Body(GoNoGo.text(r, prefs.speed, prefs.alt), c.tx, 14.sp, FontWeight.SemiBold) }
-        if (h.reasons.isEmpty()) Body("Inside all your limits.", c.tx, 14.sp, FontWeight.SemiBold)
+        if (h.reasons.isEmpty()) Body(tr("Inside all your limits."), c.tx, 14.sp, FontWeight.SemiBold)
         Spacer(Modifier.height(2.dp))
         for (k in LimitKind.entries) {
             val v = h.values[k]
             Row {
                 Kicker(if (k == LimitKind.WIND_ALOFT) GoNoGo.aloftWord(h.aloftM, prefs.alt) else k.label, modifier = Modifier.weight(1f))
                 Kicker(
-                    (if (v == null) "no forecast" else GoNoGo.valueText(k, v, prefs.speed, prefs.alt)) +
+                    (if (v == null) tr("no forecast") else GoNoGo.valueText(k, v, prefs.speed, prefs.alt)) +
                         " · limit " + GoNoGo.valueText(k, limits[k], prefs.speed, prefs.alt),
                     if (k in limits.setByMe) c.tx else c.mu
                 )

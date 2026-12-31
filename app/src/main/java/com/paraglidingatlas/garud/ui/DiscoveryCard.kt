@@ -33,6 +33,7 @@ import com.paraglidingatlas.garud.game.GameSync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder B: the "New for you" card under the home grid and the green "New" marks (05, section 2.4). On the
 // ground only: never in "At launch", never in demo mode, never while recording or armed. Discovery follows
@@ -81,14 +82,14 @@ fun DiscoveryCardContent(title: String, line: String, onShow: () -> Unit, onLate
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.softTx, pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kicker("New for you", c.softTx)
+            Kicker(tr("New for you"), c.softTx)
             Text(title, color = c.tx, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
             Body(line, c.tx, 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Pill("Show me", onShow, Modifier.weight(1f), strong = true)
-                Pill("Later", onLater, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("Show me"), onShow, Modifier.weight(1f), strong = true)
+                Pill(tr("Later"), onLater, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))
             }
-            Text("No thanks", color = c.softTx, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
+            Text(tr("No thanks"), color = c.softTx, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onNoThanks).padding(vertical = 4.dp))
         }
     }

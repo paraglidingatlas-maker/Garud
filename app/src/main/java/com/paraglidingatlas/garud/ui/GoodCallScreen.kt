@@ -54,6 +54,7 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder D: Good Calls. "I'm not flying today" on go or no-go opens the card; the list is reached from the
 // Progress hub. A call is a record: it never says right or wrong, and the look back is learning, never a verdict.
@@ -86,8 +87,8 @@ fun GoodCallScreen(new: Boolean, onBack: () -> Unit, onScreen: (Screen) -> Unit)
         }
     }, onDelete = { deleting = it })
     deleting?.let { d ->
-        BentoConfirm("Delete this call?", "The call at ${d.site.ifBlank { "this place" }} on ${groundDay(d.t)} goes from your list.",
-            "Delete", "Keep", onConfirm = {
+        BentoConfirm(tr("Delete this call?"), tr("The call at {0} on {1} goes from your list.", d.site.ifBlank { tr("this place") }, groundDay(d.t)),
+            tr("Delete"), tr("Keep"), onConfirm = {
                 deleting = null
                 scope.launch { withContext(Dispatchers.IO) { runCatching { CallStore.delete(context, d.id) } }; reload++ } // G1 fix X
             }, onDismiss = { deleting = null })
@@ -105,19 +106,19 @@ fun GoodCallContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Judgement", "Good Calls", onBack)
+        ScreenHeader(tr("Judgement"), tr("Good Calls"), onBack)
         Spacer(Modifier.height(2.dp))
         if (adding) {
             NewCallCard(near, prefs, onCancel = { onAdding(false) }, onSave = onSave)
         } else {
-            WidePill("Add a Good Call", { onAdding(true) })
+            WidePill(tr("Add a Good Call"), { onAdding(true) })
         }
-        Body("A Good Call is a no-go you log with a reason and a place. One a day and three a week count; every call " +
-            "stays in your list.", c.mu, 13.sp)
+        Body(tr("A Good Call is a no-go you log with a reason and a place. One a day and three a week count; every call ") +
+            tr("stays in your list."), c.mu, 13.sp)
         when {
-            calls == null -> Body("Loading…", c.mu)
+            calls == null -> Body(tr("Loading…"), c.mu)
             calls.isEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
-                Body("No calls yet. On the go or no-go screen, \"I'm not flying today\" logs one.", c.tx, 15.sp)
+                Body(tr("No calls yet. On the go or no-go screen, \"I'm not flying today\" logs one."), c.tx, 15.sp)
             }
             else -> calls.forEach { call -> CallRow(call, prefs, onDelete = { onDelete(call) }) }
         }
@@ -162,23 +163,23 @@ private fun NewCallCard(near: List<NearPlace>, prefs: Prefs, onCancel: () -> Uni
     val draft = GoodCall("", 0L, site, saw = saw, sawText = sawText.trim(), decided = decided.trim(), watch = watch.trim())
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("I'm not flying today", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            if (prefs.demo) Body("Demo mode: this call is kept as a sample and never counts.", c.sky, 13.sp, FontWeight.SemiBold)
-            Kicker("Where")
+            Text(tr("I'm not flying today"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            if (prefs.demo) Body(tr("Demo mode: this call is kept as a sample and never counts."), c.sky, 13.sp, FontWeight.SemiBold)
+            Kicker(tr("Where"))
             if (shown.isNotEmpty()) ChipGrid(shown.map { it.name }, 2, { i -> other.isBlank() && shown[i] == picked }) { i ->
                 placeKey = shown[i].key; other = ""
             }
-            BentoField("Another place", other, { other = it }, if (shown.isEmpty()) "Site name" else "Or type a name", onTile = true)
-            Kicker("What I saw")
+            BentoField(tr("Another place"), other, { other = it }, if (shown.isEmpty()) tr("Site name") else tr("Or type a name"), onTile = true)
+            Kicker(tr("What I saw"))
             ChipGrid(Calls.SAW, 2, { Calls.SAW[it] in saw }) { i -> val s = Calls.SAW[i]; saw = if (s in saw) saw - s else saw + s }
-            BentoField("In my words", sawText, { sawText = it }, "Cycles getting stronger", onTile = true)
-            Kicker("What I decided")
+            BentoField(tr("In my words"), sawText, { sawText = it }, tr("Cycles getting stronger"), onTile = true)
+            Kicker(tr("What I decided"))
             ChipGrid(Calls.DECIDED, 2, { Calls.DECIDED[it] == decided }) { i -> decided = Calls.DECIDED[i] }
-            BentoField("Or in my words", decided, { decided = it }, "Packed up at 12", onTile = true)
-            BentoField("What I'll watch next time", watch, { watch = it }, "The windsock at the landing", onTile = true)
-            if (!draft.complete) Body("A place and what you saw are needed.", c.mu, 13.sp)
-            Pill("Save", { if (draft.complete) onSave(draft, picked) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)), strong = draft.complete)
-            Pill("Cancel", onCancel, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            BentoField(tr("Or in my words"), decided, { decided = it }, tr("Packed up at 12"), onTile = true)
+            BentoField(tr("What I'll watch next time"), watch, { watch = it }, tr("The windsock at the landing"), onTile = true)
+            if (!draft.complete) Body(tr("A place and what you saw are needed."), c.mu, 13.sp)
+            Pill(tr("Save"), { if (draft.complete) onSave(draft, picked) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)), strong = draft.complete)
+            Pill(tr("Cancel"), onCancel, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -190,20 +191,20 @@ private fun CallRow(call: GoodCall, prefs: Prefs, onDelete: () -> Unit) {
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(call.site.ifBlank { "No place" }, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                Text(call.site.ifBlank { tr("No place") }, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
                     modifier = Modifier.weight(1f))
-                if (call.sample) GMark("Sample", c.mu)
+                if (call.sample) GMark(tr("Sample"), c.mu)
             }
             Kicker(SimpleDateFormat("EEE d MMM yyyy, HH:mm", Locale.UK).format(Date(call.t)))
             val sawLine = (call.saw + listOfNotNull(call.sawText.takeIf { it.isNotBlank() })).joinToString(", ")
-            if (sawLine.isNotBlank()) Body("Saw: $sawLine", c.tx, 14.sp)
-            if (call.decided.isNotBlank()) Body("Decided: ${call.decided}", c.tx, 14.sp)
-            if (call.watch.isNotBlank()) Body("Next time: ${call.watch}", c.tx, 14.sp)
+            if (sawLine.isNotBlank()) Body(tr("Saw: {0}", sawLine), c.tx, 14.sp)
+            if (call.decided.isNotBlank()) Body(tr("Decided: {0}", call.decided), c.tx, 14.sp)
+            if (call.watch.isNotBlank()) Body(tr("Next time: {0}", call.watch), c.tx, 14.sp)
             val hourText = call.hour?.drop(11)?.take(2)?.let { "$it:00" }
-            if (call.own && hourText != null) Body("The forecast you had said inside your limits for $hourText.", c.mu, 13.sp)
+            if (call.own && hourText != null) Body(tr("The forecast you had said inside your limits for {0}.", hourText), c.mu, 13.sp)
             LookBack(call, hourText, prefs, zone)
             Spacer(Modifier.height(2.dp))
-            Pill("Delete", onDelete, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            Pill(tr("Delete"), onDelete, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         }
     }
 }
@@ -217,32 +218,32 @@ private fun LookBack(call: GoodCall, hourText: String?, prefs: Prefs, zone: Zone
     val now = System.currentTimeMillis()
     when {
         after == null && now < Calls.lookBackFromMs(call, zone) ->
-            Body("From 18:00 tomorrow: what the forecast said for $hourText, looking back.", c.mu, 13.sp)
-        after == null -> if (Calls.lookBackDue(call, now, zone)) Body("The look back needs signal once.", c.mu, 13.sp)
-        after.isEmpty() && call.atCall.isEmpty() -> Body("No forecast values for $hourText.", c.mu, 13.sp)
+            Body(tr("From 18:00 tomorrow: what the forecast said for {0}, looking back.", hourText), c.mu, 13.sp)
+        after == null -> if (Calls.lookBackDue(call, now, zone)) Body(tr("The look back needs signal once."), c.mu, 13.sp)
+        after.isEmpty() && call.atCall.isEmpty() -> Body(tr("No forecast values for {0}.", hourText), c.mu, 13.sp)
         else -> Column(
             Modifier.fillMaxWidth().background(c.bg, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Kicker("The forecast for $hourText, for learning")
+            Kicker(tr("The forecast for {0}, for learning", hourText))
             Row {
                 Spacer(Modifier.weight(1.3f))
-                Kicker("At the time", modifier = Modifier.weight(1f))
-                Kicker("Looking back", modifier = Modifier.weight(1f))
+                Kicker(tr("At the time"), modifier = Modifier.weight(1f))
+                Kicker(tr("Looking back"), modifier = Modifier.weight(1f))
             }
             for (k in LOOK_KINDS) {
                 val a = call.atCall[k]
                 val b = after[k]
                 if (a == null && b == null) continue
                 Row {
-                    Kicker(if (k == LimitKind.WIND_ALOFT) "Wind aloft" else shortLabel(k), modifier = Modifier.weight(1.3f))
-                    Text(a?.let { GoNoGo.valueText(k, it, prefs.speed, prefs.alt) } ?: "not given", fontSize = 13.sp,
+                    Kicker(if (k == LimitKind.WIND_ALOFT) tr("Wind aloft") else shortLabel(k), modifier = Modifier.weight(1.3f))
+                    Text(a?.let { GoNoGo.valueText(k, it, prefs.speed, prefs.alt) } ?: tr("not given"), fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                    Text(b?.let { GoNoGo.valueText(k, it, prefs.speed, prefs.alt) } ?: "not given", fontSize = 13.sp,
+                    Text(b?.let { GoNoGo.valueText(k, it, prefs.speed, prefs.alt) } ?: tr("not given"), fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 }
             }
-            Body("A forecast is a model, not the air on the hill. What you saw on the day is the part only you have.", c.mu, 12.sp)
+            Body(tr("A forecast is a model, not the air on the hill. What you saw on the day is the part only you have."), c.mu, 12.sp)
         }
     }
 }
@@ -250,11 +251,11 @@ private fun LookBack(call: GoodCall, hourText: String?, prefs: Prefs, zone: Zone
 private val LOOK_KINDS = listOf(LimitKind.WIND, LimitKind.GUST, LimitKind.WIND_ALOFT, LimitKind.THERMALS, LimitKind.BASE, LimitKind.RAIN)
 
 private fun shortLabel(k: LimitKind) = when (k) {
-    LimitKind.WIND -> "Wind"
-    LimitKind.GUST -> "Gusts"
-    LimitKind.THERMALS -> "Thermals"
-    LimitKind.BASE -> "Cloud base"
-    LimitKind.RAIN -> "Rain chance"
+    LimitKind.WIND -> tr("Wind")
+    LimitKind.GUST -> tr("Gusts")
+    LimitKind.THERMALS -> tr("Thermals")
+    LimitKind.BASE -> tr("Cloud base")
+    LimitKind.RAIN -> tr("Rain chance")
     else -> k.label
 }
 
@@ -265,7 +266,7 @@ internal fun groundDay(ms: Long): String = SimpleDateFormat("d MMM yyyy", Locale
 fun NotFlyingButton(demo: Boolean, onClick: () -> Unit) {
     // G1 review (lead): shown with Show trophies off too. A Good Call is a record; the words never mention trophies.
     // In demo mode it still opens the card; the call is kept as a sample and never counts (the card says so).
-    WidePill("I'm not flying today", onClick)
+    WidePill(tr("I'm not flying today"), onClick)
 }
 
 /** Progress hub: the Good Calls row. */
@@ -280,12 +281,12 @@ fun GoodCallsHubRow(onScreen: (Screen) -> Unit) {
     BTile(Modifier.fillMaxWidth(), onClick = { onScreen(Screen.GoodCall()) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Good Calls", fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+                Text(tr("Good Calls"), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 Kicker(when (val k = n) {
-                    null -> "No-go days logged with a reason"
-                    0 -> "None logged yet: a no-go with a reason"
-                    1 -> "1 logged, with what you saw"
-                    else -> "$k logged, with what you saw"
+                    null -> tr("No-go days logged with a reason")
+                    0 -> tr("None logged yet: a no-go with a reason")
+                    1 -> tr("1 logged, with what you saw")
+                    else -> tr("{0} logged, with what you saw", k)
                 })
             }
             Spacer(Modifier.width(8.dp))

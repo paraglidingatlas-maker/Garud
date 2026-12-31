@@ -46,6 +46,7 @@ import androidx.core.content.ContextCompat
 import com.paraglidingatlas.garud.data.DemoMode
 import com.paraglidingatlas.garud.record.HeartRateMonitor
 import com.paraglidingatlas.garud.record.StrapState
+import com.paraglidingatlas.garud.l10n.tr
 
 private fun strapPermissions(): Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
@@ -62,7 +63,7 @@ fun StrapScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Unit) 
     var notice by remember { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.all { it }) { notice = null; HeartRateMonitor.start(context) }
-        else notice = "Garud needs Bluetooth permission to find a chest strap. Allow “Nearby devices” in the phone's app settings."
+        else notice = tr("Garud needs Bluetooth permission to find a chest strap. Allow “Nearby devices” in the phone's app settings.")
     }
     val demoPulse = if (demo) rememberDemoGround().pulse else null
 
@@ -101,15 +102,15 @@ fun StrapContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Heart rate", "Chest strap", onBack)
+        ScreenHeader(tr("Heart rate"), tr("Chest strap"), onBack)
         Spacer(Modifier.height(2.dp))
 
         val (title, sub, dot) = when {
-            demo -> Triple("Demo strap", "Invented pulse while demo mode is on", c.ok)
-            strap is StrapState.Connected -> Triple(strap.name, "Connected · recording every beat", c.ok)
-            strap is StrapState.Searching -> Triple("Looking for your strap", "Keep it on and the phone close", c.warn)
-            strap is StrapState.Problem -> Triple("Not connected", strap.message, c.pulse)
-            else -> Triple("Not connected", "Tap Search when the strap is on", c.mu)
+            demo -> Triple(tr("Demo strap"), tr("Invented pulse while demo mode is on"), c.ok)
+            strap is StrapState.Connected -> Triple(strap.name, tr("Connected · recording every beat"), c.ok)
+            strap is StrapState.Searching -> Triple(tr("Looking for your strap"), tr("Keep it on and the phone close"), c.warn)
+            strap is StrapState.Problem -> Triple(tr("Not connected"), strap.message, c.pulse)
+            else -> Triple(tr("Not connected"), tr("Tap Search when the strap is on"), c.mu)
         }
         val connected = demo || strap is StrapState.Connected
 
@@ -138,18 +139,18 @@ fun StrapContent(
         if (demo) {
             BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Kicker("Demo mode is on", c.softTx)
-                    Body("The pulse here is invented. Turn demo mode off to connect a real strap.", c.tx, 15.sp)
-                    Pill("Turn demo mode off", onDemoOff, strong = true)
+                    Kicker(tr("Demo mode is on"), c.softTx)
+                    Body(tr("The pulse here is invented. Turn demo mode off to connect a real strap."), c.tx, 15.sp)
+                    Pill(tr("Turn demo mode off"), onDemoOff, strong = true)
                 }
             }
         } else {
             WidePill(
                 when (strap) {
-                    is StrapState.Connected -> "Disconnect"
-                    is StrapState.Searching -> "Stop searching"
-                    is StrapState.Problem -> "Try again"
-                    else -> "Search for strap"
+                    is StrapState.Connected -> tr("Disconnect")
+                    is StrapState.Searching -> tr("Stop searching")
+                    is StrapState.Problem -> tr("Try again")
+                    else -> tr("Search for strap")
                 },
                 onAction,
                 strong = strap is StrapState.Off || strap is StrapState.Problem
@@ -159,18 +160,18 @@ fun StrapContent(
 
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Kicker("Before you connect")
-                Step(1, "Wet the two electrode pads on the strap. Dry pads give no signal.")
-                Step(2, "Wear it snug, just under the chest muscles, logo the right way up.")
-                Step(3, "Close any other app using the strap, then tap Search. Garud connects to the nearest one.")
+                Kicker(tr("Before you connect"))
+                Step(1, tr("Wet the two electrode pads on the strap. Dry pads give no signal."))
+                Step(2, tr("Wear it snug, just under the chest muscles, logo the right way up."))
+                Step(3, tr("Close any other app using the strap, then tap Search. Garud connects to the nearest one."))
             }
         }
 
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker("What it records")
-                Body("Pulse every second, and the time between each beat. That gives variability, a sign of stress and recovery.", c.tx, 14.sp)
-                Body("Works with any standard Bluetooth heart rate strap. For variability, pick one that sends beat-to-beat data, such as a Polar H10.", c.mu, 14.sp)
+                Kicker(tr("What it records"))
+                Body(tr("Pulse every second, and the time between each beat. That gives variability, a sign of stress and recovery."), c.tx, 14.sp)
+                Body(tr("Works with any standard Bluetooth heart rate strap. For variability, pick one that sends beat-to-beat data, such as a Polar H10."), c.mu, 14.sp)
             }
         }
         Spacer(Modifier.height(16.dp))

@@ -55,6 +55,7 @@ import kotlinx.coroutines.withContext
 import org.osmdroid.util.GeoPoint
 import java.util.Calendar
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * What the debrief knows about the pilot's body on this flight: stress from pulse, and the
@@ -125,12 +126,12 @@ private fun filled(index: List<Double?>): List<Double?> {
 fun StressLegend(modifier: Modifier = Modifier) {
     val c = LocalBento.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Kicker("Calm", c.mu)
+        Kicker(tr("Calm"), c.mu)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp))
             .background(Brush.horizontalGradient(listOf(Calm, Mid, Tense))))
         Spacer(Modifier.width(8.dp))
-        Kicker("Tense", c.mu)
+        Kicker(tr("Tense"), c.mu)
     }
 }
 
@@ -139,7 +140,7 @@ fun StressLegend(modifier: Modifier = Modifier) {
  * sky-blue chart. Same marks as [BentoChart].
  */
 @Composable
-fun StressAltitudeChart(alt: List<Float>, body: FlightBody?, marks: List<Float>, description: String = "Altitude through the flight") {
+fun StressAltitudeChart(alt: List<Float>, body: FlightBody?, marks: List<Float>, description: String = tr("Altitude through the flight")) {
     val index = body?.stress?.index
     if (index == null) { BentoChart(alt, LocalBento.current.sky, description, marks); return }
     StressLineChart(alt, filled(index), description, marks)
@@ -235,7 +236,7 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
                     follow = false, zoom = zoomFor(path), centre = centreOf(path)
                 )
                 Column(Modifier.padding(14.dp)) {
-                    Text(if (stress != null) "Where you tensed up" else "Track", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                    Text(if (stress != null) tr("Where you tensed up") else tr("Track"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                     if (stress != null) {
                         Spacer(Modifier.height(6.dp))
                         StressLegend(Modifier.fillMaxWidth())
@@ -248,11 +249,11 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
     // The five tensest moments.
     BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Kicker("Tensest moments" + if (stress?.moments?.isNotEmpty() == true) " · tap one to see it" else "", c.softTx)
+            Kicker(tr("Tensest moments") + if (stress?.moments?.isNotEmpty() == true) tr(" · tap one to see it") else "", c.softTx)
             when {
-                body == null -> Body("Working it out…", c.softTx, 14.sp)
-                stress == null -> Body("No pulse on this flight. Pair a strap to see where you tensed up.", c.tx, 15.sp, FontWeight.SemiBold)
-                stress.moments.isEmpty() -> Body("Your pulse stayed close to your calm level all flight.", c.tx, 15.sp, FontWeight.SemiBold)
+                body == null -> Body(tr("Working it out…"), c.softTx, 14.sp)
+                stress == null -> Body(tr("No pulse on this flight. Pair a strap to see where you tensed up."), c.tx, 15.sp, FontWeight.SemiBold)
+                stress.moments.isEmpty() -> Body(tr("Your pulse stayed close to your calm level all flight."), c.tx, 15.sp, FontWeight.SemiBold)
                 else -> stress.moments.forEachIndexed { n, m ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -276,10 +277,10 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
                 }
             }
             if (stress != null) {
-                Kicker("Confidence ${stress.confidence.label} · ${Stress.baselineText(stress.baseline)}", c.softTx)
+                Kicker(tr("Confidence {0} · {1}", stress.confidence.label, Stress.baselineText(stress.baseline)), c.softTx)
                 Body(
-                    "Stress from pulse, against your calm pulse of ${stress.baseline.bpm.roundToInt()} bpm and a top of ${stress.maxHr} bpm. " +
-                        "Above 2 500 m about 1 bpm per 300 m is taken off for height (an estimate).",
+                    tr("Stress from pulse, against your calm pulse of {0} bpm and a top of {1} bpm. ", stress.baseline.bpm.roundToInt(), stress.maxHr) +
+                        tr("Above 2 500 m about 1 bpm per 300 m is taken off for height (an estimate)."),
                     c.softTx, 12.sp
                 )
             }

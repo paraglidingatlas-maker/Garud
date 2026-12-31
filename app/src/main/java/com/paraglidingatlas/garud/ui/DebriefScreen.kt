@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 @Composable
 fun DebriefScreen(
@@ -79,8 +80,8 @@ fun DebriefScreen(
         missing = missing,
         onBack = onBack,
         // Wave 5, R7: shared with the pilot and glider in the header (imported files unchanged).
-        onShareIgc = { flight?.let { f -> scope.launch { withContext(Dispatchers.IO) { IgcShare.file(context, id) }?.let { shareAt(context, it, "Garud flight ${f.summary.id}.igc") } } } },
-        onShareCsv = { flight?.let { share(context, id, "samples.csv", "Garud flight ${it.summary.id}.csv") } },
+        onShareIgc = { flight?.let { f -> scope.launch { withContext(Dispatchers.IO) { IgcShare.file(context, id) }?.let { shareAt(context, it, tr("Garud flight {0}.igc", f.summary.id)) } } } },
+        onShareCsv = { flight?.let { share(context, id, "samples.csv", tr("Garud flight {0}.csv", it.summary.id)) } },
         onDelete = { confirmDelete = true },
         onFinding = onFinding,
         onMoment = onMoment,
@@ -98,12 +99,12 @@ fun DebriefScreen(
 
     if (confirmDelete) {
         BentoConfirm(
-            title = "Delete this flight?",
-            text = "The track and heart rate data are removed from this phone. This cannot be undone." +
+            title = tr("Delete this flight?"),
+            text = tr("The track and heart rate data are removed from this phone. This cannot be undone.") +
                 // Wave 8, 8.1
-                if (com.paraglidingatlas.garud.data.WebShareStore.get(context, id) != null) " Its page on the web is removed too." else "",
+                if (com.paraglidingatlas.garud.data.WebShareStore.get(context, id) != null) tr(" Its page on the web is removed too.") else "",
             confirm = "Delete flight",
-            dismiss = "Keep it",
+            dismiss = tr("Keep it"),
             onConfirm = {
                 confirmDelete = false
                 FlightStore.delete(context, id)
@@ -145,15 +146,15 @@ fun DebriefContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val f = flight
-        ScreenHeader(f?.let { formatDate(it.summary.startMs) } ?: "Logbook", "Debrief", onBack)
+        ScreenHeader(f?.let { formatDate(it.summary.startMs) } ?: tr("Logbook"), tr("Debrief"), onBack)
         Spacer(Modifier.height(2.dp))
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
-            WidePill("Back to logbook", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This flight could not be opened."), c.tx) }
+            WidePill(tr("Back to logbook"), onBack, strong = true)
             return@Column
         }
         if (f == null) {
-            Body("Loading…", c.mu)
+            Body(tr("Loading…"), c.mu)
             return@Column
         }
         val s = f.summary
@@ -169,21 +170,21 @@ fun DebriefContent(
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker("Airtime", Color(0xFF9BA3AF), Modifier.weight(1f))
-                    if (sample) Text("Sample", color = c.lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    Kicker(tr("Airtime"), Color(0xFF9BA3AF), Modifier.weight(1f))
+                    if (sample) Text(tr("Sample"), color = c.lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x22C6F432)).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
                 ValueUnit(airtime(s.durationS), "h:mm", 60.sp, Color.White, Color(0xFF9BA3AF))
                 Spacer(Modifier.height(14.dp))
                 Row {
-                    HeroStat("Distance", u.dist(s.distanceKm * 1000.0), u.dist, Color.White, Modifier.weight(1f))
-                    HeroStat("Max alt", u.alt(s.maxAltM.toDouble()), u.alt, c.sky, Modifier.weight(1.2f))
-                    HeroStat("Best climb", u.climb(s.maxClimb), if (u.climbUnit == com.paraglidingatlas.garud.data.ClimbUnit.MS) "m/s" else "×100", c.lime, Modifier.weight(1.1f))
+                    HeroStat(tr("Distance"), u.dist(s.distanceKm * 1000.0), u.dist, Color.White, Modifier.weight(1f))
+                    HeroStat(tr("Max alt"), u.alt(s.maxAltM.toDouble()), u.alt, c.sky, Modifier.weight(1.2f))
+                    HeroStat(tr("Best climb"), u.climb(s.maxClimb), if (u.climbUnit == com.paraglidingatlas.garud.data.ClimbUnit.MS) "m/s" else "×100", c.lime, Modifier.weight(1.1f))
                 }
             }
         }
         if (!sample) TakeoffVerdictRow(judgement) // G0, E1: a quiet row under the summary
-        if (sample) Body("Sample flight. The track and heart rate are invented, to show what a debrief looks like.", c.mu, 13.sp)
+        if (sample) Body(tr("Sample flight. The track and heart rate are invented, to show what a debrief looks like."), c.mu, 13.sp)
         // Wave 5, R5: an imported flight says where it came from; it has no pulse, voice notes or retrieve.
         val imported = f.meta?.imported == true
         if (imported) Body(importedLine(f), c.mu, 13.sp)
@@ -201,7 +202,7 @@ fun DebriefContent(
         if (findings.isNotEmpty()) {
             BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker((if (findings.size == 1) "One finding" else "${numberWord(findings.size)} findings") + " · tap one to see that moment", c.softTx)
+                    Kicker((if (findings.size == 1) tr("One finding") else "${numberWord(findings.size)} findings") + tr(" · tap one to see that moment"), c.softTx)
                     findings.forEachIndexed { n, it ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -224,7 +225,7 @@ fun DebriefContent(
                             Text("›", color = c.softTx, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Kicker("Confidence low · one flight, no personal baseline yet", c.softTx)
+                    Kicker(tr("Confidence low · one flight, no personal baseline yet"), c.softTx)
                 }
             }
         }
@@ -240,7 +241,7 @@ fun DebriefContent(
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
         BTile(Modifier.fillMaxWidth()) {
             Column {
-                ChartHead("Altitude", "${u.alt(alt.min().toDouble())} – ${u.alt(alt.max().toDouble())} ${u.alt}")
+                ChartHead(tr("Altitude"), "${u.alt(alt.min().toDouble())} – ${u.alt(alt.max().toDouble())} ${u.alt}")
                 StressAltitudeChart(alt, body, marks)
                 TimeAxis(s.durationS)
             }
@@ -259,12 +260,12 @@ fun DebriefContent(
         if (!imported || seen.size >= 10) BTile(Modifier.fillMaxWidth()) { // Wave 5, R5
             Column {
                 if (seen.size < 10) {
-                    Kicker("Pulse")
+                    Kicker(tr("Pulse"))
                     Spacer(Modifier.height(4.dp))
-                    Body("No heart rate was recorded. Connect a chest strap before the next flight.", c.mu, 14.sp)
+                    Body(tr("No heart rate was recorded. Connect a chest strap before the next flight."), c.mu, 14.sp)
                 } else {
-                    ChartHead("Pulse", "${seen.min().roundToInt()} – ${seen.max().roundToInt()} bpm")
-                    BentoChart(hr, c.pulse, "Heart rate through the flight", marks)
+                    ChartHead(tr("Pulse"), "${seen.min().roundToInt()} – ${seen.max().roundToInt()} bpm")
+                    BentoChart(hr, c.pulse, tr("Heart rate through the flight"), marks)
                     TimeAxis(s.durationS)
                 }
             }
@@ -277,22 +278,22 @@ fun DebriefContent(
         if (s.avgHr != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BTile(Modifier.weight(1f)) {
-                    Column { Kicker("Average pulse"); ValueUnit("${s.avgHr}", "bpm", 36.sp, c.pulse) }
+                    Column { Kicker(tr("Average pulse")); ValueUnit("${s.avgHr}", "bpm", 36.sp, c.pulse) }
                 }
                 BTile(Modifier.weight(1f)) {
-                    Column { Kicker("Highest pulse"); ValueUnit("${s.maxHr}", "bpm", 36.sp, c.pulse) }
+                    Column { Kicker(tr("Highest pulse")); ValueUnit("${s.maxHr}", "bpm", 36.sp, c.pulse) }
                 }
             }
             BTile(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Kicker("Variability (RMSSD)")
+                        Kicker(tr("Variability (RMSSD)"))
                         Spacer(Modifier.height(2.dp))
-                        Body("Whole-flight figure. It only means something next to your own other flights.", c.mu, 13.sp)
+                        Body(tr("Whole-flight figure. It only means something next to your own other flights."), c.mu, 13.sp)
                     }
                     Spacer(Modifier.width(12.dp))
                     if (s.rmssdMs != null) ValueUnit("${s.rmssdMs}", "ms", 36.sp, c.ok)
-                    else Kicker("Too few clean beats")
+                    else Kicker(tr("Too few clean beats"))
                 }
             }
         }
@@ -304,9 +305,9 @@ fun DebriefContent(
 
         if (!imported) VoiceNotesCard(f, latest) // Wave 5, R5
         Spacer(Modifier.height(4.dp))
-        WidePill("Flight page on the web", onWebPage) // Wave 8, 8.1
-        WidePill("Share IGC track", onShareIgc)
-        WidePill("Share full data (CSV)", onShareCsv)
+        WidePill(tr("Flight page on the web"), onWebPage) // Wave 8, 8.1
+        WidePill(tr("Share IGC track"), onShareIgc)
+        WidePill(tr("Share full data (CSV)"), onShareCsv)
         WidePill("Delete flight", onDelete, color = c.pulse)
         Spacer(Modifier.height(16.dp))
     }
@@ -332,8 +333,8 @@ private fun ChartHead(title: String, range: String) {
 @Composable
 private fun TimeAxis(durationS: Long) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Kicker("Take-off", modifier = Modifier.weight(1f))
-        Kicker("Landing · ${airtime(durationS)}")
+        Kicker(tr("Take-off"), modifier = Modifier.weight(1f))
+        Kicker(tr("Landing · {0}", airtime(durationS)))
     }
 }
 
@@ -341,12 +342,12 @@ private fun TimeAxis(durationS: Long) {
 private fun importedLine(f: Flight): String {
     val m = f.meta
     val glider = m?.sourceGlider?.let { " · $it" } ?: ""
-    return "Imported from ${m?.sourceName?.ifBlank { null } ?: "an IGC file"}$glider. No pulse: the file has none."
+    return tr("Imported from {0}{1}. No pulse: the file has none.", m?.sourceName?.ifBlank { null } ?: tr("an IGC file"), glider)
 }
 
 private fun airtime(s: Long) = String.format(Locale.US, "%d:%02d", s / 3600, (s % 3600) / 60)
 
-private fun numberWord(n: Int) = listOf("No", "One", "Two", "Three", "Four", "Five").getOrElse(n) { n.toString() }
+private fun numberWord(n: Int) = listOf("No", tr("One"), tr("Two"), tr("Three"), tr("Four"), tr("Five")).getOrElse(n) { n.toString() }
 
 private fun share(context: Context, id: String, fileName: String, title: String) {
     val file = FlightStore.file(context, id, fileName)
@@ -362,7 +363,7 @@ private fun shareAt(context: Context, file: java.io.File, title: String) {
         .putExtra(Intent.EXTRA_STREAM, uri)
         .putExtra(Intent.EXTRA_SUBJECT, title)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(send, "Share flight"))
+    context.startActivity(Intent.createChooser(send, tr("Share flight")))
 }
 
 /** Wave 5, R7: the flight's site, wing and note under the airtime, with a small Edit button. */
@@ -374,12 +375,12 @@ private fun LogbookLine(f: Flight, onEdit: () -> Unit) {
     BTile(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(where.ifEmpty { "No site or wing yet" }, color = if (where.isEmpty()) c.mu else c.tx, fontSize = 16.sp,
+                Text(where.ifEmpty { tr("No site or wing yet") }, color = if (where.isEmpty()) c.mu else c.tx, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold, fontFamily = InterTight)
                 if (f.notes.text.isNotBlank()) Body(f.notes.text, c.tx, 14.sp)
             }
             Spacer(Modifier.width(10.dp))
-            Pill("Edit", onEdit)
+            Pill(tr("Edit"), onEdit)
         }
     }
 }

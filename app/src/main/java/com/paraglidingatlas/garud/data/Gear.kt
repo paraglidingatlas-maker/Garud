@@ -5,6 +5,7 @@ import java.io.File
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * The gear log: wing, harness and reserve, with their checks. The wing itself (make, model, hours before
@@ -34,12 +35,12 @@ data class GearDue(val item: String, val what: String, val daysLeft: Int?, val h
     /** "Due in 23 days", "Due in 23 days or 40 h", "Due in 12 h of flying", "Overdue", "Set the date". */
     val text: String
         get() = when {
-            !known -> "Set the date"
-            overdue -> "Overdue"
-            daysLeft == 0 -> "Due today"
-            daysLeft != null && hoursLeft != null -> "Due in ${days(daysLeft)} or ${hours(hoursLeft)}"
-            daysLeft != null -> "Due in ${days(daysLeft)}"
-            else -> "Due in ${hours(hoursLeft!!)} of flying"
+            !known -> tr("Set the date")
+            overdue -> tr("Overdue")
+            daysLeft == 0 -> tr("Due today")
+            daysLeft != null && hoursLeft != null -> tr("Due in {0} or {1}", days(daysLeft), hours(hoursLeft))
+            daysLeft != null -> tr("Due in {0}", days(daysLeft))
+            else -> tr("Due in {0} of flying", hours(hoursLeft!!))
         }
 
     private fun days(d: Int) = if (d == 1) "1 day" else "$d days"
@@ -144,18 +145,18 @@ object Gear {
     ): GearDue {
         val since = log.wingCheckMs
         // No wing entered and no check dated: nothing to count from yet.
-        if (wing.generic && since == null) return GearDue("Wing", "Line check", null, null)
+        if (wing.generic && since == null) return GearDue(tr("Wing"), tr("Line check"), null, null)
         val hoursSince = if (since != null) loggedHours(flights, since, airtimeS) else wingHours(wing, log, flights, airtimeS, counted)
         val from = since ?: log.wingSinceMs
         val days = from?.let { daysLeft(it + LINE_CHECK_DAYS * DAY_MS, nowMs) }
-        return GearDue("Wing", "Line check", days, LINE_CHECK_HOURS - hoursSince)
+        return GearDue(tr("Wing"), tr("Line check"), days, LINE_CHECK_HOURS - hoursSince)
     }
 
     fun harnessCheck(log: GearLog, nowMs: Long) =
-        GearDue("Harness", "Yearly check", log.harnessCheckMs?.let { daysLeft(it + HARNESS_CHECK_DAYS * DAY_MS, nowMs) }, null)
+        GearDue(tr("Harness"), tr("Yearly check"), log.harnessCheckMs?.let { daysLeft(it + HARNESS_CHECK_DAYS * DAY_MS, nowMs) }, null)
 
     fun reserveRepack(log: GearLog, nowMs: Long) =
-        GearDue("Reserve", "Repack", log.reservePackedMs?.let { daysLeft(it + log.repackDays * DAY_MS, nowMs) }, null)
+        GearDue(tr("Reserve"), tr("Repack"), log.reservePackedMs?.let { daysLeft(it + log.repackDays * DAY_MS, nowMs) }, null)
 
     fun allDue(
         wing: Wing, log: GearLog, flights: List<FlightSummary>, nowMs: Long, airtimeS: Map<String, Long> = emptyMap(),

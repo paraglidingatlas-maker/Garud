@@ -49,6 +49,7 @@ import com.paraglidingatlas.garud.data.SiteRegion
 import com.paraglidingatlas.garud.data.SiteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Opens an https link in the browser. False when no browser could take it. */
 fun openLink(context: Context, url: String): Boolean = try {
@@ -91,10 +92,10 @@ fun SitesHomeTile(onSites: () -> Unit, onSite: (String) -> Unit) {
     BTile(Modifier.fillMaxWidth().height(84.dp), onClick = { if (at != null) onSite(at.id) else onSites() }) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker(if (at != null) "Site guide" else "Sites")
-                Text(if (at != null) "You are at ${at.name}" else "Atlas site guide", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
+                Kicker(if (at != null) tr("Site guide") else tr("Sites"))
+                Text(if (at != null) tr("You are at {0}", at.name) else tr("Atlas site guide"), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
                     fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Kicker(if (at != null) "Hazards, landings, weather" else atlas?.sites?.take(3)?.joinToString(", ") { it.name } ?: "Works offline", c.mu)
+                Kicker(if (at != null) tr("Hazards, landings, weather") else atlas?.sites?.take(3)?.joinToString(", ") { it.name } ?: tr("Works offline"), c.mu)
             }
             Text("→", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.mu)
         }
@@ -116,9 +117,9 @@ fun SitesContent(atlas: Atlas?, here: Pair<Double, Double>?, onBack: () -> Unit,
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Paragliding Atlas", "Sites", onBack)
+        ScreenHeader(tr("Paragliding Atlas"), tr("Sites"), onBack)
         if (atlas == null) {
-            BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body("Loading the site guide…", c.mu) }
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) { Body(tr("Loading the site guide…"), c.mu) }
             return@Column
         }
         Body(sitesNote(atlas.sites), c.mu, 13.sp)
@@ -127,7 +128,7 @@ fun SitesContent(atlas: Atlas?, here: Pair<Double, Double>?, onBack: () -> Unit,
             r.sites.minOfOrNull { SiteGeo.distanceTo(it, here.first, here.second) } ?: Double.MAX_VALUE
         }
         regions.forEach { r -> RegionTile(r, here, onSite, onLink) }
-        Kicker("Guide version ${atlas.version}, updated ${SiteDates.day(atlas.updated)}")
+        Kicker(tr("Guide version {0}, updated {1}", atlas.version, SiteDates.day(atlas.updated)))
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -141,9 +142,9 @@ object SiteDates {
 
 /** The note above the list, following which sites the Atlas guide has checked on the ground. */
 fun sitesNote(sites: List<Site>): String = when {
-    sites.isNotEmpty() && sites.all { it.checked } -> "Facts from paraglidingatlas.com, checked on the ground by the Atlas guide. Always ask locally before you fly."
-    sites.any { it.checked } -> "Facts from paraglidingatlas.com. Some sites are not yet checked on the ground by the Atlas guide: always ask locally before you fly."
-    else -> "Facts from paraglidingatlas.com. Not yet checked on the ground by the Atlas guide: always ask locally before you fly."
+    sites.isNotEmpty() && sites.all { it.checked } -> tr("Facts from paraglidingatlas.com, checked on the ground by the Atlas guide. Always ask locally before you fly.")
+    sites.any { it.checked } -> tr("Facts from paraglidingatlas.com. Some sites are not yet checked on the ground by the Atlas guide: always ask locally before you fly.")
+    else -> tr("Facts from paraglidingatlas.com. Not yet checked on the ground by the Atlas guide: always ask locally before you fly.")
 }
 
 @Composable
@@ -156,14 +157,14 @@ private fun RegionTile(r: SiteRegion, here: Pair<Double, Double>?, onSite: (Stri
                     if (!r.country.equals(r.name, ignoreCase = true)) Kicker(r.country)
                     Text(r.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 }
-                if (r.comingSoon) Kicker("Coming soon", c.orange)
+                if (r.comingSoon) Kicker(tr("Coming soon"), c.orange)
             }
-            if (r.season.isNotBlank()) Text("Season: ${r.season}", color = c.tx, fontSize = 12.sp, lineHeight = 16.sp,
+            if (r.season.isNotBlank()) Text(tr("Season: {0}", r.season), color = c.tx, fontSize = 12.sp, lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold, fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (r.comingSoon) Body("No site details yet.", c.mu, 14.sp)
+            if (r.comingSoon) Body(tr("No site details yet."), c.mu, 14.sp)
             val sites = if (here == null) r.sites else r.sites.sortedBy { SiteGeo.distanceTo(it, here.first, here.second) }
             sites.forEach { s -> SiteRow(s, here, onSite) }
-            if (r.tour.isNotBlank()) Pill(if (r.comingSoon) "Ask about the tour" else "Atlas tour page", { onLink(r.tour) },
+            if (r.tour.isNotBlank()) Pill(if (r.comingSoon) tr("Ask about the tour") else tr("Atlas tour page"), { onLink(r.tour) },
                 Modifier.fillMaxWidth(), strong = r.comingSoon)
         }
     }
@@ -182,9 +183,9 @@ private fun SiteRow(s: Site, here: Pair<Double, Double>?, onSite: (String) -> Un
         Column(Modifier.weight(1f)) {
             Text(s.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Kicker(when {
-                s.takeoffs.isEmpty() -> "No take-off position yet"
+                s.takeoffs.isEmpty() -> tr("No take-off position yet")
                 else -> "${s.takeoffs.size} take-off" + (if (s.takeoffs.size == 1) "" else "s") +
-                    if (s.landings.isNotEmpty()) " · ${s.landings.size} ${if (s.checked) "landing" else "reported landing"}" + (if (s.landings.size == 1) "" else "s") else ""
+                    if (s.landings.isNotEmpty()) " · ${s.landings.size} ${if (s.checked) "landing" else tr("reported landing")}" + (if (s.landings.size == 1) "" else "s") else ""
             })
         }
         here?.let { Kicker(SiteGeo.distanceText(SiteGeo.distanceTo(s, it.first, it.second)), c.tx) }

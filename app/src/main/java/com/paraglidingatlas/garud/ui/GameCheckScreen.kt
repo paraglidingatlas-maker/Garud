@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // G0: the owner's check of what the trophy engine found. Plain rows, no emblems, nothing celebratory. Pilots see none
 // of it yet; G1 builds the real screens.
@@ -82,57 +83,57 @@ fun GameCheckContent(r: GameReport?, running: Boolean, siteName: (String) -> Str
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Trophies (in testing)", "Game check", onBack)
-        Body("What the trophy engine found. Nothing here is shown to pilots yet.", c.mu, 14.sp)
+        ScreenHeader(tr("Trophies (in testing)"), tr("Game check"), onBack)
+        Body(tr("What the trophy engine found. Nothing here is shown to pilots yet."), c.mu, 14.sp)
         if (r == null) {
-            Body(if (running) "Looking at your flights…" else "Nothing yet. It runs on the ground only, never while recording.", c.mu)
-            Pill("Run again", onRun, Modifier.fillMaxWidth())
+            Body(if (running) tr("Looking at your flights…") else tr("Nothing yet. It runs on the ground only, never while recording."), c.mu)
+            Pill(tr("Run again"), onRun, Modifier.fillMaxWidth())
             return@Column
         }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Line("Stage the game judges with now", r.stage.label)
-                Line("Rules", "Version ${r.rulesVersion}")
-                Line("Engine started", r.state.gameStartMs?.let { day(it) } ?: "Not yet")
-                Line("Last run", day(r.atMs))
-                Line("Flights", "${r.flights.size}")
+                Line(tr("Stage the game judges with now"), r.stage.label)
+                Line(tr("Rules"), tr("Version {0}", r.rulesVersion))
+                Line(tr("Engine started"), r.state.gameStartMs?.let { day(it) } ?: tr("Not yet"))
+                Line(tr("Last run"), day(r.atMs))
+                Line(tr("Flights"), "${r.flights.size}")
             }
         }
-        Pill(if (running) "Running…" else "Run again", onRun, Modifier.fillMaxWidth())
+        Pill(if (running) tr("Running…") else tr("Run again"), onRun, Modifier.fillMaxWidth())
 
-        Heading("Earned")
-        if (r.state.awards.isEmpty()) Body("Nothing earned yet.", c.mu, 14.sp)
+        Heading(tr("Earned"))
+        if (r.state.awards.isEmpty()) Body(tr("Nothing earned yet."), c.mu, 14.sp)
         r.state.awards.sortedBy { it.evidenceMs }.forEach { a -> AwardRow(a, r, siteName) }
         if (r.diff.held.isNotEmpty()) {
-            Heading("Waiting")
+            Heading(tr("Waiting"))
             r.diff.held.forEach { e ->
                 BTile(Modifier.fillMaxWidth()) {
                     Column {
                         Text(Rules.words(r.rules?.rule(e.ruleId)?.title?.get("en") ?: e.ruleId, e.tier, e.each?.let(siteName)),
                             fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                        Note("Held or pending flight ${e.evidenceIds.joinToString()}")
+                        Note(tr("Held or pending flight {0}", e.evidenceIds.joinToString()))
                     }
                 }
             }
         }
 
-        Heading("Ground facts")
+        Heading(tr("Ground facts"))
         BTile(Modifier.fillMaxWidth()) {
             val g = r.ground
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Line("SOS contact", if (g.sosSet) "Set" else "Not set")
-                Line("Retrieve contact", if (g.retrieveSet) "Set" else "Not set")
-                Line("Own limits", if (g.limitsSet) "Set by you" else "Defaults")
-                Line("Reserve packed", g.reservePackedMs?.let { "${day(it).substringBefore(',')}, every ${g.repackDays} days" } ?: "No date")
-                Line("Line check", g.lineCheckMs?.let { day(it).substringBefore(',') } ?: "No date")
-                Line("Licence skills dated", "${g.licenceSkills.size}")
-                Line("Installed", g.installMs?.let { day(it).substringBefore(',') } ?: "Unknown")
+                Line(tr("SOS contact"), if (g.sosSet) tr("Set") else tr("Not set"))
+                Line(tr("Retrieve contact"), if (g.retrieveSet) tr("Set") else tr("Not set"))
+                Line(tr("Own limits"), if (g.limitsSet) tr("Set by you") else tr("Defaults"))
+                Line(tr("Reserve packed"), g.reservePackedMs?.let { tr("{0}, every {1} days", day(it).substringBefore(','), g.repackDays) } ?: tr("No date"))
+                Line(tr("Line check"), g.lineCheckMs?.let { day(it).substringBefore(',') } ?: tr("No date"))
+                Line(tr("Licence skills dated"), "${g.licenceSkills.size}")
+                Line(tr("Installed"), g.installMs?.let { day(it).substringBefore(',') } ?: tr("Unknown"))
             }
         }
 
-        Heading("Flights, newest first")
+        Heading(tr("Flights, newest first"))
         r.flights.take(MAX_ROWS).forEach { FlightRow(it, siteName) }
-        if (r.flights.size > MAX_ROWS) Kicker("${r.flights.size - MAX_ROWS} older flights not listed")
+        if (r.flights.size > MAX_ROWS) Kicker(tr("{0} older flights not listed", r.flights.size - MAX_ROWS))
         Spacer(Modifier.height(20.dp))
     }
 }
@@ -168,9 +169,9 @@ private fun AwardRow(a: Award, r: GameReport, siteName: (String) -> String) {
             Text(awardTitle(a, r.rules, siteName), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             Note(listOfNotNull(
                 day(a.evidenceMs),
-                a.evidenceIds.firstOrNull()?.let { "flight $it" } ?: "ground fact",
-                if (a.history) "from your history" else null,
-                if (a.retired) "rule retired" else null
+                a.evidenceIds.firstOrNull()?.let { "flight $it" } ?: tr("ground fact"),
+                if (a.history) tr("from your history") else null,
+                if (a.retired) tr("rule retired") else null
             ).joinToString(" · "))
         }
     }
@@ -188,23 +189,23 @@ private fun FlightRow(row: GameFlightRow, siteName: (String) -> String) {
             Kicker(f.id)
             Body(f.trust.text, c.tx, 14.sp)
             val dropped = f.dropped.groupingBy { it }.eachCount().entries.joinToString("; ") { (k, n) -> if (n > 1) "$n: ${k.text}" else k.text }
-            Body(keepUnits("Segments: ${f.segmentsKept} kept" + (if (f.dropped.isNotEmpty()) ", ${f.dropped.size} dropped ($dropped)" else "") +
+            Body(keepUnits(tr("Segments: {0} kept", f.segmentsKept) + (if (f.dropped.isNotEmpty()) ", ${f.dropped.size} dropped ($dropped)" else "") +
                 " · airtime ${airtimeHm(f.airtimeS)}"), c.tx, 14.sp)
             val j = row.judgement
             val state = when (j?.state) {
-                JudgeState.JUDGED -> "Judged (" + j.source.name.lowercase(Locale.UK) + ")"
-                JudgeState.UNKNOWN -> "Unknown"
-                JudgeState.PENDING, null -> "Pending"
+                JudgeState.JUDGED -> tr("Judged (") + j.source.name.lowercase(Locale.UK) + ")"
+                JudgeState.UNKNOWN -> tr("Unknown")
+                JudgeState.PENDING, null -> tr("Pending")
             }
             Body(keepUnits("$state: " + Judge.line(j, u.speedUnit, u.altUnit)), c.tx, 14.sp)
-            if (j?.gameVerdict != null) Body(keepUnits("Game limits: " + j.gameVerdict.label.lowercase(Locale.UK) +
+            if (j?.gameVerdict != null) Body(keepUnits(tr("Game limits: ") + j.gameVerdict.label.lowercase(Locale.UK) +
                 (j.gameReasons.firstOrNull()?.let { ", " + com.paraglidingatlas.garud.data.GoNoGo.text(it, u.speedUnit, u.altUnit).replaceFirstChar { ch -> ch.lowercase(Locale.UK) } } ?: "")), c.mu, 13.sp)
-            Body("Game verdict: " + row.gate.text, c.tx, 14.sp)
+            Body(tr("Game verdict: ") + row.gate.text, c.tx, 14.sp)
             val notes = listOfNotNull(
-                if (f.newSite) "first flight at a new site" else null,
+                if (f.newSite) tr("first flight at a new site") else null,
                 f.currency.takeIf { it.isNotEmpty() }?.let { "currency: " + it.joinToString { k -> k.name.lowercase(Locale.UK) } },
-                if (f.decisionBefore) "decision screen before take-off" else null,
-                if (f.landedBeforeSunset == false) "landed within 30 min of sunset" else null,
+                if (f.decisionBefore) tr("decision screen before take-off") else null,
+                if (f.landedBeforeSunset == false) tr("landed within 30 min of sunset") else null,
                 f.held.takeIf { it.isNotEmpty() }?.let { h -> h.joinToString { it.text } + if (f.heldReleased) " (released)" else "" },
                 f.tour?.let { "tour: " + it.groupName + if (it.sample) " (sample)" else "" }
             )

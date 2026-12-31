@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 6, 6.5: the battery during a recording. Started and stopped by [Speech] with the in-flight helpers. Reads the
@@ -124,7 +125,7 @@ object BatteryTracker {
             _offer.value = true
             val text = BatteryPlan.offerText(left)
             VoiceFeed.post("$text Tap the battery.")
-            Speech.say("Battery may run out in ${BatteryPlan.hm(left)}.", SpeechPriority.EVENT, "battery")
+            Speech.say(tr("Battery may run out in {0}.", BatteryPlan.hm(left)), SpeechPriority.EVENT, "battery")
             scope.launch { delay(OFFER_MS); _offer.value = false }
         }
     }

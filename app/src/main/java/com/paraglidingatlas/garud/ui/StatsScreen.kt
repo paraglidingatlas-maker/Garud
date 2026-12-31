@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormatSymbols
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** The last 12 months: what the logbook's months were made of. */
 class MonthlyStats(val months: List<MonthSplit>, val sample: Boolean)
@@ -80,17 +81,17 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader("Last 12 months", "Monthly stats", onBack)
+        ScreenHeader(tr("Last 12 months"), tr("Monthly stats"), onBack)
         Spacer(Modifier.height(2.dp))
-        if (stats == null) { Body("Loading…", c.mu); return@Column }
+        if (stats == null) { Body(tr("Loading…"), c.mu); return@Column }
         val m = stats.months
         val air = m.sumOf { it.airtimeS }
         val flights = m.sumOf { it.flights }
         if (flights == 0) {
             BTile(Modifier.fillMaxWidth()) {
-                Body("No flights in the last 12 months yet. Each flight you record adds to these bars.", c.tx)
+                Body(tr("No flights in the last 12 months yet. Each flight you record adds to these bars."), c.tx)
             }
-            WidePill("Back", onBack)
+            WidePill(tr("Back"), onBack)
             return@Column
         }
         val climb = m.sumOf { it.climbS }; val glide = m.sumOf { it.glideS }; val search = m.sumOf { it.searchS }
@@ -99,8 +100,8 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker("Airtime · $flights flight${if (flights == 1) "" else "s"}", Color(0xFF9BA3AF), Modifier.weight(1f))
-                    if (stats.sample) Text("Sample", color = c.lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                    Kicker(tr("Airtime · {0} flight{1}", flights, if (flights == 1) "" else "s"), Color(0xFF9BA3AF), Modifier.weight(1f))
+                    if (stats.sample) Text(tr("Sample"), color = c.lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x22C6F432)).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
                 ValueUnit("${air / 3600}:${String.format(Locale.US, "%02d", (air % 3600) / 60)}", "h:mm", 56.sp, Color.White, Color(0xFF9BA3AF))
@@ -115,14 +116,14 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
                 }
             }
         }
-        if (stats.sample) Body("No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one.", c.mu, 13.sp)
+        if (stats.sample) Body(tr("No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one."), c.mu, 13.sp)
 
         XcSeasonSection() // Wave 4, I4-score: season score and best flight
 
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Airtime by month", color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                    Text(tr("Airtime by month"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     val most = m.maxOf { it.airtimeS }
                     Kicker("most ${hoursMinutes(most)}")
                 }
@@ -156,12 +157,12 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
                         }
                         SplitBar(listOf(mo.climbS, mo.glideS, mo.searchS), Modifier.fillMaxWidth().height(12.dp))
                         val t = (mo.climbS + mo.glideS + mo.searchS).coerceAtLeast(1)
-                        Kicker("${mo.flights} flight${if (mo.flights == 1) "" else "s"} · climbing ${pct(mo.climbS, t)} · gliding ${pct(mo.glideS, t)} · searching ${pct(mo.searchS, t)}")
+                        Kicker(tr("{0} flight{1} · climbing {2} · gliding {3} · searching {4}", mo.flights, if (mo.flights == 1) "" else "s", pct(mo.climbS, t), pct(mo.glideS, t), pct(mo.searchS, t)))
                     }
                 }
             }
         }
-        Kicker("Airtime from take-off to landing. Searching: turning without gain, short turns and S-turns.", c.mu)
+        Kicker(tr("Airtime from take-off to landing. Searching: turning without gain, short turns and S-turns."), c.mu)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -176,7 +177,7 @@ private fun monthName(m: Int) = DateFormatSymbols(Locale.UK).months[m - 1]
 private fun MonthBars(m: List<MonthSplit>, modifier: Modifier) {
     val c = LocalBento.current
     val cols = SplitPart.entries.map { splitColor(it) }
-    Canvas(modifier.semantics { contentDescription = "Airtime by month, split into climbing, gliding and searching" }) {
+    Canvas(modifier.semantics { contentDescription = tr("Airtime by month, split into climbing, gliding and searching") }) {
         val n = m.size
         val hi = (m.maxOfOrNull { it.climbS + it.glideS + it.searchS } ?: 0L).coerceAtLeast(1)
         val slot = size.width / n

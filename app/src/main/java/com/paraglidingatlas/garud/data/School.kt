@@ -16,6 +16,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Wave 8, 8.3: the guide and school dashboard. A pilot in a tour group may show the guide their flights and
@@ -114,9 +115,9 @@ object School {
 
     /** "Readiness 72 of 100" / "Readiness check done" / "No readiness check today". */
     fun readyLine(r: PilotReady?, nowMs: Long): String = when {
-        r == null || !sameDay(r.atMs, nowMs) -> "No readiness check today"
-        r.score == null -> "Readiness check done"
-        else -> "Readiness ${r.score} of 100"
+        r == null || !sameDay(r.atMs, nowMs) -> tr("No readiness check today")
+        r.score == null -> tr("Readiness check done")
+        else -> tr("Readiness {0} of 100", r.score)
     }
 
     /**
@@ -151,13 +152,13 @@ object School {
         signoffs.groupBy { it.skill }.mapValues { (_, l) -> l.maxBy { it.atMs } }
 
     fun problem(r: LiveResult.Failed): String = when {
-        r.offline -> "No signal. Try again when the phone is online."
-        r.code == FULL -> "That is as many as the service keeps. Remove one first."
-        r.code == NO_FLIGHT -> "The pilot took this flight back."
-        r.code == NOT_IN_GROUP -> "This pilot is no longer in the group."
-        r.code == LiveResult.NO_GROUP -> "This group no longer exists on the service."
+        r.offline -> tr("No signal. Try again when the phone is online.")
+        r.code == FULL -> tr("That is as many as the service keeps. Remove one first.")
+        r.code == NO_FLIGHT -> tr("The pilot took this flight back.")
+        r.code == NOT_IN_GROUP -> tr("This pilot is no longer in the group.")
+        r.code == LiveResult.NO_GROUP -> tr("This group no longer exists on the service.")
         r.code == LiveResult.NOT_SET_UP -> Live.NOT_SET_UP_TEXT
-        else -> "The service said no (${r.code}). Try again."
+        else -> tr("The service said no ({0}). Try again.", r.code)
     }
 }
 
@@ -406,7 +407,7 @@ object SchoolSync {
             for (fid in School.toTakeBack(ids, st.shared)) {
                 if (!stillHere()) return@withLock
                 val r = api.groupUnshareFlight(id, token, fid)
-                if (r is LiveResult.Failed && r.offline) { _note.value = "Waiting for signal"; return@withLock }
+                if (r is LiveResult.Failed && r.offline) { _note.value = tr("Waiting for signal"); return@withLock }
                 st = SchoolStore.update(app) { it.copy(shared = it.shared - fid) }
             }
             for (fid in School.toShare(ids, tags, s.code, st.shared)) {
@@ -415,15 +416,15 @@ object SchoolSync {
                 when (val r = api.groupShareFlight(id, token, fid, body)) {
                     is LiveResult.Ok -> st = SchoolStore.update(app) { it.copy(shared = it.shared + fid) }
                     is LiveResult.Failed -> {
-                        if (r.offline) { _note.value = "Waiting for signal"; return@withLock }
-                        if (r.code == School.NOT_IN_GROUP || r.code == LiveResult.NO_TRACK) { _note.value = "The guide's group does not list this phone. Leave and join again."; return@withLock }
-                        if (r.code == School.FULL || r.code == LiveResult.BUSY) { _note.value = "The service is full for now: some flights were not sent."; break }
+                        if (r.offline) { _note.value = tr("Waiting for signal"); return@withLock }
+                        if (r.code == School.NOT_IN_GROUP || r.code == LiveResult.NO_TRACK) { _note.value = tr("The guide's group does not list this phone. Leave and join again."); return@withLock }
+                        if (r.code == School.FULL || r.code == LiveResult.BUSY) { _note.value = tr("The service is full for now: some flights were not sent."); break }
                     }
                 }
             }
         } else if (st.shared.isNotEmpty()) {
             val r = api.groupUnshareFlight(id, token, null)
-            if (r is LiveResult.Failed && r.offline) { _note.value = "Waiting for signal"; return@withLock }
+            if (r is LiveResult.Failed && r.offline) { _note.value = tr("Waiting for signal"); return@withLock }
             st = SchoolStore.update(app) { it.copy(shared = emptySet()) }
         }
 
@@ -434,11 +435,11 @@ object SchoolSync {
             if (today != null && today.first.timeMs != st.readySent) {
                 val r = api.groupSetReady(id, token, today.second)
                 if (r.ok) st = SchoolStore.update(app) { it.copy(readySent = today.first.timeMs) }
-                else if (r is LiveResult.Failed && r.offline) { _note.value = "Waiting for signal"; return@withLock }
+                else if (r is LiveResult.Failed && r.offline) { _note.value = tr("Waiting for signal"); return@withLock }
             }
         } else if (st.readySent != 0L) {
             val r = api.groupSetReady(id, token, null)
-            if (r is LiveResult.Failed && r.offline) { _note.value = "Waiting for signal"; return@withLock }
+            if (r is LiveResult.Failed && r.offline) { _note.value = tr("Waiting for signal"); return@withLock }
             st = SchoolStore.update(app) { it.copy(readySent = 0) }
         }
 
@@ -449,7 +450,7 @@ object SchoolSync {
                 if (r.value.code == s.code) SchoolStore.update(app) { School.merge(it, r.value, s.groupName) }
                 _note.value = ""
             }
-            is LiveResult.Failed -> if (r.offline) _note.value = "Waiting for signal"
+            is LiveResult.Failed -> if (r.offline) _note.value = tr("Waiting for signal")
         }
     }
 }

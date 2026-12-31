@@ -65,6 +65,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.5 and 7.6: what the data says about one flight's motion, worked out off the main thread. */
 class MotionFindings(val motion: Motion, val suggestions: List<ManoeuvreSuggestion>, val collapses: CollapseResult) {
@@ -116,19 +117,19 @@ fun ManoeuvresContent(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ScreenHeader(flight?.let { formatDate(it.summary.startMs) } ?: "Debrief", "Manoeuvres", onBack)
+        ScreenHeader(flight?.let { formatDate(it.summary.startMs) } ?: tr("Debrief"), tr("Manoeuvres"), onBack)
         Spacer(Modifier.height(2.dp))
         if (missing) {
-            BTile(Modifier.fillMaxWidth()) { Body("This flight could not be opened.", c.tx) }
-            WidePill("Back", onBack, strong = true)
+            BTile(Modifier.fillMaxWidth()) { Body(tr("This flight could not be opened."), c.tx) }
+            WidePill(tr("Back"), onBack, strong = true)
             return@Column
         }
         val f = flight
         val fd = found
-        if (f == null || fd == null) { Body("Loading…", c.mu); return@Column }
+        if (f == null || fd == null) { Body(tr("Loading…"), c.mu); return@Column }
         val s = f.samples
         val t0 = s.first().t
-        if (DemoFlights.isDemo(f.summary.id)) Body("Sample flight. The motion, the collapse-like moments and the big ears are invented.", c.mu, 13.sp)
+        if (DemoFlights.isDemo(f.summary.id)) Body(tr("Sample flight. The motion, the collapse-like moments and the big ears are invented."), c.mu, 13.sp)
 
         val numbers = rememberNumbers(fd.motion, saved.tags)
         val open = remember(fd, saved) { Manoeuvres.open(fd.suggestions, saved) }
@@ -137,11 +138,11 @@ fun ManoeuvresContent(
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker("Altitude", c.sky)
+                    Kicker(tr("Altitude"), c.sky)
                     Spacer(Modifier.width(10.dp))
-                    Kicker(if (fd.motion.hasG) "g felt" else "g not recorded", c.warn)
+                    Kicker(if (fd.motion.hasG) "g felt" else tr("g not recorded"), c.warn)
                     Spacer(Modifier.weight(1f))
-                    Kicker("Tap to pick a moment")
+                    Kicker(tr("Tap to pick a moment"))
                 }
                 MotionChart(fd, saved.tags, open, cursor) { cursor = it }
                 Row(Modifier.fillMaxWidth()) {
@@ -158,7 +159,7 @@ fun ManoeuvresContent(
                             "${u.climb(s[i].vario)} ${u.climb}" + (if (!g.isNaN()) " · ${Manoeuvres.fmt1(g)} g" else ""),
                         c.tx, 14.sp, FontWeight.SemiBold
                     )
-                    if (adding == null) Pill("Tag this moment", { adding = ManoeuvreType.BIG_EARS }, strong = true)
+                    if (adding == null) Pill(tr("Tag this moment"), { adding = ManoeuvreType.BIG_EARS }, strong = true)
                 }
             }
         }
@@ -173,7 +174,7 @@ fun ManoeuvresContent(
         // Suggestions to confirm or remove.
         if (open.isNotEmpty()) BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kicker(if (open.size == 1) "One suggestion · confirm or remove" else "${open.size} suggestions · confirm or remove", c.softTx)
+                Kicker(if (open.size == 1) tr("One suggestion · confirm or remove") else tr("{0} suggestions · confirm or remove", open.size), c.softTx)
                 open.forEach { sg ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -182,13 +183,13 @@ fun ManoeuvresContent(
                         }
                         Body(sg.why + ".", c.tx, 14.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Pill("Confirm", { change { m -> m.copy(tags = m.tags + sg.toTag()) } }, strong = true)
-                            Pill("Not this", { change { m -> m.copy(dismissed = m.dismissed + sg.key) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                            Pill("Show", { cursor = sg.startMs }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            Pill(tr("Confirm"), { change { m -> m.copy(tags = m.tags + sg.toTag()) } }, strong = true)
+                            Pill(tr("Not this"), { change { m -> m.copy(dismissed = m.dismissed + sg.key) } }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            Pill(tr("Show"), { cursor = sg.startMs }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                         }
                     }
                 }
-                Body("Found from climb, turn rate and g · a guide, you decide", c.softTx, 12.sp)
+                Body(tr("Found from climb, turn rate and g · a guide, you decide"), c.softTx, 12.sp)
             }
         }
 
@@ -198,8 +199,8 @@ fun ManoeuvresContent(
         // The log for this flight.
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Logged on this flight", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                if (saved.tags.isEmpty()) Body("Nothing logged yet. Confirm a suggestion, or pick a moment on the chart and tag it.", c.mu, 14.sp)
+                Text(tr("Logged on this flight"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                if (saved.tags.isEmpty()) Body(tr("Nothing logged yet. Confirm a suggestion, or pick a moment on the chart and tag it."), c.mu, 14.sp)
                 saved.tags.forEach { t ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,8 +210,8 @@ fun ManoeuvresContent(
                         numbers[t]?.let { Body(Manoeuvres.numbersLine(it), c.mu, 13.sp) }
                         if (t.note.isNotBlank() && t.type != ManoeuvreType.OTHER) Body(t.note, c.tx, 13.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Pill("Show", { cursor = t.startMs }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-                            Pill("Remove", { removing = t }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            Pill(tr("Show"), { cursor = t.startMs }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                            Pill(tr("Remove"), { removing = t }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                         }
                     }
                 }
@@ -218,15 +219,15 @@ fun ManoeuvresContent(
         }
 
         BTile(Modifier.fillMaxWidth()) {
-            Toggle("Part of an SIV course", "Marked in the SIV log", saved.sivCourse) { on -> change { m -> m.copy(sivCourse = on) } }
+            Toggle(tr("Part of an SIV course"), tr("Marked in the SIV log"), saved.sivCourse) { on -> change { m -> m.copy(sivCourse = on) } }
         }
         Spacer(Modifier.height(16.dp))
     }
 
     removing?.let { t ->
         BentoConfirm(
-            title = "Remove ${t.title.lowercase(Locale.UK)}?", text = "It comes off this flight's log. The flight itself is not changed.",
-            confirm = "Remove", dismiss = "Keep it",
+            title = tr("Remove {0}?", t.title.lowercase(Locale.UK)), text = tr("It comes off this flight's log. The flight itself is not changed."),
+            confirm = tr("Remove"), dismiss = tr("Keep it"),
             onConfirm = { change { m -> m.copy(tags = m.tags - t) }; removing = null },
             onDismiss = { removing = null }
         )
@@ -251,24 +252,24 @@ private fun AddTag(type: ManoeuvreType, onType: (ManoeuvreType) -> Unit, onCance
     var note by remember { mutableStateOf("") }
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Tag this moment", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-            Kicker("What was it?")
+            Text(tr("Tag this moment"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            Kicker(tr("What was it?"))
             ManoeuvreType.entries.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { t -> Choice(t.label, t == type, Modifier.weight(1f)) { onType(t) } }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Kicker("How long")
+            Kicker(tr("How long"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(5, 10, 20, 30, 60).forEach { n -> Choice("$n s", n == seconds, Modifier.weight(1f)) { seconds = n } }
             }
-            BentoField(if (type == ManoeuvreType.OTHER) "What it was" else "Note (optional)", note, { note = it.take(120) }, onTile = true)
+            BentoField(if (type == ManoeuvreType.OTHER) tr("What it was") else tr("Note (optional)"), note, { note = it.take(120) }, onTile = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { WidePill("Add", { onAdd(type, seconds, note.trim()) }, strong = true) }
-                Box(Modifier.weight(1f)) { WidePill("Cancel", onCancel) }
+                Box(Modifier.weight(1f)) { WidePill(tr("Add"), { onAdd(type, seconds, note.trim()) }, strong = true) }
+                Box(Modifier.weight(1f)) { WidePill(tr("Cancel"), onCancel) }
             }
-            if (type == ManoeuvreType.OTHER && note.isBlank()) Kicker("Say what it was, so the log reads well", c.mu)
+            if (type == ManoeuvreType.OTHER && note.isBlank()) Kicker(tr("Say what it was, so the log reads well"), c.mu)
         }
     }
 }
@@ -292,17 +293,17 @@ private fun CollapseTile(r: CollapseResult, onTag: (Long) -> Unit) {
     BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Collapse-like moments", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                Text(tr("Collapse-like moments"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 Kicker("BETA", c.orange)
             }
             when {
                 !r.recorded -> Body(Collapses.NOT_RECORDED, c.mu, 14.sp)
-                r.moments.isEmpty() -> Body("None found on this flight.", c.mu, 14.sp)
+                r.moments.isEmpty() -> Body(tr("None found on this flight."), c.mu, 14.sp)
                 else -> r.moments.forEach { m ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Body(Collapses.line(m, clockTime(m.tMs)), c.tx, 15.sp, FontWeight.Bold)
                         Body(Collapses.seen(m), c.mu, 13.sp)
-                        Pill("Show and tag it", { onTag(m.tMs) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                        Pill(tr("Show and tag it"), { onTag(m.tMs) }, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                     }
                 }
             }
@@ -336,7 +337,7 @@ private fun MotionChart(fd: MotionFindings, tags: List<ManoeuvreTag>, open: List
     val aSpan = (hi - lo).takeIf { it > 1f } ?: 1f
     val pick = { x: Float, w: Float -> onPick(t0 + ((x / w).coerceIn(0f, 1f) * span).toLong()) }
     Canvas(
-        Modifier.fillMaxWidth().height(190.dp).semantics { contentDescription = "Altitude and g through the flight, with the manoeuvres marked" }
+        Modifier.fillMaxWidth().height(190.dp).semantics { contentDescription = tr("Altitude and g through the flight, with the manoeuvres marked") }
             .pointerInput(fd) { detectTapGestures { pick(it.x, size.width.toFloat()) } }
             .pointerInput(fd) { detectHorizontalDragGestures { ch, _ -> pick(ch.position.x, size.width.toFloat()) } }
     ) {
@@ -400,18 +401,18 @@ fun ManoeuvresDebriefTile(f: Flight, onOpen: () -> Unit) {
     BTile(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Manoeuvres and collapse-like moments", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                Text(tr("Manoeuvres and collapse-like moments"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                 val n = counts
-                val text = if (n == null) "Looking…" else {
+                val text = if (n == null) tr("Looking…") else {
                     val parts = ArrayList<String>()
                     parts += "${n.first} logged"
                     if (n.second > 0) parts += "${n.second} suggested"
-                    parts += if (!n.third.recorded) "collapse-like moments not recorded"
-                    else when (n.third.moments.size) { 0 -> "no collapse-like moments"; 1 -> "1 collapse-like moment"; else -> "${n.third.moments.size} collapse-like moments" }
+                    parts += if (!n.third.recorded) tr("collapse-like moments not recorded")
+                    else when (n.third.moments.size) { 0 -> tr("no collapse-like moments"); 1 -> tr("1 collapse-like moment"); else -> tr("{0} collapse-like moments", n.third.moments.size) }
                     parts.joinToString(" · ")
                 }
                 Body(text, c.mu, 14.sp)
-                Kicker("Beta · a guide, you decide")
+                Kicker(tr("Beta · a guide, you decide"))
             }
             Spacer(Modifier.width(8.dp))
             Text("›", color = c.mu, fontSize = 24.sp, fontWeight = FontWeight.Bold)

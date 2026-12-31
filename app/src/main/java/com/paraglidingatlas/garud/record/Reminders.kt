@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.record
 
 import com.paraglidingatlas.garud.data.FlightEvent
 import com.paraglidingatlas.garud.data.Prefs
+import com.paraglidingatlas.garud.l10n.tr
 
 /** A reminder: spoken (when voice is on) and shown for a few seconds at the top of the live screen. */
 data class Reminder(val text: String, val priority: SpeechPriority, val key: String, val ttlMs: Long? = null)
@@ -60,7 +61,7 @@ class Reminders {
         val hs = highSince
         if (hs != null && !highSaid && t - hs > HIGH_FOR_MS) {
             highSaid = true
-            if (p.drinkOn) out += Reminder("High for 20 minutes. Drink and check your hands are warm.", SpeechPriority.EVENT, "high")
+            if (p.drinkOn) out += Reminder(tr("High for 20 minutes. Drink and check your hands are warm."), SpeechPriority.EVENT, "high")
         }
 
         val first = (p.fatigueAfterH.coerceAtLeast(0.25) * 3_600_000).toLong()
@@ -74,7 +75,7 @@ class Reminders {
                 fatigues = k
                 if (p.fatigueOn) {
                     val minutes = ((first + k * FATIGUE_EVERY_MS) / 60_000).toInt()
-                    out += Reminder("${flown(minutes)}. Check how tired you are.", SpeechPriority.EVENT, "fatigue")
+                    out += Reminder(tr("{0}. Check how tired you are.", flown(minutes)), SpeechPriority.EVENT, "fatigue")
                 }
             }
         }
@@ -83,7 +84,7 @@ class Reminders {
 
     private fun drinkEveryMs(p: Prefs) = p.drinkEveryMin.coerceAtLeast(5) * 60_000L
 
-    private fun drink() = Reminder("Drink", SpeechPriority.EVENT, KEY_DRINK, DRINK_TTL_MS)
+    private fun drink() = Reminder(tr("Drink"), SpeechPriority.EVENT, KEY_DRINK, DRINK_TTL_MS)
 
     /**
      * The drink reminder now, if it is due within [withinMs] of [t] (so it can be said together with the

@@ -7,6 +7,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 // Wave 7, 7.3: fear and confidence trend. Pure, for tests.
 
@@ -29,11 +30,11 @@ data class FlightFeel(
 )
 
 enum class FeelMetric(val label: String, val pulse: Boolean) {
-    CONFIDENCE("Confidence", false),
-    STRESS("Stress", false),
-    FATIGUE("Fatigue", false),
-    LAUNCH_PULSE("Pulse at launch", true),
-    ROUGH_PULSE("Pulse in rough air", true)
+    CONFIDENCE(tr("Confidence"), false),
+    STRESS(tr("Stress"), false),
+    FATIGUE(tr("Fatigue"), false),
+    LAUNCH_PULSE(tr("Pulse at launch"), true),
+    ROUGH_PULSE(tr("Pulse in rough air"), true)
 }
 
 enum class FeelDirection(val word: String) { UP("up"), DOWN("down"), STEADY("steady") }
@@ -53,7 +54,7 @@ data class FeelTrend(
     val overResting: Boolean = false
 ) {
     /** "Low confidence · 6 flights". */
-    val confidenceText: String get() = "${confidence.replaceFirstChar { it.uppercase() }} confidence · $flights flights"
+    val confidenceText: String get() = tr("{0} confidence · {1} flights", confidence.replaceFirstChar { it.uppercase() }, flights)
 }
 
 object ConfidenceTrend {
@@ -78,7 +79,7 @@ object ConfidenceTrend {
     const val CONFOUNDERS = "Pulse also rises with altitude, cold, heat and the season, not only with nerves."
 
     /** Phases of a stress moment that are not "in the air" for the rough-air pulse. */
-    private val GROUND = setOf("on the ground", "take-off", "landed")
+    private val GROUND = setOf(tr("on the ground"), "take-off", "landed")
 
     fun value(f: FlightFeel, m: FeelMetric): Double? = when (m) {
         FeelMetric.CONFIDENCE -> f.rating?.confidence?.toDouble()
@@ -167,23 +168,23 @@ object ConfidenceTrend {
         val from = used.first().first
         val text = if (m.pulse) {
             val by = if (dir == FeelDirection.STEADY) "steady" else "${dir.word} ${abs(change).roundToInt()} bpm"
-            "${m.label}${if (overResting) " over resting" else ""} $by since ${monthText(from, used.last().first, zone)}"
-        } else "${m.label} ${dir.word} over the last ${used.size} flights"
+            "${m.label}${if (overResting) tr(" over resting") else ""} $by since ${monthText(from, used.last().first, zone)}"
+        } else tr("{0} {1} over the last {2} flights", m.label, dir.word, used.size)
         return FeelTrend(m, used.size, change, dir, from, text, confidenceLabel(used.size), overResting)
     }
 
     /** "October", or "October 2025" when [fromMs] is in an earlier year than [toMs]. */
     fun monthText(fromMs: Long, toMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
         fun year(ms: Long) = Calendar.getInstance(zone).apply { timeInMillis = ms }.get(Calendar.YEAR)
-        val pattern = if (year(fromMs) == year(toMs)) "MMMM" else "MMMM yyyy"
+        val pattern = if (year(fromMs) == year(toMs)) "MMMM" else tr("MMMM yyyy")
         return SimpleDateFormat(pattern, Locale.UK).apply { timeZone = zone }.format(Date(fromMs))
     }
 
     /** "3 of 5 rated flights so far": shown instead of a trend until there are enough. */
     fun notYet(feels: List<FlightFeel>, m: FeelMetric): String {
         val n = count(feels, m)
-        val what = if (m.pulse) "flights with pulse" else "rated flights"
-        return "${m.label}: $n of $MIN_FLIGHTS $what so far"
+        val what = if (m.pulse) tr("flights with pulse") else tr("rated flights")
+        return tr("{0}: {1} of {2} {3} so far", m.label, n, MIN_FLIGHTS, what)
     }
 
     /** Mean of [m] over [feels]; null when none has it. */
@@ -203,7 +204,7 @@ object ConfidenceTrend {
             id = "${DemoFlights.PREFIX}feel-$i", startMs = t,
             rating = SelfRating(stress, conf, if (i % 3 == 0) 3 else 2),
             launchHr = 128.0 - i * 1.2 + (i % 3) * 2, roughHr = 141.0 - i * 0.9 + (i % 2) * 3,
-            site = "Sample site", restingHr = 58.0 + (i % 2)
+            site = tr("Sample site"), restingHr = 58.0 + (i % 2)
         )
     }
 

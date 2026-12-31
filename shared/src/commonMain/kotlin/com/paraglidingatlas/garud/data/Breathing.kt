@@ -1,9 +1,10 @@
 package com.paraglidingatlas.garud.data
 
 import kotlin.math.roundToInt
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Paced breathing: 4 s in, 4 s hold, 6 s out. Pure timing, so it can be tested. */
-enum class BreathPhase(val word: String) { IN("Breathe in"), HOLD("Hold"), OUT("Breathe out") }
+enum class BreathPhase(val word: String) { IN(tr("Breathe in")), HOLD(tr("Hold")), OUT(tr("Breathe out")) }
 
 data class BreathFrame(
     val phase: BreathPhase,

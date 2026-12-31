@@ -1,9 +1,11 @@
 package com.paraglidingatlas.garud.data
 
+import com.paraglidingatlas.garud.l10n.tr
+
 // Wave 8, 8.8: units and the wing, shared with a future iPhone app.
 
 enum class AltUnit(val label: String) { M("m"), FT("ft") }
-enum class ClimbUnit(val label: String) { MS("m/s"), FPM("×100 ft/min") }
+enum class ClimbUnit(val label: String) { MS("m/s"), FPM(tr("×100 ft/min")) }
 enum class SpeedUnit(val label: String) { KMH("km/h"), MPH("mph"), KT("kn") }
 enum class DistUnit(val label: String) { KM("km"), MI("mi") }
 enum class Cert(val label: String) { EN_A("EN-A"), EN_B("EN-B"), EN_C("EN-C"), EN_D("EN-D"), CCC("CCC") }
@@ -34,5 +36,5 @@ data class Wing(
 
     /** "Advance Iota 2 26" or "Generic EN-B". */
     val name: String
-        get() = if (generic) "Generic EN-B" else listOf(make, model, size).filter { it.isNotBlank() }.joinToString(" ").ifBlank { cert.label + " wing" }
+        get() = if (generic) tr("Generic EN-B") else listOf(make, model, size).filter { it.isNotBlank() }.joinToString(" ").ifBlank { cert.label + " wing" }
 }

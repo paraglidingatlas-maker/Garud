@@ -70,6 +70,7 @@ import com.paraglidingatlas.garud.record.StrapState
 import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.tr
 
 // ---------- look ----------
 
@@ -140,28 +141,28 @@ fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, stron
 enum class Sz(val cols: Int, val rows: Int) { S(2, 1), M(2, 2), W(4, 1), L(4, 2) }
 
 enum class TileId(val label: String, val sizes: List<Sz>) {
-    HERO("Today", listOf(Sz.L)),
-    FLIGHT("Your flight", listOf(Sz.L)),
-    START("Start flight", listOf(Sz.L, Sz.M, Sz.S)),
-    READY("Readiness", listOf(Sz.M, Sz.S)),
-    PULSE("Pulse", listOf(Sz.S, Sz.M)),
-    HRV("Variability", listOf(Sz.S, Sz.M)),
-    SLEEP("Sleep", listOf(Sz.S)),
-    WIND("Wind", listOf(Sz.M, Sz.S)),
-    WINDOW("Thermal window", listOf(Sz.W)),
-    FOCUS("Focus", listOf(Sz.W, Sz.M)),
-    CHECK("Checklist", listOf(Sz.M, Sz.W)),
-    BREATHE("Breathe", listOf(Sz.M, Sz.S)),
-    MONTH("This month", listOf(Sz.S, Sz.M)),
-    LAST("Last flight", listOf(Sz.W)),
-    STRAP("Strap", listOf(Sz.S)),
-    TOUR("Tour", listOf(Sz.S, Sz.M)), // Wave 3, T1
-    TASK("Task", listOf(Sz.S, Sz.M)), // Wave 4, I4-task
+    HERO(tr("Today"), listOf(Sz.L)),
+    FLIGHT(tr("Your flight"), listOf(Sz.L)),
+    START(tr("Start flight"), listOf(Sz.L, Sz.M, Sz.S)),
+    READY(tr("Readiness"), listOf(Sz.M, Sz.S)),
+    PULSE(tr("Pulse"), listOf(Sz.S, Sz.M)),
+    HRV(tr("Variability"), listOf(Sz.S, Sz.M)),
+    SLEEP(tr("Sleep"), listOf(Sz.S)),
+    WIND(tr("Wind"), listOf(Sz.M, Sz.S)),
+    WINDOW(tr("Thermal window"), listOf(Sz.W)),
+    FOCUS(tr("Focus"), listOf(Sz.W, Sz.M)),
+    CHECK(tr("Checklist"), listOf(Sz.M, Sz.W)),
+    BREATHE(tr("Breathe"), listOf(Sz.M, Sz.S)),
+    MONTH(tr("This month"), listOf(Sz.S, Sz.M)),
+    LAST(tr("Last flight"), listOf(Sz.W)),
+    STRAP(tr("Strap"), listOf(Sz.S)),
+    TOUR(tr("Tour"), listOf(Sz.S, Sz.M)), // Wave 3, T1
+    TASK(tr("Task"), listOf(Sz.S, Sz.M)), // Wave 4, I4-task
     GONOGO("Go or no-go", listOf(Sz.W, Sz.M)), // Wave 7, 7.1
-    TROPHIES("Progress", listOf(Sz.S, Sz.M)) // G1: hidden until the first trophy, never in "At launch"
+    TROPHIES(tr("Progress"), listOf(Sz.S, Sz.M)) // G1: hidden until the first trophy, never in "At launch"
 }
 
-enum class Moment(val label: String) { MORNING("Morning"), LAUNCH("At launch"), LANDED("Just landed") }
+enum class Moment(val label: String) { MORNING(tr("Morning")), LAUNCH(tr("At launch")), LANDED(tr("Just landed")) }
 
 typealias Layout = List<Pair<TileId, Sz>>
 
@@ -348,7 +349,7 @@ data class HomeData(
     val onToggleCheck: (String) -> Unit
 )
 
-val CheckItems = listOf("reserve" to "Reserve pin", "helmet" to "Helmet on", "radio" to "Radio on", "strap" to "Strap on")
+val CheckItems = listOf("reserve" to tr("Reserve pin"), "helmet" to tr("Helmet on"), "radio" to tr("Radio on"), "strap" to tr("Strap on"))
 
 @Composable
 fun TileContent(id: TileId, s: Sz, d: HomeData) {
@@ -356,13 +357,13 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
     when (id) {
         TileId.HERO -> Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Kicker("Body and air", Color(0xFF9BA3AF))
+                Kicker(tr("Body and air"), Color(0xFF9BA3AF))
                 Spacer(Modifier.height(6.dp))
-                Big(if (d.demo) "Good to fly" else "Ready when you are", if (d.demo) 32.sp else 28.sp)
+                Big(if (d.demo) tr("Good to fly") else tr("Ready when you are"), if (d.demo) 32.sp else 28.sp)
                 Spacer(Modifier.height(8.dp))
                 Body(
-                    if (d.demo) "Body rested. Air works best from 12:00. (sample)"
-                    else "Readiness needs a few mornings of strap data.",
+                    if (d.demo) tr("Body rested. Air works best from 12:00. (sample)")
+                    else tr("Readiness needs a few mornings of strap data."),
                     Color(0xFFC9CED6), 14.sp
                 )
             }
@@ -371,18 +372,18 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         TileId.FLIGHT -> {
             val f = d.latest
             Column(Modifier.fillMaxSize()) {
-                Kicker(if (f == null) "No flights yet" else "Latest flight · ${formatDate(f.startMs)}", Color(0xFF9BA3AF))
+                Kicker(if (f == null) tr("No flights yet") else tr("Latest flight · {0}", formatDate(f.startMs)), Color(0xFF9BA3AF))
                 Spacer(Modifier.height(6.dp))
-                Big(if (f == null) "Go flying" else "Nice flight", 32.sp)
+                Big(if (f == null) tr("Go flying") else tr("Nice flight"), 32.sp)
                 if (f != null) {
                     Spacer(Modifier.height(12.dp))
                     Row {
-                        Stat("Time", formatDuration(f.durationS).removePrefix("0").dropLast(3), Color.White, Modifier.weight(1f))
-                        Stat("Best climb", "+" + String.format(Locale.US, "%.1f", f.maxClimb), c.lime, Modifier.weight(1f))
-                        Stat("Avg pulse", f.avgHr?.toString() ?: "—", Color(0xFFFF8FB1), Modifier.weight(1f))
+                        Stat(tr("Time"), formatDuration(f.durationS).removePrefix("0").dropLast(3), Color.White, Modifier.weight(1f))
+                        Stat(tr("Best climb"), "+" + String.format(Locale.US, "%.1f", f.maxClimb), c.lime, Modifier.weight(1f))
+                        Stat(tr("Avg pulse"), f.avgHr?.toString() ?: "—", Color(0xFFFF8FB1), Modifier.weight(1f))
                     }
                     Spacer(Modifier.weight(1f))
-                    Kicker("Open debrief →", c.lime)
+                    Kicker(tr("Open debrief →"), c.lime)
                 }
             }
         }
@@ -390,45 +391,45 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             val done = d.checks.values.count { it }
             if (s == Sz.L) Column(Modifier.fillMaxSize()) {
                 Kicker(
-                    (if (d.demo) "Simulated flight" else "GPS · barometer · strap") + " · $done/${CheckItems.size} checks",
+                    (if (d.demo) tr("Simulated flight") else tr("GPS · barometer · strap")) + " · $done/${CheckItems.size} checks",
                     Color(0xFFFFE1CC)
                 )
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Big("Start\nflight", 46.sp, modifier = Modifier.weight(1f))
+                    Big(tr("Start\nflight"), 46.sp, modifier = Modifier.weight(1f))
                     Box(Modifier.size(68.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         Text("→", color = c.orange, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             } else Column(Modifier.fillMaxSize()) {
-                Kicker(if (d.demo) "Simulated" else "Ready", Color(0xFFFFE1CC))
+                Kicker(if (d.demo) tr("Simulated") else tr("Ready"), Color(0xFFFFE1CC))
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Big("Start flight", if (s == Sz.M) 26.sp else 20.sp, modifier = Modifier.weight(1f))
+                    Big(tr("Start flight"), if (s == Sz.M) 26.sp else 20.sp, modifier = Modifier.weight(1f))
                     Text("→", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                 }
             }
         }
         TileId.READY -> if (s == Sz.M) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Kicker("Readiness", modifier = Modifier.align(Alignment.Start))
+            Kicker(tr("Readiness"), modifier = Modifier.align(Alignment.Start))
             Spacer(Modifier.height(6.dp))
             Ring(if (d.demo) 78 else d.readinessToday, 104.dp, c.ok, c.ln, c.tx)
             Spacer(Modifier.height(4.dp))
-            Kicker(if (d.demo) "6 above your week · sample" else if (d.readinessToday != null) "Today" else "Tap to check",
+            Kicker(if (d.demo) tr("6 above your week · sample") else if (d.readinessToday != null) tr("Today") else tr("Tap to check"),
                 if (d.demo) c.ok else c.mu)
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Kicker("Readiness", modifier = Modifier.weight(1f))
+            Kicker(tr("Readiness"), modifier = Modifier.weight(1f))
             Big(if (d.demo) "78" else d.readinessToday?.toString() ?: "—", 34.sp, c.ok)
         }
         TileId.PULSE -> {
             val sub = when {
-                d.pulse == null && d.strap is StrapState.Searching -> "Looking for the strap"
-                d.pulse == null -> "Connect a strap"
-                d.pulse > 100 -> "A bit high · breathe out"
-                else -> "Calm"
+                d.pulse == null && d.strap is StrapState.Searching -> tr("Looking for the strap")
+                d.pulse == null -> tr("Connect a strap")
+                d.pulse > 100 -> tr("A bit high · breathe out")
+                else -> tr("Calm")
             }
             if (s == Sz.M) Column(Modifier.fillMaxSize()) {
-                Kicker(if (d.demo) "Pulse · demo strap" else "Pulse, live")
+                Kicker(if (d.demo) tr("Pulse · demo strap") else tr("Pulse, live"))
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Big(d.pulse?.toString() ?: "—", 50.sp, c.pulse)
@@ -439,7 +440,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                 Ecg(d.pulse, c.pulse, Modifier.fillMaxWidth().height(34.dp))
             } else Column(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker("Pulse", modifier = Modifier.weight(1f))
+                    Kicker(tr("Pulse"), modifier = Modifier.weight(1f))
                     Big(d.pulse?.toString() ?: "—", 28.sp, c.pulse)
                 }
                 Spacer(Modifier.weight(1f))
@@ -447,26 +448,26 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             }
         }
         TileId.HRV -> Column(Modifier.fillMaxSize()) {
-            Kicker("Variability")
+            Kicker(tr("Variability"))
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Big(if (d.demo) "54" else (d.latest?.rmssdMs?.toString() ?: "—"), if (s == Sz.M) 44.sp else 32.sp)
                 Text(" ms", color = c.mu, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
             }
-            Kicker(if (d.demo) "▲ 5 vs usual (sample)" else "From your last flight", if (d.demo) c.ok else c.mu)
+            Kicker(if (d.demo) tr("▲ 5 vs usual (sample)") else tr("From your last flight"), if (d.demo) c.ok else c.mu)
             if (s == Sz.M) {
                 Spacer(Modifier.weight(1f))
                 Bars(listOf(40f, 44f, 47f, 45f, 49f, 51f, 54f), c.ok, c.ln, Modifier.fillMaxWidth().height(48.dp))
             }
         }
         TileId.SLEEP -> Column(Modifier.fillMaxSize()) {
-            Kicker("Sleep")
+            Kicker(tr("Sleep"))
             Spacer(Modifier.height(4.dp))
             if (d.demo) Big("7:20", 30.sp) else HealthSleepTileValue() // Wave 6, 6.7: from Health Connect
         }
         TileId.WIND -> if (!d.demo && d.weather != null) WeatherWindTile(d.weather, s == Sz.M)
         else if (s == Sz.M) Column(Modifier.fillMaxSize()) {
-            Kicker(if (d.demo) "Wind at launch · sample" else "Wind")
+            Kicker(if (d.demo) tr("Wind at launch · sample") else tr("Wind"))
             Spacer(Modifier.height(10.dp))
             if (d.demo) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -475,35 +476,35 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                     Column { Big("12", 40.sp, c.sky); Kicker("km/h NE") }
                 }
                 Spacer(Modifier.weight(1f))
-                Kicker("Gusts 18 · within limits", c.ok)
-            } else Body("No forecast yet. Set a goal or allow location, with signal.", c.mu, 14.sp)
+                Kicker(tr("Gusts 18 · within limits"), c.ok)
+            } else Body(tr("No forecast yet. Set a goal or allow location, with signal."), c.mu, 14.sp)
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Kicker(if (d.demo) "Wind NE" else "Wind", modifier = Modifier.weight(1f))
+            Kicker(if (d.demo) tr("Wind NE") else tr("Wind"), modifier = Modifier.weight(1f))
             Big(if (d.demo) "12" else "—", 30.sp, c.sky)
         }
         TileId.WINDOW -> if (!d.demo && d.weather != null) WeatherWindowTile(d.weather) else Column(Modifier.fillMaxSize()) {
             Row {
-                Kicker(if (d.demo) "Thermals today · sample" else "Thermal window", modifier = Modifier.weight(1f))
-                if (d.demo) Kicker("Base 3 200 m", c.ok)
+                Kicker(if (d.demo) tr("Thermals today · sample") else tr("Thermal window"), modifier = Modifier.weight(1f))
+                if (d.demo) Kicker(tr("Base 3 200 m"), c.ok)
             }
             Spacer(Modifier.height(6.dp))
             if (d.demo) ThermalBar(Modifier.fillMaxWidth().height(10.dp))
-            else Body("No forecast yet. Tap to load it.", c.mu, 14.sp)
+            else Body(tr("No forecast yet. Tap to load it."), c.mu, 14.sp)
         }
         TileId.FOCUS -> Column(Modifier.fillMaxSize()) {
-            Kicker("Focus today", c.softTx)
+            Kicker(tr("Focus today"), c.softTx)
             Spacer(Modifier.height(4.dp))
             val peak = d.latest?.maxHr
             Body(
                 when {
-                    peak != null && peak > 130 -> "Pulse peaked at $peak last flight. Keep it under 130 on launch."
-                    else -> "Keep your pulse under 130 on launch. Breathe out on the run."
+                    peak != null && peak > 130 -> tr("Pulse peaked at {0} last flight. Keep it under 130 on launch.", peak)
+                    else -> tr("Keep your pulse under 130 on launch. Breathe out on the run.")
                 },
                 c.tx, if (s == Sz.M) 16.sp else 14.sp, FontWeight.SemiBold
             )
         }
         TileId.CHECK -> Column(Modifier.fillMaxSize()) {
-            Kicker("Before launch · ${d.checks.values.count { it }}/${CheckItems.size}")
+            Kicker(tr("Before launch · {0}/{1}", d.checks.values.count { it }, CheckItems.size))
             Spacer(Modifier.height(4.dp))
             CheckItems.forEach { (k, t) ->
                 val on = d.checks[k] == true
@@ -524,15 +525,15 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         }
         TileId.BREATHE -> {
             val t by produceState(0f) { while (true) { value = (System.currentTimeMillis() % 14000) / 1000f; delay(100) } }
-            val phase = if (t < 4) "Breathe in" else if (t < 8) "Hold" else "Breathe out"
+            val phase = if (t < 4) tr("Breathe in") else if (t < 8) tr("Hold") else tr("Breathe out")
             val target = if (t < 4) 0.6f + 0.4f * t / 4 else if (t < 8) 1f else 1f - 0.4f * (t - 8) / 6
             val scale by animateFloatAsState(target, tween(150), label = "breath")
             Box(Modifier.fillMaxSize()) {
                 Column {
-                    Kicker("Calm down")
+                    Kicker(tr("Calm down"))
                     Spacer(Modifier.height(6.dp))
                     Big(phase, if (s == Sz.M) 24.sp else 20.sp, c.sky)
-                    Kicker("4 in · 4 hold · 6 out")
+                    Kicker(tr("4 in · 4 hold · 6 out"))
                 }
                 val d0 = if (s == Sz.M) 64.dp else 40.dp
                 Box(
@@ -547,7 +548,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             val recent = d.flights.filter { it.startMs >= since }
             val air = recent.sumOf { it.durationS }
             Column(Modifier.fillMaxSize()) {
-                Kicker("Airtime, 30 days · ${recent.size} flight${if (recent.size == 1) "" else "s"}")
+                Kicker(tr("Airtime, 30 days · {0} flight{1}", recent.size, if (recent.size == 1) "" else "s"))
                 Spacer(Modifier.height(6.dp))
                 Big("${air / 3600} h ${(air % 3600) / 60}", if (s == Sz.M) 40.sp else 28.sp)
                 if (s == Sz.M) {
@@ -564,8 +565,8 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             val f = d.latest
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Kicker(if (f != null && DemoFlights.isDemo(f.id)) "Last flight · sample" else "Last flight")
-                    if (f == null) Body("No flights yet.", c.mu)
+                    Kicker(if (f != null && DemoFlights.isDemo(f.id)) tr("Last flight · sample") else tr("Last flight"))
+                    if (f == null) Body(tr("No flights yet."), c.mu)
                     else {
                         Text(formatDate(f.startMs), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
                         Kicker("${formatDuration(f.durationS)} · ${formatThousands(f.maxAltM)} m" + (f.avgHr?.let { " · $it bpm" } ?: ""))
@@ -576,16 +577,16 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         }
         TileId.STRAP -> Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             val (txt, col) = when {
-                d.demo -> "Demo strap" to c.ok
+                d.demo -> tr("Demo strap") to c.ok
                 d.strap is StrapState.Connected -> (d.strap as StrapState.Connected).name to c.ok
-                d.strap is StrapState.Searching -> "Searching…" to c.warn
-                d.strap is StrapState.Problem -> "Not connected" to c.warn
-                else -> "Tap to set up" to c.mu
+                d.strap is StrapState.Searching -> tr("Searching…") to c.warn
+                d.strap is StrapState.Problem -> tr("Not connected") to c.warn
+                else -> tr("Tap to set up") to c.mu
             }
             Box(Modifier.size(10.dp).clip(CircleShape).background(col))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Kicker("Strap")
+                Kicker(tr("Strap"))
                 Text(txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
