@@ -37,6 +37,13 @@ object DemoLibrary {
     private const val STARTED = 1    // being added (an app closed half way goes on from here)
     private const val DONE = 2
     private const val REMOVED = -1   // the pilot removed them: never added again by itself
+    /**
+     * Bumped when the way a demo flight is read changes enough to show (2, chat 25: wrong-place fixes dropped, a
+     * landing for files that stop at touch-down). A phone that has the flights from an older revision reads them
+     * in again once.
+     */
+    const val DATA_REV = 2
+    private const val KEY_REV = "rev"
 
     /** While adding: flights read so far and in all. Null when not adding. */
     data class Progress(val done: Int, val total: Int)
@@ -55,7 +62,10 @@ object DemoLibrary {
     /** Called when the app opens: adds the demo flights once, or goes on where a closed app stopped. */
     fun ensure(context: Context, inAir: () -> Boolean) {
         val app = context.applicationContext
-        val state = prefs(app).getInt(KEY, NEW)
+        var state = prefs(app).getInt(KEY, NEW)
+        if (state == DONE && prefs(app).getInt(KEY_REV, 1) < DATA_REV && !inAir()) {
+            prefs(app).edit().putInt(KEY, NEW).apply(); state = NEW
+        }
         if (state == NEW || state == STARTED) start(app, inAir)
     }
 
@@ -88,7 +98,7 @@ object DemoLibrary {
                         goOn = { !inAir() && p.getInt(KEY, NEW) == STARTED },
                         onProgress = { done, total -> _progress.value = Progress(done, total); if (done % 40 == 0) FlightStore.changed() })
                 }
-                if (finished && p.getInt(KEY, NEW) == STARTED) p.edit().putInt(KEY, DONE).apply()
+                if (finished && p.getInt(KEY, NEW) == STARTED) p.edit().putInt(KEY, DONE).putInt(KEY_REV, DATA_REV).apply()
             } catch (e: Exception) {
                 // Left as started: the next opening of the app goes on.
             } finally {

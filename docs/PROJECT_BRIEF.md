@@ -979,6 +979,26 @@ a good look on how we stand according to industry standards". Do not ask again; 
   (rival apps, release readiness, quality, testing). Offer it; he will say how he wants it.
 - Send any new build as a file in the chat.
 
+**Chat 25, 31 Dec 2026 (ran by itself from the handover): points 1 and 2 done. Note: `docs/research/library-run.md`.**
+- **Point 1, slow loggers:** the landing rule (`EventDetector.landed`) now wants the last minute covered: 20 fixes, or
+  at least 4 with no gap over 15 s and the height within 3 m. On import a fix every 6 to 8 s or slower read as no
+  climb and standing still; fixed in `FlightImport.derive`. A file that stops at touch-down or in the air gets its
+  landing at the last moving fix (`FlightImport.landedAtEnd`). Live recording at 1 s is unchanged.
+- **Point 2, his 367 flights as a test set** (`LibraryRunTest`, skipped unless `GARUD_LIBRARY_ZIP` is set; references:
+  Aeromigo's own figures in the library and igc-xc-score with full XContest rules, both outside the repo). Right:
+  airtime 477 h against Aeromigo's 478 h, take-offs, trophies in a believable order, season stories, no crash, fast.
+  **Wrong and fixed:** (a) the cross-country score had no closed-triangle factors (flat 1.4, FAI 1.6 when the gap is
+  at most 5%): his total was 92.5% of the reference, now 99.8% (`XcRules` version 3; the debrief shows the factor);
+  (b) five files start with a stale position, giving scores up to 6,730 km: short runs of wrong-place fixes are
+  dropped on import (`withoutJumps`); (c) 277 of 367 files had no landing (above). Demo flights already on a phone
+  are read in again once (`DemoLibrary.DATA_REV`).
+- **Known and left:** the triangle search is under the reference by more than 2% on 14 of 362 flights (small
+  triangles near a limit; needs a branch-and-bound search); one ridge flight counts as a "ride" for the game;
+  top-landings inside a 1 s IGC file are often missed (whole-metre heights). All in the note.
+- 919 tests pass (8 new). Build tools as before (`/opt/android`, mirror init script).
+- **Next: the owner's strategy review** ("re-evaluate our strategy and take a good look on how we stand according to
+  industry standards"): offered to him; he says how he wants it (rival apps, release readiness, quality, testing).
+
 **Older list for chat 25, after the above:**
 1. His phone report on the demo build (checklist at the end of `docs/specs/demo.md`), and on 0.1.84 onwards.
 2. Small fix offered: landing detection for slow loggers (above).

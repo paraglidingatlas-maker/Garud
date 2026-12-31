@@ -44,6 +44,8 @@ enum class FlightPhase { ON_GROUND, CLIMBING, GLIDING }
  *   8 km/h, the 30 s average climb within ±0.3 m/s, and the phone still: the climb varying by less than
  *   0.15 m/s (standard deviation), or the accelerometer's peaks all within 0.08 g of 1 g. A pilot hanging
  *   still over a ridge in strong wind has ~0 ground speed but a restless climb and accelerometer.
+ *   The 60 s must be covered by fixes: 20 or more, or for a slow logger at least 4 with no gap over 15 s and
+ *   the height staying within 3 m.
  * - Thermal entered: the track turned more than 300° over the last 45 s and the 20 s average climb
  *   is over +0.3 m/s. Left: hardly turning for 20 s (under 90° in all) or the 20 s average under −0.5 m/s.
  * - Glide started: 30 s after leaving a thermal, once not turning.
@@ -153,7 +155,10 @@ class EventDetector {
         val from = t - LANDED_MS
         if (t - flyingSince < LANDED_MS || fixes.first().t > from) return null
         val w = fixes.filter { it.t >= from }
-        if (w.size < 20) return null
+        if (!covered(w, from, t)) return null
+        // Few fixes say little about how restless the climb is (a glider parked over a ridge passed as landed in
+        // 8 of the owner's flights thinned to a fix every 5 s), so a slow logger must also show a height that stays put.
+        if (w.size < 20 && w.maxOf { it.alt } - w.minOf { it.alt } > SLOW_STILL_M) return null
         if (w.any { it.speed > MOVING_SPEED } || w.map { it.speed.toDouble() }.average() >= LANDED_SPEED) return null
         val climb30 = w.filter { it.t > t - 30_000 }.map { it.vario }.average()
         if (kotlin.math.abs(climb30) > LEVEL_CLIMB) return null
@@ -163,6 +168,18 @@ class EventDetector {
         val stillByAccel = p.size >= 40 && p.all { kotlin.math.abs(it.g - 1f) <= STILL_G }
         if (spread >= STILL_CLIMB_SPREAD && !stillByAccel) return null
         return w.first().t
+    }
+
+    /**
+     * Whether the fixes cover the whole window: 20 or more of them (a phone at a fix a second, as before), or, for
+     * a slow logger (an IGC file with a fix every 4 to 15 s), at least [SLOW_FIXES] with no gap over [SLOW_GAP_MS].
+     */
+    private fun covered(w: List<Fix>, from: Long, t: Long): Boolean {
+        if (w.size >= 20) return true
+        if (w.size < SLOW_FIXES) return false
+        var prev = from
+        for (x in w) { if (x.t - prev > SLOW_GAP_MS) return false; prev = x.t }
+        return t - prev <= SLOW_GAP_MS
     }
 
     /** Hardly turning: under 90° of track change, either way, over the last 20 s. */
@@ -192,6 +209,9 @@ class EventDetector {
         const val MOVING_SPEED = 8f / 3.6f
         const val LEVEL_CLIMB = 0.3
         const val LANDED_MS = 60_000L
+        const val SLOW_FIXES = 4
+        const val SLOW_GAP_MS = 15_000L
+        const val SLOW_STILL_M = 3.0
         const val STILL_CLIMB_SPREAD = 0.15
         const val STILL_G = 0.08f
         const val THERMAL_TURN = 300.0

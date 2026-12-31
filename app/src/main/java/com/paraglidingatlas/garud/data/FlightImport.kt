@@ -56,8 +56,8 @@ class ImportSource(val name: String, val open: () -> InputStream)
  * - Fixes come from [IgcRead] (both HFDTE forms, midnight UTC, fixes marked V left out, I-record extensions ignored).
  * - Pressure altitude is used for climb and events when it is there and believable; when the GPS altitude column
  *   is empty (all zero) the pressure altitude stands in for it.
- * - Ground speed from the positions (over about four seconds), climb through the same [VarioFilter] the recorder
- *   uses, pulse empty. Events from [EventDetector.run] and wind from [WindEstimator], as for a recorded flight.
+ * - Ground speed from the positions (over about four seconds; between neighbours for a slow logger), climb through
+ *   the same [VarioFilter] the recorder uses (the plain height change between fixes over 5 s apart), pulse empty. Events from [EventDetector.run] and wind from [WindEstimator], as for a recorded flight.
  * - Saved as a normal flight folder with the original file kept byte for byte as flight.igc.
  */
 object FlightImport {
@@ -68,6 +68,11 @@ object FlightImport {
     /** The same flight: take-off within 30 s and within 1 km. */
     const val SAME_TIME_MS = 30_000L
     const val SAME_PLACE_M = 1_000.0
+    /** A fix this far from the one before, at this speed or more, is not where the glider was. */
+    const val JUMP_M = 1_000.0
+    const val JUMP_MS = 100.0
+    /** Only a short run of fixes (a stale start, a thrown fix or two) is dropped as being in the wrong place. */
+    const val JUMP_MAX_FIXES = 60
 
     // ---------- reading ----------
 
@@ -122,21 +127,69 @@ object FlightImport {
         val anyB = text.lineSequence().any { it.startsWith("B") }
         if (head.dateMs == null) return IgcPrepare.Bad(if (anyB) tr("No date line (HFDTE) in the file.") else tr("Not an IGC file."))
         if (raw.isEmpty()) return IgcPrepare.Bad(if (anyB) tr("No valid track points.") else tr("No track points (B records)."))
-        val ordered = inOrder(raw)
+        val ordered = withoutJumps(inOrder(raw))
         if (ordered.size < MIN_FIXES || ordered.last().t - ordered.first().t < MIN_SPAN_MS)
             return IgcPrepare.Bad(tr("Too short to be a flight ({0} points).", ordered.size))
         val samples = derive(ordered)
-        val events = EventDetector.run(samples)
+        val events = landedAtEnd(samples, EventDetector.run(samples))
         val wind = winds(samples)
         val key = keyOf(idFor(samples.first().t), samples, events)
         return IgcPrepare.Ok(PreparedFlight(name, bytes, head, samples, events, wind, key))
     }
 
-    /** Keeps fixes in time order: a fix at or before the one kept last (a repeat) is dropped. */
+    /**
+     * A file that stops while the glider is still "flying" (most varios stop recording at touch-down, before the
+     * minute of standing still a landing needs) gets its landing at the last fix that was clearly moving: ground
+     * speed over 8 km/h or a climb or sink over 1 m/s. For a recording that really ends in the air, that is its
+     * last fix. An open thermal is closed there too. 277 of the owner's 367 files end this way.
+     */
+    internal fun landedAtEnd(samples: List<Sample>, events: List<FlightEvent>): List<FlightEvent> {
+        val takeOff = events.lastOrNull { it is FlightEvent.TakeOff || it is FlightEvent.Landing } as? FlightEvent.TakeOff ?: return events
+        val moving = samples.lastOrNull { it.t > takeOff.t && (it.speed > EventDetector.MOVING_SPEED || abs(it.vario) > 1f) } ?: return events
+        // Never before the last thing found in the air.
+        val at = maxOf(moving.t, events.last().t)
+        val out = events.toMutableList()
+        val open = events.lastOrNull { it is FlightEvent.ThermalEntered || it is FlightEvent.ThermalLeft } as? FlightEvent.ThermalEntered
+        if (open != null) {
+            val a = samples.firstOrNull { it.t >= open.t }; val b = samples.lastOrNull { it.t <= at }
+            if (a != null && b != null && b.t > a.t) {
+                val gain = (b.baroAlt ?: b.gpsAlt) - (a.baroAlt ?: a.gpsAlt); val s = (b.t - a.t) / 1000
+                out += FlightEvent.ThermalLeft(at, gain, s, gain / s)
+            }
+        }
+        out += FlightEvent.Landing(at)
+        return out
+    }
+
+        /** Keeps fixes in time order: a fix at or before the one kept last (a repeat) is dropped. */
     internal fun inOrder(raw: List<Sample>): List<Sample> {
         val out = ArrayList<Sample>(raw.size)
         for (s in raw) if (out.isEmpty() || s.t > out.last().t) out += s
         return out
+    }
+
+    /**
+     * Drops fixes in the wrong place: a logger that starts with its last known position (often another country),
+     * or a single fix thrown far off. The track is cut wherever the next fix is over [JUMP_M] away at more than
+     * [JUMP_MS] m/s, which no glider does; the longest piece is kept, with every other piece that joins on to it
+     * at a believable speed or is longer than [JUMP_MAX_FIXES] fixes. Found in 5 of the owner's 367 flights (docs/research/library-run.md).
+     */
+    internal fun withoutJumps(s: List<Sample>): List<Sample> {
+        fun jump(a: Sample, b: Sample): Boolean {
+            val d = Stats.haversine(a.lat, a.lon, b.lat, b.lon)
+            return d > JUMP_M && d / ((b.t - a.t).coerceAtLeast(1_000L) / 1000.0) > JUMP_MS
+        }
+        val cuts = (1 until s.size).filter { jump(s[it - 1], s[it]) }
+        if (cuts.isEmpty()) return s
+        val pieces = (listOf(0) + cuts).zip(cuts + s.size).map { (a, b) -> s.subList(a, b) }
+        val main = pieces.indices.maxBy { pieces[it].size }
+        val keep = BooleanArray(pieces.size).also { it[main] = true }
+        var edge = pieces[main].last()
+        // A long piece is never dropped: two long pieces that do not join are a logger that lost time, not a glitch.
+        for (i in main + 1 until pieces.size) if (pieces[i].size > JUMP_MAX_FIXES || !jump(edge, pieces[i].first())) { keep[i] = true; edge = pieces[i].last() }
+        edge = pieces[main].first()
+        for (i in main - 1 downTo 0) if (pieces[i].size > JUMP_MAX_FIXES || !jump(pieces[i].last(), edge)) { keep[i] = true; edge = pieces[i].first() }
+        return pieces.filterIndexed { i, _ -> keep[i] }.flatten()
     }
 
     /**
@@ -172,11 +225,19 @@ object FlightImport {
         val filter = if (baro) VarioFilter() else VarioFilter(altitudeTauS = 1.5, varioTauS = 3.0)
         val n = pts.size
         return pts.mapIndexed { i, p ->
-            val a = pts[maxOf(0, i - 2)]
-            val z = pts[minOf(n - 1, i + 2)]
+            // Two fixes either side at a fix a second; one either side for a slow logger (a fix every 8 s or more
+            // read as standing still before chat 25, and its climb as zero).
+            var a = pts[maxOf(0, i - 2)]
+            var z = pts[minOf(n - 1, i + 2)]
+            if (z.t - a.t > 30_000) { a = pts[maxOf(0, i - 1)]; z = pts[minOf(n - 1, i + 1)] }
             val dt = (z.t - a.t) / 1000.0
-            val speed = if (dt > 0 && dt <= 30) (Stats.haversine(a.lat, a.lon, z.lat, z.lon) / dt) else 0.0
-            val vario = filter.update(p.baroAlt ?: p.gpsAlt, p.t / 1000.0)
+            val speed = if (dt > 0 && dt <= 60) (Stats.haversine(a.lat, a.lon, z.lat, z.lon) / dt) else 0.0
+            val alt = p.baroAlt ?: p.gpsAlt
+            // The recorder's filter starts again after 5 s without a fix; between slow fixes the climb is the
+            // height change over the time between them.
+            val filtered = filter.update(alt, p.t / 1000.0)
+            val step = if (i > 0) (p.t - pts[i - 1].t) / 1000.0 else 0.0
+            val vario = if (step > 5.0 && step <= 60.0) (alt - (pts[i - 1].baroAlt ?: pts[i - 1].gpsAlt)) / step else filtered
             p.copy(speed = speed.toFloat(), vario = vario.toFloat(), hr = null)
         }
     }

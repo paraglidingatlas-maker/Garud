@@ -188,4 +188,35 @@ class EventsTest {
         val rec = r.stop()
         assertEquals(listOf(2350.0, 2350.0), rec.samples.map { it.gpsAlt })
     }
+
+    /** A launch at a fix a second, then a glider standing in the landing field, logged every [stepS] seconds. */
+    private fun landedEvery(stepS: Int): List<FlightEvent> {
+        val rnd = Random(3)
+        val d = EventDetector()
+        val out = ArrayList<FlightEvent>()
+        for (i in 0 until 90) out += d.add(Sample(i * 1000L, 0.0, i * 1e-4, 1500.0 - i, 1500.0 - i, 10f, -1f, null), 90.0)
+        var t = 90_000L
+        while (t < 400_000L) {
+            val v = (rnd.nextGaussian() * 0.03).toFloat()
+            out += d.add(Sample(t, 0.0, 0.009, 1410.0, 1410.0, abs(rnd.nextGaussian() * 0.2).toFloat(), v, null), null)
+            t += stepS * 1000L
+        }
+        return out
+    }
+
+    @Test
+    fun aSlowLoggerLandsToo() {
+        // A vario that writes a fix every 4 to 15 seconds: fewer than 20 fixes a minute, but the minute is covered.
+        for (step in listOf(1, 3, 4, 5, 10, 15)) {
+            val landing = landedEvery(step).filterIsInstance<FlightEvent.Landing>()
+            assertEquals("a fix every $step s", 1, landing.size)
+            assertTrue("a fix every $step s: landed at ${landing[0].t}", landing[0].t in 88_000L..125_000L)
+        }
+    }
+
+    @Test
+    fun fixesTooFarApartDoNotMakeALanding() {
+        // A fix every 20 or 30 seconds says too little about the minute to call it a landing.
+        for (step in listOf(20, 30)) assertTrue("a fix every $step s", landedEvery(step).none { it is FlightEvent.Landing })
+    }
 }

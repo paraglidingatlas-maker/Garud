@@ -16,7 +16,9 @@ import com.paraglidingatlas.garud.l10n.tr
  * The scoring rules in one place, so a league can be added later. XContest World: free flight via up to three
  * turnpoints (1.0 point per km), flat triangle (1.2) and FAI triangle (1.4). A triangle is closed when the gap between
  * start and finish is at most 20% of its perimeter; it scores (perimeter minus gap) times the factor. An FAI triangle
- * also needs its shortest side to be at least 28% of the perimeter.
+ * also needs its shortest side to be at least 28% of the perimeter. A triangle whose gap is at most 5% of its
+ * perimeter is "closed" and scores 0.2 more per km (flat 1.4, FAI 1.6); the gap is still taken off. (Version 3: the
+ * closed factors were missing until the owner's 367 flights were scored beside igc-xc-score, docs/research/library-run.md.)
  *
  * Distances are on the WGS84 ellipsoid, as XContest and the FAI recommend, using the FCC formula (47 CFR 73.208):
  * typical error 5 m and at most about 10 m per 100 km leg against an exact ellipsoid distance, and the same formula
@@ -24,13 +26,16 @@ import com.paraglidingatlas.garud.l10n.tr
  */
 object XcRules {
     /** Bump when anything here changes, so cached scores (xc.json) are worked out again. */
-    const val VERSION = 2
+    const val VERSION = 3
     const val LEAGUE = "XContest World"
     const val FREE_FACTOR = 1.0
     const val FLAT_FACTOR = 1.2
     const val FAI_FACTOR = 1.4
     /** Largest gap between start and finish, as a share of the perimeter, for a closed triangle. */
     const val MAX_CLOSING = 0.2
+    /** A gap of at most this share of the perimeter makes a triangle "closed": [CLOSED_BONUS] more per km. */
+    const val CLOSED_GAP = 0.05
+    const val CLOSED_BONUS = 0.2
     /** Shortest side of an FAI triangle, as a share of the perimeter. */
     const val FAI_MIN_SIDE = 0.28
     /** Points closer than this to the last one kept are dropped before the search (the turnpoints are refined after). */
@@ -46,6 +51,10 @@ object XcRules {
         XcType.FLAT -> FLAT_FACTOR
         XcType.FAI -> FAI_FACTOR
     }
+
+    /** The factor of a triangle of perimeter [perimM] with the gap [gapM] (free flight: [gapM] 0, no bonus). */
+    fun factor(t: XcType, gapM: Double, perimM: Double): Double =
+        factor(t) + if (t != XcType.FREE && gapM <= CLOSED_GAP * perimM) CLOSED_BONUS else 0.0
 
     /** Distance on the WGS84 ellipsoid, metres, by the FCC formula (good to about 10 m per 100 km). */
     fun distM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
@@ -80,7 +89,11 @@ data class XcResult(
     val finish: XcPoint?,
     /** Triangles only: the gap between start and finish. */
     val closingKm: Double?
-)
+) {
+    /** A triangle with a gap of at most 5% of its perimeter: 0.2 more per km. */
+    val closed: Boolean get() = closingKm != null && closingKm <= XcRules.CLOSED_GAP * km
+    val factor: Double get() = XcRules.factor(type, (closingKm ?: 0.0) * 1000, km * 1000)
+}
 
 data class XcScore(val best: XcResult?, val free: XcResult?, val flat: XcResult?, val fai: XcResult?)
 
@@ -311,8 +324,9 @@ object XcScorer {
                         // A little slack on both rules here: the gap is a sphere figure; the refiner checks them exactly.
                         val faiShape = min(ab, min(bc, ac)) >= XcRules.FAI_MIN_SIDE * p * 0.99
                         if (gap <= XcRules.MAX_CLOSING * p * 1.01) {
-                            flatTop.offer((p - gap) * XcRules.FLAT_FACTOR, a, b, c)
-                            if (faiShape) faiTop.offer((p - gap) * XcRules.FAI_FACTOR, a, b, c)
+                            val bonus = if (gap <= XcRules.CLOSED_GAP * p * 1.01) XcRules.CLOSED_BONUS else 0.0
+                            flatTop.offer((p - gap) * (XcRules.FLAT_FACTOR + bonus), a, b, c)
+                            if (faiShape) faiTop.offer((p - gap) * (XcRules.FAI_FACTOR + bonus), a, b, c)
                         } else if (toStart != null && faiShape) {
                             val need = max(0.0, toStart[a] - XcRules.MAX_CLOSING * p)
                             val v = p - need
@@ -344,7 +358,6 @@ object XcScorer {
             fun run(ca: Int, cb: Int, cc: Int, type: XcType): XcResult? {
                 val w1 = rawLo(ca)..rawHi(ca); val w2 = rawLo(cb)..rawHi(cb); val w3 = rawLo(cc)..rawHi(cc)
                 val gap = GapTable(w1, w3)
-                val factor = XcRules.factor(type)
                 fun eval(i1: Int, i2: Int, i3: Int): Double {
                     if (!(i1 < i2 && i2 < i3)) return Double.NEGATIVE_INFINITY
                     // Refined in the reported (ellipsoid) distances, so the final turnpoints are the best by that measure.
@@ -353,7 +366,7 @@ object XcScorer {
                     val g = arcOfC2(gap.ub(i1, i3))
                     if (g > XcRules.MAX_CLOSING * p) return Double.NEGATIVE_INFINITY
                     if (type == XcType.FAI && min(ab, min(bc, ca2)) < XcRules.FAI_MIN_SIDE * p) return Double.NEGATIVE_INFINITY
-                    return (p - g) * factor
+                    return (p - g) * XcRules.factor(type, g, p)
                 }
                 val q = intArrayOf(th[cpos[ca]], th[cpos[cb]], th[cpos[cc]])
                 var best = eval(q[0], q[1], q[2])
@@ -375,7 +388,7 @@ object XcScorer {
                 val ab = ell(i1, i2); val bc = ell(i2, i3); val ca2 = ell(i3, i1)
                 val p = ab + bc + ca2
                 val g = ell(s, f)
-                return XcResult(type, p / 1000, (p - g) / 1000 * factor, listOf(point(i1), point(i2), point(i3)), point(s), point(f), g / 1000)
+                return XcResult(type, p / 1000, (p - g) / 1000 * XcRules.factor(type, g, p), listOf(point(i1), point(i2), point(i3)), point(s), point(f), g / 1000)
             }
 
             /**

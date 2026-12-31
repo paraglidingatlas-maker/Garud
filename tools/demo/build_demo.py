@@ -7,7 +7,7 @@ Reads every IGC file under the library's year folders and writes one zip of thin
   - fixes without a position (0,0) or marked invalid (V) are dropped;
   - a recording is trimmed to its moving part (a minute or two of standing still kept either side), so a vario left on
     after landing does not add hours;
-  - one fix is kept every N seconds (3 is the most the app's landing rule allows: it wants 20 fixes a minute);
+  - one fix is kept every N seconds (3 keeps the thermals; the app reads slower files too since chat 25);
   - the header is reduced to the date, the pilot name shown in the app and the logger type; the
     security record (G) is dropped, since a thinned file is no longer the signed original.
 Nothing else from the library goes into the app. Run by hand when the library changes; the zip is

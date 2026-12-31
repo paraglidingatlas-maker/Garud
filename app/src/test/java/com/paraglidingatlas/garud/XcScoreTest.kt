@@ -88,8 +88,8 @@ class XcScoreTest {
             for (b in a + 1 until c) {
                 val per = dm[a][b] + dm[b][c] + dm[c][a]
                 if (per <= 0 || gap > XcRules.MAX_CLOSING * per) continue
-                flat = max(flat, (per - gap) * XcRules.FLAT_FACTOR)
-                if (min(dm[a][b], min(dm[b][c], dm[c][a])) >= XcRules.FAI_MIN_SIDE * per) fai = max(fai, (per - gap) * XcRules.FAI_FACTOR)
+                flat = max(flat, (per - gap) * XcRules.factor(XcType.FLAT, gap, per))
+                if (min(dm[a][b], min(dm[b][c], dm[c][a])) >= XcRules.FAI_MIN_SIDE * per) fai = max(fai, (per - gap) * XcRules.factor(XcType.FAI, gap, per))
             }
         }
         return Brute(free / 1000, flat / 1000, fai / 1000)
@@ -145,7 +145,9 @@ class XcScoreTest {
         assertEquals(XcType.FAI, s.best?.type)
         assertEquals(per / 1000, s.fai!!.km, 0.002)
         assertEquals(gap / 1000, s.fai!!.closingKm!!, 0.002)
-        assertEquals((per - gap) / 1000 * 1.4, s.fai!!.points, 0.005)
+        // A gap of 1 km in 30: under 5%, so a closed FAI triangle at 1.6.
+        assertTrue(s.fai!!.closed)
+        assertEquals((per - gap) / 1000 * 1.6, s.fai!!.points, 0.005)
         assertEquals(3, s.fai!!.turnpoints.size)
         // Free: start at the first corner, the other two corners, finish.
         assertEquals((d(a, b) + d(b, c) + d(c, f)) / 1000, s.free!!.points, 0.002)
@@ -157,7 +159,8 @@ class XcScoreTest {
         val per = d(a, b) + d(b, c) + d(c, a)
         assertTrue(min(d(a, b), min(d(b, c), d(c, a))) < 0.28 * per)
         assertEquals(XcType.FLAT, s.best?.type)
-        assertEquals((per - d(a, f)) / 1000 * 1.2, s.flat!!.points, 0.005)
+        // The gap of 0.5 km is under 5% of the perimeter: a closed flat triangle at 1.4.
+        assertEquals((per - d(a, f)) / 1000 * 1.4, s.flat!!.points, 0.01)
         assertTrue((s.fai?.points ?: 0.0) < s.flat!!.points)
     }
 
@@ -167,7 +170,7 @@ class XcScoreTest {
         assertEquals(2 * far, s.free!!.points, 0.002)
         // XContest has no out-and-return type: it counts as a flat triangle with a side of nearly nothing.
         assertEquals(XcType.FLAT, s.best?.type)
-        assertEquals(2 * far * 1.2, s.flat!!.points, 0.005)
+        assertEquals(2 * far * 1.4, s.flat!!.points, 0.005) // closed: 1.4
         assertNull(s.fai)
     }
 
@@ -200,7 +203,10 @@ class XcScoreTest {
      * 24 Dec 2026, outside the app: the IGC files below were written by [dumpReferenceFiles] (Igc.write, then read back
      * here with IgcRead so both score the same rounded points), and scored with its "XContest" rules limited to the three
      * types Garud uses (free flight, flat triangle, FAI triangle; its "closed" 5% variants left out), with no time
-     * limit (bar one, noted), so its answers are optimal. Each entry: file, igc-xc-score's best type, its distance in km
+     * limit (bar one, noted), so its answers are optimal. Chat 25 (31 Dec 2026): the closed variants are real XContest
+     * rules and are in Garud now (rules version 3). The three triangles below all close within 5%, so their scores are
+     * the same route at the closed factor (1.4 became 1.6, 1.2 became 1.4); the closed rules themselves were checked
+     * against igc-xc-score's full XContest set on the owner's 367 real flights (docs/research/library-run.md). Each entry: file, igc-xc-score's best type, its distance in km
      * (route: free start to finish, triangle perimeter) and its score. The node script, in short:
      *
      *     rules = scoringRules.XContest.filter(r => ['Free Flight', 'Free Triangle', 'FAI Triangle'].includes(r.name))
@@ -213,9 +219,9 @@ class XcScoreTest {
     private data class Ref(val name: String, val type: XcType, val km: Double, val points: Double)
 
     private val refs = listOf(
-        Ref("fai-triangle", XcType.FAI, 30.03, 40.64),
-        Ref("flat-triangle", XcType.FLAT, 24.05, 28.26),
-        Ref("out-and-return", XcType.FLAT, 30.09, 36.11),
+        Ref("fai-triangle", XcType.FAI, 30.03, 46.45),
+        Ref("flat-triangle", XcType.FLAT, 24.05, 32.97),
+        Ref("out-and-return", XcType.FLAT, 30.09, 42.13),
         // igc-xc-score stopped after 150 s on this one (its known slow case, a straight line) without proving it optimal;
         // the answer of a straight line is its two ends, 20.057 km on the ellipsoid (FCC), so that is the reference here.
         Ref("straight", XcType.FREE, 20.057, 20.057),

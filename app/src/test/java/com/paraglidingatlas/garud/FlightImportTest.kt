@@ -9,6 +9,7 @@ import com.paraglidingatlas.garud.data.FlightMeta
 import com.paraglidingatlas.garud.data.Gear
 import com.paraglidingatlas.garud.data.IgcCheck
 import com.paraglidingatlas.garud.data.IgcPrepare
+import kotlin.math.abs
 import com.paraglidingatlas.garud.data.ImportOutcome
 import com.paraglidingatlas.garud.data.ImportSource
 import com.paraglidingatlas.garud.data.PreparedFlight
@@ -293,5 +294,71 @@ class FlightImportTest {
         assertEquals(utc(2024, 8, 21, 0, 0), FlightImport.header("AXFM\r\nHFDTE210824\r\n").dateMs)
         assertEquals("", FlightImport.header("HFGTYGLIDERTYPE:NKN\r\n").glider)
         assertNull(FlightImport.header("AXXX\r\n").dateMs)
+    }
+
+    // ---------- chat 25: wrong-place fixes, slow loggers, files that stop at touch-down ----------
+
+    @Test
+    fun fixesInTheWrongPlaceAreDropped() {
+        fun s(i: Int, lat: Double, lon: Double) = Sample(1_000L * i, lat, lon, 1000.0, null, 0f, 0f, null)
+        // A logger that starts with its last known position, 5,000 km away, then finds itself.
+        val stale = (0 until 12).map { s(it, 0.6, 35.5) }
+        val flight = (12 until 400).map { s(it, 46.0 + it * 1e-4, 7.0) }
+        assertEquals(flight, FlightImport.withoutJumps(stale + flight))
+        // One fix thrown 30 km off in the middle: only that one goes.
+        val thrown = flight.toMutableList().also { it[200] = it[200].copy(lon = 7.4) }
+        assertEquals(flight.size - 1, FlightImport.withoutJumps(thrown).size)
+        assertTrue(FlightImport.withoutJumps(thrown).none { it.lon == 7.4 })
+        // A real gap (no fixes for ten minutes, 6 km on) is kept: that is 10 m/s, not a jump.
+        val gap = flight.take(100) + (0 until 100).map { s(700 + it, 46.064 + it * 1e-4, 7.0) }
+        assertEquals(gap, FlightImport.withoutJumps(gap))
+        assertEquals(flight, FlightImport.withoutJumps(flight))
+        // Two long pieces that do not join (the logger lost time): both kept, nothing is thrown away.
+        val lost = flight.take(200) + (0 until 150).map { s(200 + it, 46.05 + it * 1e-4, 7.0) }
+        assertEquals(lost, FlightImport.withoutJumps(lost))
+    }
+
+    /** The file [name] with only the first [keep] fixes, or one fix in every [every]. */
+    private fun cutFile(name: String, keep: Int = Int.MAX_VALUE, every: Int = 1): ByteArray {
+        var n = 0
+        return String(bytes(name), Charsets.ISO_8859_1).lineSequence().filter { line ->
+            if (!line.startsWith("B")) !line.startsWith("G") else { n++; n <= keep && (n - 1) % every == 0 }
+        }.joinToString("\r\n").toByteArray(Charsets.ISO_8859_1)
+    }
+
+    @Test
+    fun aFileFromASlowLoggerGetsItsLanding() {
+        val full = ok("flymaster_annecy.igc")
+        val landed = full.events.filterIsInstance<FlightEvent.Landing>().last().t
+        for (every in listOf(4, 5, 10)) {
+            val p = (FlightImport.prepare("slow.igc", cutFile("flymaster_annecy.igc", every = every)) as IgcPrepare.Ok).flight
+            val l = p.events.filterIsInstance<FlightEvent.Landing>()
+            assertEquals("one fix in $every", 1, l.size)
+            assertTrue("one fix in $every: ${(l[0].t - landed) / 1000} s from the full file's landing", abs(l[0].t - landed) <= 30_000)
+            assertTrue(p.events.any { it is FlightEvent.TakeOff })
+        }
+    }
+
+    @Test
+    fun aFileThatStopsAtTouchDownOrInTheAirGetsALanding() {
+        val full = ok("flymaster_annecy.igc")
+        val landed = full.events.filterIsInstance<FlightEvent.Landing>().last().t
+        // Stops 20 s after touch-down, as a vario that switches itself off: the landing is where the moving stopped.
+        val atTouchDown = full.samples.count { it.t <= landed + 20_000 }
+        val a = (FlightImport.prepare("a.igc", cutFile("flymaster_annecy.igc", keep = atTouchDown)) as IgcPrepare.Ok).flight
+        val la = a.events.filterIsInstance<FlightEvent.Landing>()
+        assertEquals(1, la.size)
+        assertEquals("the landing is the last event", la[0], a.events.last())
+        assertTrue("${(la[0].t - landed) / 1000} s from the full file's landing", abs(la[0].t - landed) <= 25_000)
+        // Stops in the air, ten minutes before landing: the landing is the last fix.
+        val inAir = full.samples.count { it.t <= landed - 600_000 }
+        val b = (FlightImport.prepare("b.igc", cutFile("flymaster_annecy.igc", keep = inAir)) as IgcPrepare.Ok).flight
+        val lb = b.events.filterIsInstance<FlightEvent.Landing>()
+        assertEquals(1, lb.size)
+        assertTrue("${(b.samples.last().t - lb[0].t) / 1000} s before the last fix", b.samples.last().t - lb[0].t <= 5_000)
+        // Every thermal entered is left.
+        assertEquals(b.events.count { it is FlightEvent.ThermalEntered }, b.events.count { it is FlightEvent.ThermalLeft })
+        // A whole file is not touched.
+        assertEquals(full.events, FlightImport.landedAtEnd(full.samples, full.events))
     }
 }

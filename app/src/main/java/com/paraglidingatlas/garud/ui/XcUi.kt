@@ -128,7 +128,8 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
                 ValueUnit(pts(best.points), tr("points"), 44.sp, c.orange)
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(best.type.label, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                    // A closed triangle scores 0.2 more per km: the factor says so without a new word.
+                    Text(best.type.label + if (best.type != XcType.FREE) " ×${best.factor}" else "", color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                     Kicker("${u.dist(best.km * 1000)} ${u.dist}" + (best.closingKm?.let { tr(" · gap {0} {1}", u.dist(it * 1000), u.dist) } ?: ""))
                 }
             }

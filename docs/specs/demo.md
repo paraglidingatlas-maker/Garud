@@ -44,7 +44,8 @@ Built in chat 24 (31 Dec 2026).
   after (nine files ran 19 to 24 hours with the vario left on); one fix every **3 seconds**; header reduced to
   date, pilot name and logger; the security record dropped. 21 files hold no flight (the vario never moved) and
   are left out: **367 of 388** remain, 486 h of recording against his own count of about 500 h.
-- **Why 3 seconds:** the landing rule wants 20 fixes in the last minute, so 4 seconds or more never lands. At 3 s
+- **Why 3 seconds:** when this was built the landing rule wanted 20 fixes in the last minute, so 4 seconds or more
+  never landed (fixed in chat 25, `docs/research/library-run.md`; 3 s is kept for the thermals). At 3 s
   the thermal count matches the full 1 s tracks (684 against 685 on a sixth of the library); the height gained in
   thermals reads about 12 % lower. Asset: 6.4 MB in the app (the plan said about 10).
 - **Asset format:** thinned IGC in one zip, not ready-made flight folders: the phone works out speed, climb,
@@ -64,7 +65,7 @@ Built in chat 24 (31 Dec 2026).
   of standing still. Their airtime is the whole trimmed recording, which is right to within a minute or two.
 - Site names come from the nearest Atlas take-off or saved place; flights around Oslo and other places not in the
   Atlas show no site.
-- An imported IGC from any logger that writes a fix every 4 seconds or slower never gets a landing event either.
+- An imported IGC from any logger that writes a fix every 4 seconds or slower never gets a landing event either. **Fixed in chat 25**, with a landing for files that stop at touch-down; a phone that has the demo flights reads them in again once.
   That is the import's rule, not the demo's; worth fixing in the event detector (count time covered, not fixes).
 
 ## For the owner to check on the phone
