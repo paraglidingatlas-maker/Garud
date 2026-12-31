@@ -995,7 +995,7 @@ a good look on how we stand according to industry standards". Do not ask again; 
 - **Known and left:** the triangle search is under the reference by more than 2% on 14 of 362 flights (small
   triangles near a limit; needs a branch-and-bound search); one ridge flight counts as a "ride" for the game;
   top-landings inside a 1 s IGC file are often missed (whole-metre heights). All in the note.
-- 919 tests pass (8 new). Build tools as before (`/opt/android`, mirror init script).
+- Build **0.1.113** (green), sent to the owner as a file in the chat. 919 tests pass (8 new). Build tools as before (`/opt/android`, mirror init script).
 - **Next: the owner's strategy review** ("re-evaluate our strategy and take a good look on how we stand according to
   industry standards"): offered to him; he says how he wants it (rival apps, release readiness, quality, testing).
 
