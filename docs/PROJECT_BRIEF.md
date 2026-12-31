@@ -767,6 +767,17 @@ XContest uses. The request text for the owner to send is in section 4 of that fi
 vali.fai-civl.org could not be read from the cloud box, so the official pages are unconfirmed (marked in the file).
 Waiting on: the owner sending the request, and CIVL's answer.
 
+**Next (chat 19, started by the owner because chat 18 was at the chain limit, depth 8 of 8):** the owner has already
+said "Build web flight page" (Wave 8, 8.1 in `docs/MARKET_REVIEW.md`): a shared flight opened in any browser with its
+stress map and a "Get Garud" button, and the same button on the live and tour viewers. Tell him in one line how heavy
+it is, then build it; do not ask again. One chat, medium effort, no workflow. Starting points: `web/` holds the live
+viewer published by `.github/workflows/pages.yml` to GitHub Pages; the live service is the Supabase project (`backend/`);
+the app's share paths are `ui/ShareCardScreen.kt` and `ui/IgcShare.kt`; stress colours are in `ui/StressUi.kt`. Decide
+and tell him where a shared flight is stored (it leaves the phone, so the pilot must choose to share, and must be able
+to delete it). Latest app build: 0.1.91 (commit 0c6618b); the docs pushes after it make 0.1.92, same app. He has still
+not tested 0.1.84 to 0.1.91 on the phone. Build tools: see "Build tools in a cloud chat" above; add `git fetch origin main`
+and `git checkout main` first, the fresh clone can sit on an old commit.
+
 **Next (after the first Wave 8 build, 31 Dec 2026):** his phone report, fixes first. He wants to keep building: next
 in Wave 8 by his word, in the order offered: 8.1 flight page on the web, 8.4 accounts and cloud sync (high effort),
 8.5 Pro (needs his decision on free against paid); 8.6 languages and 8.8 iPhone groundwork after release. The CIVL
