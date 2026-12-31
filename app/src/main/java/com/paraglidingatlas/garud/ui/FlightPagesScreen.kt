@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -167,7 +169,7 @@ private fun PageRow(
                 Spacer(Modifier.width(6.dp))
                 Arrow("↓", "Move $label down", !last) { onMove(1) }
                 Spacer(Modifier.width(10.dp))
-                OnOff(on, enabled = !on || canOff) { onSwitch(it) }
+                OnOff(on, enabled = !on || canOff, label = label) { onSwitch(it) }
             }
             if (page.custom) Row { Pill("Edit boxes", onEdit, strong = true) }
         }
@@ -195,12 +197,13 @@ private fun Arrow(symbol: String, label: String, enabled: Boolean, onClick: () -
 }
 
 @Composable
-private fun OnOff(on: Boolean, enabled: Boolean, onSet: (Boolean) -> Unit) {
+private fun OnOff(on: Boolean, enabled: Boolean, label: String = "", onSet: (Boolean) -> Unit) {
     val c = LocalBento.current
     Box(
         Modifier.size(52.dp, 30.dp).clip(RoundedCornerShape(15.dp))
             .background(if (on) (if (enabled) c.orange else c.orange.copy(alpha = 0.5f)) else c.mu.copy(alpha = 0.35f))
-            .clickable(enabled = enabled, role = Role.Switch) { onSet(!on) }.padding(3.dp),
+            .clickable(enabled = enabled, role = Role.Switch) { onSet(!on) }
+            .semantics { if (label.isNotEmpty()) contentDescription = "$label, ${if (on) "on" else "off"}" }.padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
     ) { Box(Modifier.size(24.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)) }
 }

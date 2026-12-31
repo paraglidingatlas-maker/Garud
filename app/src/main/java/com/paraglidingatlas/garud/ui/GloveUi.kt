@@ -99,6 +99,20 @@ object FlightKeys {
 val LocalInFlightContrast = staticCompositionLocalOf { false }
 
 /** Lift green and sink orange for the climb tile in high contrast: white digits on them pass 7:1. */
+/**
+ * Wave 8, 8.7: colours for pilots with red-green colour blindness. Lift is blue and sink orange, a pair every common
+ * kind of colour blindness tells apart; the stress and climb colour scales run between the same two. Colour is never
+ * the only sign: the words ("Climbing", "Strong sink") and the plus or minus stay.
+ */
+object SafeColours {
+    val on: Boolean get() = com.paraglidingatlas.garud.data.Settings.state.value.colourSafe
+    val Lift = Color(0xFF1F6FB5)
+    val Sink = Color(0xFFC2570C)
+    val Mid = Color(0xFF7F8794)
+    /** [normal] or, with the setting on, [safe]. */
+    fun pick(normal: Color, safe: Color): Color = if (on) safe else normal
+}
+
 val ContrastLift = Color(0xFF00604A)
 val ContrastSink = Color(0xFF9A3300)
 
@@ -196,6 +210,8 @@ fun InFlightSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
         Toggle("High contrast in flight", if (prefs.contrastInFlight) "Black and white, for bright sun" else "Off", prefs.contrastInFlight) { v ->
             onChange { it.copy(contrastInFlight = v) }
         }
+        Toggle("Colour-blind-safe colours", if (prefs.colourSafe) "Blue for lift and calm, orange for sink and tense" else "Off: green, orange and red",
+            prefs.colourSafe) { v -> onChange { it.copy(colourSafe = v) } }
         Body("Lock the flight screen with Lock in the top row. Locked, only SOS and Hold to unlock work.", c.mu, 12.sp)
     }
 }

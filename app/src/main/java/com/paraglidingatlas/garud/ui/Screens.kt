@@ -81,7 +81,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             ThermalScreen(screen.id, screen.index, onBack = back, onOpen = { router.replace(Screen.Thermal(screen.id, it)) })
         }
         Screen.Stats -> StatsScreen(onBack = back)
-        Screen.Tour -> TourScreen(onBack = back, onGuide = { router.open(Screen.TourGuide) }) // Wave 3, T1
+        Screen.Tour -> TourScreen(onBack = back, onGuide = { router.open(Screen.TourGuide) }, onReport = { router.open(Screen.TourReport) }) // Wave 3, T1
+        Screen.TourReport -> TourReportScreen(onBack = back, onFlight = { router.open(Screen.Debrief(it)) }) // Wave 8, 8.2
         Screen.TourGuide -> TourGuideScreen(onBack = back) // Wave 3, T1
         // Wave 4, P3: site guide.
         Screen.Sites -> SitesScreen(onBack = back, onSite = { router.open(Screen.Site(it)) })

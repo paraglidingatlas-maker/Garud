@@ -110,6 +110,8 @@ private val Tense = Color(0xFFE5484D)
 /** Calm (blue) through violet to tense (red), for an index 0 to 1. Saturated all the way, so white text reads on it. */
 fun stressColor(v: Double): Color {
     val x = v.coerceIn(0.0, 1.0).toFloat()
+    // Wave 8, 8.7: blue through grey to orange for red-green colour blindness.
+    if (SafeColours.on) return if (x < 0.5f) lerp(SafeColours.Lift, SafeColours.Mid, x / 0.5f) else lerp(SafeColours.Mid, SafeColours.Sink, (x - 0.5f) / 0.5f)
     return if (x < 0.5f) lerp(Calm, Mid, x / 0.5f) else lerp(Mid, Tense, (x - 0.5f) / 0.5f)
 }
 

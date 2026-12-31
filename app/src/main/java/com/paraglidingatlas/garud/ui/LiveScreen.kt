@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -191,6 +193,9 @@ fun LiveScreen(live: LiveState) {
         LocalSafety provides rememberSafetyView(),
         LocalBento provides flightColors, LocalInFlightContrast provides prefs.contrastInFlight, // Wave 5, R10
         androidx.compose.material3.LocalContentColor provides flightColors.tx, // Wave 5, R10
+        // Wave 8, 8.7: the flight screen sizes its own text to the room, so the phone's font size does not enlarge it
+        // again (it would clip); glove mode is the way to bigger text in flight.
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, 1f),
         LocalAltimeterLabel provides live.altLabel // Lead merge, Wave 6: 6.4's label for 6.3's altimeter box
     ) {
     LiveContent(
@@ -484,13 +489,16 @@ private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, n
     val u = LocalUnits.current
     val air = airOf(live.vario)
     val tileColor by animateColorAsState(
-        when (air) { Air.LIFT -> if (LocalInFlightContrast.current) ContrastLift else LiftGreen; Air.SINK -> if (LocalInFlightContrast.current) ContrastSink else c.orange; Air.NEUTRAL -> c.hero }, tween(400), label = "air"
+        when (air) { Air.LIFT -> if (LocalInFlightContrast.current) ContrastLift else SafeColours.pick(LiftGreen, SafeColours.Lift); Air.SINK -> if (LocalInFlightContrast.current) ContrastSink else SafeColours.pick(c.orange, SafeColours.Sink); Air.NEUTRAL -> c.hero }, tween(400), label = "air"
     )
     val avg30 = t.avg30
     PageSplit(hero = { heroM ->
         // Wave 6, 6.2: while circling the thermal assistant takes the vario ring's place; the climb number stays.
         val assist = rememberAssistView(t.fixes, live.wind, live.hasBarometer, assistOn)
-        BTile(heroM, bg = tileColor, fg = Color.White, pad = 16.dp) {
+        // Wave 8, 8.7: a screen reader hears the big tile as one thing.
+        val heroWords = (if (live.vario >= 0f) "Climb " else "Sink ") + u.climb(live.vario) + " " + u.climb +
+            (avg30?.let { ", 30 second average " + u.climb(it) } ?: "")
+        BTile(heroM.clearAndSetSemantics { contentDescription = heroWords }, bg = tileColor, fg = Color.White, pad = 16.dp) {
             if (assistOn) ThermalAssistHero(
                 u.climb(live.vario), avg30?.let { u.climb(it) } ?: "—", u.climb,
                 when (air) { Air.LIFT -> "Climbing"; Air.SINK -> "Strong sink"; Air.NEUTRAL -> if (live.vario >= 0f) "Climb" else "Sink" },

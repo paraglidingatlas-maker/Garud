@@ -118,7 +118,12 @@ class MainActivity : ComponentActivity() {
             }
 
             CompositionLocalProvider(
-                LocalBento provides colors, LocalContentColor provides colors.tx, LocalUnits provides Units(prefs)
+                LocalBento provides colors, LocalContentColor provides colors.tx, LocalUnits provides Units(prefs),
+                // Wave 8, 8.7: the phone's font size is followed up to 1.3 times; beyond that the tiles, which have fixed
+                // heights, would cut their text off.
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                    androidx.compose.ui.platform.LocalDensity.current.density,
+                    androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtMost(1.3f))
             ) {
                 Box(Modifier.fillMaxSize().background(colors.bg).systemBarsPadding()) {
                     // Wave 3, S3: the crash screen wins over everything, the in-flight screen included.

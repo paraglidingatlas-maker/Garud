@@ -70,6 +70,11 @@ private val ClimbStops = listOf(
 
 /** The colour for a climb in m/s: red in sink, yellow around zero, green in strong lift. */
 fun climbColor(v: Double): Color {
+    // Wave 8, 8.7: orange in sink through grey to blue in lift for red-green colour blindness.
+    if (SafeColours.on) {
+        val x = ((v + 2.0) / 5.0).coerceIn(0.0, 1.0).toFloat()
+        return if (x < 0.4f) lerp(SafeColours.Sink, SafeColours.Mid, x / 0.4f) else lerp(SafeColours.Mid, SafeColours.Lift, (x - 0.4f) / 0.6f)
+    }
     if (v <= ClimbStops.first().first) return ClimbStops.first().second
     for (i in 1 until ClimbStops.size) {
         val (b, cb) = ClimbStops[i]

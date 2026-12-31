@@ -739,6 +739,27 @@ rounds used about 70% of his weekly Fable limit. Decisions:
 - **Cost rule:** no multi-agent workflows unless he asks, and tell him first roughly how heavy a run is. Work in one
   chat, one piece at a time, at a normal effort setting.
 
+**Wave 8 started (31 Dec 2026, chat 18; owner put the CIVL letter off and said yes to "end-of-tour report with
+accessibility"; one chat, medium effort, no workflow):**
+- **8.2 End-of-tour report.** Tour, "My tour report" (`ui/TourReportScreen.kt`, `Screen.TourReport`, logic in
+  `data/TourReport.kt`). Made on the pilot's phone from the flights that carry a tour tag (`FlightFiles.readTour`);
+  no service, no signal. Shows totals (flights, days, airtime, distance, highest), the best flight (furthest from
+  10 km, else longest from 20 min, else highest), progress (stress from pulse, first half of the tour's flights against
+  the second, half a step on the 1 to 5 scale counts; the pilot's own confidence rating first to last), the flight
+  list (tap opens the debrief), "Share my tour report" (text), and "How was the tour?": words for the guide, a switch
+  "They may publish this" (first name only), sent through the share sheet, so no address is stored in the app. A guide
+  also gets "Ask the group for their reports". In demo mode with no tour flown it shows an invented Kerio tour
+  (`TourReports.sample`), marked "Sample tour". Several tours: chips for the newest three.
+- **8.7 Accessibility.** (a) Settings, In flight, "Colour-blind-safe colours" (`Prefs.colourSafe`, `SafeColours` in
+  `ui/GloveUi.kt`): lift blue and sink orange on the flight pages, and the stress and climb colour scales run blue,
+  grey, orange. (b) Font size: the app follows the phone's font size up to 1.3 times (`MainActivity`); the flight
+  screen keeps its own sizes (`LiveScreen`), since it fits text to the room. (c) Screen reader: each flight box and
+  the Thermal page's big tile are read as one thing with name, value and unit; the page switches say their page.
+  **Not done:** a screen reader pass over every screen (about 55 labels existed before; home tiles, maps and charts
+  were not audited), and no check with TalkBack on a phone.
+- 866 unit tests pass (8 new, `TourReportTest`), lint clean. The report was checked as pictures at normal and 1.3
+  font size, light and dark. Not checked as pictures: the colour-blind colours, the Tour screen's new button.
+
 **Signed IGC application prepared (31 Dec 2026, chat 18): `docs/IGC_SIGNING.md`.** Route: ask CIVL for a three-letter
 code (ask for XGR), then build the G record and a `vali-xxx.exe` checker for the CIVL Open Validation Server, which
 XContest uses. The request text for the owner to send is in section 4 of that file. **Fault found:** Garud writes
@@ -746,8 +767,10 @@ XContest uses. The request text for the owner to send is in section 4 of that fi
 vali.fai-civl.org could not be read from the cloud box, so the official pages are unconfirmed (marked in the file).
 Waiting on: the owner sending the request, and CIVL's answer.
 
-**Next (after build 3, 31 Dec 2026):** his report on the build 3 app (and 0.1.84, 0.1.86), fixes first. Then the
-signed IGC application (outside approval), and only then new features. Older line, still true apart from build 3:
+**Next (after the first Wave 8 build, 31 Dec 2026):** his phone report, fixes first. He wants to keep building: next
+in Wave 8 by his word, in the order offered: 8.1 flight page on the web, 8.4 accounts and cloud sync (high effort),
+8.5 Pro (needs his decision on free against paid); 8.6 languages and 8.8 iPhone groundwork after release. The CIVL
+letter (`docs/IGC_SIGNING.md`) waits for him. Older line, still true apart from build 3:
 
 **Next (chat 18):** wait for the owner. He works cost-aware now: medium effort, no workflows unless he asks, say how
 heavy a run is first. If he reports on 0.1.84 or 0.1.86 (or 0.1.74, 0.1.69), fixes come first. Otherwise build 3 on his

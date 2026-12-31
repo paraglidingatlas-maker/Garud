@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
  * as pilot with the code. Leave or end it here. Every call to the service runs off the main thread.
  */
 @Composable
-fun TourScreen(onBack: () -> Unit, onGuide: () -> Unit) {
+fun TourScreen(onBack: () -> Unit, onGuide: () -> Unit, onReport: () -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Tour.ensureLoaded(context) } }
     val session by Tour.state.collectAsStateWithLifecycle()
@@ -74,7 +74,7 @@ fun TourScreen(onBack: () -> Unit, onGuide: () -> Unit) {
 
     TourContent(
         session = session, configured = Live.configured, demo = demo, busy = busy, notice = notice,
-        onBack = onBack, onGuide = onGuide,
+        onBack = onBack, onGuide = onGuide, onReport = onReport,
         onStart = { name -> Live.api?.let { api -> act { Tour.startGroup(context, api, name).also { if (it == TourOutcome.Done) onGuideLater(scope, onGuide) } } } },
         onJoin = { code, name -> Live.api?.let { api -> act { Tour.joinGroup(context, api, code, name) } } },
         onShare = { shareCode(context, session.code, session.groupName) },
@@ -113,7 +113,8 @@ private fun shareCode(context: Context, code: String, name: String) {
 fun TourContent(
     session: TourSession, configured: Boolean, demo: Boolean, busy: Boolean, notice: String?,
     onBack: () -> Unit, onGuide: () -> Unit,
-    onStart: (String) -> Unit, onJoin: (String, String) -> Unit, onShare: () -> Unit, onLeave: () -> Unit
+    onStart: (String) -> Unit, onJoin: (String, String) -> Unit, onShare: () -> Unit, onLeave: () -> Unit,
+    onReport: () -> Unit = {}
 ) {
     val c = LocalBento.current
     Column(
@@ -141,6 +142,9 @@ fun TourContent(
             session.role == TourRole.PILOT && session.inGroup -> PilotPart(session, onLeave)
             else -> StartOrJoin(session, busy, onStart, onJoin)
         }
+        // Wave 8, 8.2: the end-of-tour report, from the flights on this phone; it needs no signal and no service.
+        WidePill("My tour report", onReport)
+        Body("Your flights in a tour group, your progress and your best flight, with a few words for your guide.", c.mu, 13.sp)
         CancelAlertPart() // Wave 3, review fix 1: "I'm OK: cancel the alert" while an SOS or crash alert is open
         notice?.let { Body(it, c.orange, 14.sp, FontWeight.Bold) }
         if (busy) Body("Talking to the service…", c.mu, 14.sp)

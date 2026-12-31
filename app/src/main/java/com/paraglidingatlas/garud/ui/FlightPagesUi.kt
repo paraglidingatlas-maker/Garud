@@ -33,6 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -294,7 +297,7 @@ internal fun VarioPage(live: LiveState, t: Trends, glove: Boolean) {
     val u = LocalUnits.current
     val avg30 = t.avg30
     val air = airOf(live.vario)
-    val bar = when (air) { Air.LIFT -> VarioLift; Air.SINK -> VarioSink; Air.NEUTRAL -> Color.White.copy(alpha = 0.25f) }
+    val bar = when (air) { Air.LIFT -> SafeColours.pick(VarioLift, Color(0xFF5BB3F5)); Air.SINK -> VarioSink; Air.NEUTRAL -> Color.White.copy(alpha = 0.25f) }
     Column(
         Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color.Black).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -426,14 +429,18 @@ private fun BoxTile(b: PageBox, t: BoxText, glove: Boolean, selected: Boolean, m
     val c = LocalBento.current
     val contrast = LocalInFlightContrast.current
     val col = when (t.tone) {
-        BoxTone.LIFT -> if (contrast) ContrastLift else c.ok
-        BoxTone.SINK -> if (contrast) ContrastSink else c.orange
+        BoxTone.LIFT -> if (contrast) ContrastLift else SafeColours.pick(c.ok, SafeColours.Lift)
+        BoxTone.SINK -> if (contrast) ContrastSink else SafeColours.pick(c.orange, SafeColours.Sink)
         BoxTone.WARN -> c.warn
         BoxTone.MUTED -> c.mu
         BoxTone.NORMAL -> c.tx
     }
     BTile(
-        modifier.then(if (selected) Modifier.background(c.orange, RoundedCornerShape(22.dp)).padding(3.dp) else Modifier),
+        // Wave 8, 8.7: a screen reader hears the box as one thing: its name, value and unit.
+        modifier.clearAndSetSemantics {
+            contentDescription = b.value.label + ": " + t.value + (if (t.unit.isEmpty()) "" else " " + t.unit) + (t.note?.let { ", $it" } ?: "")
+            if (onClick != null) onClick(label = "Choose") { onClick(); true }
+        }.then(if (selected) Modifier.background(c.orange, RoundedCornerShape(22.dp)).padding(3.dp) else Modifier),
         onClick = onClick, pad = if (b.units == PageBox.SHORT) 8.dp else 12.dp
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
