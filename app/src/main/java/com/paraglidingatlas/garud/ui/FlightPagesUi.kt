@@ -146,7 +146,7 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
         BoxValue.CLIMB -> BoxText(u.climb(i.climb), u.climb, null, toneOf(i.climb))
         BoxValue.AVG30 -> BoxText(i.avg30?.let { u.climb(it) } ?: NONE, u.climb, null, i.avg30?.let { toneOf(it) } ?: BoxTone.NORMAL)
         BoxValue.GROUND_SPEED -> BoxText(if (i.hasFix) u.speed(i.speedMs.toDouble()) else NONE, u.speed)
-        BoxValue.AIRSPEED -> BoxText(i.airspeedMs?.takeIf { i.hasFix }?.let { u.speed(it) } ?: NONE, u.speed, "estimate")
+        BoxValue.AIRSPEED -> BoxText(i.airspeedMs?.takeIf { i.hasFix }?.let { u.speed(it) } ?: NONE, u.speed, tr("estimate"))
         BoxValue.GLIDE -> BoxText(i.glide?.let { String.format(Locale.US, "%.1f", it) } ?: NONE, ": 1")
         BoxValue.WIND -> i.wind?.let { BoxText(u.speed(it.speed), u.speed, "from ${compass(it.fromDeg)}") }
             ?: BoxText(NONE, u.speed, tr("circle once"), BoxTone.MUTED)
@@ -155,7 +155,7 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
         BoxValue.CLOCK -> BoxText(SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(i.clockMs)), "")
         BoxValue.TAKEOFF_DIST -> BoxText(i.takeoffDistM?.let { u.dist(it) } ?: NONE, u.dist)
         BoxValue.TAKEOFF_HEIGHT -> BoxText(i.takeoffHeightM?.let { signed(it) } ?: NONE, u.alt,
-            i.takeoffHeightM?.let { if (it >= 0) "above" else tr("below") })
+            i.takeoffHeightM?.let { if (it >= 0) tr("above") else tr("below") })
         BoxValue.GOAL_DIST -> BoxText(i.goalDistM?.let { u.dist(it) } ?: NONE, u.dist, i.goalName ?: tr("no goal set"),
             if (i.goalName == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.GOAL_ARRIVAL -> BoxText(i.goalArrivalM?.let { signed(it) } ?: NONE, u.alt,
@@ -547,12 +547,12 @@ internal object BoxSizing {
         BoxValue.GOAL_DIST -> tr("Goal")
         BoxValue.GOAL_ARRIVAL -> tr("Arrive")
         BoxValue.XC_SCORE -> "XC"
-        BoxValue.NEXT_TP -> tr("Next")
+        BoxValue.NEXT_TP -> tr("Next TP")
         BoxValue.ALTIMETER -> tr("Alt set")
         BoxValue.WAY_BACK -> tr("Back")
         BoxValue.START_IN -> tr("Start")
         BoxValue.ESS_DIST -> "ESS"
-        BoxValue.TASK_LEFT -> tr("Left")
+        BoxValue.TASK_LEFT -> tr("To go")
         BoxValue.GOAL_GLIDE -> tr("Need")
         BoxValue.TASK_SPEED -> tr("Task")
         BoxValue.LAST_THERMAL -> tr("Last")

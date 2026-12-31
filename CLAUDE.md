@@ -51,3 +51,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 20 | Garud Flight Companion 20 | 31 Dec 2026 (takes over from chat 19 after the web flight page, 8.1, build 0.1.93; builds 8.4 accounts and cloud sync, which the owner has approved) |
 | 21 | Garud Flight Companion 21 | 31 Dec 2026 (takes over from chat 20 after 8.4 accounts and cloud sync with its security review, build 0.1.98; next: owner's email-template set-up and first sign-in, his phone reports, then his pick) |
 | 22 | Garud Flight Companion 22 | 31 Dec 2026 (takes over from chat 21 after 8.3 guide and school dashboard, build 0.1.99; next: owner reports, his answer on FLARM / FANET routes, then his pick) |
+| 23 | Garud Flight Companion 23 | 31 Dec 2026 (takes over from chat 22 after 8.8 shared module and 8.6 languages with German; carries on with French, Italian, Spanish and Norwegian without waiting, by the owner's word) |

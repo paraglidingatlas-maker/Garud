@@ -184,7 +184,7 @@ class Announcer(
             val d = u.distOf(m)
             val n = if (d >= 9.95) "${d.roundToInt()}" else String.format(Locale.US, "%.1f", d).removeSuffix(".0")
             val one = n == "1"
-            val word = if (u.distUnit == DistUnit.MI) (if (one) "mile" else "miles") else (if (one) "kilometre" else "kilometres")
+            val word = if (u.distUnit == DistUnit.MI) (if (one) tr("mile") else tr("miles")) else (if (one) tr("kilometre") else tr("kilometres"))
             return "$n $word"
         }
 
@@ -193,7 +193,7 @@ class Announcer(
             val arrival = leg.arrivalM ?: return tr("Goal {0}, out of reach", distWords(u, leg.distM))
             val h = roundHeight(u, arrival)
             val tail = when {
-                arrival < 0 -> "${maxOf(-h, MIN_SHORT)} short"
+                arrival < 0 -> tr("{0} short", maxOf(-h, MIN_SHORT))
                 h > 0 -> tr("arrive {0} above", h)
                 else -> tr("arrive at goal height")
             }
@@ -214,7 +214,7 @@ class Announcer(
 
         /** Eight-point compass direction as a spoken word. */
         fun compassWord(deg: Double): String {
-            val names = listOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+            val names = listOf(tr("north"), tr("north-east"), tr("east"), tr("south-east"), tr("south"), tr("south-west"), tr("west"), tr("north-west"))
             return names[(((deg % 360 + 360) % 360 + 22.5) / 45).toInt() % 8]
         }
     }

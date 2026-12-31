@@ -911,7 +911,7 @@ private fun TakeoffTile(live: LiveState, leg: Glide.Leg?) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(verdict, color = col, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                Kicker("${u.height(leg.heightM)} ${if (leg.heightM >= 0) "above" else "below"}" + homeArrival(leg, u))
+                Kicker((if (leg.heightM >= 0) tr("{0} above", u.height(leg.heightM)) else tr("{0} below", u.height(leg.heightM))) + homeArrival(leg, u))
             }
         }
     }

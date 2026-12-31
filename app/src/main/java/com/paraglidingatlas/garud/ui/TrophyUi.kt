@@ -62,6 +62,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // G1.1, builder A: the game's pieces on other screens (home, debrief) and the parts the cabinet and the trophy screen
 // share: the emblem, the shelf colours and the cabinet's data. Ground only: every piece checks Show trophies and the
@@ -227,7 +228,7 @@ fun TrophiesTileContent(wide: Boolean) {
     val items = if (v.show && !GameSync.inAir()) v.items else emptyList()
     val newest = Cabinet.newest(items)
     Column(Modifier.fillMaxSize()) {
-        Kicker(if (items.isEmpty()) tr("Progress") else tr("Progress · {0} {1}", items.size, if (items.size == 1) "trophy" else "trophies"))
+        Kicker(if (items.isEmpty()) tr("Progress") else trn(items.size, "Progress · {0} trophy", "Progress · {0} trophies", items.size))
         Spacer(Modifier.height(6.dp))
         if (newest == null) {
             Body(tr("Your cabinet"), c.tx, 15.sp, FontWeight.SemiBold)

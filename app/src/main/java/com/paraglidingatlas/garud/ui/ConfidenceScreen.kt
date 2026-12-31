@@ -359,7 +359,7 @@ private fun ScarePlanCard(plan: ScarePlan, real: List<FlightFeel>, onPlan: (Scar
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                         .clickable(role = Role.Checkbox) { onPlan(ScarePlans.tick(plan, step.id, if (day == null) todayStart() else null)) }
-                        .semantics { contentDescription = "${step.title}, ${if (day != null) "done" else tr("not done")}" }
+                        .semantics { contentDescription = "${step.title}, ${if (day != null) tr("done") else tr("not done")}" }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

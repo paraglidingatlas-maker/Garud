@@ -227,7 +227,7 @@ untested on a device.
 
 **Builds:** every push to `main` runs `.github/workflows/build.yml`, which tests, builds
 and publishes the app file as a pre-release under Releases. The workflow works: runs 6 to 9 succeeded
-(22 Dec 2026). **Latest build: 0.1.99** (`test-99`, chat 21: 8.3 guide and school dashboard; the docs push after it makes 0.1.100, same app). Before it 0.1.98 (`test-98`, chat 20: accounts and cloud sync, 8.4, with the security review's fixes; 0.1.96 was 8.4 before the review, 0.1.97 a docs push). Before it 0.1.93 (`test-93`, chat 19: flight page on the web, 8.1; before it 0.1.91, Wave 8 tour report and accessibility, and 0.1.88, build 3). Older: **0.1.86** (`test-86`, commit 732a1ee, competition setup and sample task, chat 17; sent as a file in chat 17). Before it **0.1.84** (`test-84`, commit e0048ff, starter Garud, chat 17). Before it **0.1.74** (`test-74`, commit d986f39, G1: trophies, passport, discovery, Good Calls, ground log; sent as a file in chat 13). Before it **0.1.69** (`test-69`, commit 1d6c933, G0 with review and screen fixes; sent as a file in chat 12). Before it **0.1.53** (`test-53`, commit 39231fa): same as 0.1.50 with the Night flight icon back (owner, chat 11). Before it **0.1.50** (`test-50`, commit aedae7a, Waves 6 and 7): Bluetooth vario, altimeter setting (Auto/QNH/take-off height), thermal assistant, choose your flight pages, battery planner and low-power mode, PureTrack (needs a key), readiness from a watch or ring (Health Connect), go or no-go with personal limits, currency check, flyable for you, fear and confidence trend with a return-after-a-scare plan, licence logbook PDF, SIV and manoeuvre log, collapse-like moments; 655 unit tests. Before it 0.1.45 (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
+(22 Dec 2026). **Latest build: see the Releases page; chat 22 made the builds after 0.1.100** (8.8 shared module, 8.6 languages with German). Before them 0.1.99 (`test-99`, chat 21: 8.3 guide and school dashboard; the docs push after it makes 0.1.100, same app). Before it 0.1.98 (`test-98`, chat 20: accounts and cloud sync, 8.4, with the security review's fixes; 0.1.96 was 8.4 before the review, 0.1.97 a docs push). Before it 0.1.93 (`test-93`, chat 19: flight page on the web, 8.1; before it 0.1.91, Wave 8 tour report and accessibility, and 0.1.88, build 3). Older: **0.1.86** (`test-86`, commit 732a1ee, competition setup and sample task, chat 17; sent as a file in chat 17). Before it **0.1.84** (`test-84`, commit e0048ff, starter Garud, chat 17). Before it **0.1.74** (`test-74`, commit d986f39, G1: trophies, passport, discovery, Good Calls, ground log; sent as a file in chat 13). Before it **0.1.69** (`test-69`, commit 1d6c933, G0 with review and screen fixes; sent as a file in chat 12). Before it **0.1.53** (`test-53`, commit 39231fa): same as 0.1.50 with the Night flight icon back (owner, chat 11). Before it **0.1.50** (`test-50`, commit aedae7a, Waves 6 and 7): Bluetooth vario, altimeter setting (Auto/QNH/take-off height), thermal assistant, choose your flight pages, battery planner and low-power mode, PureTrack (needs a key), readiness from a watch or ring (Health Connect), go or no-go with personal limits, currency check, flyable for you, fear and confidence trend with a return-after-a-scare plan, licence logbook PDF, SIV and manoeuvre log, collapse-like moments; 655 unit tests. Before it 0.1.45 (`test-45`, commit fbf8291, Wave 5): first run with demo off for new installs, Start in every layout, calmer home, pre-flight check, battery guide, recording that resumes after Android kills it, armed mode (start at take-off, stop after landing), IGC import, zip export and restore, better logbook, crash reports and feedback, glove and sunlight mode; 486 unit tests. Before it 0.1.39 (`test-39`, commit 59c88d3, Wave 4): cross-country score (free, flat and FAI triangles, live in the air and in the debrief, season score), tasks with turnpoints, start gates and final glide (XCTrack task files and QR codes, SeeYou waypoints), Atlas site guide (Kenya, Bir Billing, Panchgani); 389 unit tests. Before it 0.1.33 (Wave 3 with the live service on). Before it 0.1.26 (`test-26`, commit 4a8ff9f, Wave 2, OpenAIP key confirmed inside): thermal replay, time split, animated replay, share card, airspace and terrain (beta), speed to fly, weather; 238 unit tests. Before it 0.1.23 (`test-23`, commit 48da921): Wave 1 (see section 11). Before it 0.1.21 (`test-21`, commit a5b56f4): Wave 0 foundations (settings and pilot profile with polar, screen router, flight file v2, take-off/landing/thermal events, voice engine, single-finding view), 72 unit tests. Before it 0.1.16 (`test-16`, commit b1ed499): goal and goal horizon, wind, Map page, SOS. Before that 0.1.14 (`test-14`): Thermal and Glide pages, vario sound, crash-safe recording. Before that
 0.1.12 (`test-12`): Bento in-flight, debrief and strap pairing screens. A push that changes only docs still makes a
 new build number with the same app. Before it, 0.1.9 (`test-9`, commit cc31ec8): Bento home screen, bold font fix, new icon. He said on 22 Dec 2026 that usage and cost are not a concern: do whatever it takes. He had trouble downloading from the Releases page on his phone; sending the .apk
 file straight into the chat (SendUserFile) worked as a fallback. Test builds are signed with `keys/test.keystore`
@@ -301,8 +301,8 @@ Gradle wrapper in the repo; use Gradle 8.9 or later. `gh api` (REST) reads Actio
 5. **Public release**, then the coaching layer once measurements have been checked against
    real flights.
 
-His Kenya tours (18 to 29 January and 1 to 12 February 2027) are a natural source of test
-flights.
+His Kenya tours (January and February 2027) are not happening (owner, 31 Dec 2026), so they are no source of test
+flights. The first real test is his own phone on the ground and then a flight near home.
 
 ## 11. Immediate next steps
 
@@ -879,9 +879,47 @@ the four pieces left; one chat, medium effort, no workflow). Everything in `docs
   a paraglider app cannot be. He has not decided; if he says go, start with (1) OGN/SafeSky upload and (2) traffic
   from a Bluetooth FANET/FLARM device (Garud already reads Bluetooth varios in `record/ExtVario.kt`).
 
-**Chat 22, 31 Dec 2026:** the owner said "forget flarm and fanet thing": FLARM / FANET, OGN and SafeSky are dropped, do not raise them again. He asked for a catch-up and wants to keep building; waiting for his pick of the next piece (8.6 languages, 8.5 Pro, 8.8 iPhone groundwork, or a second review of 8.3).
+**Chat 22, 31 Dec 2026 (owner: "kenya tour isnt happening, everything remains free for now, build as much as you can wave 8 by yourself without asking me again").**
+- **Owner decisions:** FLARM / FANET, OGN and SafeSky are dropped ("forget flarm and fanet thing"): do not raise them
+  again. The Kenya tours of January and February 2027 are **not happening**: no test flights from them. **Everything
+  stays free for now**: 8.5 Pro is not built and is not to be offered again until he raises money. He does not want to
+  be asked before each Wave 8 piece: build, then report.
+- **8.8 iPhone groundwork, built** (`docs/specs/8.8.md`): new `:shared` Kotlin Multiplatform module with the flight
+  model, the flying maths, the IGC code and the translation table, about 5,500 lines, compiled for Java (the app),
+  native Linux (run in CI as the proof that it needs no Java) and declared for iPhone. Java calendar and formatting
+  classes replaced with plain Kotlin (`UtcTime`, `zeroPad`).
+- **8.6 languages, mechanism and German built** (`docs/specs/8.6.md`, read it before touching texts): every text goes
+  through `tr("English")`; a language is one file in `app/src/main/assets/lang/`; Settings has a Language section
+  ("Phone" or a language; the app restarts to change, never during a recording); plurals are two texts (`trn`);
+  dates and the voice follow the language. **German is complete** (3,017 texts, by Claude, not yet read by a
+  German-speaking pilot). A phone set to German now opens Garud in German.
+- **Rule for new code from now on:** write texts as `tr("...")` with `{0}` for values (or run
+  `python3 tools/l10n/wrap.py wrap`, which marks them), never glue a sentence from pieces, and use `trn` for counts.
+- 910 unit tests (7 new in `LanguageTest`), 6 shared tests on Java and native, lint 0 errors. Checked as pictures in
+  German: Thermal, Glide, strap, welcome. **Not checked:** any other screen in German, the language switch and restart
+  on a phone, the German voice.
+- Build tools this chat: as before (`/opt/android`, the mirror init script). The first native build downloads the
+  Kotlin/Native compiler to `~/.konan` (a few minutes); `gradle.properties` has
+  `kotlin.native.ignoreDisabledTargets=true` so the iPhone targets do not fail the build on Linux.
 
-**Next (chat 22):** wait for the owner. His phone report on 0.1.84 to the 8.3 build, fixes first; the two email
+**Next (chat 23): carry on with Wave 8 without waiting for the owner** (his standing word, above), then report to
+him in a few lines:
+1. **French, Italian, Spanish, then Norwegian** language files. Read `tools/l10n/numbered.txt` (3,146 numbered
+   English texts), write "N|translation" lines in batches of about 600 into scratch files, build each file with
+   `python3 tools/l10n/merge.py tools/l10n/numbered.txt fr <files>`, run `LanguageTest`. Leave out the lines 8.6.md
+   lists as left in English (in German these were 16, 44, 212 to 224, 229, 231, 386 to 392, 447 to 457, 620 to 635,
+   702 to 718, 789, 1241, 1242, 1338 to 1341, 1853 and a few names). Keep the sentence starts that `LanguageTest`
+   checks. Informal address, the terms pilots of that country use. One language is about 45,000 words of output: do
+   one, commit, then the next; hand over again when the chat gets long.
+2. A picture check of more screens in the longest language (German): debrief, logbook, settings sections, the
+   custom boxes, tour. Fix what clips.
+3. Then, smaller: the Atlas site guide and the web pages in other languages (say first whether it is worth it), more
+   of the app into `:shared`.
+4. Still his: phone report (0.1.84 onwards), the two email templates and first sign-in, the CIVL letter, a
+   second-agent security review of 8.3 (offer once), the release steps (Play account, privacy policy page, email
+   sender, Health Connect form).
+
+**Older next line (chat 22), replaced above:** wait for the owner. His phone report on 0.1.84 to the 8.3 build, fixes first; the two email
 templates and first sign-in (8.4) are still open; his answer on the FLARM / FANET routes; then by his word 8.5 Pro
 (needs free against paid), the CIVL letter, 8.6 languages, 8.8 iPhone groundwork. Work as before: one chat, medium
 effort, no workflow unless he asks.

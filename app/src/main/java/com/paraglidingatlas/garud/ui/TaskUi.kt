@@ -194,7 +194,7 @@ private fun FinalGlideTile(tl: TaskLive, margin: Double) {
                     } else {
                         Text((if (a >= 0) "+" else "") + u.height(kotlin.math.abs(a)), color = if (a >= 0) c.tx else c.warn,
                             fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                        Kicker((if (a >= 0) "above" else tr("short of")) + tr(" goal + {0}", u.height(margin)) + if (!tl.hasWind) tr(" · no wind yet") else "")
+                        Kicker((if (a >= 0) tr("above") else tr("short of")) + tr(" goal + {0}", u.height(margin)) + if (!tl.hasWind) tr(" · no wind yet") else "")
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {

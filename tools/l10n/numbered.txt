@@ -1,0 +1,3146 @@
+Recovered a flight that was cut short
+Recording resumed after Android stopped it
+Accounts are not set up in this build.
+No signal. Try again when the phone is online.
+Too many codes were asked for just now. Wait a few minutes and try again.
+Sign-in by email is not open to every address yet. Garud works without an account.
+Too many tries. Wait a few minutes.
+That code is wrong or too old. Check it, or ask for a new one.
+That email address was not accepted.
+New accounts are closed for now.
+You were signed out. Sign in again.
+Your room in the cloud is full.
+The cloud service is full for now. Your flights stay on the phone.
+Some files could not be removed yet. Try again in a moment.
+The service refused ({0}).
+Bearer {0}
+Ground
+ above ground
+flight level {0}
+Other
+Restricted
+Danger
+Prohibited
+Airway
+Alert area
+Warning area
+Protected area
+Gliding sector
+ACC sector
+Sport area
+Low overflight restriction
+VFR sector
+FIS sector
+Airspace
+Unnamed
+Inside airspace: {0} ({1})
+Inside airspace: {0}
+from ground
+at your height
+Airspace {0}: {1}, 
+under 100 m
+under 100 metres
+No OpenAIP key
+Garud/{0} (Android)
+OpenAIP refused the key (HTTP {0}). Check the key in settings
+OpenAIP answered HTTP {0}. Try again later
+Auto
+old ({0})
+QNH old
+No barometer: GPS height
+Auto: set from GPS on the ground
+Take-off {0} m
+No take-off height set: Auto
+Location is off: turn it on to keep recording
+No GPS fix for {0}
+No GPS since the recording was picked back up
+Barometer stopped: climb from GPS
+Added 1 flight
+Added {0} flights
+, {0} already here
+1 could not be read
+{0} could not be read
+a name too long or empty
+an absolute path
+a name with odd characters
+a path that leaves its folder
+Too many files for a Garud export.
+Not restored: the zip has {0} ({1}).
+Not restored: {0} is larger than Garud ever writes.
+Not restored: a flight folder has an odd name ({0}).
+Not restored: the zip has a path that leaves its folder ({0}).
+Not restored: the zip unpacks to more than Garud can take.
+Not restored: the file is not a zip Garud can read.
+the goal
+readiness check
+readiness checks
+the gear log
+Gear log on this phone kept.
+Battery {0}%
+, about {0} left
+Battery may run out in {0}. Low-power mode?
+{0} copied up
+{0} brought down
+{0} removed from the cloud
+Everything is in the cloud.
+The cloud service is full for now: {0} left on the phone only.
+Your room in the cloud is full: {0} left on the phone only.
+{0} left on the phone only (too big, or refused).
+Waiting for Wi-Fi. Press "Sync now" to copy over mobile data.
+This account no longer exists. Your flights are still on this phone.
+You were signed out. Sign in again to keep copying flights to the cloud.
+Looking at the cloud…
+The sync stopped on a fault. It tries again the next time Garud opens.
+No signal: the sync goes on the next time Garud is open and online.
+The sync stopped: 
+Removing from the cloud…
+Copying up {0} of {1}…
+Bringing down {0} of {1}…
+Copying your settings…
+Sign in first.
+Not while a flight is being recorded.
+The settings in the cloud could not be read.
+There are no settings in the cloud yet.
+Removing your files…
+Your account and everything in the cloud are deleted. Your flights are still on this phone.
+Not recorded on this flight: the lowest g each second is kept from this version of Garud on.
+Beta: a guide, you decide. The phone feels the harness, not the wing.
+unloaded to {0} g
+straight again in {0} s
+no clear recovery in the data
+pulse +{0}
+a surge
+a turn you did not start
+Unloading, then {0}, sink {1} m/s below the moment before
+, while circling
+. Confidence {0}.
+Confidence
+Stress
+Fatigue
+Pulse at launch
+Pulse in rough air
+{0} confidence · {1} flights
+Pulse also rises with altitude, cold, heat and the season, not only with nerves.
+on the ground
+ over resting
+{0} {1} over the last {2} flights
+MMMM yyyy
+flights with pulse
+rated flights
+{0}: {1} of {2} {3} so far
+Sample site
+No flights in your logbook yet
+{0} in 90 days
+First flight in {0} days: ground handle first and pick a calm hour
+New wing since your last flight: {0} on it so far
+New wing: {0} on it so far
+Wing changed since your last flight (that was on {0})
+First time at this site: get the site briefing
+{0} days ago
+Last flight {0} · {1} flight, 
+Last flight {0} · {1} flights, 
+Sample goal
+Sample task
+Sample launch
+Sample start
+Sample TP1
+Sample ESS
+Sample airspace
+, pulse {0} bpm
+Best climb
+%+.1f m/s averaged over a minute from %s m%s.
+Pulse peak
+{0} bpm at {1} m above landing
+, while low. Worth replaying how that low point developed.
+Longest glide
+%.1f km at about 1:%d, losing %d m.
+The file is empty.
+Too large for an IGC file.
+Not an IGC file.
+No date line (HFDTE) in the file.
+No valid track points.
+No track points (B records).
+Too short to be a flight ({0} points).
+Could not open the file.
+Could not save it: phone storage full?
+Atlas site
+Saved place
+From your logbook
+take off
+Take-off at {0}
+No flights here yet
+1 flight, {0}, in {1}
+{0} flights, best {1}, last in {2}
+No signal: showing the last forecast
+No forecast yet: it needs signal once
+Garud
+Set the date
+Overdue
+Due today
+Due in {0} or {1}
+Due in {0}
+Due in {0} of flying
+1 day
+Wing
+Line check
+Harness
+Yearly check
+Reserve
+Repack
+Inside your limits
+Close to a limit
+Care
+Outside your limits
+Readiness {0} today
+, lower than usual
+{0}: no forecast
+Thermals {0}, your limit {1}
+Cloud base {0} above take-off, your limit {1}
+Rain chance {0}%, your limit {1}
+{0} {1}, your limit {2}
+Wind at 
+Thermals
+Cloud base
+Rain chance
+Wind
+Gusts
+Gust spread
+Wind at 1500 m
+No hours left to judge {0}
+Nothing inside your limits {0}
+Best {0} {1}, {2}
+Samsung Health
+Garmin Connect
+Oura
+Fitbit
+Google Fit
+Huawei Health
+Notify for Mi Band
+Mi Fitness
+Zepp
+Withings
+Polar Flow
+Suunto
+Health Connect
+Association of Paragliding Pilots and Instructors
+e.g. APPI Pilot
+British Hang Gliding and Paragliding Association
+e.g. Club Pilot
+Deutscher Hängegleiterverband
+e.g. A-Schein
+Fédération Française de Vol Libre
+e.g. Brevet de pilote
+United States Hang Gliding and Paragliding Association
+Other or none
+Your licence level
+This is a personal logbook made by Garud; check with your federation whether they accept it.
+Forward launch
+Reverse launch
+Top landing
+Slope landing
+Ridge soaring
+Thermalling
+Big ears
+Speed bar
+Cross-country flight
+Flights at a new site
+SIV course
+Spiral dive
+B-line stall or spiral dive
+Rapid descent (B-line stall or spiral dive)
+Page {0} of {1}
+Personal log made by Garud
+PILOT LOGBOOK
+Pilot name not set
+Federation: other
+Federation not set
+Level {0}
+Licence no. {0}
+Instructor or school: {0}
+Made {0}
+Flights
+Airtime
+Longest flight
+Highest altitude
+Cross-country distance
+{0} over the scored flights
+Best cross-country
+First and last flight
+TAKE-OFFS BY SITE
+and {0} more sites
+MANOEUVRES LOGGED
+{0} · first {1}
+Date
+Site
+Distance
+Notes
+No flights yet.
+Skills
+Skill
+First done
+Instructor signature
+Not yet
+Mean wind at take-off
+Gust spread (gust minus mean)
+Thermal strength
+Lowest cloud base above take-off
+Defaults for {0} wings
+All set by you
+{0} set by you, the rest {1} defaults
+Live service not set up yet
+1 point sent
+{0} points sent
+, battery {0}% to {1}%
+Live tracking: {0}{1}
+d MMM yyyy
+d MMMM yyyy
+Wingover
+Asymmetric collapse
+Frontal collapse
+Full stall
+Spin
+Accelerated collapse
+Reserve throw
+Turning {0}°/s with {1} m/s sink for {2} s
+, g not recorded
+Steady {0} m/s sink flying straight for {1} s
+A sharp event, then {0} m/s steady descent with almost no forward speed for {1} s
+peak {0} g
+, avg {0} g
+sink up to {0} m/s
+, avg {0}
+pulse {0} to {1}
+, back within 10 bpm after {0} s
+, not back within 10 bpm in the data
+Location
+Not allowed: Garud cannot record
+Switched off: turn it on in quick settings
+Allowed and on
+GPS accuracy
+No GPS until location is allowed and on
+No fix after 60 s: try under open sky
+Looking for satellites
+± {0} m: give it a minute
+± {0} m: too rough
+Barometer
+None: climb from GPS, slower
+Not reading yet
+Working
+Chest strap
+Connected · {0} bpm
+Connected, no pulse yet
+Not connected: no body data
+ · charging
+Battery
+Level not known
+{0}%{1}: charge before you fly
+{0}%{1}: enough for a short flight
+ · low-power mode on
+Battery plan
+Measured from your first flight{0}
+At your usual rate: about {0}{1}
+Battery saving
+Garud may run with the screen off
+Android may stop the recording with the screen off
+Notifications
+Allowed
+Off: you will not see that recording is on
+Currency
+ (+{0} more)
+Vario
+{0} connected, no data yet
+{0} not connected, phone barometer
+None: phone barometer
+Altimeter
+: get a new one
+{0} to fix
+, {0} to check
+{0} to check
+All green
+PureTrack is not set up in this build yet
+Shared with PureTrack: your device id, name, position, height, climb, speed and battery, only while a real flight is being recorded with this switched on. Anyone viewing PureTrack's public map can see it. Simulated flights are never sent.
+Better than usual
+Usual
+Worse than usual
+Sleep
+Reactions
+Pulse and variability
+Keep the first flight short and simple.
+Do the breathing routine before launch.
+Pick a calm window and land early.
+Normal day. Fly your plan.
+from {0}, last night
+quality {0} of 5
+ (usual {0} h)
+ (from {0})
+ (usual {0} ms)
+variability {0} ms
+Building your baseline ({0} of {1})
+{0} ms, {1} lapse
+{0} ms, {1} lapses
+, {0} false start
+, {0} false starts
+Take-off
+Landing
+Thermal {0}
+Garud crash report\n
+Time: 
+App: 
+Android: 
+Phone: 
+Recording: 
+Thread: 
+TEST ONLY. 
+Landed safely at {0}.
+Near {0}.
+Position: {0}.
+Altitude {0}.
+Sent from Garud.
+Talk it through
+With an instructor or a pilot you trust: what happened, and what you would do next time.
+Ground handling session
+Time with the wing on the ground brings back the feel for it.
+Calm-air flights at a familiar site
+Morning or evening air, at a site you know well.
+Short local flights in light thermals
+Stay near take-off and the landing field.
+Back to your normal flying
+When your confidence ratings are back near your usual.
+Most pilots have a scare at some point. Go at your own pace; an instructor can help you set the steps.
+{0} of {1} steps done
+Your usual confidence {0} of 5 ({1}).
+No rated flights before the scare.
+After
+Since the scare
+No rated flights since the scare yet.
+Your ratings are back near your usual.
+Your ratings are still below your usual. That is fine: take the time you need.
+No readiness check today
+Readiness check done
+Readiness {0} of 100
+That is as many as the service keeps. Remove one first.
+The pilot took this flight back.
+This pilot is no longer in the group.
+This group no longer exists on the service.
+The service said no ({0}). Try again.
+Waiting for signal
+The guide's group does not list this phone. Leave and join again.
+The service is full for now: some flights were not sent.
+All parts as usual. Fly your plan.
+Sleep was short: keep the first flight simple.
+Reactions a little slower than usual.
+Good patience here: you stayed with the weak climb until it turned on.
+You left this climb 300 m below the others. Next time take it to the top before the crossing.
+Centres well, both directions
+Sample guide
+Kerio View (sample)
+Post
+Story
+Power lines
+Rotor
+Turbulence
+Cloud suck
+Wildlife
+Restricted area
+Crops
+Take care
+version must be positive
+no regions
+region ids repeat
+site ids repeat
+region without a name
+countryCode must be two letters: {0}
+site without any position
+site without a name
+radiusKm out of range
+position out of range
+link is not https: {0}
+TEST ONLY, not a real emergency. 
+SOS from Garud: I need help (paragliding).
+\nPosition: 
+ min old)
+\nAltitude: 
+\nPosition: not known (no GPS fix).
+\nSent 
+Task
+Imported task
+Scanned task
+Terrain: Mapzen Terrain Tiles on AWS (SRTM, GMTED and others)
+Join my Garud group
+Crash detected
+Needs pickup
+No update
+Flying
+Landed OK
+Picked up
+On the ground
+No update yet
+{0} s ago
+{0} min ago
+{0} h ago
+crash detected
+needs pickup
+Alert: 
+Tour: 
+Sample group: Kerio Valley
+Amani (sample)
+Wanjiru (sample)
+Tom (sample)
+Leila (sample)
+Pilot
+No group with that code. Check it with the guide.
+The service did not accept this phone. Leave and join again.
+Tour group
+Could not make a free code. Try again.
+A code has 6 letters and numbers, for example K7P2QX.
+Type your name, so the guide knows who you are.
+Your pulse was calmer on the later flights than on the first ones.
+Your pulse ran higher on the later flights than on the first ones.
+Your pulse stayed at about the same level through the tour.
+A pilot
+About the tour
+You may publish this with my first name.
+Please keep this private; do not publish it.
+The tour{0} is over. Thank you for flying with me. 
+In Garud, open Tour, then My tour report: your flights, your progress and your best flight are there, 
+and you can send me a few words on how it was.
+Kerio View
+Kerio Valley, sample tour
+No thermals
+Weak
+Moderate
+Strong
+Looks flyable
+Windy
+Gusty
+Rain likely
+just now
+{0} min old
+{0} h old
+{0} days old
+Sample flights never count for trophies.
+Trophies wait until the conditions at take-off are checked.
+This flight's positions came from a mock location app, so it does not count for trophies.
+Flights in the sample tour group never count for trophies.
+No part of this flight counts for trophies: it looks like a ride up, a short hop or a drive.
+From your history: a flight on {0}
+A flight on {0}
+Logged in your ground log on {0}
+A Good Call on {0}
+Signed in your licence logbook on {0}: 
+Set on {0}
+This flight started outside your limits
+, so it does not count for trophies.
+1 site
+ and 1 more
+ and {0} more
+Found in your history: 
+Before you fly
+In the air
+After landing
+Over months
+Start, pre-flight check and armed mode
+Start flight on home. The check runs first when it is on.
+SOS and your SOS contact
+Calls for help with your position, from home and in flight.
+Crash detection (beta)
+Off until you switch it on in Settings.
+Airspace and terrain (beta)
+Warnings in flight; save the map for an area before you go.
+Go or no-go, your limits, flyable for you
+The forecast against the limits you set.
+Currency check
+How recently you flew, in the pre-flight check and on home.
+Live tracking, retrieve and PureTrack
+Your position for your retrieve while you fly.
+Weather
+Wind and the thermal window for your site.
+Site guide with its hazards
+Take-offs, landings and hazards of the Atlas sites.
+Readiness and breathing
+A short check of sleep and reactions, and a calm breath.
+Gear log and reserve repack
+Your wing, harness and reserve, and when each is due.
+Logbook, import and backup
+Every flight, your vario's files and a backup you keep.
+Return after a scare
+"I had a scare" on the debrief, and a plan back.
+Tour mode
+Join your guide's group on a tour.
+Findings
+Short notes on what happened in a flight, and when.
+Replay and share card
+Play a flight back and make a picture to share.
+Thermals and centring
+Each thermal of a flight, where the lift was and how you centred.
+Thermal assistant
+The Thermal page shows where the lift was while you circle.
+Time split
+How a flight split into climbing, gliding and the rest.
+Monthly stats
+Your flights, hours and sites month by month.
+Stress map and tensest moments
+Where your pulse rose in a flight, on the map.
+Your ratings and your pulse
+How your own ratings compare with your pulse.
+Fear and confidence trend
+How your rated flights felt, over months.
+Speed to fly
+The speed for your glides, on the Glide page and the debrief.
+Cross-country score and XContest
+The score of a flight, the season score and the upload.
+Tasks and final glide
+Set a task; the final glide shows in the air.
+Choose your flight pages
+Which pages you see in the air, and in what order.
+Voice announcements
+Garud says take-off, landing and more out loud.
+Drink and fatigue reminders
+A reminder to drink, and one after hours in the air.
+Low-power mode
+Longer flights on one charge.
+Bluetooth vario
+Your vario's pressure and sound through Garud.
+Watch or ring
+Sleep, pulse and variability from your watch or ring.
+Manoeuvres and SIV log
+Big ears, spirals and the rest, tagged on your flights.
+Licence logbook
+Your licence skills, signed off as you go.
+Glove and sunlight mode
+Bigger buttons and high contrast in flight.
+Progress and trophies
+What you have done, with the date and the flight.
+Atlas passport
+A stamp for each Atlas site you fly.
+Good Calls
+Days you decided not to fly, and why.
+Ground log
+Ground handling, reserve practice and gear checks.
+not JSON
+introductions is not a list
+introduction {0} is not an object
+{0}: unknown feature
+{0}: a day-one feature is never introduced
+{0}: unknown trigger "{1}"
+{0}: atLeast must be positive
+{0}: unknown stage
+{0}: two introductions for one stage
+{0}: needs a title and a text in English
+{0}: an em-dash
+{0}: an exclamation mark
+{0}: a link that is not https
+{0}: unknown placeholder {1}
+{0}: screen "{1}" is not one an introduction may open
+{0}: unknown screen placeholder {1}
+New
+Earns nothing
+Green items only
+Green and amber items
+Held until the incident steps are done
+Waits for the conditions at take-off
+Sample: never counts
+Mock location: never counts
+From your history
+Imported within 92 days
+Recorded with Garud
+Reserve throw logged
+Scare marked
+Crash alarm went off
+Reserve clinic
+Simulator or zip line
+Throw on an SIV course
+"Know your handle" drill at home
+Reserve practice
+Ground handling
+Walked down
+Gear check
+Wind too strong
+Wind off the slope
+Strong thermals
+Overdevelopment
+Low cloud
+Rain or showers
+Rough air reported
+Others struggling
+Busy launch
+Not feeling right
+Tired
+Not flying today
+Waited, packed up
+Ground handled
+Came back later
+Conditions changing
+Getting rough
+Tired or cold
+Felt uneasy
+Getting late
+Busy air
+Conditions at take-off not checked yet
+Conditions at take-off unknown
+Take-off {0}: {1}
+Furthest
+Pre-flight check
+Readiness check
+Rated how it felt
+{0} {1} {2} of {3} flights, up from {4} of {5} last season.
+{0} h {1} min
+{0}: {1} of {2} site
+{0}: {1} of {2} sites
+Atlas passport: {0} stamp
+Atlas passport: {0} stamps
+{0} year ago today
+{0} years ago today
+Flown
+Under 3 minutes, or under 50 m of height and 1 km of track
+A ride up: ended 100 m or more above take-off without a dip
+A minute or more without a break above 110 km/h
+Within 30 m of the ground for most of it, mostly at 60 km/h or more
+Craft
+Judgement
+Journeys
+an em-dash in the text
+a link that is not https: {0}
+no version
+no rules
+rule {0} is not an object
+rule {0} has no id
+{0}: id used twice
+{0}: metric "{1}" is not in the vocabulary
+{0}: metric "{1}" is on the deny list
+{0}: unknown scope
+{0}: missing or unknown grade
+{0}: unknown each
+{0}: tiers must be positive and rising
+{0}: rev must be 1 or more
+{0}: unknown shelf
+{0}: no shelf
+{0}: each skill needs licence_skill_signed
+Student
+New pilot
+Club pilot
+Cross-country pilot
+Competition pilot
+a flight
+ground handling
+a gear check
+reserve practice
+a walk down
+a site briefing
+a Good Call
+Active weeks this season: {0}
+A week counts with any one of: a flight not outside your limits, {0} minutes of ground handling, 
+a gear check, reserve practice, a site briefing or a Good Call. An empty week takes nothing away.
+Paused for {0} since {1}. Nothing is lost while you are away; 
+the count carries on when you are back.
+This week: 
+10 ground handling sessions
+10 hours of ground handling
+Reserve throw practised (clinic, simulator or SIV)
+"Know your handle" drill, 3 times
+An SIV course
+A full gear check
+Personal limits set or reviewed
+Briefings of 3 Atlas sites read
+3 Good Calls, each with a reason
+10 flights rated in the debrief
+14 mornings with a readiness check
+Done 
+Gained {0}
+In reach of goal
+Last thermal {0}
+Level
+Climbing {0}
+Sinking {0}
+Goal {0}, out of reach
+arrive {0} above
+arrive at goal height
+Goal {0}, {1}
+Score {0}
+ flat triangle
+ FAI triangle
+Wind calm
+Wind {0} from {1}
+{0} Tap the battery.
+Battery may run out in {0}.
+one minute
+two minutes
+Crash detected. Cancel within {0}
+Alert cancelled
+Crash alarm stopped
+Crash alarm
+Crash detection (beta): the countdown and the alert
+I'm OK
+TEST: crash detected
+Alert at zero unless you tap I'm OK
+TEST: crash alert
+Crash alert
+{0}: no alert was sent online.
+Sending the alert to your live link…
+No signal. Trying to send the alert every 30 seconds.
+The live service refused the alert. Trying again.
+TEST alert sent to your live link.
+Alert sent to your live link.
+Could not send the alert online.
+Vario lost, using phone
+Vario lost, climb from GPS
+Bluetooth is off
+Bluetooth permission needed
+xc tracer
+Search failed ({0})
+Device not found
+Could not open the serial link
+This device sends no vario data Garud can read
+Recording resumed
+Scan failed ({0})
+Heart rate strap
+Live · not set up
+Live
+Live · no signal
+Live · {0} queued
+Not sending
+Sending: {0} points this flight
+No signal: {0} points waiting
+PureTrack refused this app's key. Points are kept.
+Flight recording
+Recording problems
+Recording stopped by Android: open Garud to continue
+Your flight so far is kept. Open Garud within 15 min to carry on in the same flight.
+Tap Land and save again within 5 s to save
+That was not a flight, so nothing was kept. Disarm here or in the app.
+Disarm here or in the app.
+Open the app to stop and save.
+Disarm
+Land and save
+Still armed: recording starts at take-off
+Garud is armed: recording starts at take-off
+Garud is recording your flight
+Android did not allow it while Garud was in the background
+location is not allowed for Garud
+Armed for 4 h without take-off: stopped
+Saving the last flight
+Picking the recording back up
+Could not start recording: {0}
+Could not carry on the recording: {0}
+Still saving the last flight. Try again in a moment.
+High for 20 minutes. Drink and check your hands are warm.
+{0}. Check how tired you are.
+Drink
+1 hour
+Outside saved airspace area
+Airspace data is {0} days old
+No airspace saved for this area. Save it on the Goal screen.
+Terrain close
+Terrain close ahead
+Landed
+Garud voice test. Climbing two point one.
+Final glide
+Start open
+Start: you are in the cylinder
+Start
+Goal
+End of speed section
+Turnpoint {0} reached
+Tour group alerts
+Crash, SOS and pickup requests from pilots in your tour group (beta)
+Tour group (beta): do not rely on it
+Check the email address.
+Type the code from the email: digits only.
+No browser on this phone could open the page.
+Remove this page from the web?
+{0}, {1}. The link stops working for everyone who has it. The flight stays in your logbook.
+Flight
+Remove from the web
+Keep it
+Sign out on this phone?
+Copying to the cloud stops. Your flights stay on this phone and in the cloud, and you can sign in again at any time.
+Sign out
+Stay signed in
+Delete your account and everything in the cloud?
+Every flight copy, your settings copy and your flight pages on the web are removed for good, and the account is closed. 
+The flights on this phone stay. This cannot be undone.
+Delete it all
+Keep my account
+Not deleted yet. 
+Settings
+Account and cloud
+You do not need an account
+Garud works fully without one. An account keeps a second copy of your logbook in the cloud, so a lost or new phone gets your flights back.
+Copied after you sign in: every real flight as the export zip keeps it (track, data, notes, voice notes), and, if you leave it on, your settings, gear log, places and tasks. 
+Stored in the EU, private to your account: no other pilot can open it. Live tracking links and tour groups are not copied.
+No flight or setting is sent before you sign in. The flights and settings on this phone are copied into the account you sign in to. 
+You can delete the account and everything in the cloud at any time, here or on the web.
+Your email
+Garud emails you a one-time code. No password.
+Code sent to
+The code from the email
+digits
+It can take a minute and may land in spam. Ask for a new one if it does not come.
+Working…
+Send me a code
+Sign in
+Send a new code
+Use another email
+Signed in as
+Not copied yet
+{0} flights
+ in the cloud
+ · last copied {0}
+Sync now
+How it copies
+Only on Wi-Fi
+Mobile data is not used, except for "Sync now"
+Mobile data is used too
+Copy my settings too
+Settings, SOS contact, gear, places, tasks
+Only flights are copied
+Copies when Garud is open, never while a flight is being recorded. A flight you delete here while signed in is removed from the cloud at the next copy. 
+Sample flights are never copied.
+Get my settings from the cloud
+Your flight pages on the web
+On the web until {0}
+Open the page
+Delete my account and cloud data
+Deleting removes every copy in the cloud and closes the account. Flights on this phone stay. The same can be done without the app:
+Open the account page on the web
+Your account
+Sign in (optional)
+Signed in. Your flights are copied to the cloud when Garud is open.
+A second copy of your logbook in the cloud, for a lost or new phone. Garud works without it.
+Send to retrieve
+Need pickup
+An alert from this phone is still open. Cancel it first, then tell your guide how it went.
+No signal yet: Garud keeps trying to tell your guide.
+Your guide sees: {0}. 
+Tell your guide how it went. 
+Saved
+Too short or not recorded. Hold the phone near your mouth and try again.
+The microphone would not start. Try again.
+● Recording · {0} s left · tap to stop
+Microphone not allowed, so no note was recorded. You can allow it in the phone's app settings.
+Up to 20 seconds. Garud asks for the microphone once, only to record your notes.
+Up to 20 seconds, pinned to the moment.
+Add voice note here
+Record a voice note
+Delete this voice note?
+The recording is removed from this phone.
+Delete note
+Voice notes
+None yet
+Voice notes along the flight
+At landing
+ into the flight
+Say what you noticed while it is fresh: the thermal you missed, how the landing felt.
+Stop
+Play
+Delete
+Just landed
+Position for your driver
+{0} note
+{0} notes
+ Restricted
+ Controlled
+ Other
+Airspace beta: do not rely on it
+Tap an area for its limits
+Tap here to close
+No QNH: it needs signal. Type it from the airfield or weather report.
+No Atlas site or saved place with a height within 500 m.
+No terrain saved here. Save the map for this area on the Goal screen first.
+terrain here
+No position yet: a typed height is kept with where you are. Open the pre-flight check outside, then type it again.
+No position yet: open the pre-flight check outside, then try again.
+In flight
+Set to
+Now {0}
+The barometer gives the height, set from the average GPS height over the first minute with a good fix.
+Set again only on the ground, so the height does not jump with GPS noise in the air.
+QNH, hPa
+From Open-Meteo, 
+Getting QNH…
+Get QNH here
+Sea level pressure for where you are, from Open-Meteo's forecast. Older than 6 h shows old, and a recording then uses Auto.
+Take-off height
+Take-off height above sea level, {0}
+From {0}
+Looking…
+Nearest Atlas site or saved place
+From the terrain map
+Set on the ground before take-off, used for the whole flight. Kept with where you set it: used only when you start within 1 km of it.
+What it changes
+The height on the flight screen and in the voice, glide to goal, back to take-off, terrain and airspace.
+Airspace given in flight levels always uses the standard setting. The IGC file keeps the standard 1013.25 hPa, as the IGC rules require.
+Without a barometer or a Bluetooth vario, the height is GPS height.
+Armed  {0}
+Sim
+Armed
+Recording starts at take-off
+Saves by itself a minute after landing.
+After landing, hold to land and save.
+Stops by itself after 4 h without take-off.
+GPS fix
+Waiting for GPS
+Ground speed
+Start now
+Hold to disarm
+Arm on launch, not before the lift or the drive up.
+Could not start
+Open Garud and start again. If it happens again, check location and battery saving for Garud.
+Recording
+Off for Garud: recording keeps going with the screen off
+On: Android may stop a recording
+Battery settings
+Fix battery saving
+Pre-flight check before a flight
+GPS, battery and strap checked before Start
+Stop by itself after landing when armed
+Saves a minute after landing; a flight started by hand never stops by itself
+Simulated flight, armed
+Settings restored.
+No settings were in the cloud copy.
+SOS contact is now {0}.
+Could not write the zip. Try another place, or free some space.
+Could not read that file.
+Your flights
+Backup and export
+Exporting
+Starting…
+1 flight
+Restoring
+Reading the zip…
+{0} flights read
+Nothing restored
+Restored
+. Settings restored.
+Not done
+Export all
+One zip with every flight as Garud keeps it (track, IGC, data, notes, voice notes), your settings 
+without keys or tokens, the gear log, saved places, readiness checks and saved tasks. 
+Keep it on a computer or a cloud drive.
+Include sample flights
+The invented flights go in too
+Left out
+Export all flights
+Restore from a zip
+Adds the flights from a Garud zip that are not on this phone yet. A flight already here is never changed.
+Restore settings too
+Settings from the zip; places, tasks and readiness checks added, gear only if empty here
+Off: settings stay as they are
+Android backup
+Android's own backup keeps your settings, saved places, saved tasks, the gear log and readiness checks, 
+and moves them to a new phone. It does not keep flights: Android allows only 25 MB per app.
+To keep your flights, export the zip. Live tracking links and tour groups are not backed up.
+Import flights (IGC files)
+Bring in flights from XCTrack, SeeYou Navigator, Flymaster and other varios. Export every flight as one zip.
+Set: Garud may run with the screen off
+Not set yet
+Android should not stop a recording to save battery.
+Android may stop a long recording with the screen off. A stopped recording is picked back up when you open Garud, with a gap.
+Samsung
+Settings > Battery > Background usage limits > Never sleeping apps: add Garud.
+Other phones
+Some phones call it App battery usage or Battery optimisation; the choice is the same.
+Open battery settings
+Open Garud's app info
+Garud uses the battery only while recording or armed.
+Low power?
+Battery may run out. Tap for low-power mode
+Battery {0} percent
+, low-power mode on
+GPS every 2 s instead of every second (the IGC file stays valid), live points every 60 s at least, the map uses only tiles already on the phone, and the flight screen is dimmer. Crash detection keeps working but reacts a little slower.
+On for every flight until you turn it off
+Off
+Garud measures the battery in flight and, from your first flight on, says before take-off how long it should last.
+In flight the top row shows the battery and the time left. At 20% and 10% you see and hear it once each. 
+If the battery may run out within 2 h or before sunset, Garud offers low-power mode once.
+Send to PureTrack
+While a real flight is recorded
+Device id
+Add this id in your PureTrack account (Add tracker) so your flights show under your name. 
+Positions go at your live-tracking interval and wait on the phone without signal.
+PureTrack is the live map retrieve teams and competitions watch. It needs a key for the app, which this build does not have yet.
+At your usual rate a full battery lasts about {0} ({1} flight).
+At your usual rate a full battery lasts about {0} ({1} flights).
+Today
+Your flight
+Start flight
+Readiness
+Pulse
+Variability
+Thermal window
+Focus
+Checklist
+Breathe
+This month
+Last flight
+Strap
+Tour
+Progress
+Morning
+At launch
+Reserve pin
+Helmet on
+Radio on
+Strap on
+Body and air
+Good to fly
+Ready when you are
+Body rested. Air works best from 12:00. (sample)
+Readiness needs a few mornings of strap data.
+No flights yet
+Latest flight · {0}
+Go flying
+Nice flight
+Time
+Avg pulse
+Open debrief →
+Simulated flight
+GPS · barometer · strap
+ · {0}/{1} checks
+Start\nflight
+Simulated
+Ready
+6 above your week · sample
+Tap to check
+Looking for the strap
+Connect a strap
+A bit high · breathe out
+Calm
+Pulse · demo strap
+Pulse, live
+ bpm
+▲ 5 vs usual (sample)
+From your last flight
+Wind at launch · sample
+Gusts 18 · within limits
+No forecast yet. Set a goal or allow location, with signal.
+Wind NE
+Thermals today · sample
+Base 3 200 m
+No forecast yet. Tap to load it.
+Focus today
+Pulse peaked at {0} last flight. Keep it under 130 on launch.
+Keep your pulse under 130 on launch. Breathe out on the run.
+Before launch · {0}/{1}
+Breathe in
+Hold
+Breathe out
+Calm down
+4 in · 4 hold · 6 out
+Last flight · sample
+ · {0} bpm
+Demo strap
+Searching…
+Not connected
+Tap to set up
+best 12:00–15:30
+Airtime, 30 days · {0} flight
+Airtime, 30 days · {0} flights
+Back
+Calm down · 4 in, 4 hold, 6 out
+Breathing
+How long
+Tick sound
+A soft tick at each change
+Vibration
+A short buzz at each change
+Again
+Connect a strap to see your pulse before and after.
+Done
+Breath {0} · {1} left
+{0} bpm
+Breathing circle
+Well done
+Pulse {0} → {1} bpm
+in · hold · out
+Pulse at start {0} bpm
+Fear and confidence
+Loading…
+Over your flights
+Not enough flights yet
+A guide, you decide. Sample flights do not count.
+Sample data: invented flights, to show the screen. Rate your flights after landing to see your own.
+Trends
+{0} Pulse at launch is read over your resting pulse that day when it is known.
+Nothing is said from fewer than {0} flights. Ratings: your last {1} rated flights. 
+Pulse: your last {0} flights with a strap.
+How it felt
+Had a scare? Open the flight's debrief and tap “I had a scare”. A step-by-step plan back to your normal flying shows here.
+Recent flights
+Last flight: {0} bpm over your resting pulse
+No rated flights yet. Rate a flight on its debrief.
+No flights with a chest strap yet.
+{0} over your last {1} flights. Tap a flight to see it.
+confidence {0}, stress {1}, fatigue {2}
+launch {0} bpm
+rough air {0} bpm
+Not rated
+Return after a scare · flight of {0}
+All steps done
+not done
+Done {0}
+Before and after
+Remove this plan
+Remove the plan?
+The scare mark and the ticked steps are removed. The flight stays in your logbook.
+Remove plan
+I had a scare on this flight
+Opens a step-by-step plan back to your normal flying
+\nGarud detected a likely crash.
+{0} seconds to the alert
+seconds to the alert
+Your phone felt a hard impact and has been still since. If you are fine, tap I'm OK.
+Position %.5f, %.5f
+SOS text (TEST ONLY)
+SOS text
+Hold to text {0}
+No emergency contact saved. Share the position with any app, or call 112.
+Share position with any app
+Call 112
+Garud cannot send texts by itself: you or a passer-by press send. It does not alert rescue services.
+Beeping every 10 seconds so you can be found, until I'm OK.
+TEST: SIMULATED CRASH
+CRASH DETECTED
+Crash detection
+Alarm after a hard impact and no movement
+Impact
+Countdown
+After take-off, an impact over {0} g followed by 45 seconds of stillness (within 3 minutes) starts a loud alarm 
+and a {0} second countdown. If you do not tap I'm OK, the alert goes to your live link (when the 
+live service is set up), the SOS text to your contact opens ready to send, and the phone beeps every 10 seconds.
+It does not call rescue services or send texts by itself. It can miss a crash and can go off by mistake. 
+While recording it reads the accelerometer about 50 times a second: a little more battery.
+Notifications are off for Garud. I'm OK from the lock screen needs them: allow notifications, or 
+open the app to stop the alarm.
+Allow notifications
+I'm OK from the lock screen needs notifications on for Garud.
+Test the alarm
+Simulate a crash
+Simulated flight started. The crash comes in about 30 seconds.
+Turn crash detection on first.
+Not while a flight is recording.
+Simulate a crash starts a simulated flight that crashes about half a minute in, so you can see the whole 
+chain. The alert is sent as TEST and the SOS text starts with TEST ONLY. Real flights are never simulated.
+{0}: the alarm and the SOS text work, no alert goes online.
+ left out
+Cut the recording here
+Recording cut at {0}. The logbook, gear hours and the cross-country score use the part before it.
+Undo the cut
+Too short to cut.
+Forgot to stop after landing? Pick where the flight ended.
+Height through the recording
+Where to cut the recording
+Cut at {0}
+At the last landing ({0})
+Move the mark: keep at least a minute and leave something out.
+The IGC file keeps the full recording
+Cut at {0}?
+Everything after {0} is left out of the logbook, gear hours and the cross-country score. You can undo it here.
+Cut the recording
+Keep it all
+Garud flight {0}.igc
+Garud flight {0}.csv
+Delete this flight?
+The track and heart rate data are removed from this phone. This cannot be undone.
+ Its page on the web is removed too.
+Delete flight
+Logbook
+Debrief
+This flight could not be opened.
+Back to logbook
+Sample
+Max alt
+Sample flight. The track and heart rate are invented, to show what a debrief looks like.
+One finding
+{0} findings
+ · tap one to see that moment
+Confidence low · one flight, no personal baseline yet
+Altitude
+No heart rate was recorded. Connect a chest strap before the next flight.
+{0} – {1} bpm
+Heart rate through the flight
+Average pulse
+Highest pulse
+Variability (RMSSD)
+Whole-flight figure. It only means something next to your own other flights.
+Too few clean beats
+Flight page on the web
+Share IGC track
+Share full data (CSV)
+Landing · {0}
+Imported from {0}{1}. No pulse: the file has none.
+an IGC file
+One
+Two
+Three
+Four
+Five
+Share flight
+No site or wing yet
+Edit
+New for you
+Show me
+Later
+No thanks
+Edit flight
+e.g. Kerio View
+Nearest
+e.g. Advance Iota 2 26
+Your wings
+Also used as the glider in the IGC file you share.
+Conditions, what went well, what to work on
+Save
+Garud needs Bluetooth permission to find a vario. Allow “Nearby devices” in the phone's app settings.
+Connected · climb and pressure from the vario
+Connected, waiting for data
+Connecting
+Looking for varios
+Turn the vario on, in Bluetooth mode
+Phone barometer · {0} saved
+Phone barometer in use
+Climb
+Pressure
+Pressure altitude
+Vario battery {0}%
+Demo mode is on: a simulated flight uses its own invented climb, not the vario.
+Disconnect
+Stop searching
+Connect to {0}
+Search for varios
+Forget {0}
+Found
+Paired · classic Bluetooth
+Bluetooth LE
+ · vario
+Connect
+A vario on classic Bluetooth shows here once paired in the phone's Bluetooth settings.
+What it does
+While the vario is connected, Garud takes its pressure and climb instead of the phone's barometer.
+If it goes quiet for 3 s the phone takes over, and the flight screen says so.
+Works with XC Tracer, BlueFly, Skytraxx, Flytec, Openvario and others that send LK8EX1, LXWP0, PRS, XCTRC, POV or PTAS1.
+{0} connected
+Connecting to {0}
+Searching
+{0} saved, not connected
+Use a vario's pressure and climb instead of the phone's barometer.
+Connect a vario
+The height the flight screen shows. The IGC file keeps the standard setting.
+Altimeter setting
+Used
+Features
+Everything Garud can do
+Demo mode: everything is shown and nothing is marked new. Sample flights never count.
+Nothing is locked. Garud introduces features as you use it, one a day at most; all of them are here from day one.
+Try it in a simulated flight
+Go back to home and press Start simulated flight. It plays a flight with invented data, so you can see every page in the air.
+Turn on demo mode in Settings, then press Start simulated flight on home. It plays a flight with invented data; sample flights never count.
+Every feature, what it does and where to find it.
+Feedback\nApp: 
+\nAndroid: 
+\nPhone: 
+\n\n--- App log ---\n
+Send feedback
+Sent. Thank you.
+Saved. It will be sent when Garud can reach the server.
+Your message
+What happened, what you expected, or an idea
+Leave out names and numbers. Coordinates and phone numbers are removed.
+Include the app log
+Shown below: this is what is sent
+Helps find a fault
+Reading the log…
+This build cannot send yet: your message is kept on the phone and sent once it can.
+Sending…
+Send
+The log is empty.
+The log could not be read.
+Change
+You rated stress {0} of 5. No pulse on this flight to compare with.
+Confidence {0} of 5 · fatigue {1} of 5
+How did it feel?
+Rate it before you look at the numbers. 1 is low, 5 is high.
+Note (optional)
+One line on the flight
+Pick all three to save
+Skip
+Cancel
+Finding {0} of {1}
+Finding
+This finding could not be opened.
+Back to debrief
+{0} into the flight
+No strap on this flight
+{0} minutes around it
+Altitude around the moment
+Climb around the moment
+Pulse around the moment
+‹ Previous
+Next ›
+Map data © OpenStreetMap contributors, SRTM · Map style © OpenTopoMap (CC-BY-SA)
+Share flight pages
+Flight pages
+Pick the pages you swipe through in flight and their order. Task only shows while a task is set. 
+At least one page stays on.
+Switch pages by itself
+Circling opens Thermal, the glide goes back
+Off: pages change only when you do it
+Phone held sideways
+Flight screen sideways, either way round
+Off: the flight screen stays upright
+With the switch on, circling takes you to the Thermal page; 20 seconds into the glide you are back on the page 
+you came from, or on Glide. A page you swipe to yourself is left alone. Sideways turns only the flight screen.
+Preview with sample numbers, circling. Swipe or tap the tabs. No task in the preview.
+Competition setup
+Task, a page of race boxes (time to start, next turnpoint, end of speed, task speed, glide to goal, 
+arrival, altitude, nearest airspace), Thermal, Glide and Map. Change any of it afterwards.
+Reset to the standard pages
+Use the competition setup?
+It replaces your page order and the boxes on Custom 1. Custom 2 and 3 keep their boxes, switched off.
+Use it
+Keep mine
+Reset flight pages?
+Back to the pages Garud started with. The custom pages go back to their standard boxes.
+Reset
+Move {0} up
+Move {0} down
+Edit boxes
+Climb, vario ring or thermal assistant, pulse
+Glide ratio, speed to fly, goal or take-off
+Only while a task is set
+Map with track, goal and airspace
+One huge climb number, 30 s average, altitude
+Climb, height, speed, the way back, time and wind
+1 box
+{0} boxes
+Name on the tab
+Tap a box, then choose what it shows, how wide and how high. Boxes fill the rows in order; the page holds four normal rows.
+Add a box
+Remove
+Earlier
+Box {0}: {1}
+Width
+Third
+Half
+Two thirds
+Whole row
+Height
+Short
+Normal
+Tall
+Shows
+Save and share
+Keep these pages under a name, for example one setup for competitions and one for evening flights. 
+Up to {0}; saving a name again replaces it.
+Name
+Competition
+Save these pages
+My setup
+Saved as "{0}".
+Use
+Send these pages to another pilot
+Close
+Load a setup someone sent
+Paste the message here
+No Garud setup in this text. Paste the whole message.
+Use the pasted setup
+Loaded. Your pages above now follow it.
+Use "{0}"?
+It replaces your page order, the boxes and the names of the custom pages. Save the present pages first if you want them back.
+Now using "{0}".
+ (with a task)
+Choose flight pages
+When circling
+Always
+North up
+North at the top
+Off: track up, the way you fly points up
+On the Thermal page it takes the vario ring's place while you circle; the ring comes back after 20 s of gliding. 
+Always in place of the vario ring on the Thermal page. 
+Off: the Thermal page keeps its vario ring. 
+It shows your last circles from above with the drift taken out, coloured by climb, and where the lift was strongest. 
+The climb number is never covered.
+circle once
+no strap
+below
+no goal set
+no progress
+above goal
+short
+no task
+charging
+about {0} left
+task flown
+since start
+Open
+no start gate
+start opens in
+start is open
+speed section done
+to end of speed
+to goal
+no height to use
+out of glide
+needed to goal
+after the start
+none yet
+average
+none saved near
+Inside
+check height
+within glide
+tight
+{0} min
+Sink
+30 s average
+No boxes on this page yet. Choose them in Settings, Flight pages.
+Choose
+Alt
+Avg
+Spd
+Air
+Glide
+Over T/O
+Arrive
+Next
+Alt set
+Left
+Need
+Last
+Airsp.
+Beta · a guide, you decide
+Flyable for you
+Refresh
+Demo mode: the forecasts are samples.
+Sample forecasts
+Open-Meteo forecast, {0}
+ · updating…
+Loading the forecasts…
+No forecast yet
+No readiness check today: today is judged on the weather and your limits only.
+Reading your places…
+No places yet. Fly once, save a take-off, or open the site guide.
+Your limits
+Beta. Best window and verdict per day from your limits ({0}); readiness counts for today only. 
+A forecast is a model: a guide, you decide.
+No forecast for this place yet
+Give the place a name.
+Those coordinates could not be read. Try 0.6705, 35.5160
+Type the height of the place in metres above sea level.
+Landing field
+Coordinates
+Height above sea level, m
+The glide maths needs the height of the goal itself, not your height above it.
+Save and fly to it
+Save place only
+Trophies (in testing)
+Game check
+What the trophy engine found. Nothing here is shown to pilots yet.
+Looking at your flights…
+Nothing yet. It runs on the ground only, never while recording.
+Run again
+Stage the game judges with now
+Rules
+Version {0}
+Engine started
+Last run
+Running…
+Earned
+Nothing earned yet.
+Waiting
+Held or pending flight {0}
+Ground facts
+SOS contact
+Set
+Not set
+Retrieve contact
+Own limits
+Set by you
+Defaults
+Reserve packed
+{0}, every {1} days
+No date
+Licence skills dated
+Installed
+Unknown
+Flights, newest first
+{0} older flights not listed
+ground fact
+from your history
+rule retired
+Segments: {0} kept
+, {0} dropped ({1})
+ · airtime {0}
+Judged (
+Pending
+Game limits: 
+Game verdict: 
+first flight at a new site
+decision screen before take-off
+landed within 30 min of sunset
+Trophies and learning
+Show trophies
+Progress and trophies shown
+Introduce features as I go
+One card a day at most
+No cards and no "New" marks
+"Your flying", at the top of Settings, sets the order features are introduced in and caps the limits the trophy engine judges with.
+Reset introductions
+Reset introductions?
+Cards you have seen, put off or said no to can come back, one a day at most. Your flights and trophies stay as they are.
+Club
+Comp
+Gear
+Next check
+Nothing dated yet
+Add when the reserve was packed and the last checks below.
+No wing entered yet
+Hours on this wing
+%.0f h before Garud + %.1f h logged
+Real flights only; sample and simulated flights are left out. Make, model and hours before Garud are set in Settings.
+Flying it since (blank: every flight)
+Last line check
+Checked today
+Line check every 100 hours or 2 years, whichever comes first.
+Last check
+Checked once a year: buckles, stitching, back protector.
+Date packed
+Packed today
+Repack every
+{0} days
+Reminders only. Follow the maker's manual and your packer's advice.
+Wing changed in settings
+Is this a new wing?
+The log counts for {0}. Settings now says {1}.
+Yes, start counting from now
+No, just rename
+Until you answer, hours and the line check stay as they were.
+Make
+e.g. Advance
+Model
+e.g. Lightness 3
+New wing?
+Tap to say
+Not set up
+Tap to add dates
+Screen locked. Hold the unlock button to unlock
+Lock the screen
+Glove mode
+Bigger SOS, sound, lock and page buttons
+Volume keys change page
+Up: next page. Down: previous. Only while recording
+Off: they change the volume
+High contrast in flight
+Black and white, for bright sun
+Colour-blind-safe colours
+Blue for lift and calm, orange for sink and tense
+Off: green, orange and red
+Lock the flight screen with Lock in the top row. Locked, only SOS and Hold to unlock work.
+Out of date
+No window
+Needs a forecast
+Reading your logbook…
+Forecast out of date
+No hours left today
+Tomorrow · 
+Go or no-go · beta
+A guide, you decide
+Tap for go or no-go
+Flyable for you: your places, three days
+Wind, gusts, thermals, cloud base and rain you fly in. Go or no-go judges each hour against them.
+Goal: {0}
+Demo mode: the forecast is a sample.
+No place to judge yet. Set a goal, allow location, or open the site guide, and come back.
+Loading the forecast for {0}…
+No forecast yet.
+The saved forecast does not cover today.
+ · best {0}
+Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or 
+currency to think about. Red: a limit broken.
+Readiness, today
+Not checked in demo mode.
+Site guide
+Nothing to flag.
+Sample forecast
+Open-Meteo forecast, updated 
+Hour by hour
+Flyable for you: all your places
+Beta. A forecast is a model, not the air on the hill: a guide, you decide. {0}.
+Tomorrow
+Day after
+Inside all your limits.
+no forecast
+ · limit 
+Landed 
+ · sample
+Landing 
+No position yet. Turn on location and stand where the phone can see the sky.
+Garud needs location permission to mark where you are.
+Set a goal or mark where you are first.
+Type a place
+Name this place
+Before take-off
+Flying to
+No goal set
+Take-off only
+{0} {1} from here
+Clear goal
+The Glide page then shows the way back to take-off. Set a goal to see the goal horizon: whether you reach it, and with how much height.
+Add a goal or landing field
+Finding your position…
+Use where I am now
+Pick on the map
+Type coordinates
+Task: turnpoints, start and goal
+Saved places
+Where past flights landed
+Map without signal
+Save the map for {0} km around {1} while you still have signal. 
+where you are
+Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it.
+Save map for this area
+Long-press to mark a place
+Centre on me
+Warns in flight near controlled and restricted airspace within {0} km of 
+. Data from OpenAIP. {0}. Check the official charts and NOTAMs.
+Save airspace for this area
+Airspace data is
+Saving map tiles: {0} of {1}
+Map saved for {0} km around {1}.
+Saved, but {0} tiles failed. Try again with better signal.
+Delete this call?
+The call at {0} on {1} goes from your list.
+this place
+Keep
+Add a Good Call
+A Good Call is a no-go you log with a reason and a place. One a day and three a week count; every call 
+stays in your list.
+No calls yet. On the go or no-go screen, "I'm not flying today" logs one.
+I'm not flying today
+Demo mode: this call is kept as a sample and never counts.
+Where
+Another place
+Site name
+Or type a name
+What I saw
+In my words
+Cycles getting stronger
+What I decided
+Or in my words
+Packed up at 12
+What I'll watch next time
+The windsock at the landing
+A place and what you saw are needed.
+No place
+Saw: {0}
+Decided: {0}
+Next time: {0}
+The forecast you had said inside your limits for {0}.
+From 18:00 tomorrow: what the forecast said for {0}, looking back.
+The look back needs signal once.
+No forecast values for {0}.
+The forecast for {0}, for learning
+At the time
+Looking back
+Wind aloft
+not given
+A forecast is a model, not the air on the hill. What you saw on the day is the part only you have.
+No-go days logged with a reason
+None logged yet: a no-go with a reason
+1 logged, with what you saw
+{0} logged, with what you saw
+Lines and risers
+Reserve handle
+Full check
+Delete this entry?
+{0} on {1} goes from your ground log.
+Could not save to the phone. Try again.
+Nothing logged yet. Ground handling, reserve practice, a walk down and gear checks go here.
+Logged
+Add to the log
+Demo mode: entries are kept as samples and never count.
+Minutes
+Or type the minutes
+What kind
+What you checked
+Hiked up and chose not to launch.
+Place
+Training slope
+When
+Yesterday
+Landed early by choice
+Kept in your logbook
+Reason
+Wind picking up at the landing
+Save reason
+A reason helps when you read this later.
+Airtime or ground time · season {0}
+Pause for
+Back from {0}
+Southern hemisphere season
+1 July to 30 June
+Season goals · {0}
+Pick up to three things to work on this season, on the ground or in your routine.
+ · chosen in {0}
+Choose a goal
+For {0}s
+No end date: a goal not reached carries into the next season with what it has.
+Garud reads three things from Health Connect, never writes anything, and keeps them on this phone: your sleep sessions (how long you slept last night), your overnight heart rate variability (RMSSD) and your resting pulse. They go into the readiness check before you fly, compared only with your own usual values from the same watch or ring. Nothing is sent anywhere.
+Nothing was allowed. Garud reads nothing from Health Connect.
+Could not open it on this phone.
+Health Connect would not open.
+Checking
+Looking for Health Connect
+Not on this phone
+Health Connect needs Android 9 or later.
+Health Connect needed
+Install or update Health Connect, then link it here.
+Not linked
+Link it to use last night's sleep, variability and resting pulse.
+Linked
+Nothing from last night yet. Wear the watch or ring to bed and let its app sync.
+Last night from {0}
+Get Health Connect
+Link Health Connect
+Read again
+Change or unlink in Health Connect
+What is read and why
+Samsung Health, Garmin Connect, Oura, Fitbit and other apps write to Health Connect: turn sharing on in 
+that app too. Your strap and your watch keep separate usual values, since they measure differently.
+Readiness is beta: a guide, you decide.
+Resting
+Linked: last night from {0}
+Sleep, overnight variability and resting pulse from your watch or ring, for the readiness check.
+Link a watch or ring
+Link a watch in settings
+Use {0} from {1}
+Use last night from {0}: {1}
+Health data
+You can remove Garud's access at any time in Health Connect.
+Location is switched off. Turn it on in the phone's quick settings, then try again.
+Garud needs precise location to record a flight. Allow it in the phone's settings.
+Garud needs precise location to record a flight. Tap Start again to allow it.
+Demo mode on
+Light or dark
+Start simulated flight
+Arrows move a tile, ⤢ changes its size, ✕ removes it. Saved for “{0}”.
+Add a tile
+Reset this layout
+Open phone settings
+No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files.
+All flights ({0}) ›
+Import
+Glide page shows it
+Tap to set one
+Map
+Check readiness
+Strap: {0}
+Strap: searching…
+Connect heart rate strap
+Settings: wing, units, voice, demo
+ In demo mode the numbers are invented.
+A one-line answer for the day: is your body ready, and when is the air best.
+Readiness compares this morning's resting pulse, variability and sleep with your own usual values. It needs a few mornings of strap data.
+Your pulse from the chest strap, live. On launch, a calm pulse means a calmer take-off.
+Variability (RMSSD) is how much the gap between beats changes. Higher than your usual usually means rested.
+Last night's sleep from your watch or ring, through Health Connect (Settings, Watch or ring).
+Wind now from the Open-Meteo forecast for your goal or where you are. Tap for the hour by hour.
+When thermals are workable today, and the best part of the day, from the forecast. A rough guess.
+One thing to work on today, taken from your last flights.
+Breathe in for 4, hold for 4, out for 6. Two or three rounds before launch bring the pulse down.
+Your airtime over the last 30 days, by week.
+Each hour today against your own limits: green inside, yellow close, red outside. Beta: a guide, you decide.
+{0} flight
+garud-{0}.igc
+Count {0} for {1}?
+this flight
+these flights
+One imported flight names another glider, or none. 
+{0} imported flights name another glider, or none. 
+Counted flights add to this wing's hours in the gear log, whatever their date. 
+Leave out flights already in "Hours before Garud" in Settings, or they count twice.
+Count {0}
+Import flights
+IGC files from your vario or app
+XCTrack, SeeYou Navigator, Flymaster and most other varios write IGC files. Each one becomes a flight 
+in your logbook, with thermals, airtime and score. The original file is kept as it is.
+Imported flights have no pulse. Flights already in the logbook are skipped.
+Choose IGC files
+Choose a folder
+A folder is searched with its sub-folders for files ending in .igc.
+Looking for IGC files…
+Importing
+Nothing found
+1 flight imported
+{0} flights imported
+{0} already in the logbook
+{0} not readable
+No IGC files were found there.
+Every file read.
+{0} for {1}: its glider type matches. 
+1 flight counts
+{0} flights count
+If they are already in "Hours before Garud", lower that in Settings so they do not count twice.
+Imported
+Already in the logbook
+Not readable
+Import more files
+Import a folder
+and {0} more
+The PDF could not be made. Try again.
+Pilot logbook
+Share logbook PDF
+Your licence
+Your name
+{0} of {1} skills
+Making the PDF…
+Make PDF
+As on your licence
+Federation
+Licence level
+Licence number
+Optional
+Instructor or school
+Tap a skill to set the date you first did it. Your instructor signs each one on the PDF.
+Logged {0}
+Pick your federation for its list.
+Totals
+No flights yet. Sample flights do not count.
+First and last
+Take-offs by site
+and {0} more on the PDF
+Manoeuvres logged
+Real flights only; sample flights are left out. Cross-country distance counts the flights with a score.
+The date you first did it.
+Type a date to save
+Clear the date
+No federation set
+Your federation, licence and skills, the totals from your logbook, and a PDF for your instructor.
+Open licence logbook
+{0} flight · {1} h airtime · 
+{0} flights · {1} h airtime · 
+The conditions you fly in. Each starts at a default for {0} wings (the class in your wing 
+settings); change any to your own. Go or no-go marks an hour red past a limit and yellow within 15% of it.
+, at most
+, at least
+Set by you · default {0}
+Default for {0}
+Lower
+Higher
+Back to the default
+Thermals: none, weak, moderate or strong, the rough guess from the forecast. Cloud base: above take-off.
+All back to the {0} defaults
+Beta: a guide, you decide. The defaults are starting points, not advice for you.
+Rec  
+No GPS
+Sound
+Sound on
+Muted
+Hold to unlock
+Hold to land and save
+No GPS fix yet: the text will say the position is not known.
+Simulated flight. 
+Climb 
+Sink 
+, 30 second average 
+Climbing
+Strong sink
+30 s average  
+Climb from GPS
+high · breathe out
+working
+calm
+Pulse · 
+Wind: circle once
+Wind {0} {1} from {2}
+Glide over ground
+last 30 s
+glide · last 30 s
+Glide shows once you are on a straight glide
+No progress into this wind
+Arrive {0} above {1}
+{0} short of {1}
+ · at trim
+Each {0} forward costs {1} of height
+Climb · 30 s
+Sink · 30 s
+Ground speed · 30 s
+terrain beta
+Goal · {0}
+Waiting for GPS.
+In reach
+Tight
+Out of reach
+Head {0}
+Straight ahead
+Turn {0}° right
+Turn {0}° left
+Take-off {0} {1} · {2}
+Take-off: waiting for GPS
+Over take-off
+Within glide
+Out of glide
+ · {0} short
+Back to take-off
+ · still air
+ · with wind
+{0} short
+Follow me
+Who can see it: anyone you give the link to (and your guide when you are in a tour group). What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. Nothing else is sent. Stop sharing deletes it at once. Even with live tracking off, a crash alert (if crash detection is on) or an SOS (when tracking is on or you are in a tour group) sends your name and position to the live service.
+Live tracking (beta)
+Live tracking: 
+{0}. Not an emergency service.
+{0}. The switch is kept for when it is.
+Live tracking
+Off. Nothing is sent
+On, waiting for the service
+Sends your position every {0} s while recording
+Shown on your link and to a tour guide
+A point every
+More often shows the flight better and uses a little more battery.
+Share link
+Stop sharing and make a new link
+Stop sharing?
+Your track is deleted from the server and the old link stops working. You get a new link to share.
+Stop sharing
+Keep the link
+New link made. The old link no longer works.
+Last sent 
+no signal
+Follow my flight on Garud
+Follow my paragliding flight live on Garud (beta, not an emergency service): {0}
+Share live link
+  ·  {0} {1}  ·  {2} {3} max
+No flights yet. Record one, or import IGC files from your vario.
+Search
+Site, wing, note or date
+All years
+All sites
+All wings
+With pulse
+Samples shown
+Samples hidden
+No flights match.
+Manoeuvres
+Sample flight. The motion, the collapse-like moments and the big ears are invented.
+g felt
+g not recorded
+Tap to pick a moment
+Tag this moment
+One suggestion · confirm or remove
+{0} suggestions · confirm or remove
+Confirm
+Not this
+Show
+Found from climb, turn rate and g · a guide, you decide
+Logged on this flight
+Nothing logged yet. Confirm a suggestion, or pick a moment on the chart and tag it.
+Part of an SIV course
+Marked in the SIV log
+Remove {0}?
+It comes off this flight's log. The flight itself is not changed.
+What was it?
+What it was
+Add
+Say what it was, so the log reads well
+Collapse-like moments
+None found on this flight.
+Show and tag it
+Altitude and g through the flight, with the manoeuvres marked
+Manoeuvres and collapse-like moments
+collapse-like moments not recorded
+no collapse-like moments
+1 collapse-like moment
+{0} collapse-like moments
+Tense moment {0} of {1}
+Tense moment
+This moment could not be opened.
+{0}, pulse {1} bpm
+, stress from pulse {0} of 100
+Confidence {0} · {1}
+Altitude around the moment, coloured by stress
+Trophies are off. Turn on Show trophies in Settings to see your passport.
+Loading the site guide…
+A stamp for each Atlas site you fly from: a take-off within 5 km of one of its take-offs, or near the 
+site's area when it has none yet. Flights from your history count too.
+Sample flights never stamp the passport.
+Working out your stamps…
+Other Atlas regions
+Map of where you have flown
+The Atlas newsletter
+Coming soon
+Ask about the tour
+Site briefing
+Listen to the episode with {0}
+Listen to the episode about this site
+Fly it with the Atlas
+Flown 
+, from your history
+Atlas sites, episodes and tours
+Season story
+A flight
+On this day
+Season 
+Trophies are off. Turn on Show trophies in Settings to see your season.
+Working out your season…
+Sample flights are left out.
+Nothing this season yet. Your flights, stamps and Good Calls show here.
+Sites
+Atlas stamps
+Decided not to fly and logged why: {0}.
+Best moments
+What changed
+Share the season
+{0} in the air on {1}.
+{0} {1} free distance on {2}.
+Season {0}
+Good Calls: {0}
+My season
+Share
+Where you have flown
+Your take-offs and stamps
+No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure.
+Garud needs precise location to record a flight.
+Demo mode is on: the flight is simulated, the rows are this phone's.
+Allow location
+Fix
+Normal power
+Use low power
+Allow
+Arm simulated flight: start at take-off
+Arm: start at take-off
+Armed, GPS and the barometer run and recording starts by itself at take-off, keeping the minute before.
+Home
+Looking through your flights…
+The trophy list could not be read. It comes back with the next update.
+Nothing in your cabinet yet.
+Ground handling, reserve practice, gear checks
+How your flying feels over time
+SIV log
+Courses and manoeuvres
+Licence
+Skills signed and the logbook PDF
+Flights and airtime by month
+Season score
+Your XC season score and best flight, on the stats page
+Days you decided not to fly, and why
+Skills you practise and courses you take.
+Decisions, routines and an honest log. Private, never compared.
+Places and milestones, noticed after they happen.
+{0} earned
+Show fewer
+Show all {0}
+Next · 
+Before launch
+Before launch · step {0} of 3
+Sleep last night
+Hours of sleep
+How well did you sleep?
+Sleep quality {0} of 5
+Poor
+Very good
+Skip sleep
+Move the slider if the hours are not right.
+Reaction test · 60 seconds
+Tap when it turns orange
+The box turns orange at random moments. Tap it as fast as you can. Tapping too early counts as a false start.
+Start test
+Skip reactions
+Too early
+Reaction test done
+ms median
+Tap now
+Wait for orange
+Tap!
+Wait…
+{0} s left
+{0} reactions
+No pulse came from the strap. Check it is on and try again, or skip.
+Resting pulse · demo strap, sample
+Resting pulse · 60 seconds
+Sit still, breathe normally
+Sit down and keep still for a minute
+The strap measures your resting pulse and the variability between beats.
+No strap connected
+Put the strap on and connect it, or skip this part.
+Connect strap
+Skip pulse
+Stop and skip
+Confidence {0}
+ · from your last {0} checks
+Readiness today
+Nothing measured
+Take it easy
+Good to go
+Every part was skipped, so nothing was saved.
+Focus for today
+Compared with your usual
+Skipped
+Breathing routine
+Compared only with your own earlier checks. A guide for the day, not a medical test.
+Better
+Worse
+{0} reactions, {1} slower than half a second, {2} false start.
+{0} reactions, {1} slower than half a second, {2} false starts.
+Replay
+Follow
+Pause
+End
+Drag the bar or the chart to any moment. The map follows the glider until you move it.
+Altitude through the flight, with the replay position
+Replay position
+Share card
+Garud closed unexpectedly last time
+Send the report to the developer? It holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers.
+Send once
+Always send
+Don't send
+Crash reports
+Send crash reports
+Sent by themselves
+Never sent
+Asks after a crash
+A report holds what went wrong in the app, the app and Android version and the phone model. No location, names or numbers.
+Retrieve
+No messaging app found
+Landed safely
+Copied
+The text
+Retrieve driver
+Text {0}
+Who picks you up? Saved for next time.
+e.g. Joseph
+Phone number
+Same as SOS contact ({0})
+Save driver
+Type a full phone number, with the country code (+254…).
+Share position (WhatsApp and others)
+Copy the text
+Garud sends nothing by itself. Your messaging app opens with the text ready; you press send.
+Beta: do not rely on it
+Airspace needs an OpenAIP key: add one in Settings.
+Saving airspace…
+Airspace saved: {0} areas within {1} km of {2}. {3}.
+Airspace not saved: {0}. The last saved copy is kept.
+Saving terrain: {0} of {1}
+Terrain saved for height above ground. {0}.
+Terrain saved, but {0} tiles failed. Try again with better signal.
+Airspace saved today
+Airspace saved yesterday
+Airspace saved {0} days ago
+Your guide
+Tour · sample pilot
+Tour · pilot
+Open this from the guide view of your group.
+Check done
+Checked {0} · against the pilot's own usual
+No check today, or the pilot does not show it.
+Flights the pilot shows you
+Reading…
+None yet. The pilot chooses under Tour, "What your guide sees". Flights flown in this group then arrive when the pilot's phone has signal.
+Skills you have seen
+Take back
+Sign off
+A few words (optional)
+Clean, held for 30 s
+Sign off as {0}
+A sign-off is a note in the pilot's own logbook in Garud, with your name and the date. It is not a licence or a rating.
+Signed {0}
+1 comment
+{0} comments
+Flight review
+Open this from a pilot in the guide view of your group.
+Reading the flight…
+Sample flight: invented, so you can try the comments.
+Highest
+The track · green where it climbed
+Height · touch or drag to pick a moment
+pulse raised
+pulse a little up
+pulse calm
+No moment picked: a comment is for the whole flight.
+Pulse against the pilot's own calm · not a health measure
+Pulse level through the flight
+Comment at {0}
+Comment on the whole flight
+What you saw, and what to try next time
+Saving…
+Add the comment
+Not at a moment: clear the pick
+The pilot reads it on this flight in their own Garud, at the moment you picked.
+Whole flight
+The flown track from above
+Height through the flight. Touch to pick a moment.
+What your guide sees
+Your guide can comment on your flights and sign skills off if you show them. Both are off until you switch them on.
+My flights in this group
+On: flights go when the phone has signal
+On: the guide has {0}
+My readiness check
+On: today's score and focus point
+A flight goes with its track, heights, climb and your pulse level, to the guide only. Switch it off or leave the group and the guide's copy is removed. Nothing is sent while you fly.
+1 comment from a guide, on the flight's debrief
+{0} comments from a guide, on the flights' debriefs
+1 skill signed off, in your licence logbook
+{0} skills signed off, in your licence logbook
+From your guide
+At {0} · tap to see the moment
+The whole flight
+Your flying
+How you fly
+Student and New start with a short home screen, one simple flight page and the basic settings. 
+Comp starts with the competition flight pages. The others start with everything. A home screen or flight pages you have arranged yourself are kept. 
+Auto: cross-country pilot at 90 flights and 20 hours in your logbook, else new pilot, with the full app.
+Gear log: wing hours, line check, reserve repack
+Body weight, kg
+Born (year)
+Resting pulse, bpm
+Highest pulse, bpm
+Pulse values are optional. They help compare a flight with your own body.
+Units
+ft/min ×100
+Speed
+Sound and voice
+Vario sound
+Beeps in lift, low tone in strong sink
+Voice
+On. Take-off and landing for now
+Off. Nothing is spoken in flight
+Every
+What to say
+Cross-country score
+Adds "Score 23 kilometres", an estimate
+Quiet in strong climbs
+Waits while climbing over +1.5 m/s
+Voice over the vario
+Turns the beeps right down while speaking
+Test voice
+Voice not available on this phone. Check that a text-to-speech engine is installed in the phone's settings.
+Muted in flight means silent: no beeps and no voice.
+Reminders
+Every {0} min of airtime
+Every, minutes
+After {0} h in the air
+After, hours
+Stored now; shown and spoken in flight once reminders are built.
+Driver's name
+Driver's number
+Use SOS contact ({0})
+Gets your landing spot from “Send to retrieve” after a flight.
+Demo
+Demo mode
+Readings, strap and flights are invented
+Uses the real GPS, barometer and strap
+Remove sample flights
+Add sample flights
+Show the welcome cards again
+Show fewer settings
+More settings
+Wing and polar, external vario and altimeter, low-power mode, airspace and terrain, live tracking, 
+watch or ring, in-flight controls and flight pages.
+Airspace and terrain
+{0}. Check the official charts and NOTAMs.
+Airspace warnings
+Needs an OpenAIP key
+Banner and voice when you get close
+Include class E, F and G
+Warns about these too
+Drawn on the map only
+Terrain warnings
+“Terrain close” when low with rising ground ahead
+Off. Height above ground still shows
+OpenAIP key
+Optional: the app has its own
+From openaip.net, API clients
+Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map.
+Height above ground (AGL ~) is uncorrected on this phone: Android before 14 cannot turn GPS height into height above sea level, so it can be off by tens of metres.
+Wing and polar
+A typical EN-B polar until you enter yours
+Generic EN-B
+Best glide
+Min sink {0} {1} at {2} {3}
+e.g. Iota 2
+Size
+Hours before Garud
+Class
+Polar: airspeed in km/h and sink in m/s at three points, from the wing's manual or a test report.
+Min sink
+Trim
+Full bar
+Polar measured at, kg all-up (blank: my weight)
+Speed to fly: MacCready (m/s)
+0 is best glide. Auto uses the last thermal's average climb. The Glide page shows the airspeed to fly, as a number only.
+These points do not make a polar: speeds must rise from min sink to full bar. Using the generic one.
+Use generic EN-B again
+sink m/s
+Polar curve
+Language
+Garud speaks
+Phone
+A flight is being recorded: the language changes the next time Garud opens.
+Garud closes and opens again to change language. Translations are new: where one reads wrong, tell us with Send feedback.
+Sample flight · {0}
+hours : minutes
+Max altitude
+Average pulse {0} bpm
+×100 ft/min
+My flight
+Share card preview
+Drawing…
+Average pulse line
+Adds "Average pulse {0} bpm" to the card
+Share image
+No map tiles on the card: the track is drawn to scale on a plain background.
+A link to this flight's map and height line, for people without Garud. You choose what it shows.
+Share IGC for XContest
+IGC file checked · {0} track points
+IGC file has problems
+The file looks right for upload.
+XContest has no upload from apps: save this file and upload it at xcontest.org.
+The file has no security record, so XContest will show it as not validated.
+Save or share the IGC file
+Share it anyway
+Not yet checked by the Atlas guide
+This site is no longer in the guide.
+No height on record for {0}.
+{0} is the goal.
+{0} is the goal. It is a reported landing: check it yourself before you rely on it.
+No browser on this phone to open the link.
+No landing on record for this site yet.
+No take-offs or landings on record for this site yet.
+Checked by the Atlas guide
+Facts from paraglidingatlas.com. Ask locally before you fly.
+Best from 
+Back wind from 
+No best direction on record
+Season
+Not on record
+Rating
+▲ take-off   ■ 
+reported landing
+   ! hazard
+Reported landing
+Hazards
+Rules and advice
+Local contacts
+From the podcast
+ · needs internet
+with {0}
+Atlas tour page
+Set landing as goal
+Add take-offs and landings to my places
+Weather here
+Sources: {0}
+ · faces {0}
+Added {0} place to your places.
+Added {0} places to your places.
+You are at {0}
+Atlas site guide
+Hazards, landings, weather
+Works offline
+Paragliding Atlas
+Guide version {0}, updated {1}
+Facts from paraglidingatlas.com, checked on the ground by the Atlas guide. Always ask locally before you fly.
+Facts from paraglidingatlas.com. Some sites are not yet checked on the ground by the Atlas guide: always ask locally before you fly.
+Facts from paraglidingatlas.com. Not yet checked on the ground by the Atlas guide: always ask locally before you fly.
+Season: {0}
+No site details yet.
+No take-off position yet
+{0} take-off
+{0} take-offs
+{0} landing
+{0} landings
+{0} reported landing
+{0} reported landings
+Nothing logged yet. Open a flight's debrief, then Manoeuvres, to tag big ears, spirals, collapses, 
+a reserve throw and more. Garud suggests some by itself; you confirm them.
+Only sample flights have tags so far. They are invented and are left out once you log your own.
+SIV course flights
+By manoeuvre
+last {0}
+Send your position
+Type a full phone number, with the country code if they are abroad (+47…).
+Emergency contact
+Saved.
+No contacts app found. Type the number instead.
+Removed.
+Safety
+No contact saved
+What SOS does
+Holding SOS in flight opens your messaging app with a text to this contact: your position, a map link, height and time. You press send.
+Garud does not call rescue services and sends nothing by itself. Without mobile signal the text cannot go. In an emergency, call the local emergency number (112 works from most phones).
+Who to text
+Save contact
+Pick from contacts
+Test: open the text now
+The test text starts with “TEST ONLY” and uses where the phone is now.
+Remove contact
+No emergency contact saved. Share your position instead, or set a contact on the ground under SOS.
+Garud sends nothing by itself and does not alert rescue services.
+An SOS alert
+A crash alert
+{0} from this phone is open on your live link.
+Cancelling the alert…
+I'm OK: cancel the alert
+Alert cancelled.
+Could not cancel it yet. Garud tries again when there is signal.
+Without signal Garud keeps trying every 30 seconds.
+Speed to fly · airspeed
+Fly {0}
+Circling
+Fly straight
+Auto {0}
+{0} min of straight glide
+Not enough straight gliding in this flight to compare with the speed to fly.
+Best glide (MC 0)
+MC {0} (your climbs)
+Your climbs
+No thermals found
+Share of glide time within 5 {0} of the speed to fly
+Too fast {0}
+Near {0}
+Too slow {0}
+Height it cost, estimate
+Against best-glide speed over the same ground
+Generic EN-B polar: enter your wing in Settings for better numbers.
+No wind measured on this flight, so ground speed stood in for airspeed.
+Last 12 months
+No flights in the last 12 months yet. Each flight you record adds to these bars.
+No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one.
+Airtime by month
+most {0}
+Airtime from take-off to landing. Searching: turning without gain, short turns and S-turns.
+Airtime by month, split into climbing, gliding and searching
+Airtime · {0} flight
+Airtime · {0} flights
+{0} flight · climbing {1} · gliding {2} · searching {3}
+{0} flights · climbing {1} · gliding {2} · searching {3}
+Garud needs Bluetooth permission to find a chest strap. Allow “Nearby devices” in the phone's app settings.
+Heart rate
+Invented pulse while demo mode is on
+Connected · recording every beat
+Looking for your strap
+Keep it on and the phone close
+Tap Search when the strap is on
+Demo mode is on
+The pulse here is invented. Turn demo mode off to connect a real strap.
+Turn demo mode off
+Try again
+Search for strap
+Before you connect
+Wet the two electrode pads on the strap. Dry pads give no signal.
+Wear it snug, just under the chest muscles, logo the right way up.
+Close any other app using the strap, then tap Search. Garud connects to the nearest one.
+What it records
+Pulse every second, and the time between each beat. That gives variability, a sign of stress and recovery.
+Works with any standard Bluetooth heart rate strap. For variability, pick one that sends beat-to-beat data, such as a Polar H10.
+Tense
+Altitude through the flight
+Where you tensed up
+Track
+Tensest moments
+ · tap one to see it
+Working it out…
+No pulse on this flight. Pair a strap to see where you tensed up.
+Your pulse stayed close to your calm level all flight.
+Stress from pulse, against your calm pulse of {0} bpm and a top of {1} bpm. 
+Above 2 500 m about 1 bpm per 300 m is taken off for height (an estimate).
+Task 
+ {0} had no height and were left out.
+ Pick them below to build the task.
+No waypoints with a height could be read from that file.
+Read {0}: {1} points.
+ {0} point{1} left out: position out of range.
+ Check it, then make it active.
+ Goal height unknown: type it so the final glide can work.
+That file could not be opened.
+That file is over 2 MB: too big for a task or waypoint file.
+Point the camera at the task QR code
+Garud needs the camera only to read a task QR code. Allow it in the phone's app settings.
+Add turnpoints first.
+Map saved around the task.
+A task needs a take-off and at least one more point.
+Active: the Task page shows it in flight.
+No active task: the in-flight screen has three pages again.
+Add {0} waypoints?
+They all go into saved places and show on the Map page. Places with the same name are replaced.
+Add {0}
+height unknown
+That is not an XCTrack task or a SeeYou waypoint file.
+Active task
+Editing · active is {0}
+No active task
+Active
+Optimised
+Centres
+Points
+Add a take-off, turnpoints and a goal, or import an XCTrack task.
+Save changes
+Make active
+Clear active
+Task name
+Day 1
+Turnpoints · tap one to change it
+line {0} m
+radius {0} m
+Move up
+Add turnpoints
+Hide saved places
+From saved places
+No saved places yet. Add some on the Goal screen or import a .cup file.
+Open a file
+Scan QR
+XCTrack tasks (.xctsk) and QR codes, and SeeYou waypoints (.cup), which go into saved places.
+Race: the time runs from the last gate before you start.
+Elapsed time: the time runs from when you start.
+No start point yet: tap a turnpoint and make it the start for gates to count.
+Deadline, UTC (optional)
+Final glide margin
+The Task page's final glide is an estimate from your polar, the MacCready setting and the wind, 
+with this much height kept over the goal.
+Save the map around every turnpoint of this task while you still have signal.
+Save map for this task
+Saved tasks
+{0} points · 
+Start gates, UTC (e.g. 12:00, 12:15)
+Turnpoint
+Kapsowar
+Radius, m
+The last point is the goal.
+Give the turnpoint a name.
+Type its height in metres above sea level.
+Type the radius in metres.
+The radius needs to be at least {0} m.
+Long-press to add a turnpoint
+Added {0} waypoint to saved places.
+Added {0} waypoints to saved places.
+First: {0}
+Task complete
+In goal
+to the goal line
+out to the start edge
+to the cylinder edge
+Speed section {0}
+Start opens in {0}
+ · you are in the cylinder
+Left on route {0} {1}
+Final glide to goal · estimate
+In goal.
+Goal height unknown.
+Final glide shows after the start.
+No glide estimate yet.
+No progress
+into this wind
+short of
+ goal + {0}
+ · no wind yet
+Task · {0}
+Not in goal
+Speed section
+short of goal, along the optimised route from where the track ends
+not reached
+Set one up
+Turnpoints, start gate and goal for the Task page.
+No start gate
+Track up
+No wind yet
+Thermal assistant: circling needed
+Thermal {0} of {1}
+Thermal
+This thermal could not be opened.
+Started {0} · {1} into the flight
+Average climb
+Circles
+No wind drift to take out
+Wind drift taken out: {0} {1} from {2}
+The score and the strong side come from how the climb rose and fell round each circle. How far off the core was is a rough figure.
+Circle {0} of {1}
+From above
+drifting with the wind
+Likely core (rough)
+Centre of the circle
+‹ Circle
+Circle ›
+Climb per circle
+First
+Tap a bar to see that circle
+This climb was shorter than one full turn, so there are no circles to step through.
+Core
+On the map: the track over the ground, as flown
+, and the core where it was half-way through the circle.
+‹ Thermal
+Thermal ›
+Stronger side
+Radius
+Off the core, roughly
+Turning
+Right
+Climb on each side of the circle
+The circles of the thermal seen from above
+Strong lift {0} {1}
+Gliding
+Airtime {0}
+Too short to split.
+Searching: turning without gain, short turns and S-turns
+Climbing, gliding and searching time
+None found
+{0} · tap one to see its circles
+No circling climbs found on this flight.
+under one turn
+ · centring {0} of 100
+Centring 0 to 100: how even the climb was round your circles
+Average climb of each circle
+{0} circle
+{0} circles
+This group no longer exists on the service. End it here and start a new one.
+The service said no ({0}).
+No signal: not marked yet. Try again.
+Tour · sample
+Tour · guide
+Your group
+No group yet
+Start a group on the Tour screen first.
+Turn demo mode on to see the sample group.
+Invented pilots over the Kerio Valley, moving so you can see how the guide view works.
+No signal: showing the last positions
+, read {0}
+Reading the group…
+Sample: moves every 2 s
+Updated {0} · every 15 s
+By urgency
+Retrieve list
+Where this phone is is not known, so the list is not in order of distance.
+Nobody needs picking up.
+No pilots yet. They appear once they join and fly with signal.
+Navigate
+no flights shown
+1 flight shown
+{0} flights shown
+1 skill signed
+{0} skills signed
+No position yet.
+Call {0}
+Phone number (kept on this phone only)
+Save number
+Add a phone number
+Change the number
+Mark picked up
+Readiness, flights and sign-offs
+My tour
+{0}: tour
+{0} flights on {1} days, {2} in the air, 
+{0} {1}, highest {2} {3}\n
+Furthest flight
+Highest flight
+Tour report
+Reading your flights…
+No tour flights yet
+Flights you record while you are in a tour group are gathered here: your flights, how your pulse 
+settled over the days, and your best flight. Join a group under Tour, then fly.
+Sample tour
+Your flights as guide of
+Your tour
+Tour {0}
+in the air
+Your best flight · 
+Your progress
+Stress from pulse on a scale of 1 (calm) to 5, one mark per flight, oldest first. It describes your pulse 
+against your own calm pulse; it is not a health measure.
+Fly with a chest strap on at least two flights of a tour and this shows how your pulse settled over the days.
+Your own confidence rating went from {0} to {1} out of 5.
+Share my tour report
+How was the tour?
+A few words to your guide: what you learned, what you would tell a pilot who is thinking of coming. 
+You choose the app it is sent with, and nothing is sent until you tap the button.
+Your words
+The week in two or three sentences
+They may publish this
+With your first name only
+Off: for your guide's eyes only
+Send to my guide
+Write a few words first
+Ask the group for their reports
+Sends a short message telling your pilots where their report is and that they can send you a few words.
+Stress from pulse {0} of 5
+End the group?
+Leave the group?
+The group is deleted on the service. Pilots drop out of it and you no longer see them.
+The guide no longer sees you or the flights you showed them, and live tracking is no longer forced on. Comments and sign-offs you already have stay on this phone.
+End the group
+Leave
+Share the group code
+Groups
+Groups need the small online service that live tracking uses. It is switched on in a later build.
+See the sample group
+Four invented pilots over the Kerio Valley, moving on the map, so you can see what a guide sees.
+My tour report
+Your flights in a tour group, your progress and your best flight, with a few words for your guide.
+Talking to the service…
+You are the guide of
+Join code
+Share the code
+Open the guide view
+Pilots type the code under Tour, Join a group. You see them on the map once they fly with signal.
+Open a pilot in the guide view for their readiness, the flights they show you, comments and sign-offs.
+You are in
+A tour group
+as {0} · code {1}
+While you are in this group
+Live tracking is on for every flight, so the guide sees where you are. Leave the group to stop it.
+After landing, tap Landed OK or Need pickup on the flight's debrief. SOS also tells the guide.
+Waiting for signal to send: {0}
+Guide sees: {0}
+Leave the group
+Guide
+Start a tour group
+You get a code to give your pilots. You then see each of them on a map, with who needs picking up first.
+Group name
+Kerio Valley, Jan 2027
+Start a group
+Join a group
+Code from your guide
+As the guide knows you
+Joining…
+Join
+While you are in a group, live tracking is on for every flight. You can leave at any time.
+Crash
+Guide · {0}
+Start or join
+Tour (beta)
+A guide sees every pilot in the group on one map.
+Trophy
+Trophies are switched off. Turn on Show trophies in Settings to see them.
+This trophy is not in your cabinet.
+ · from your history
+No longer offered. It stays in your cabinet.
+What earned it
+Open the flight
+Tiers
+The image shows the trophy and its date, never the flight's numbers.
+{0} · a trophy in Garud
+My trophy
+Progress · {0} {1}
+Your cabinet
+Newest
+Open Progress
+Trophies
+Earned on this flight
+Region · 
+Where you are
+Last take-off
+Forecast
+No place for a forecast yet. Set a goal, or allow location, and come back.
+Now · {0}
+Updated {0}
+ · stale, {0}
+ · gusts {0}
+Rain
+Updating…
+Sunrise {0} · sunset {1}
+Best {0} to {1}
+No flyable window
+No more daylight hours today.
+Heights are above sea level; wind levels under the ground are left out. Cloud base is 125 m for each degree 
+between temperature and dew point, above the forecast's ground height ({0} {1}). Thermal strength is a rough guess from the boundary layer depth and CAPE. 
+Labels are a first look, not a go: judge the air on the hill.
+Weather data by Open-Meteo.com (CC BY 4.0)
+rain {0}%
+Cloud base {0} {1}
+ · low cloud {0}%
+Wind · {0}
+Gusts {0} · {1}
+Stale · {0}
+Wind 
+Thermals today · {0}
+Base {0} {1}
+No flyable window today
+, gusts {0}
+ · best {0} to {1}
+ · stale
+On the web. Share the link below.
+The page is updated.
+Link copied.
+Remove this flight from the web?
+The link stops working for everyone who has it. The flight stays in your logbook.
+Removed from the web.
+No signal: the page is removed as soon as Garud is open with signal.
+The service is busy just now. Try again in an hour.
+The service refused the flight ({0}). Nothing was put on the web.
+My flight at {0}, {1}: 
+My flight: 
+Share the link
+On the web since {0}
+Anyone with this link can open the page. It is not listed anywhere. It is removed by itself on {0} unless you update it.
+Copy the link
+What goes on the web
+This flight's track on a map, its height line and climb, the date, and "{0}" as the site.
+Anyone with the link can open it in a browser, without Garud. The page is not listed anywhere, and nothing is sent before you press the button.
+This is a sample flight. Its page says so.
+What the page shows
+Your choice
+Show my name
+"{0}" under the site name
+Your name is not shown: none is set in Settings.
+Show where my pulse rose
+Pulse colours and the highest moments
+No pulse on this flight: the page colours the track by climb.
+Put this flight on the web
+Update the page
+You can remove it at any time from this screen. Deleting the flight removes its page too. Without that the page is removed by itself after 12 months.
+Welcome · {0} of 4
+What Garud does
+Your flight, your body, one debrief
+Records your flight
+Track, climb and height from the phone's GPS and barometer.
+Measures your body
+Pulse and variability from a chest strap, before launch and in the air.
+Turns both into a debrief
+After you land: thermals, glides, calm and stress, one thing to work on.
+Your flights stay on your phone
+Saved on this phone, not in an account. You choose what to share.
+Works with your vario too: import its IGC files into the logbook.
+Permissions
+What Garud asks for, and why
+Precise location
+To record your track and climb. Only while recording.
+Shows that recording is on. Android needs it to keep recording with the screen off.
+Bluetooth for the chest strap is asked later, on the strap screen.
+Before your first flight
+Two things to set
+Generic polar until set
+Your polar
+Look around first
+No flying day needed
+Try a simulated flight
+An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo.
+Adding…
+Sample flights added
+Add sample flights to look around
+Three invented flights marked Sample in the logbook. Remove them in Settings, Demo.
+Garud starts at your size
+You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings.
+You start with the competition flight pages: the task, a page of race boxes, thermal, glide and map. Change any of it in Settings, Flight pages.
+Student and new pilot start with a short home screen and one simple flight page. Competition pilots start with the race pages. The others start with everything. Change it any time in Settings.
+In school, flying with an instructor.
+Licensed, mostly at my home sites.
+Regular flying, thermals, short cross-country.
+Long flights away from take-off.
+Tasks, start gates and goal.
+FAI {0} {1}, close {2} {1}
+Cross-country
+Sample · {0}
+Too short to score.
+ · gap {0} {1}
+not flown
+Upload to XContest
+Save or share the IGC for XContest
+No scored flights in the last 12 months yet. Sample flights are not counted.
+Best flight
+Best {0} of {1} flight, last 12 months
+Best {0} of {1} flights, last 12 months
+Under one full turn, so there are no circles to compare.
+Climb was about even all round your circles.
+The stronger side moved round from circle to circle.
+Lift was stronger to the {0}, roughly {1} off your circles.
+No full circles
+Well centred
+Fairly centred
+Off the core
+Custom 1
+Boxes 1
+Custom 2
+Boxes 2
+Custom 3
+Boxes 3
+Simple
+Height above ground
+Airspeed (estimate)
+Glide ratio
+Flight time
+Clock
+Distance to take-off
+Height over take-off
+Goal distance
+Goal arrival
+XC score
+Next turnpoint
+Way back
+Time to start
+Distance to end of speed
+Task distance left
+Glide needed to goal
+Task speed
+Last thermal
+Nearest airspace
+My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n
+Faster
+Slower
+On speed
+landing approach
+baseline: your resting pulse in settings
+baseline: this flight only
+no tense stretch
+tense for {0} min
+You rated stress {0} of 5. Your pulse said {1} of 5 ({2}).
+Your feeling and your pulse agree.
+Close: one step apart.
+It felt more stressful than your pulse showed.
+Your pulse ran higher than it felt.
+Your ratings match your pulse on {0} of the last {1} flights.
+baseline: your last {0} flight
+baseline: your last {0} flights
+End of speed
+Exit
+Enter
+Cylinder
+Line
+Race
+Elapsed time
+Opens when circling
+Always on the Thermal page
+No full circle yet
+Core within {0}
+Core {0} {1}
+Estimated. XContest decides the official score.
+Free flight
+Flat triangle
+FAI triangle
+Courses
+Licence skills
+Good calls
+Good habits
+Safety setup
+Honest log
+Firsts
+Places
+Time in the air
+{n} h of ground handling
+Ground handling logged in the ground log.
+Hands on the handle
+Reserve practice logged: a clinic, a simulator, SIV or a drill at home.
+A flight tagged as part of an SIV course.
+Signed off: {each}
+Signed in your licence logbook.
+Thermalling practised: {n} flights
+Flights with at least one thermal, inside your limits.
+Good calls: {n}
+Decided not to fly and logged why. One a day and three a week count.
+Own call
+Stayed down on a day the forecast said inside your limits.
+Landed by choice
+Landed early by choice and said why.
+Went up, looked, and walked down without launching.
+Limits set
+Go or no-go limits set by you.
+Reserve ready
+Repacked within your interval.
+Gear care
+A gear check logged.
+Check first: {n} flights
+The pre-flight check before {n} flights.
+Breathe first
+The breathing routine before 10 flights.
+Baseline built
+Readiness checks on 14 mornings.
+SOS contact set
+Someone to text if things go wrong.
+Retrieve contact set
+Someone to fetch you after landing.
+Crash detection on
+Garud can raise the alarm if you crash.
+Offline map saved
+Terrain or airspace saved for flying without signal.
+SOS contact, retrieve contact, crash detection and an offline map.
+Briefed: {site}
+Read the site guide before your first flight at {site}.
+Honest log: {n} flights
+Said how {n} flights felt after landing.
+Season opener
+After two months off, ground handling before the first flight back.
+First flight with Garud
+Your first flight recorded with Garud, not outside your limits.
+{site}
+Flown from {site}.
+A flight in {site}.
+{n} sites
+Take-offs more than a kilometre apart.
+{n} countries
+Flown in {n} countries, inside your limits.
+First 100 m thermal
+A thermal with 100 m of gain, inside your limits.
+First hour
+One flight of an hour, inside your limits.
+First 10 km
+10 km of free distance in one flight, inside your limits.
+{n} flying days
+Days with a flight not outside your limits.
+{n} hours in the air
+Airtime of flights not outside your limits.
+A year with Garud
+A year since you started with Garud.
+Flew with a tour
+A flight with a tour group.
+Your licence logbook
+Sign off your licence skills as you learn them, with the date.
+Findings for your flights
+Your {min} min flight has findings: short notes on what happened, and when.
+Replay your flight
+Play your {min} min flight back on the map, and make a picture to share.
+Set a task before you fly; the final glide shows in the air.
+Your cross-country score
+Every flight gets a cross-country score, and your season adds up. Upload to XContest from the debrief.
+Pick which pages you see in the air, and in what order.
+Your thermals
+Thermals in your {min} min flight: {thermals}. See where the lift was and how you centred.
+On your next flight
+When you circle, the Thermal page opens by itself and shows where the lift was.
+See how your {min} min flight split into climbing, gliding and the rest.
+You have flown in {n} months. See your flights, hours and sites month by month.
+Your stress map
+Your pulse was recorded on your {min} min flight. See where it rose, on the map.
+{n} rated flights with pulse. See how your own ratings compare with it.
+Your confidence trend
+You have rated {n} flights. See how they felt over the months.
+Your {km} km flight had glides. The debrief and the Glide page show the speed for them.
+Your flight covered {km} km of free distance. See its cross-country score.
+You flew {km} km. Set a task before your next flight; the final glide shows in the air.
+After {n} flights: pick which pages you see in the air, and in what order.
+Garud can say take-off, landing and your height out loud. Choose what it says in Settings.
+Your longest flight was {h} h. Garud can remind you to drink, and after hours in the air.
+Flights of {h} h use a lot of battery. Low-power mode records longer on one charge.
+Your vario and Garud
+You imported {n} flights. Garud can also use a Bluetooth vario in the air.
+{n} readiness checks without pulse. A watch or ring can add sleep, pulse and variability.
+Your SIV log
+Tag big ears, spirals and the rest on your flights, and see them in one place.
+{n} flights logged. Sign off your licence skills as you go.
+Your Atlas passport
+Your flight from an Atlas site is stamped in your passport.
+Your ground log
+Ground handling, reserve practice and gear checks count too. Log them here.
+mile
+miles
+kilometre
+kilometres
+north
+north-east
+east
+south-east
+south
+south-west
+west
+north-west
+done
+estimate
+above
+Next TP
+To go
+Count it
+Count them
+{0} above
+{0} below
+pulse
+flight
+flights
+Progress · {0} trophy
+Progress · {0} trophies
+points

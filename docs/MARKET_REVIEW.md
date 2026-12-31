@@ -69,11 +69,11 @@ here is built until the owner picks it; picked items move into `docs/ROADMAP.md`
 | 8.1 | Flight page on the web (built 31 Dec 2026) | A shared flight with its stress map, opened in any browser, with "Get Garud"; same button on the live and tour viewers | M |
 | 8.2 | End-of-tour report (built 31 Dec 2026) | For each tour client: flights, stress progress, best moment, and a request for a testimonial (fixes the missing testimonials) | S to M |
 | 8.3 | Guide and school dashboard (built 31 Dec 2026, `docs/specs/8.3.md`) | Roster, students' flights and readiness, instructor sign-off and comments pinned to the track | L |
-| 8.4 | Accounts and cloud sync | Email sign-in on Supabase, logbook in the cloud (EU), delete in the app and on the web (Play requires both) | M |
-| 8.5 | Garud Pro and codes | Free core and safety; Pro (about EUR 30 a year) for coaching history and cloud; founder code for newsletter listeners; tour clients free | M |
-| 8.6 | Languages | French, German, Italian, Spanish first (needs every text moved into resource files first) | L |
+| 8.4 | Accounts and cloud sync (built 31 Dec 2026, `docs/specs/8.4.md`) | Email sign-in on Supabase, logbook in the cloud (EU), delete in the app and on the web (Play requires both) | M |
+| 8.5 | Garud Pro and codes (not built: owner, 31 Dec 2026, "everything remains free for now") | Free core and safety; Pro (about EUR 30 a year) for coaching history and cloud; founder code for newsletter listeners; tour clients free | M |
+| 8.6 | Languages (mechanism and German built 31 Dec 2026, `docs/specs/8.6.md`) | French, German, Italian, Spanish first (needs every text moved into resource files first) | L |
 | 8.7 | Accessibility (first pass built 31 Dec 2026) | Colour-blind-safe stress map, large fonts that do not clip, screen reader labels | S to M |
-| 8.8 | iPhone path | Move the maths and file code into a shared Kotlin Multiplatform module now; iPhone app in the second half of 2027 | M, then L |
+| 8.8 | iPhone path (shared module built 31 Dec 2026, `docs/specs/8.8.md`) | Move the maths and file code into a shared Kotlin Multiplatform module now; iPhone app in the second half of 2027 | M, then L |
 
 ### Later or not at all
 

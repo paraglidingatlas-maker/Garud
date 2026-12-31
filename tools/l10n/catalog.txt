@@ -752,7 +752,12 @@ Last thermal {0}
 Level
 Climbing {0}
 Sinking {0}
+mile
+miles
+kilometre
+kilometres
 Goal {0}, out of reach
+{0} short
 arrive {0} above
 arrive at goal height
 Goal {0}, {1}
@@ -761,6 +766,14 @@ Score {0}
  FAI triangle
 Wind calm
 Wind {0} from {1}
+north
+north-east
+east
+south-east
+south
+south-west
+west
+north-west
 {0} Tap the battery.
 Battery may run out in {0}.
 one minute
@@ -1177,6 +1190,7 @@ rough air {0} bpm
 Not rated
 Return after a scare · flight of {0}
 All steps done
+done
 not done
 Done {0}
 Before and after
@@ -1459,8 +1473,10 @@ Always in place of the vario ring on the Thermal page.
 Off: the Thermal page keeps its vario ring. 
 It shows your last circles from above with the drift taken out, coloured by climb, and where the lift was strongest. 
 The climb number is never covered.
+estimate
 circle once
 no strap
+above
 below
 no goal set
 no progress
@@ -1501,9 +1517,9 @@ Air
 Glide
 Over T/O
 Arrive
-Next
+Next TP
 Alt set
-Left
+To go
 Need
 Last
 Airsp.
@@ -1858,7 +1874,8 @@ One imported flight names another glider, or none.
 {0} imported flights name another glider, or none. 
 Counted flights add to this wing's hours in the gear log, whatever their date. 
 Leave out flights already in "Hours before Garud" in Settings, or they count twice.
-Count {0}
+Count it
+Count them
 Import flights
 IGC files from your vario or app
 XCTrack, SeeYou Navigator, Flymaster and most other varios write IGC files. Each one becomes a flight 
@@ -1983,7 +2000,8 @@ Out of glide
 Back to take-off
  · still air
  · with wind
-{0} short
+{0} above
+{0} below
 Follow me
 Who can see it: anyone you give the link to (and your guide when you are in a tour group). What is sent: your name, position, height, climb, speed, battery and state, only while a flight is being recorded with live tracking on. Positions are deleted after 3 days, and an unused link after 14 days. Nothing else is sent. Stop sharing deletes it at once. Even with live tracking off, a crash alert (if crash detection is on) or an SOS (when tracking is on or you are in a tour group) sends your name and position to the live service.
 Live tracking (beta)
@@ -2138,6 +2156,7 @@ How well did you sleep?
 Sleep quality {0} of 5
 Poor
 Very good
+Next
 Skip sleep
 Move the slider if the hours are not right.
 Reaction test · 60 seconds
@@ -2245,6 +2264,7 @@ Clean, held for 30 s
 Sign off as {0}
 A sign-off is a note in the pilot's own logbook in Garud, with your name and the date. It is not a licence or a rating.
 Signed {0}
+pulse
 1 comment
 {0} comments
 Flight review
@@ -2674,6 +2694,7 @@ Radius
 Off the core, roughly
 Turning
 Right
+Left
 Climb on each side of the circle
 The circles of the thermal seen from above
 Strong lift {0} {1}
@@ -2740,6 +2761,8 @@ Sample tour
 Your flights as guide of
 Your tour
 Tour {0}
+flight
+flights
 in the air
 Your best flight · 
 Your progress
@@ -2818,13 +2841,14 @@ Tiers
 The image shows the trophy and its date, never the flight's numbers.
 {0} · a trophy in Garud
 My trophy
-Progress · {0} {1}
 Your cabinet
 Newest
 Open Progress
 Trophies
 Earned on this flight
 Region · 
+Progress · {0} trophy
+Progress · {0} trophies
 Where you are
 Last take-off
 Forecast
@@ -2929,6 +2953,7 @@ FAI {0} {1}, close {2} {1}
 Cross-country
 Sample · {0}
 Too short to score.
+points
  · gap {0} {1}
 not flown
 Upload to XContest

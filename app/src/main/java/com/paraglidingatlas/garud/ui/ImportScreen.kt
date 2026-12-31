@@ -110,7 +110,7 @@ fun ImportScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             text = (if (n == 1) tr("One imported flight names another glider, or none. ") else tr("{0} imported flights name another glider, or none. ", n)) +
                 tr("Counted flights add to this wing's hours in the gear log, whatever their date. ") +
                 tr("Leave out flights already in \"Hours before Garud\" in Settings, or they count twice."),
-            confirm = tr("Count {0}", if (n == 1) "it" else "them"),
+            confirm = if (n == 1) tr("Count it") else tr("Count them"),
             dismiss = "No",
             onConfirm = {
                 val ids = ask

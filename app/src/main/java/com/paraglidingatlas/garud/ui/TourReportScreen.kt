@@ -163,7 +163,7 @@ fun TourReportContent(
                 if (r.flights.isNotEmpty()) Kicker(day(r.flights.first().startMs) + " to " + day(r.flights.last().startMs), Color(0xFF9BA3AF))
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    Figure("${r.flights.size}", if (r.flights.size == 1) "flight" else "flights", Modifier.weight(1f))
+                    Figure("${r.flights.size}", if (r.flights.size == 1) tr("flight") else tr("flights"), Modifier.weight(1f))
                     Figure(TourReports.airtime(r.airtimeS), tr("in the air"), Modifier.weight(1.6f))
                 }
                 Row(Modifier.fillMaxWidth()) {

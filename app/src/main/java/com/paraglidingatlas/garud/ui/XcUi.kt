@@ -125,7 +125,7 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
                 return@Column
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                ValueUnit(pts(best.points), "points", 44.sp, c.orange)
+                ValueUnit(pts(best.points), tr("points"), 44.sp, c.orange)
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(best.type.label, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
@@ -332,7 +332,7 @@ fun XcSeasonTile(s: XcSeason) {
                 Body(tr("No scored flights in the last 12 months yet. Sample flights are not counted."), c.mu, 14.sp)
                 return@Column
             }
-            ValueUnit(pts(s.points), "points", 40.sp, c.orange)
+            ValueUnit(pts(s.points), tr("points"), 40.sp, c.orange)
             Kicker(trn(s.scored, "Best {0} of {1} flight, last 12 months", "Best {0} of {1} flights, last 12 months", s.counted.size, s.scored))
             val b = s.best.best!!
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -266,7 +266,7 @@ private fun SharedFlightLine(f: SharedFlightRow, onClick: () -> Unit) {
 
 fun sharedFlightFacts(f: SharedFlightRow): String {
     val parts = arrayListOf(ShareCard.airtime(f.durS), String.format(Locale.US, "%.1f km", f.distKm), "${formatThousands(f.maxAltM)} m")
-    if (f.pulse) parts += "pulse"
+    if (f.pulse) parts += tr("pulse")
     if (f.notes > 0) parts += if (f.notes == 1) tr("1 comment") else tr("{0} comments", f.notes)
     return parts.joinToString(" · ")
 }
