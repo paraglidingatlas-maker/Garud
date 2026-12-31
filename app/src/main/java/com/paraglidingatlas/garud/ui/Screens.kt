@@ -58,7 +58,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) },
             // Wave 5
             onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) },
-            onBackup = { router.open(Screen.Backup) }, onFeedback = { router.open(Screen.Feedback) },
+            onBackup = { router.open(Screen.Backup) }, onAccount = { router.open(Screen.Account) }, onFeedback = { router.open(Screen.Feedback) },
             onWelcome = { router.open(Screen.Welcome) },
             // Wave 6 and 7
             onExtVario = { router.open(Screen.ExtVario) }, onAltimeter = { router.open(Screen.Altimeter) },
@@ -98,6 +98,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.BatteryGuide -> BatteryGuideScreen(onBack = back)
         Screen.Import -> ImportScreen(onBack = back, onOpen = { router.replace(Screen.Debrief(it)) })
         Screen.Backup -> BackupScreen(onBack = back)
+        Screen.Account -> AccountScreen(onBack = back) // Wave 8, 8.4
         Screen.Logbook -> LogbookScreen(onBack = back, onOpen = { router.open(Screen.Debrief(it)) },
             onEdit = { router.open(Screen.EditFlight(it)) }, onImport = { router.open(Screen.Import) })
         is Screen.EditFlight -> key(screen.key) { EditFlightScreen(screen.id, onBack = back) }

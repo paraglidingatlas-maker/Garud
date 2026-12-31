@@ -811,7 +811,55 @@ Waiting on: the owner sending the request, and CIVL's answer.
 - Build tools this chat: as in "Build tools in a cloud chat"; PostgreSQL 16 was already in the box
   (`service postgresql start`, then `test.sql` as user postgres).
 
-**Next (chat 20): build 8.4, accounts and cloud sync. The owner said "go ahead, phone report will come later"
+**Chat 20, 31 Dec 2026: 8.4 accounts and cloud sync, built (owner: "Go ahead with 8.4 accounts and cloud sync"; one
+chat, medium effort, no workflow). Spec with every rule: `docs/specs/8.4.md`.**
+- **What it is.** Settings, "Account and cloud" (`ui/AccountScreen.kt`, `Screen.Account`). Optional: Garud works
+  fully without it and nothing leaves the phone before sign-in. Sign-in is the email and a one-time code (no password,
+  no link). Signed in, every real flight (never samples) is copied as one zip, in the export zip's form, to a private
+  storage bucket in his Supabase project (EU), plus the settings bundle (switch, on). The phone stays the master copy.
+- **Rules decided here:** sync runs only with Garud open, on the ground (never recording or armed), and on Wi-Fi unless
+  "Only on Wi-Fi" is off or the pilot presses "Sync now". A flight deleted on a signed-in phone is removed from the
+  cloud and marked, so no other phone brings it back; nothing in the cloud ever deletes or changes a flight on a
+  phone. A flight in the cloud that is not on the phone comes down (new phone). Edits on two phones are not merged.
+  Settings come down only on "Get my settings from the cloud" and merge like "Restore settings too".
+  Limits: 25 MB a flight zip (made again without voice notes and accelerometer peaks if larger), 300 MB a pilot,
+  800 MB for everyone together (the free plan has 1 GB).
+- **Delete, both ways (Google Play's rule):** in the app, "Delete my account and cloud data"; on the web,
+  https://paraglidingatlas-maker.github.io/Garud/account/ (`web/account/`: sign in with a code, see what is kept,
+  download a flight, delete everything by typing DELETE). Flights on the phone stay.
+- **Flight pages (8.1) and the account:** signed in, pages put on the web are tied to the account, earlier ones at the
+  next sync; the Account screen and the web page list them with "Remove", so a page can be removed from a new phone.
+- **Service:** migrations `garud_accounts_cloud` and `garud_accounts_deleted_token` applied to the live project
+  (additive): table `cloud_flights`, column `flights.owner`, bucket `flights`, four storage policies (the first
+  policies in the project), functions `cloud_list`, `cloud_put`, `cloud_remove`, `cloud_room`, `claim_flight`,
+  `my_flight_pages`, `delete_my_flight`, `delete_my_account` for signed-in users only. Mirrored in
+  `backend/supabase/schema.sql`, tested in `test.sql` (which now makes stand-ins for Supabase's auth and storage), and
+  checked on the live project from outside with curl and two throwaway users made by SQL: own files only, another
+  user refused, wrong names and types refused, token renewal, deletion. A gap found and closed: a deleted account's
+  token could still upload for an hour. The test users were deleted again; the project has no users.
+- **App code:** `data/Account.kt` (session, `AccountApi`, `SupabaseAccountApi` over plain HTTPS, `AccountStore` in the
+  preferences file `garud.account`, which is in no backup), `data/CloudSync.kt` (`Cloud.plan` is the pure rule;
+  `CloudSync.run` the run; started from `MainActivity`), hooks in `FlightStore.delete`, `WebShareStore`
+  (`all`, `forgetPage`) and `ui/BackupScreen.kt` (`settingsBundle`, `restoreSettingsZip`).
+- 891 unit tests pass (15 new, `AccountTest`), lint clean. The Account screen was checked as pictures in six states,
+  light and dark (Paparazzi, removed again); the web page in a browser against the live service, including a download
+  and a full delete.
+- **Not checked:** sign-in by emailed code end to end (no test inbox: the test users signed in with a password set by
+  SQL, which the app does not offer), and the sync on a real phone. Sync logic is covered by the pure plan's tests and
+  the live service checks, not by a run of the two together.
+- **Owner set-up before he can sign in (asked in chat 20):** in Supabase, Authentication, Email templates, add
+  `{{ .Token }}` to "Magic link" and "Confirm sign up" (without it the email carries a link and no code). Until an
+  email sender (custom SMTP) is connected, only the email address of his own Supabase login can receive a code, a few
+  an hour: fine for his tests, needed before other pilots.
+- **Open for the owner:** the email sender before release; a privacy policy page (Play asks for one; the account page
+  is the deletion link); the limits above; whether mobile data should be allowed by default.
+- **Offered, not done:** one security review of the account rules by a second agent (he was told to expect the offer).
+
+**Next (chat 21):** his phone report on 0.1.84 to this build, fixes first; his set-up of the email templates and a
+first real sign-in. Then by his word: 8.5 Pro (needs his decision on free against paid), the CIVL letter, 8.6
+languages and 8.8 iPhone groundwork after release.
+
+**Done in chat 20, kept for the record. The plan was: build 8.4, accounts and cloud sync. The owner said "go ahead, phone report will come later"
 (31 Dec 2026), so do not ask again; start when he writes.** One chat at a time, Fable at medium effort, no workflow
 (he asked whether that is good enough: yes; offer one security review of the account rules at the end and say what
 it costs first). Latest app: build 0.1.93 (0.1.94 and 0.1.95 are docs pushes, same app).

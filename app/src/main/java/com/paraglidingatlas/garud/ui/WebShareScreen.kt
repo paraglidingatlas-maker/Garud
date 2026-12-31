@@ -107,7 +107,10 @@ fun WebShareScreen(id: String, onBack: () -> Unit) {
             }
             busy = false
             when (r) {
-                is LiveResult.Ok -> { note = if (link == null) "On the web. Share the link below." else "The page is updated."; link = r.value }
+                is LiveResult.Ok -> {
+                    note = if (link == null) "On the web. Share the link below." else "The page is updated."; link = r.value
+                    com.paraglidingatlas.garud.data.CloudSync.poke(context) // Wave 8, 8.4: signed in, the page is tied to the account
+                }
                 is LiveResult.Failed -> note = webShareError(r)
             }
         }

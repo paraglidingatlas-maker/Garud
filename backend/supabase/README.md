@@ -1,7 +1,7 @@
 # Garud live service (Supabase)
 
 The small online part of Garud: live positions for the share link (S2), crash and SOS alerts (S3), tour groups
-(T1), crash reports (R8) and flight pages on the web (8.1). One file, `schema.sql`, holds everything. The app and the web viewer talk to it with plain HTTPS calls to
+(T1), crash reports (R8), flight pages on the web (8.1), and optional accounts with the logbook in the cloud (8.4). One file, `schema.sql`, holds everything. The app and the web viewer talk to it with plain HTTPS calls to
 `https://<project>.supabase.co/rest/v1/rpc/<function>`; no Supabase SDK.
 
 ## How to apply it
@@ -73,6 +73,47 @@ not overwrite `landed_ok`, `need_pickup` or `picked_up` (a push saying `flying`,
 Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001", "message": "<code>"}`. Codes:
 `bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`, `no_flight`, `busy`.
 
+## Accounts and the logbook in the cloud (Wave 8, 8.4)
+
+Optional sign-in with an email code (Supabase Auth), and a second copy of a pilot's logbook. Spec: `docs/specs/8.4.md`.
+This part of `schema.sql` needs Supabase's `auth` and `storage` schemas.
+
+- A signed-in caller acts as the role `authenticated`; `auth.uid()` is their user id. The functions below are granted
+  to `authenticated` only and use nothing but `auth.uid()` to decide whose data they touch. Everything above stays
+  granted to `anon` only, so the app and the pages call it with the publishable key as before.
+- Files live in the private storage bucket `flights` (25 MB a file, zip only): `<user id>/f/<flight id>.zip` and
+  `<user id>/settings.zip`. Four policies on `storage.objects` (the only policies in the project) let a signed-in
+  user read, add, change and remove names under their own user id only, and add only those two forms of name.
+- Limits: 300 MB and 6000 files a user, 800 MB for the whole bucket (the free plan has 1 GB), 5000 listed flights.
+- A deleted account's sign-in token (good for up to an hour more) is refused: every function and the upload rule
+  check that the user still exists.
+
+| Table | What it holds |
+|---|---|
+| `cloud_flights` | One row per user and flight: start, duration, distance, bytes, the phone's stamp of the folder, when updated, and `removed_at` when the pilot deleted it (so no phone brings it back or copies it up again). No policies; reached through the functions. |
+| `flights.owner` | New column: the account a flight page on the web belongs to, when its pilot was signed in. |
+
+| Function | What |
+|---|---|
+| `cloud_list()` | `{bytes, max_bytes, flights: [{id, start, dur, dist, bytes, stamp, at, removed}]}`. `bytes` is the real size of the user's files. |
+| `cloud_put(p_flight, p_start_ms, p_duration_s, p_distance_km, p_bytes, p_stamp)` | Lists a flight after its zip was uploaded; `no_file` when the zip is not there, `full` at 5000. |
+| `cloud_remove(p_flight)` | Marks a flight removed (the phone removes the zip itself). Safe to repeat. |
+| `cloud_room()` | True when there is room for one more file; used by the upload policy. |
+| `claim_flight(p_id, p_token)` | Ties a flight page to the account; needs the page's write token. |
+| `my_flight_pages()` | The account's flight pages: `[{id, site, date, shared_at, until}]`. |
+| `delete_my_flight(p_id)` | Removes one of the account's pages; `no_flight` otherwise. |
+| `delete_my_account()` | Removes the account's pages, its list and the account. Refuses with `files_left` while a file remains: files must be removed through the storage API first (Supabase blocks removing them by SQL), which the app and `web/account/` do. |
+
+New error codes: `not_signed_in`, `no_file`, `full`, `files_left`.
+
+**Owner set-up in the dashboard, once:** (1) Authentication, Email templates: put `{{ .Token }}` into the "Magic link"
+and "Confirm sign up" templates, or the email carries a link and no code. (2) Before pilots other than the project's
+own team sign in: connect an email sender (Authentication, SMTP settings); Supabase's own sender writes only to team
+members and only a few emails an hour.
+
+A user removed in the dashboard loses their list and pages (foreign keys), but their files stay in the bucket:
+empty their folder in Storage first.
+
 ## Retention
 
 - Positions and alerts older than **3 days** are deleted (each push deletes that track's old points; `cleanup()`
@@ -91,7 +132,10 @@ automatically" off), applies `schema.sql` twice, checks that anon has no right o
 function and no helper, then calls every function as `anon`: good calls, wrong tokens, bad input, state rules, the
 2000-point limit, cancelling one or all alerts, guide handles (never the track id), removing a pilot, the hourly
 limits, retention (including the state reset and small batches), that anon cannot call `cleanup`, and stop
-sharing. Applying the new `schema.sql` over the first release's was also checked (the new column is added and
+sharing. For the account part it makes small stand-ins for Supabase's `auth` and `storage` schemas and checks, as two
+users: own files only, the two forms of name, room limits, the list, removal marks, flight pages, and deleting the
+account (refused with files left; a deleted account's token is worth nothing). The same was then checked on the live
+project from outside with curl and two throwaway users (31 Dec 2026), who were deleted again. Applying the new `schema.sql` over the first release's was also checked (the new column is added and
 anon loses `cleanup`). The schema does not rely on Supabase's automatic grants: it grants
 schema usage and each function to anon itself, and revokes the default EXECUTE from PUBLIC. To run it yourself on an empty
 scratch database:
@@ -109,7 +153,7 @@ Everything (in the SQL editor):
 
 ```sql
 select cron.unschedule('garud-cleanup');  -- only if pg_cron is on
-drop table if exists public.alerts, public.positions, public.tracks, public.groups, public.reports, public.flights cascade;
+drop table if exists public.alerts, public.positions, public.tracks, public.groups, public.reports, public.flights, public.cloud_flights cascade;
 ```
 
 Then run `schema.sql` again for a clean start. To delete only the data and keep the setup:

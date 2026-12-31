@@ -105,6 +105,7 @@ object FlightStore {
         // G0: the game keeps a tombstone, so an award this flight was the evidence for is taken back.
         runCatching { com.paraglidingatlas.garud.game.GameStore.tombstone(context, id) }
         runCatching { WebShareStore.onFlightDeleted(context, id) } // Wave 8, 8.1: its page on the web goes too
+        runCatching { AccountStore.onFlightDeleted(context, id) } // Wave 8, 8.4: and its copy in the cloud, when signed in
         File(root(context), id).deleteRecursively()
         changed()
     }

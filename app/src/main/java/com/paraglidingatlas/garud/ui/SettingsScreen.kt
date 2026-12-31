@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     onBack: () -> Unit, onGear: () -> Unit = {},
     // Wave 5: battery guide (R3), import (R5), backup (R6), feedback (R8), welcome cards again (R1)
-    onBattery: () -> Unit = {}, onImport: () -> Unit = {}, onBackup: () -> Unit = {}, onFeedback: () -> Unit = {},
+    onBattery: () -> Unit = {}, onImport: () -> Unit = {}, onBackup: () -> Unit = {}, onAccount: () -> Unit = {}, onFeedback: () -> Unit = {},
     onWelcome: () -> Unit = {},
     // Wave 6: Bluetooth vario (6.1), altimeter (6.4), flight pages (6.3), watch or ring (6.7); Wave 7: limits (7.1), licence (7.4)
     onExtVario: () -> Unit = {}, onAltimeter: () -> Unit = {}, onFlightPages: () -> Unit = {}, onHealthLink: () -> Unit = {},
@@ -110,6 +110,7 @@ fun SettingsScreen(
         onWelcome = onWelcome, // Wave 5, R1
         onBattery = onBattery, // Wave 5, R3
         onImport = onImport, onBackup = onBackup, // Wave 5, R5 and R6
+        onAccount = onAccount, // Wave 8, 8.4
         onFeedback = onFeedback, // Wave 5, R8
         onFlightPages = onFlightPages, // Wave 6, 6.3
         onLimits = onLimits, // Wave 7, 7.1
@@ -137,6 +138,7 @@ fun SettingsContent(
     onGear: () -> Unit = {},
     onBattery: () -> Unit = {}, // Wave 5, R3
     onImport: () -> Unit = {}, onBackup: () -> Unit = {}, // Wave 5, R5 and R6
+    onAccount: () -> Unit = {}, // Wave 8, 8.4
     onFlightPages: () -> Unit = {}, // Wave 6, 6.3
     onFeedback: () -> Unit = {}, // Wave 5, R8
     scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
@@ -261,6 +263,7 @@ fun SettingsContent(
         }
 
         YourFlightsSection(onImport, onBackup) // Wave 5, R5 and R6, in ui/BackupScreen.kt
+        AccountSection(onAccount) // Wave 8, 8.4, in ui/AccountScreen.kt
         LicenceSection(onLicence) // Wave 7, 7.4: licence logbook, in ui/LicenceScreen.kt
 
         Section("Demo") {

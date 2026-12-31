@@ -20,6 +20,22 @@ end $$;
 -- Like a Supabase project with automatic API grants off: nothing is open to PUBLIC, so schema.sql must grant it.
 revoke usage on schema public from public;
 
+-- Wave 8, 8.4: small stand-ins for Supabase's auth and storage schemas, enough for the account part of schema.sql.
+create schema if not exists auth;
+create table if not exists auth.users (id uuid primary key, email text);
+create or replace function auth.uid() returns uuid language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create schema if not exists storage;
+create table if not exists storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id),
+    name text, metadata jsonb, unique (bucket_id, name));
+alter table storage.objects enable row level security;
+create or replace function storage.foldername(name text) returns text[] language sql immutable
+as $$ select (string_to_array(name, '/'))[1 : array_length(string_to_array(name, '/'), 1) - 1] $$;
+grant usage on schema auth, storage to anon, authenticated;
+grant execute on function auth.uid() to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
+
 \ir schema.sql
 \ir schema.sql
 
@@ -79,6 +95,7 @@ do $$ begin
             where relname in ('tracks', 'positions', 'groups', 'alerts', 'reports') and relnamespace = 'public'::regnamespace),
            'row level security must be on for every table';
     assert not exists (select 1 from pg_policies where schemaname = 'public'), 'there must be no policies';
+    assert (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects') = 4, 'four storage policies'; -- 8.4
 end $$;
 -- Every table: no right at all for anon or authenticated. Every public function: anon may call it, authenticated
 -- and PUBLIC may not. Every helper: nobody but the owner.
@@ -90,9 +107,12 @@ declare
                         'cancel_alert', 'cancel_alerts', 'create_group', 'join_group', 'leave_group',
                         'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group', 'report_problem',
                         'share_flight', 'get_flight', 'delete_flight']; -- Wave 8, 8.1
+    acct text[] := array['cloud_room', 'cloud_list', 'cloud_put', 'cloud_remove', 'claim_flight', 'my_flight_pages',
+                         'delete_my_flight', 'delete_my_account']; -- Wave 8, 8.4: for a signed-in user only
     seen int := 0;
+    seen_acct int := 0;
 begin
-    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights'] loop
+    foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights', 'cloud_flights'] loop
         assert not has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
                'anon has a right on ' || t;
         assert not has_table_privilege('authenticated', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
@@ -103,6 +123,11 @@ begin
             seen := seen + 1;
             assert has_function_privilege('anon', f, 'EXECUTE'), 'anon cannot call ' || f;
             assert not has_function_privilege('authenticated', f, 'EXECUTE'), 'authenticated can call ' || f;
+            assert (select prosecdef from pg_proc where oid = f), f || ' must be security definer';
+        elsif split_part(f::text, '(', 1) = any(acct) then
+            seen_acct := seen_acct + 1;
+            assert has_function_privilege('authenticated', f, 'EXECUTE'), 'authenticated cannot call ' || f;
+            assert not has_function_privilege('anon', f, 'EXECUTE'), 'anon can call ' || f;
             assert (select prosecdef from pg_proc where oid = f), f || ' must be security definer';
         else
             assert not has_function_privilege('anon', f, 'EXECUTE'), 'anon can call helper ' || f;
@@ -622,6 +647,166 @@ reset role;
 do $$ begin assert (select shared_at > now() - interval '1 minute' from public.flights where id = 'flight000002'), 'renewed'; end $$;
 delete from public.flights;
 \echo 'flight pages ok'
+
+-- ------------------------------------------------------------- Wave 8, 8.4: accounts and the logbook in the cloud
+insert into auth.users (id, email) values
+    ('11111111-1111-1111-1111-111111111111', 'a@example.com'), ('22222222-2222-2222-2222-222222222222', 'b@example.com');
+-- Not signed in: anon may not call them at all; authenticated with no user id is told so.
+set role anon;
+select pg_temp.expect_fail('select public.cloud_list()', 'permission denied');
+select pg_temp.expect_fail('select public.delete_my_account()', 'permission denied');
+select pg_temp.expect_fail('select * from public.cloud_flights', 'permission denied for table cloud_flights');
+reset role;
+set role authenticated;
+select pg_temp.expect_fail('select public.cloud_list()', 'not_signed_in');
+select pg_temp.expect_fail('select public.delete_my_account()', 'not_signed_in');
+select pg_temp.expect_fail('select * from public.cloud_flights', 'permission denied for table cloud_flights');
+select pg_temp.expect_fail('select public._garud_uid()', 'permission denied for function _garud_uid');
+select pg_temp.expect_fail($q$select public._garud_cloud_used('11111111-1111-1111-1111-111111111111')$q$, 'permission denied for function _garud_cloud_used');
+do $$ begin assert public.cloud_room() = false, 'no room without a user'; end $$;
+
+-- User A.
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+do $$ declare j jsonb := public.cloud_list(); begin
+    assert j -> 'flights' = '[]'::jsonb and (j ->> 'bytes')::bigint = 0 and (j ->> 'max_bytes')::bigint = 314572800, 'empty list';
+    assert public.cloud_room(), 'room at the start';
+end $$;
+-- Files: only under the own id, only the two forms of name.
+insert into storage.objects (bucket_id, name, metadata) values
+    ('flights', '11111111-1111-1111-1111-111111111111/f/20261231-101500.zip', '{"size": 400000}'),
+    ('flights', '11111111-1111-1111-1111-111111111111/settings.zip', '{"size": 9000}');
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '22222222-2222-2222-2222-222222222222/f/x.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '11111111-1111-1111-1111-111111111111/other.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '11111111-1111-1111-1111-111111111111/f/a/b.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '11111111-1111-1111-1111-111111111111/f/x.exe')$q$,
+    'new row violates row-level security policy for table "objects"');
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('other', '11111111-1111-1111-1111-111111111111/f/x.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+-- Listing a flight needs its file.
+select pg_temp.expect_fail($q$select public.cloud_put('20270101-090000', 1, 1, 1, 1, 'abcdef0123')$q$, 'no_file');
+select public.cloud_put('20261231-101500', 1798712100000, 5400, 23.4, 400000, 'abcdef0123');
+select pg_temp.expect_fail($q$select public.cloud_put('bad id', 1, 1, 1, 1, 'abcdef0123')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', -1, 1, 1, 1, 'abcdef0123')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', 1, 1, 1, 0, 'abcdef0123')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', 1, 1, 1, 27000000, 'abcdef0123')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', 1, 1, 'NaN', 1, 'abcdef0123')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', 1, 1, 1, 1, 'NOT HEX')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', 1, 1, 1, 1, null)$q$, 'bad_input');
+do $$ declare j jsonb := public.cloud_list(); begin
+    assert jsonb_array_length(j -> 'flights') = 1, 'one flight';
+    assert j #>> '{flights,0,id}' = '20261231-101500' and (j #>> '{flights,0,dur}')::int = 5400
+       and j #>> '{flights,0,stamp}' = 'abcdef0123' and (j #>> '{flights,0,removed}')::boolean = false, 'listed as sent';
+    assert (j ->> 'bytes')::bigint = 409000, 'bytes are the real file sizes, not what the phone said';
+end $$;
+
+-- User B sees nothing of A's, and cannot touch A's files.
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+do $$ declare n int; begin
+    assert public.cloud_list() -> 'flights' = '[]'::jsonb, 'B sees none of A';
+    assert (select count(*) from storage.objects) = 0, 'B reads none of A''s files';
+    update storage.objects set name = '22222222-2222-2222-2222-222222222222/f/stolen.zip';
+    get diagnostics n = row_count; assert n = 0, 'B changes none';
+    delete from storage.objects; get diagnostics n = row_count; assert n = 0, 'B removes none';
+end $$;
+select pg_temp.expect_fail($q$select public.cloud_put('20261231-101500', 1, 1, 1, 1, 'abcdef0123')$q$, 'no_file');
+select public.cloud_remove('20261231-101500'); -- B's own mark, nothing of A's
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+do $$ begin
+    assert (public.cloud_list() #>> '{flights,0,removed}')::boolean = false, 'A''s flight untouched by B';
+    assert (select count(*) from storage.objects) = 2, 'A still has two files';
+end $$;
+-- A may not move a file out of its folder or to an odd name.
+select pg_temp.expect_fail($q$update storage.objects set name = '22222222-2222-2222-2222-222222222222/settings.zip' where name like '%settings.zip'$q$,
+    'new row violates row-level security policy for table "objects"');
+select pg_temp.expect_fail($q$update storage.objects set name = '11111111-1111-1111-1111-111111111111/x.txt' where name like '%settings.zip'$q$,
+    'new row violates row-level security policy for table "objects"');
+
+-- Removing: marked, stays marked, and uploading it again lists it again.
+select public.cloud_remove('20261231-101500');
+select public.cloud_remove('20261231-101500');
+select public.cloud_remove('never-uploaded');
+do $$ declare j jsonb := public.cloud_list(); begin
+    assert jsonb_array_length(j -> 'flights') = 2, 'two rows';
+    assert not exists (select 1 from jsonb_array_elements(j -> 'flights') f where not (f ->> 'removed')::boolean), 'both removed';
+end $$;
+select public.cloud_put('20261231-101500', 1798712100000, 5400, 23.4, 400000, 'ffff0000');
+do $$ begin
+    assert exists (select 1 from jsonb_array_elements(public.cloud_list() -> 'flights') f
+                   where f ->> 'id' = '20261231-101500' and not (f ->> 'removed')::boolean and f ->> 'stamp' = 'ffff0000'), 'listed again';
+end $$;
+reset role;
+
+-- Room: 300 MB a user, 800 MB in all.
+update storage.objects set metadata = '{"size": 314572800}' where name like '%settings.zip';
+set role authenticated;
+do $$ begin assert not public.cloud_room(), 'A is full'; end $$;
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '11111111-1111-1111-1111-111111111111/f/more.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+do $$ begin assert public.cloud_room(), 'B still has room'; end $$;
+reset role;
+update storage.objects set metadata = '{"size": 838860800}' where name like '%settings.zip';
+set role authenticated;
+do $$ begin assert not public.cloud_room(), 'the bucket is full for everyone'; end $$;
+reset role;
+update storage.objects set metadata = '{"size": 9000}' where name like '%settings.zip';
+
+-- Flight pages and the account.
+set role anon;
+select public.share_flight('page00000001', repeat('p', 32), '{"site":"Kerio","date":"31 Dec 2026","lat":[1,2],"lon":[3,4]}'::jsonb);
+select public.share_flight('page00000002', repeat('q', 32), '{"site":"Bir","lat":[1,2],"lon":[3,4]}'::jsonb);
+select pg_temp.expect_fail($q$select public.claim_flight('page00000001', repeat('p', 32))$q$, 'permission denied');
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select pg_temp.expect_fail($q$select public.claim_flight('page00000001', repeat('x', 32))$q$, 'bad_token');
+select pg_temp.expect_fail($q$select public.claim_flight('page00000009', repeat('p', 32))$q$, 'no_flight');
+select public.claim_flight('page00000001', repeat('p', 32));
+do $$ declare j jsonb := public.my_flight_pages(); begin
+    assert jsonb_array_length(j) = 1 and j #>> '{0,id}' = 'page00000001' and j #>> '{0,site}' = 'Kerio'
+       and (j #>> '{0,until}')::bigint > (j #>> '{0,shared_at}')::bigint, 'A''s page listed';
+end $$;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+do $$ begin assert public.my_flight_pages() = '[]'::jsonb, 'B has no pages'; end $$;
+select pg_temp.expect_fail($q$select public.delete_my_flight('page00000001')$q$, 'no_flight');
+select public.claim_flight('page00000002', repeat('q', 32));
+select public.delete_my_flight('page00000002');
+select pg_temp.expect_fail($q$select public.delete_my_flight('page00000002')$q$, 'no_flight');
+reset role;
+-- The page still works for readers, and its phone can still update it; the account stays tied.
+set role anon;
+do $$ begin assert public.get_flight('page00000001') ->> 'site' = 'Kerio', 'page readable'; end $$;
+select public.share_flight('page00000001', repeat('p', 32), '{"site":"Kerio 2","lat":[1,2],"lon":[3,4]}'::jsonb);
+reset role;
+do $$ begin assert (select owner from public.flights where id = 'page00000001') = '11111111-1111-1111-1111-111111111111', 'still A''s'; end $$;
+
+-- Deleting the account: refused while a file remains; then pages, list and user go, and B is untouched.
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select pg_temp.expect_fail('select public.delete_my_account()', 'files_left');
+delete from storage.objects;
+select public.delete_my_account();
+-- The token of a deleted account is worth nothing: no list, no room, so no upload.
+select pg_temp.expect_fail('select public.cloud_list()', 'not_signed_in');
+do $$ begin assert not public.cloud_room(), 'no room for a deleted account'; end $$;
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '11111111-1111-1111-1111-111111111111/f/late.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+reset role;
+do $$ begin
+    assert not exists (select 1 from auth.users where id = '11111111-1111-1111-1111-111111111111'), 'A is gone';
+    assert not exists (select 1 from public.cloud_flights where user_id = '11111111-1111-1111-1111-111111111111'), 'A''s list is gone';
+    assert not exists (select 1 from public.flights where id = 'page00000001'), 'A''s page is gone';
+    assert exists (select 1 from auth.users where id = '22222222-2222-2222-2222-222222222222'), 'B is still there';
+    assert (select count(*) from public.cloud_flights where user_id = '22222222-2222-2222-2222-222222222222') = 1, 'B''s mark is still there';
+end $$;
+-- A user removed by the owner (dashboard): the list and pages follow.
+delete from auth.users where id = '22222222-2222-2222-2222-222222222222';
+do $$ begin assert not exists (select 1 from public.cloud_flights), 'list follows the user'; end $$;
+reset request.jwt.claim.sub;
+\echo 'accounts and cloud ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');

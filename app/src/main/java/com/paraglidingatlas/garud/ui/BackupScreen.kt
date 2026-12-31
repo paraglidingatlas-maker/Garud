@@ -96,11 +96,29 @@ fun BackupScreen(onBack: () -> Unit) {
 /** "garud-flights-2026-12-24.zip". */
 fun exportName(nowMs: Long): String = "garud-flights-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(nowMs)) + ".zip"
 
-private fun exportTo(context: Context, uri: Uri, samples: Boolean, progress: (Int, Int) -> Unit): BackupPhase = try {
+/** The settings and the extras (gear, places, readiness, tasks, the game's files) as the export zip carries them. Blocking. */
+internal fun settingsBundle(context: Context): Pair<org.json.JSONObject, Map<String, String>> {
     val settings = Backup.settingsJson(Settings.state.value, Sos.contact.value)
     TaskStore.ensureLoaded(context)
     val extras = BackupExtras.export(storedGear(context), Places.all.value, Places.goal.value, ReadinessStore.load(context), TaskStore.saved.value) +
         runCatching { com.paraglidingatlas.garud.game.GameBackup.export(context) }.getOrDefault(emptyMap()) // G0
+    return settings to extras
+}
+
+/**
+ * Wave 8, 8.4: restores the settings and extras from a zip made from [settingsBundle] (the account's settings.zip),
+ * like "Restore settings too". Returns what changed, for the pilot. Blocking.
+ */
+internal fun restoreSettingsZip(context: Context, input: java.io.InputStream): String {
+    val r = Backup.restore(input, ImportStore.flights(context), ImportStore.tmp(context, "cloud-settings"))
+    if (r.error != null) return r.error
+    val done = afterRestore(context, r, withSettings = true)
+    return listOf(if (done.settingsRestored) "Settings restored." else "No settings were in the cloud copy.", done.extrasText)
+        .filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+private fun exportTo(context: Context, uri: Uri, samples: Boolean, progress: (Int, Int) -> Unit): BackupPhase = try {
+    val (settings, extras) = settingsBundle(context)
     val out = context.contentResolver.openOutputStream(uri) ?: error("no stream")
     val r = out.use { Backup.export(ImportStore.flights(context), it, settings, samples, extras = extras, onProgress = progress) }
     BackupPhase.Exported(r.flights, r.bytes)
@@ -111,6 +129,13 @@ private fun exportTo(context: Context, uri: Uri, samples: Boolean, progress: (In
 private fun restoreFrom(context: Context, uri: Uri, withSettings: Boolean, progress: (Int) -> Unit): BackupPhase = try {
     val input = context.contentResolver.openInputStream(uri) ?: error("no stream")
     val r = input.use { Backup.restore(it, ImportStore.flights(context), ImportStore.tmp(context, "restore"), progress) }
+    afterRestore(context, r, withSettings)
+} catch (e: Exception) {
+    BackupPhase.Failed("Could not read that file.")
+}
+
+/** What follows reading a zip: the game's files, the logbook's listeners, and, when asked, the settings and extras. */
+private fun afterRestore(context: Context, r: RestoreResult, withSettings: Boolean): BackupPhase.Restored {
     var settingsDone = false
     var extrasText = ""
     // G0: the game's files merge whatever the choice (they never replace anything); the logbook changed.
@@ -123,9 +148,7 @@ private fun restoreFrom(context: Context, uri: Uri, withSettings: Boolean, progr
         }
         if (r.extras.isNotEmpty()) extrasText = restoreExtras(context, r.extras)
     }
-    BackupPhase.Restored(r, settingsDone, extrasText)
-} catch (e: Exception) {
-    BackupPhase.Failed("Could not read that file.")
+    return BackupPhase.Restored(r, settingsDone, extrasText)
 }
 
 /** Gear, places, readiness and tasks from the zip, merged into what is on the phone. Returns what changed, for the pilot. */

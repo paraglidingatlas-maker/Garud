@@ -154,6 +154,19 @@ object WebShareStore {
         return l
     }
 
+    /** Wave 8, 8.4: every flight of this phone that is on the web, by flight id. */
+    fun all(context: Context): Map<String, WebLink> =
+        prefs(context).all.filterKeys { it.startsWith(K_FLIGHT) }
+            .mapNotNull { (k, v) -> decode(v as? String)?.let { k.removePrefix(K_FLIGHT) to it } }.toMap()
+
+    /** Wave 8, 8.4: the page [pageId] was removed through the account: this phone no longer lists it as shared. */
+    fun forgetPage(context: Context, pageId: String) {
+        val p = prefs(context)
+        val e = p.edit()
+        all(context).filterValues { it.id == pageId }.keys.forEach { e.remove(K_FLIGHT + it) }
+        e.apply()
+    }
+
     fun put(context: Context, flightId: String, link: WebLink) {
         prefs(context).edit().putString(K_FLIGHT + flightId, encode(link)).apply()
     }

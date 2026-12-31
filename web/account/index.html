@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Your Garud account</title>
+<meta name="description" content="See what your Garud account keeps in the cloud, download a flight, or delete the account and everything in it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../garud.css">
+<script src="../live/config.js"></script>
+<style>
+  .text { font-size: 15px; line-height: 1.45; margin: 6px 0 0; }
+  .muted { color: var(--mu); font-size: 13px; line-height: 1.45; margin: 8px 0 0; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--mu); margin-top: 12px; }
+  input { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 14px; border: 0; border-radius: 16px;
+          background: var(--bg); color: var(--tx); font: 700 17px "Inter Tight", system-ui, sans-serif; }
+  input:focus { outline: 2px solid var(--orange); }
+  button { display: block; width: 100%; margin-top: 10px; padding: 15px 18px; border: 0; border-radius: 18px; cursor: pointer;
+           background: var(--bg); color: var(--tx); font: 800 16px "Inter Tight", system-ui, sans-serif; }
+  button.strong { background: var(--orange); color: #fff; }
+  button.danger { color: #D8365D; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.small { display: inline-block; width: auto; margin: 0; padding: 8px 12px; font-size: 13px; border-radius: 12px; }
+  .hero { background: var(--hero); color: #F2F3F5; border-radius: 22px; padding: 18px; }
+  .hero .kicker { color: #9BA3AF; }
+  .hero .who { font-size: 17px; font-weight: 700; margin-top: 2px; word-break: break-all; font-family: system-ui, sans-serif; }
+  .hero .big { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px; }
+  .hero .sub { font-size: 13px; color: #9BA3AF; margin-top: 2px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(128,128,128,.22); }
+  .row:first-of-type { border-top: 0; }
+  .row > div { flex: 1; min-width: 0; }
+  .row .t { font-size: 15px; font-weight: 800; }
+  .row .s { font-size: 13px; color: var(--mu); }
+  #note { font-size: 15px; font-weight: 800; min-height: 1.3em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="who">
+      <div class="kicker">Garud</div>
+      <h1>Your account</h1>
+    </div>
+  </header>
+
+  <!-- Signed out -->
+  <section class="tile" id="intro">
+    <div class="kicker">What this page is for</div>
+    <p class="text">A Garud account keeps a second copy of your logbook in the cloud. Here you can see what is kept, download a flight,
+      or delete the account and everything in it, without the app.</p>
+    <p class="muted">Sign in with the email of your account. Garud emails you a one-time code; there is no password.</p>
+  </section>
+
+  <section class="tile" id="signin">
+    <div id="stepEmail">
+      <label for="email">Your email</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+      <button class="strong" id="send">Send me a code</button>
+    </div>
+    <div id="stepCode" hidden>
+      <div class="kicker">Code sent to</div>
+      <div class="text" id="sentTo" style="font-weight:800"></div>
+      <label for="code">The code from the email</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="digits">
+      <button class="strong" id="verify">Sign in</button>
+      <button id="other">Use another email</button>
+      <p class="muted">It can take a minute and may land in spam.</p>
+    </div>
+  </section>
+
+  <!-- Signed in -->
+  <section class="hero" id="summary" hidden>
+    <div class="kicker">Signed in as</div>
+    <div class="who" id="who"></div>
+    <div class="big" id="count"></div>
+    <div class="sub" id="size"></div>
+  </section>
+
+  <section class="tile" id="flights" hidden>
+    <div class="kicker">Your flights in the cloud</div>
+    <div id="flightList"></div>
+    <p class="muted" id="flightHint">A download is a zip that Garud can restore: Settings, Your flights, Backup and export, Restore from a zip.</p>
+  </section>
+
+  <section class="tile" id="pages" hidden>
+    <div class="kicker">Your flight pages on the web</div>
+    <div id="pageList"></div>
+  </section>
+
+  <section class="tile" id="danger" hidden>
+    <div class="kicker">Delete everything</div>
+    <p class="text">Removes every flight copy, your settings copy and your flight pages on the web, and closes the account.
+      Flights on your phone stay there. This cannot be undone.</p>
+    <label for="confirm">Type DELETE to confirm</label>
+    <input id="confirm" type="text" autocomplete="off" autocapitalize="characters" placeholder="DELETE">
+    <button class="danger" id="delete" disabled>Delete my account and cloud data</button>
+    <button id="signout">Sign out</button>
+  </section>
+
+  <div id="note" role="status" aria-live="polite"></div>
+
+  <footer>Garud is made by Paragliding Atlas. Your copies are stored in the EU and only you can open them.
+    This page keeps you signed in only until you close or reload it. <a href="../get/">About Garud</a></footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var cfg = window.GARUD_LIVE || {};
+  var BASE = (cfg.supabaseUrl || "").replace(/\/+$/, ""), KEY = cfg.supabaseKey || "";
+  var BUCKET = "flights";
+  var session = null;   // kept in memory only
+  var email = "";
+  var busy = false;
+
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).hidden = !on; }
+  function say(text) { $("note").textContent = text || ""; }
+  function setBusy(on) {
+    busy = on;
+    ["send", "verify", "other", "signout"].forEach(function (id) { $(id).disabled = on; });
+    $("delete").disabled = on || $("confirm").value.trim() !== "DELETE";
+  }
+
+  // The short code in a refusal: Auth says {error_code}, the database {message}, storage {statusCode} inside HTTP 400.
+  function codeOf(status, body) {
+    var o = null;
+    try { o = JSON.parse(body); } catch (e) { return status === 401 ? "auth" : "http_" + status; }
+    if (!o || typeof o !== "object") return "http_" + status;
+    var inner = parseInt(o.statusCode, 10), msg = String(o.message || "");
+    if (status === 401 || inner === 401 || /jwt/i.test(msg) || o.code === "PGRST301" || o.code === "PGRST303") return "auth";
+    if (inner === 404) return "no_file";
+    if (inner) return "http_" + inner;
+    if (typeof o.error_code === "string" && /^[a-z_]{2,60}$/.test(o.error_code)) return o.error_code;
+    if (/^[a-z_]{2,40}$/.test(msg)) return msg;
+    return "http_" + status;
+  }
+  function words(code) {
+    switch (code) {
+      case "offline": return "No connection. Try again.";
+      case "over_email_send_rate_limit": return "Too many codes were asked for just now. Wait a few minutes and try again.";
+      case "over_request_rate_limit": return "Too many tries. Wait a few minutes.";
+      case "email_address_not_authorized": return "Sign-in by email is not open to every address yet.";
+      case "otp_expired": return "That code is wrong or too old. Check it, or ask for a new one.";
+      case "validation_failed": case "email_address_invalid": return "That email address was not accepted.";
+      case "auth": case "not_signed_in": return "You were signed out. Sign in again.";
+      case "files_left": return "Some files could not be removed yet. Press delete again in a moment.";
+      default: return "The service refused (" + code + ").";
+    }
+  }
+
+  // One call. Resolves {ok, text, code}; never rejects.
+  function call(method, path, body, opts) {
+    opts = opts || {};
+    var headers = { "apikey": KEY, "Authorization": "Bearer " + (opts.anon || !session ? KEY : session.access) };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    return fetch(BASE + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" })
+      .then(function (r) {
+        if (opts.blob && r.ok) return r.blob().then(function (b) { return { ok: true, blob: b }; });
+        return r.text().then(function (t) { return r.ok ? { ok: true, text: t } : { ok: false, code: codeOf(r.status, t) }; });
+      })
+      .catch(function () { return { ok: false, code: "offline" }; });
+  }
+  function rpc(fn, args) { return call("POST", "/rest/v1/rpc/" + fn, args || {}); }
+  function json(r, fallback) { try { return JSON.parse(r.text); } catch (e) { return fallback; } }
+
+  function cleanEmail(t) {
+    var e = String(t || "").trim().toLowerCase();
+    return e.length >= 6 && e.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(e) ? e : null;
+  }
+
+  function sendCode() {
+    var e = cleanEmail($("email").value);
+    if (!BASE || !KEY) { say("Accounts are not set up yet."); return; }
+    if (!e) { say("Check the email address."); return; }
+    setBusy(true); say("");
+    call("POST", "/auth/v1/otp", { email: e, create_user: false }, { anon: true }).then(function (r) {
+      setBusy(false);
+      // An address with no account gets no email; the page says the same either way, so it tells nobody who has one.
+      if (!r.ok && r.code !== "otp_disabled" && r.code !== "user_not_found" && r.code !== "signup_disabled") { say(words(r.code)); return; }
+      email = e;
+      $("sentTo").textContent = e;
+      show("stepEmail", false); show("stepCode", true);
+      say("If this address has a Garud account, a code is on its way.");
+      $("code").focus();
+    });
+  }
+
+  function verify() {
+    var raw = $("code").value, digits = raw.replace(/[\s-]/g, "");
+    if (!/^\d{6,10}$/.test(digits)) { say("Type the code from the email: digits only."); return; }
+    setBusy(true); say("");
+    call("POST", "/auth/v1/verify", { type: "email", email: email, token: digits }, { anon: true }).then(function (r) {
+      setBusy(false);
+      var o = r.ok ? json(r, null) : null;
+      if (!o || !o.access_token || !o.user || !o.user.id) { say(words(r.ok ? "bad_response" : r.code)); return; }
+      session = { access: o.access_token, uid: String(o.user.id), email: String(o.user.email || email) };
+      $("code").value = "";
+      render();
+    });
+  }
+
+  function signedOutView(note) {
+    session = null;
+    ["summary", "flights", "pages", "danger"].forEach(function (id) { show(id, false); });
+    show("intro", true); show("signin", true); show("stepEmail", true); show("stepCode", false);
+    $("confirm").value = ""; $("delete").disabled = true;
+    say(note || "");
+  }
+
+  function fail(r) {
+    if (r.code === "auth" || r.code === "not_signed_in") signedOutView(words("auth"));
+    else say(words(r.code));
+  }
+
+  function dateText(ms) {
+    if (!ms) return "";
+    try { return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; }
+  }
+  function sizeText(b) {
+    b = Number(b) || 0;
+    return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(b > 0 ? 1 : 0, Math.round(b / 1024)) + " KB";
+  }
+  function durText(s) {
+    s = Number(s) || 0;
+    var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    return h > 0 ? h + " h " + m + " min" : m + " min";
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function row(title, sub, button, onClick) {
+    var r = el("div", "row"), d = el("div");
+    d.appendChild(el("div", "t", title)); d.appendChild(el("div", "s", sub));
+    r.appendChild(d);
+    if (button) { var b = el("button", "small", button); b.addEventListener("click", function () { onClick(b); }); r.appendChild(b); }
+    return r;
+  }
+
+  function download(id, button) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id)) return;
+    button.disabled = true; say("");
+    call("GET", "/storage/v1/object/authenticated/" + BUCKET + "/" + session.uid + "/f/" + id + ".zip", undefined, { blob: true }).then(function (r) {
+      button.disabled = false;
+      if (!r.ok) { fail(r); return; }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(r.blob); a.download = "garud-flight-" + id + ".zip";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    });
+  }
+
+  function removePage(id, button) {
+    button.disabled = true; say("");
+    rpc("delete_my_flight", { p_id: id }).then(function (r) {
+      if (!r.ok && r.code !== "no_flight") { button.disabled = false; fail(r); return; }
+      render();
+    });
+  }
+
+  function render() {
+    show("intro", false); show("signin", false);
+    $("who").textContent = session.email;
+    $("count").textContent = "Loading…"; $("size").textContent = "";
+    show("summary", true); show("danger", true);
+    rpc("cloud_list").then(function (r) {
+      if (!r.ok) { fail(r); return; }
+      var o = json(r, {}) || {}, all = Array.isArray(o.flights) ? o.flights : [];
+      var kept = all.filter(function (f) { return f && !f.removed && typeof f.id === "string"; });
+      $("count").textContent = (kept.length === 1 ? "1 flight" : kept.length + " flights") + " in the cloud";
+      $("size").textContent = sizeText(o.bytes) + (o.max_bytes ? " of " + sizeText(o.max_bytes) : "");
+      var list = $("flightList"); list.textContent = "";
+      kept.forEach(function (f) {
+        var sub = [durText(f.dur), (Number(f.dist) || 0).toFixed(1) + " km", sizeText(f.bytes)].join(" · ");
+        list.appendChild(row(dateText(f.start) || f.id, sub, "Download", function (b) { download(f.id, b); }));
+      });
+      show("flights", kept.length > 0);
+    });
+    rpc("my_flight_pages").then(function (r) {
+      var pages = r.ok ? json(r, []) : [];
+      if (!Array.isArray(pages)) pages = [];
+      var list = $("pageList"); list.textContent = "";
+      pages.forEach(function (p) {
+        if (!p || !/^[a-z0-9]{12}$/.test(p.id)) return;
+        var title = [String(p.site || "Flight"), String(p.date || "")].filter(Boolean).join(", ");
+        list.appendChild(row(title, "On the web until " + dateText(p.until), "Remove", function (b) { removePage(p.id, b); }));
+      });
+      show("pages", list.childNodes.length > 0);
+    });
+  }
+
+  // Every file first, through the storage service (it does not allow removing files any other way), then the rest.
+  function removeFiles(round) {
+    return call("POST", "/storage/v1/object/list/" + BUCKET, { prefix: session.uid + "/f/", limit: 1000, offset: 0 }).then(function (r) {
+      if (!r.ok) return r;
+      var names = (json(r, []) || []).map(function (x) { return x && x.name; }).filter(Boolean);
+      if (!names.length || round > 30) return { ok: true };
+      var paths = names.slice(0, 100).map(function (n) { return session.uid + "/f/" + n; });
+      return call("DELETE", "/storage/v1/object/" + BUCKET, { prefixes: paths }).then(function (d) { return d.ok ? removeFiles(round + 1) : d; });
+    });
+  }
+  function deleteAll() {
+    if ($("confirm").value.trim() !== "DELETE" || busy) return;
+    setBusy(true); say("Removing your files…");
+    removeFiles(0).then(function (r) {
+      if (!r.ok) return r;
+      return call("DELETE", "/storage/v1/object/" + BUCKET, { prefixes: [session.uid + "/settings.zip"] });
+    }).then(function (r) {
+      if (!r.ok) return r;
+      say("Closing the account…");
+      return rpc("delete_my_account");
+    }).then(function (r) {
+      setBusy(false);
+      if (!r.ok) { say("Not deleted yet. " + words(r.code)); if (r.code === "auth") signedOutView("Not deleted yet. " + words("auth")); return; }
+      signedOutView("Your account and everything in the cloud are deleted. Flights on your phone are still there. " +
+        "In the app, open Settings, Account and cloud once: it will show you as signed out.");
+      $("email").value = "";
+    });
+  }
+
+  function signOut() {
+    if (busy) return;
+    call("POST", "/auth/v1/logout", {}).then(function () {});
+    signedOutView("Signed out.");
+  }
+
+  $("send").addEventListener("click", sendCode);
+  $("verify").addEventListener("click", verify);
+  $("other").addEventListener("click", function () { signedOutView(""); });
+  $("signout").addEventListener("click", signOut);
+  $("delete").addEventListener("click", deleteAll);
+  $("confirm").addEventListener("input", function () { $("delete").disabled = busy || $("confirm").value.trim() !== "DELETE"; });
+  $("email").addEventListener("keydown", function (e) { if (e.key === "Enter") sendCode(); });
+  $("code").addEventListener("keydown", function (e) { if (e.key === "Enter") verify(); });
+
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,7 @@ sealed interface Screen {
     data object BatteryGuide : Screen { override val key = "battery" }
     data object Import : Screen { override val key = "import" }
     data object Backup : Screen { override val key = "backup" }
+    data object Account : Screen { override val key = "account" } // Wave 8, 8.4
     data object Logbook : Screen { override val key = "logbook" }
     data class EditFlight(val id: String) : Screen { override val key = "editflight/$id" }
     data object Feedback : Screen { override val key = "feedback" }
@@ -138,6 +139,7 @@ sealed interface Screen {
                 "battery" -> BatteryGuide
                 "import" -> Import
                 "backup" -> Backup
+                "account" -> Account // Wave 8, 8.4
                 "logbook" -> Logbook
                 "editflight" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { EditFlight(key.substringAfter('/')) }
                 "feedback" -> Feedback

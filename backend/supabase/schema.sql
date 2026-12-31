@@ -854,3 +854,269 @@ begin
         execute 'revoke execute on function public.rls_auto_enable() from public, anon, authenticated';
     end if;
 end $$;
+
+-- ===============================================================================================================
+-- Wave 8, 8.4: accounts and the logbook in the cloud.
+--
+-- A pilot may sign in with an email code (Supabase Auth). A signed-in phone copies each flight as one zip into the
+-- private storage bucket "flights", under <user id>/f/<flight id>.zip, and its settings as <user id>/settings.zip.
+-- This part needs Supabase's auth and storage schemas (test.sql makes small stand-ins for them).
+--
+-- Security model here: a signed-in caller acts as the role `authenticated`, and auth.uid() is their user id.
+--   * The list of a user's flights (cloud_flights) has row level security on and NO policies, like every other
+--     table: it is reached only through the functions below, which use auth.uid() and nothing the caller sends.
+--   * The files are guarded by four policies on storage.objects (the first policies in this project): a signed-in
+--     user reads, writes and removes only names under their own user id, and only the two forms of name above.
+--   * Everything before this part stays granted to anon only, so the app calls it with the publishable key.
+--
+-- New error codes: not_signed_in, no_file, full, files_left.
+-- ===============================================================================================================
+
+grant usage on schema public to authenticated;
+
+create table if not exists public.cloud_flights (
+    user_id      uuid not null references auth.users (id) on delete cascade,
+    flight_id    text not null,
+    start_ms     bigint not null default 0,
+    duration_s   int not null default 0,
+    distance_km  real not null default 0,
+    bytes        int not null default 0,
+    -- What the phone uploaded: a stamp of the flight folder, so a phone knows its own upload again.
+    stamp        text not null default '',
+    updated_at   timestamptz not null default now(),
+    -- Set when the pilot deleted the flight: no phone brings it back or copies it up again.
+    removed_at   timestamptz null,
+    primary key (user_id, flight_id)
+);
+alter table public.cloud_flights enable row level security;
+revoke all on table public.cloud_flights from public;
+revoke all on table public.cloud_flights from anon, authenticated;
+
+-- A flight page on the web (8.1) may belong to an account, so its pilot can remove it from another phone.
+alter table public.flights add column if not exists owner uuid null references auth.users (id) on delete cascade;
+create index if not exists flights_owner_idx on public.flights (owner) where owner is not null;
+
+-- The bucket: private, 25 MB a file, zip only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('flights', 'flights', false, 26214400, array['application/zip'])
+on conflict (id) do update set public = false, file_size_limit = 26214400, allowed_mime_types = array['application/zip'];
+
+-- The caller's user id, or not_signed_in.
+create or replace function public._garud_uid() returns uuid
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare u uuid := auth.uid();
+begin
+    -- A sign-in token outlives a deleted account by up to an hour: the account must still exist.
+    if u is null or not exists (select 1 from auth.users where id = u) then perform public._garud_fail('not_signed_in'); end if;
+    return u;
+end $$;
+
+create or replace function public._garud_check_flight_id(p_flight text) returns void
+language plpgsql
+set search_path = public
+as $$ begin
+    if p_flight is null or p_flight !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$' then perform public._garud_fail('bad_input'); end if;
+end $$;
+
+-- Bytes one user may keep, and the whole bucket (the free plan has 1 GB).
+create or replace function public._garud_cloud_user_max() returns bigint
+language sql immutable set search_path = public as $$ select 300::bigint * 1024 * 1024 $$;
+create or replace function public._garud_cloud_all_max() returns bigint
+language sql immutable set search_path = public as $$ select 800::bigint * 1024 * 1024 $$;
+
+-- Bytes and files the user has in the bucket. Names under one user id sort between '<id>/' and '<id>0'.
+create or replace function public._garud_cloud_used(p_uid uuid, out bytes bigint, out files int)
+language sql stable
+set search_path = public
+as $$
+    select coalesce(sum((o.metadata ->> 'size')::bigint), 0)::bigint, count(*)::int
+    from storage.objects o
+    where o.bucket_id = 'flights'
+      and o.name collate "C" >= p_uid::text || '/' and o.name collate "C" < p_uid::text || '0'
+$$;
+
+-- Used by the upload policy: is there room for one more file? False when the user has 300 MB or 6000 files, or
+-- the bucket holds 800 MB. Callable by a signed-in user (the policy runs as them); tells them nothing but yes or no.
+create or replace function public.cloud_room() returns boolean
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare u uuid := auth.uid();
+        mine record;
+        total bigint;
+begin
+    if u is null or not exists (select 1 from auth.users where id = u) then return false; end if;
+    select * into mine from public._garud_cloud_used(u);
+    if mine.bytes >= public._garud_cloud_user_max() or mine.files >= 6000 then return false; end if;
+    select coalesce(sum((o.metadata ->> 'size')::bigint), 0) into total from storage.objects o where o.bucket_id = 'flights';
+    return total < public._garud_cloud_all_max();
+end $$;
+
+-- The user's flights in the cloud, removed ones included (marked), with how much room is used.
+create or replace function public.cloud_list() returns jsonb
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+        used record;
+begin
+    select * into used from public._garud_cloud_used(u);
+    return jsonb_build_object(
+        'bytes', used.bytes,
+        'max_bytes', public._garud_cloud_user_max(),
+        'flights', coalesce((
+            select jsonb_agg(jsonb_build_object(
+                'id', c.flight_id, 'start', c.start_ms, 'dur', c.duration_s, 'dist', c.distance_km,
+                'bytes', c.bytes, 'stamp', c.stamp, 'at', public._garud_ms(c.updated_at),
+                'removed', c.removed_at is not null) order by c.start_ms desc, c.flight_id)
+            from public.cloud_flights c where c.user_id = u), '[]'::jsonb));
+end $$;
+
+-- Lists a flight whose zip the phone has just uploaded (or uploaded again). no_file when the zip is not there;
+-- full at 5000 listed flights.
+create or replace function public.cloud_put(p_flight text, p_start_ms bigint, p_duration_s int, p_distance_km real,
+                                            p_bytes int, p_stamp text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+begin
+    perform public._garud_check_flight_id(p_flight);
+    if p_start_ms is null or p_start_ms < 0 or p_start_ms > 32503680000000
+       or p_duration_s is null or p_duration_s < 0 or p_duration_s > 7 * 86400
+       or p_distance_km is null or p_distance_km <> p_distance_km or p_distance_km < 0 or p_distance_km > 5000
+       or p_bytes is null or p_bytes < 1 or p_bytes > 26214400
+       or p_stamp is null or p_stamp !~ '^[0-9a-f]{8,64}$' then
+        perform public._garud_fail('bad_input');
+    end if;
+    if not exists (select 1 from storage.objects o
+                   where o.bucket_id = 'flights' and o.name = u::text || '/f/' || p_flight || '.zip') then
+        perform public._garud_fail('no_file');
+    end if;
+    if not exists (select 1 from public.cloud_flights where user_id = u and flight_id = p_flight)
+       and (select count(*) from public.cloud_flights where user_id = u) >= 5000 then
+        perform public._garud_fail('full');
+    end if;
+    insert into public.cloud_flights (user_id, flight_id, start_ms, duration_s, distance_km, bytes, stamp)
+    values (u, p_flight, p_start_ms, p_duration_s, p_distance_km, p_bytes, p_stamp)
+    on conflict (user_id, flight_id) do update
+        set start_ms = excluded.start_ms, duration_s = excluded.duration_s, distance_km = excluded.distance_km,
+            bytes = excluded.bytes, stamp = excluded.stamp, updated_at = now(), removed_at = null;
+end $$;
+
+-- The pilot deleted this flight: marked removed (the phone removes the zip itself, through the storage API).
+-- Safe to repeat, and for a flight that was never listed (so another phone does not copy it up).
+create or replace function public.cloud_remove(p_flight text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+begin
+    perform public._garud_check_flight_id(p_flight);
+    if not exists (select 1 from public.cloud_flights where user_id = u and flight_id = p_flight)
+       and (select count(*) from public.cloud_flights where user_id = u) >= 20000 then
+        perform public._garud_fail('full');
+    end if;
+    insert into public.cloud_flights (user_id, flight_id, removed_at) values (u, p_flight, now())
+    on conflict (user_id, flight_id) do update set removed_at = coalesce(public.cloud_flights.removed_at, now()), bytes = 0, updated_at = now();
+end $$;
+
+-- Ties a flight page on the web to the caller's account. Needs the page's write token (so only its phone can).
+create or replace function public.claim_flight(p_id text, p_token text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+        r public.flights;
+begin
+    perform public._garud_check_id(p_id);
+    perform public._garud_check_token(p_token);
+    select * into r from public.flights where id = p_id for update;
+    if not found then perform public._garud_fail('no_flight'); end if;
+    if r.token_hash <> public._garud_hash(p_token) then perform public._garud_fail('bad_token'); end if;
+    update public.flights set owner = u where id = p_id;
+end $$;
+
+-- The caller's flight pages on the web.
+create or replace function public.my_flight_pages() returns jsonb
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+begin
+    return coalesce((
+        select jsonb_agg(jsonb_build_object(
+            'id', f.id, 'site', coalesce(f.body ->> 'site', ''), 'date', coalesce(f.body ->> 'date', ''),
+            'shared_at', public._garud_ms(f.shared_at),
+            'until', public._garud_ms(f.shared_at + public._garud_flight_keep())) order by f.shared_at desc)
+        from public.flights f where f.owner = u), '[]'::jsonb);
+end $$;
+
+-- Removes one of the caller's flight pages (no token needed: the account is the permission).
+create or replace function public.delete_my_flight(p_id text) returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+begin
+    perform public._garud_check_id(p_id);
+    delete from public.flights where id = p_id and owner = u;
+    if not found then perform public._garud_fail('no_flight'); end if;
+end $$;
+
+-- "Delete my account and cloud data". The caller removes their files first, through the storage API (Supabase does
+-- not allow removing files by SQL); while one remains this refuses with files_left, so no file is left without an
+-- owner. Then: their flight pages, their list, and the account itself.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+        used record;
+begin
+    select * into used from public._garud_cloud_used(u);
+    if used.files > 0 then perform public._garud_fail('files_left'); end if;
+    delete from public.flights where owner = u;
+    delete from public.cloud_flights where user_id = u;
+    delete from auth.users where id = u;
+end $$;
+
+-- The files: only under the caller's own user id, and only "<id>/settings.zip" or "<id>/f/<flight id>.zip".
+drop policy if exists "garud cloud read own" on storage.objects;
+drop policy if exists "garud cloud add own" on storage.objects;
+drop policy if exists "garud cloud change own" on storage.objects;
+drop policy if exists "garud cloud remove own" on storage.objects;
+
+create policy "garud cloud read own" on storage.objects for select to authenticated
+using (bucket_id = 'flights' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create policy "garud cloud add own" on storage.objects for insert to authenticated
+with check (bucket_id = 'flights'
+            and (storage.foldername(name))[1] = (select auth.uid())::text
+            and name ~ '^[0-9a-f-]{36}/(settings\.zip|f/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.zip)$'
+            and (select public.cloud_room()));
+
+create policy "garud cloud change own" on storage.objects for update to authenticated
+using (bucket_id = 'flights' and (storage.foldername(name))[1] = (select auth.uid())::text)
+with check (bucket_id = 'flights'
+            and (storage.foldername(name))[1] = (select auth.uid())::text
+            and name ~ '^[0-9a-f-]{36}/(settings\.zip|f/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.zip)$');
+
+create policy "garud cloud remove own" on storage.objects for delete to authenticated
+using (bucket_id = 'flights' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+revoke all on function
+    public._garud_uid(), public._garud_check_flight_id(text), public._garud_cloud_user_max(),
+    public._garud_cloud_all_max(), public._garud_cloud_used(uuid),
+    public.cloud_room(), public.cloud_list(), public.cloud_put(text, bigint, int, real, int, text),
+    public.cloud_remove(text), public.claim_flight(text, text), public.my_flight_pages(),
+    public.delete_my_flight(text), public.delete_my_account()
+from public, anon, authenticated;
+
+grant execute on function
+    public.cloud_room(), public.cloud_list(), public.cloud_put(text, bigint, int, real, int, text),
+    public.cloud_remove(text), public.claim_flight(text, text), public.my_flight_pages(),
+    public.delete_my_flight(text), public.delete_my_account()
+to authenticated;
