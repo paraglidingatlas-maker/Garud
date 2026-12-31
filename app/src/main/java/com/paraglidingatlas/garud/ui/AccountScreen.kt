@@ -223,7 +223,7 @@ private fun SignedOut(
             } else {
                 Kicker(tr("Code sent to"))
                 Body(step.email, c.tx, 16.sp, FontWeight.Bold)
-                BentoField(tr("The code from the email"), step.code, onCode, hint = "digits", keyboard = KeyboardType.Number, onTile = true)
+                BentoField(tr("The code from the email"), step.code, onCode, hint = tr("digits"), keyboard = KeyboardType.Number, onTile = true)
                 Body(tr("It can take a minute and may land in spam. Ask for a new one if it does not come."), c.mu, 13.sp)
             }
         }
@@ -253,7 +253,7 @@ private fun SignedIn(
             Spacer(Modifier.height(6.dp))
             Text(
                 if (state.lastSyncMs == 0L) tr("Not copied yet")
-                else (if (state.cloudFlights == 1) "1 flight" else "${state.cloudFlights} flights") + tr(" in the cloud"),
+                else (if (state.cloudFlights == 1) "1 flight" else tr("{0} flights", state.cloudFlights)) + tr(" in the cloud"),
                 color = Color.White, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight
             )
             if (state.lastSyncMs > 0L) Body(

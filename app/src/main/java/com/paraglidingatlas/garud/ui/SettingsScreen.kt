@@ -195,6 +195,8 @@ fun SettingsContent(
             Note(tr("Pulse values are optional. They help compare a flight with your own body."))
         }
 
+        LanguageSection() // Wave 8, 8.6
+
         Section(tr("Units")) {
             Choice(tr("Height"), AltUnit.entries.map { it.label }, prefs.alt.ordinal) { i -> onChange { it.copy(alt = AltUnit.entries[i]) } }
             Choice(tr("Climb"), listOf("m/s", tr("ft/min ×100")), prefs.climb.ordinal) { i -> onChange { it.copy(climb = ClimbUnit.entries[i]) } }
@@ -310,7 +312,7 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         }
         Toggle(tr("Terrain warnings"), if (prefs.terrainWarn) tr("\u201cTerrain close\u201d when low with rising ground ahead") else tr("Off. Height above ground still shows"),
             prefs.terrainWarn) { v -> onChange { it.copy(terrainWarn = v) } }
-        TextSetting(tr("OpenAIP key"), prefs.openAipKey, if (builtIn) tr("Optional: the app has its own") else "From openaip.net, API clients") { t ->
+        TextSetting(tr("OpenAIP key"), prefs.openAipKey, if (builtIn) tr("Optional: the app has its own") else tr("From openaip.net, API clients")) { t ->
             onChange { it.copy(openAipKey = t) }
         }
         Note(tr("Spoken even with voice off, never when muted. Airspace is saved on the Goal screen; terrain is saved with the map."))
@@ -391,7 +393,7 @@ private fun PolarRow(label: String, kmh: Double, sink: Double, onKmh: (Double) -
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
         Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.width(72.dp).padding(bottom = 16.dp))
         NumberField("km/h", kmh, { v -> v?.let(onKmh) }, 0, 10.0..100.0, Modifier.weight(1f), allowEmpty = false)
-        NumberField("sink m/s", sink, { v -> v?.let(onSink) }, 2, 0.3..6.0, Modifier.weight(1f), allowEmpty = false)
+        NumberField(tr("sink m/s"), sink, { v -> v?.let(onSink) }, 2, 0.3..6.0, Modifier.weight(1f), allowEmpty = false)
     }
 }
 
@@ -547,3 +549,33 @@ private fun NumberField(
 
 private fun fmt(v: Double, decimals: Int): String =
     if (decimals == 0) v.roundToInt().toString() else String.format(Locale.US, "%.${decimals}f", v).trimEnd('0').trimEnd('.')
+
+
+/**
+ * Wave 8, 8.6: the app's language. "Phone" follows the phone's language when Garud has it. A change restarts
+ * the app, so it waits while a flight is being recorded or armed.
+ */
+@Composable
+private fun LanguageSection() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val languages = remember { com.paraglidingatlas.garud.data.Lang.available(context) }
+    if (languages.size < 2) return
+    var saved by remember { mutableStateOf(com.paraglidingatlas.garud.data.Lang.saved(context)) }
+    var waiting by remember { mutableStateOf(false) }
+    val c = LocalBento.current
+    Section(tr("Language")) {
+        Choice(tr("Garud speaks"), listOf(tr("Phone")) + languages.map { it.name },
+            (languages.indexOfFirst { it.code == saved } + 1).coerceAtLeast(0), perRow = 3) { i ->
+            val code = if (i == 0) "" else languages[i - 1].code
+            if (code != saved) {
+                saved = code
+                com.paraglidingatlas.garud.data.Lang.choose(context, code)
+                val live = com.paraglidingatlas.garud.record.FlightRecorder.state.value
+                if (live.recording || live.armed) waiting = true else com.paraglidingatlas.garud.data.Lang.restart(context)
+            }
+        }
+        Body(if (waiting) tr("A flight is being recorded: the language changes the next time Garud opens.")
+            else tr("Garud closes and opens again to change language. Translations are new: where one reads wrong, tell us with Send feedback."),
+            if (waiting) c.orange else c.mu, 13.sp)
+    }
+}

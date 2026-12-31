@@ -103,7 +103,7 @@ fun DebriefScreen(
             text = tr("The track and heart rate data are removed from this phone. This cannot be undone.") +
                 // Wave 8, 8.1
                 if (com.paraglidingatlas.garud.data.WebShareStore.get(context, id) != null) tr(" Its page on the web is removed too.") else "",
-            confirm = "Delete flight",
+            confirm = tr("Delete flight"),
             dismiss = tr("Keep it"),
             onConfirm = {
                 confirmDelete = false
@@ -202,7 +202,7 @@ fun DebriefContent(
         if (findings.isNotEmpty()) {
             BTile(Modifier.fillMaxWidth(), bg = c.soft, fg = c.tx, pad = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Kicker((if (findings.size == 1) tr("One finding") else "${numberWord(findings.size)} findings") + tr(" · tap one to see that moment"), c.softTx)
+                    Kicker((if (findings.size == 1) tr("One finding") else tr("{0} findings", numberWord(findings.size))) + tr(" · tap one to see that moment"), c.softTx)
                     findings.forEachIndexed { n, it ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -264,7 +264,7 @@ fun DebriefContent(
                     Spacer(Modifier.height(4.dp))
                     Body(tr("No heart rate was recorded. Connect a chest strap before the next flight."), c.mu, 14.sp)
                 } else {
-                    ChartHead(tr("Pulse"), "${seen.min().roundToInt()} – ${seen.max().roundToInt()} bpm")
+                    ChartHead(tr("Pulse"), tr("{0} – {1} bpm", seen.min().roundToInt(), seen.max().roundToInt()))
                     BentoChart(hr, c.pulse, tr("Heart rate through the flight"), marks)
                     TimeAxis(s.durationS)
                 }
@@ -308,7 +308,7 @@ fun DebriefContent(
         WidePill(tr("Flight page on the web"), onWebPage) // Wave 8, 8.1
         WidePill(tr("Share IGC track"), onShareIgc)
         WidePill(tr("Share full data (CSV)"), onShareCsv)
-        WidePill("Delete flight", onDelete, color = c.pulse)
+        WidePill(tr("Delete flight"), onDelete, color = c.pulse)
         Spacer(Modifier.height(16.dp))
     }
 }

@@ -45,7 +45,7 @@ import com.paraglidingatlas.garud.l10n.tr
  */
 
 /** Wording used wherever airspace or terrain shows. */
-const val SAFETY_BETA = "Beta: do not rely on it"
+val SAFETY_BETA: String get() = tr("Beta: do not rely on it")
 
 /** What the live pages read from the safety layers. Provided by [LiveScreen]; screenshots provide their own. */
 data class SafetyView(

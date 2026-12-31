@@ -261,7 +261,7 @@ private fun AddEntryCard(near: List<NearPlace>, demo: Boolean, onSave: (GroundIt
             Kicker(tr("When"))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GChip("‹", false, Modifier.width(48.dp), enabled = back < 365) { back++ }
-                Text(when (back) { 0 -> tr("Today"); 1 -> tr("Yesterday"); else -> day.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.UK)) },
+                Text(when (back) { 0 -> tr("Today"); 1 -> tr("Yesterday"); else -> day.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale)) },
                     fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                 GChip("›", false, Modifier.width(48.dp), enabled = back > 0) { back-- }
             }

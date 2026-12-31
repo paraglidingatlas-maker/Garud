@@ -292,8 +292,8 @@ object Manoeuvres {
     fun numbersLine(n: ManoeuvreNumbers): String {
         val parts = ArrayList<String>()
         parts += "${n.durationS} s"
-        n.peakG?.let { p -> parts += "peak ${fmt1(p)} g" + (n.avgG?.let { ", avg ${fmt1(it)} g" } ?: "") }
-        n.maxSinkMs?.let { parts += tr("sink up to {0} m/s", fmt1(it)) + (n.avgSinkMs?.let { a -> ", avg ${fmt1(a)}" } ?: "") }
+        n.peakG?.let { p -> parts += tr("peak {0} g", fmt1(p)) + (n.avgG?.let { tr(", avg {0} g", fmt1(it)) } ?: "") }
+        n.maxSinkMs?.let { parts += tr("sink up to {0} m/s", fmt1(it)) + (n.avgSinkMs?.let { a -> tr(", avg {0}", fmt1(a)) } ?: "") }
         if (n.hrStart != null && n.hrPeak != null) {
             parts += tr("pulse {0} to {1}", n.hrStart, n.hrPeak) + when {
                 n.hrBackS == 0L -> ""

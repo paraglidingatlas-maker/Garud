@@ -216,7 +216,7 @@ fun GoNoGoContent(
             plans.forEachIndexed { i, p ->
                 BTile(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Kicker("${dayName(i)} · ${dateText(p.date)}" + (p.best?.let { " · best ${it.text}" } ?: ""))
+                        Kicker("${dayName(i)} · ${dateText(p.date)}" + (p.best?.let { tr(" · best {0}", it.text) } ?: ""))
                         HourStrip(p) { h -> val k = "${p.date}|${h.hour}"; selected = if (selected == k) null else k }
                         val pick = selected?.takeIf { it.startsWith(p.date + "|") }?.substringAfter('|')?.toIntOrNull()
                         p.hours.firstOrNull { it.hour == pick }?.let { HourDetail(it, limits, prefs) }
@@ -259,7 +259,7 @@ fun GoNoGoContent(
             val stale = Weather.isStale(saved.fetchedMs, nowMs)
             Kicker(
                 (if (demo) tr("Sample forecast") else tr("Open-Meteo forecast, updated ") +
-                    SimpleDateFormat("HH:mm", Locale.UK).format(Date(saved.fetchedMs)) + " (${Weather.ageText(saved.fetchedMs, nowMs)})") +
+                    SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(saved.fetchedMs)) + " (${Weather.ageText(saved.fetchedMs, nowMs)})") +
                     (if (problem != null) " · $problem" else ""),
                 if (stale) c.warn else c.mu
             )
@@ -279,7 +279,7 @@ internal fun dayName(i: Int) = when (i) { 0 -> tr("Today"); 1 -> tr("Tomorrow");
 
 internal fun dateText(date: String): String = runCatching {
     val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!
-    SimpleDateFormat("EEE d MMM", Locale.UK).format(d)
+    SimpleDateFormat("EEE d MMM", com.paraglidingatlas.garud.data.Lang.locale).format(d)
 }.getOrDefault(date)
 
 @Composable
@@ -321,7 +321,7 @@ private fun HourDetail(h: HourVerdict, limits: Limits, prefs: Prefs) {
                 Kicker(if (k == LimitKind.WIND_ALOFT) GoNoGo.aloftWord(h.aloftM, prefs.alt) else k.label, modifier = Modifier.weight(1f))
                 Kicker(
                     (if (v == null) tr("no forecast") else GoNoGo.valueText(k, v, prefs.speed, prefs.alt)) +
-                        " · limit " + GoNoGo.valueText(k, limits[k], prefs.speed, prefs.alt),
+                        tr(" · limit ") + GoNoGo.valueText(k, limits[k], prefs.speed, prefs.alt),
                     if (k in limits.setByMe) c.tx else c.mu
                 )
             }

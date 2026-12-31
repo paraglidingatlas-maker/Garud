@@ -71,6 +71,7 @@ import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // ---------- look ----------
 
@@ -391,7 +392,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             val done = d.checks.values.count { it }
             if (s == Sz.L) Column(Modifier.fillMaxSize()) {
                 Kicker(
-                    (if (d.demo) tr("Simulated flight") else tr("GPS · barometer · strap")) + " · $done/${CheckItems.size} checks",
+                    (if (d.demo) tr("Simulated flight") else tr("GPS · barometer · strap")) + tr(" · {0}/{1} checks", done, CheckItems.size),
                     Color(0xFFFFE1CC)
                 )
                 Spacer(Modifier.weight(1f))
@@ -433,7 +434,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Big(d.pulse?.toString() ?: "—", 50.sp, c.pulse)
-                    Text(" bpm", color = c.mu, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(tr(" bpm"), color = c.mu, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight, modifier = Modifier.padding(bottom = 6.dp))
                 }
                 Kicker(sub, if (d.pulse != null && d.pulse > 100) c.warn else c.mu)
                 Spacer(Modifier.weight(1f))
@@ -548,7 +549,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
             val recent = d.flights.filter { it.startMs >= since }
             val air = recent.sumOf { it.durationS }
             Column(Modifier.fillMaxSize()) {
-                Kicker(tr("Airtime, 30 days · {0} flight{1}", recent.size, if (recent.size == 1) "" else "s"))
+                Kicker(trn(recent.size, "Airtime, 30 days · {0} flight", "Airtime, 30 days · {0} flights", recent.size))
                 Spacer(Modifier.height(6.dp))
                 Big("${air / 3600} h ${(air % 3600) / 60}", if (s == Sz.M) 40.sp else 28.sp)
                 if (s == Sz.M) {
@@ -569,7 +570,7 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
                     if (f == null) Body(tr("No flights yet."), c.mu)
                     else {
                         Text(formatDate(f.startMs), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1)
-                        Kicker("${formatDuration(f.durationS)} · ${formatThousands(f.maxAltM)} m" + (f.avgHr?.let { " · $it bpm" } ?: ""))
+                        Kicker("${formatDuration(f.durationS)} · ${formatThousands(f.maxAltM)} m" + (f.avgHr?.let { tr(" · {0} bpm", it) } ?: ""))
                     }
                 }
                 if (f != null) Text("→", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = c.mu)
@@ -701,7 +702,7 @@ private fun ThermalBar(modifier: Modifier) {
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Kicker("09:00", modifier = Modifier.weight(1f))
-            Kicker("best 12:00–15:30", c.tx, Modifier.weight(1.4f))
+            Kicker(tr("best 12:00–15:30"), c.tx, Modifier.weight(1.4f))
             Kicker("18:00")
         }
     }

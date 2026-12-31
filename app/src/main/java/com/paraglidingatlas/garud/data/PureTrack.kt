@@ -33,7 +33,7 @@ object PureTrack {
     const val CAP = 5_000
     /** Points older than this when a recording starts are stale for a live map and are dropped. */
     const val STALE_MS = 12 * 3_600_000L
-    const val NOT_SET_UP = "PureTrack is not set up in this build yet"
+    val NOT_SET_UP: String get() = tr("PureTrack is not set up in this build yet")
     /** The server would not take the app's key (or this device): kept, not retried this flight. */
     const val REFUSED = "refused"
     val PRIVACY: String get() = tr("Shared with PureTrack: your device id, name, position, height, climb, speed and battery, only while a real flight is being recorded with this switched on. Anyone viewing PureTrack's public map can see it. Simulated flights are never sent.")

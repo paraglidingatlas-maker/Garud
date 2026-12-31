@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.local
 import com.paraglidingatlas.garud.l10n.tr
 
 // G0: the owner's check of what the trophy engine found. Plain rows, no emblems, nothing celebratory. Pilots see none
@@ -68,11 +69,11 @@ fun GameCheckScreen(onBack: () -> Unit) {
     GameCheckContent(report, running, { names[it] ?: it }, onBack, ::run)
 }
 
-private fun day(ms: Long) = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.UK).format(Date(ms))
+private fun day(ms: Long) = SimpleDateFormat("d MMM yyyy, HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /** "25 hours in the air", "Kerio Valley": the rule's English title with its number or site filled in. */
 fun awardTitle(a: Award, rules: RuleSet?, siteName: (String) -> String): String {
-    val t = rules?.rule(a.ruleId)?.title?.get("en") ?: a.ruleId
+    val t = rules?.rule(a.ruleId)?.title?.local() ?: a.ruleId
     return Rules.words(t, a.tier, a.each?.let(siteName))
 }
 
@@ -109,7 +110,7 @@ fun GameCheckContent(r: GameReport?, running: Boolean, siteName: (String) -> Str
             r.diff.held.forEach { e ->
                 BTile(Modifier.fillMaxWidth()) {
                     Column {
-                        Text(Rules.words(r.rules?.rule(e.ruleId)?.title?.get("en") ?: e.ruleId, e.tier, e.each?.let(siteName)),
+                        Text(Rules.words(r.rules?.rule(e.ruleId)?.title?.local() ?: e.ruleId, e.tier, e.each?.let(siteName)),
                             fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                         Note(tr("Held or pending flight {0}", e.evidenceIds.joinToString()))
                     }
@@ -189,8 +190,8 @@ private fun FlightRow(row: GameFlightRow, siteName: (String) -> String) {
             Kicker(f.id)
             Body(f.trust.text, c.tx, 14.sp)
             val dropped = f.dropped.groupingBy { it }.eachCount().entries.joinToString("; ") { (k, n) -> if (n > 1) "$n: ${k.text}" else k.text }
-            Body(keepUnits(tr("Segments: {0} kept", f.segmentsKept) + (if (f.dropped.isNotEmpty()) ", ${f.dropped.size} dropped ($dropped)" else "") +
-                " · airtime ${airtimeHm(f.airtimeS)}"), c.tx, 14.sp)
+            Body(keepUnits(tr("Segments: {0} kept", f.segmentsKept) + (if (f.dropped.isNotEmpty()) tr(", {0} dropped ({1})", f.dropped.size, dropped) else "") +
+                tr(" · airtime {0}", airtimeHm(f.airtimeS))), c.tx, 14.sp)
             val j = row.judgement
             val state = when (j?.state) {
                 JudgeState.JUDGED -> tr("Judged (") + j.source.name.lowercase(Locale.UK) + ")"

@@ -440,4 +440,4 @@ fun ScareLine(flight: Flight, onOpenPlan: () -> Unit) {
 }
 
 /** "21 Dec 2026": the app's way of writing a day (the stored and typed dates stay yyyy-mm-dd). */
-internal fun dayText(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.UK).format(java.util.Date(ms))
+internal fun dayText(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(java.util.Date(ms))

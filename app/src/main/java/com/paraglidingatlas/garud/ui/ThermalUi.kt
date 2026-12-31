@@ -58,6 +58,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // ---------- climb colours: sink red to strong lift green ----------
 
@@ -118,10 +119,10 @@ fun splitLabel(p: SplitPart) = when (p) {
 }
 
 /** "1 h 12" or "14 min". */
-fun hoursMinutes(s: Long): String = if (s >= 3600) "${s / 3600} h ${String.format(Locale.US, "%02d", (s % 3600) / 60)}" else "${(s + 30) / 60} min"
+fun hoursMinutes(s: Long): String = if (s >= 3600) "${s / 3600} h ${String.format(Locale.US, "%02d", (s % 3600) / 60)}" else tr("{0} min", (s + 30) / 60)
 
 /** Clock time of day, "11:42". */
-fun clockTime(ms: Long): String = SimpleDateFormat("HH:mm", Locale.UK).format(Date(ms))
+fun clockTime(ms: Long): String = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /** A signed height with its unit, "+420 m". */
 fun signedHeight(u: Units, m: Double): String = (if (m >= 0) "+" else "−") + u.height(m)
@@ -236,7 +237,7 @@ fun ThermalsTile(thermals: List<ThermalAnalysis>, onThermal: (Int) -> Unit) {
                         }
                         val n = a.circles.size
                         Kicker(
-                            "${minSec(a.durationS)} · " + (if (n == 0) tr("under one turn") else "$n circle${if (n == 1) "" else "s"}") +
+                            "${minSec(a.durationS)} · " + (if (n == 0) tr("under one turn") else trn(n, "{0} circle", "{0} circles", n)) +
                                 (a.score?.let { tr(" · centring {0} of 100", it) } ?: "")
                         )
                     }

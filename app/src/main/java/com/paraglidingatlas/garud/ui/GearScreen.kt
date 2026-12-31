@@ -216,7 +216,7 @@ fun GearContent(
                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) c.orange else c.bg)
                             .clickable(role = Role.RadioButton) { onChange { it.copy(repackDays = d) } }.padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text("$d days", color = if (on) Color.White else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
+                    ) { Text(tr("{0} days", d), color = if (on) Color.White else c.mu, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1) }
                 }
             }
         }

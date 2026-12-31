@@ -144,7 +144,7 @@ object ReplayTrack {
             }
         }
         if (out.none { it.label == "Take-off" }) out += ReplayStop(0, tr("Take-off"))
-        if (out.none { it.label == "Landing" }) out += ReplayStop(end, tr("Landing"))
+        if (out.none { it.label == tr("Landing") }) out += ReplayStop(end, tr("Landing"))
         findings.forEach { out += ReplayStop((it.atS * 1000).coerceIn(0, end), it.title) }
         out.sortBy { it.tMs }
         val kept = ArrayList<ReplayStop>()

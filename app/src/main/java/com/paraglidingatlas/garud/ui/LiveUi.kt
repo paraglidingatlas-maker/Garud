@@ -111,7 +111,7 @@ fun LiveDebriefLine(f: Flight) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Kicker(tr("Live tracking (beta)"))
             // The kicker already says "Live tracking": the body starts with the figures.
-            Body(s.text.removePrefix("Live tracking: ").replaceFirstChar { it.uppercase() }, c.tx, 15.sp, FontWeight.Bold)
+            Body(s.text.removePrefix(tr("Live tracking: ")).replaceFirstChar { it.uppercase() }, c.tx, 15.sp, FontWeight.Bold)
         }
     }
 }
@@ -202,7 +202,7 @@ fun LiveTrackingSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
 
 /** "Last sent 14:02, 3 queued", or null when there is nothing to say. */
 fun liveStatusLine(s: LiveStatus): String? {
-    val last = s.lastSentAt?.let { tr("Last sent ") + SimpleDateFormat("HH:mm", Locale.UK).format(Date(it)) }
+    val last = s.lastSentAt?.let { tr("Last sent ") + SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(it)) }
     val queued = if (s.queued > 0) "${s.queued} queued" else null
     val signal = if (s.offline) tr("no signal") else null
     return listOfNotNull(last, signal, queued).joinToString(", ").ifEmpty { null }?.replaceFirstChar { it.uppercase() }

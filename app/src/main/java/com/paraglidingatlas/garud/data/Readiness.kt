@@ -8,6 +8,7 @@ import java.util.Calendar
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /**
  * The readiness check before flying: sleep (self-report), a 60-second reaction test and a resting
@@ -191,10 +192,10 @@ object Readiness {
     const val START_REACTION_MS = 330.0
     const val START_LAPSES = 1.0
 
-    const val FOCUS_REACTION = "Keep the first flight short and simple."
-    const val FOCUS_BREATHE = "Do the breathing routine before launch."
-    const val FOCUS_SLEEP = "Pick a calm window and land early."
-    const val FOCUS_NORMAL = "Normal day. Fly your plan."
+    val FOCUS_REACTION: String get() = tr("Keep the first flight short and simple.")
+    val FOCUS_BREATHE: String get() = tr("Do the breathing routine before launch.")
+    val FOCUS_SLEEP: String get() = tr("Pick a calm window and land early.")
+    val FOCUS_NORMAL: String get() = tr("Normal day. Fly your plan.")
 
     /**
      * Medians of the last [WINDOW] checks in [history] (any order). Invented pulse values are left out. Wave 6, 6.7:
@@ -247,8 +248,8 @@ object Readiness {
                 check.sleepQuality?.let { (it - baseQ) / 1.5 }
             ))!!
             val text = listOfNotNull(check.sleepH?.let { "${f1(it)} h" }, check.sleepQuality?.let { tr("quality {0} of 5", it) }).joinToString(", ") +
-                (b.sleepH?.let { " (usual ${f1(it)} h)" } ?: "") +
-                (check.sleepSourceName?.let { " (from $it)" } ?: "") // Wave 6, 6.7
+                (b.sleepH?.let { tr(" (usual {0} h)", f1(it)) } ?: "") +
+                (check.sleepSourceName?.let { tr(" (from {0})", it) } ?: "") // Wave 6, 6.7
             parts.add(PartResult(ReadinessPart.SLEEP, compare(d), partScore(d), text))
         }
         if (check.reactionMs != null) {
@@ -256,8 +257,8 @@ object Readiness {
             val baseL = b.lapses ?: START_LAPSES
             val lapses = check.lapses ?: 0
             val d = (base - check.reactionMs) / (0.12 * base) - 0.3 * (lapses - baseL)
-            val text = tr("{0} ms, {1} lapse{2}", check.reactionMs, lapses, if (lapses == 1) "" else "s") +
-                (check.falseStarts?.takeIf { it > 0 }?.let { tr(", {0} false start{1}", it, if (it == 1) "" else "s") } ?: "") +
+            val text = trn(lapses, "{0} ms, {1} lapse", "{0} ms, {1} lapses", check.reactionMs, lapses) +
+                (check.falseStarts?.takeIf { it > 0 }?.let { trn(it, ", {0} false start", ", {0} false starts", it) } ?: "") +
                 (b.reactionMs?.let { tr(" (usual {0} ms)", it.roundToInt()) } ?: "")
             parts.add(PartResult(ReadinessPart.REACTION, compare(d), partScore(d), text))
         }

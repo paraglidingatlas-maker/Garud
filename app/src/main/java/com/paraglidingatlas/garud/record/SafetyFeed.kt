@@ -60,7 +60,7 @@ object SafetyFeed {
     data class Live(val aglM: Double? = null, val goalProfile: List<Double?>? = null, val corrected: Boolean = true)
 
     const val BANNER_MS = 10_000L
-    const val LEFT_AREA_TEXT = "Outside saved airspace area"
+    val LEFT_AREA_TEXT: String get() = tr("Outside saved airspace area")
     private const val PROFILE_POINTS = 40
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

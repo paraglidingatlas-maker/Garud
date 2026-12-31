@@ -178,7 +178,7 @@ fun ExtVarioContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(v.name, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                                Kicker((if (v.classic) tr("Paired · classic Bluetooth") else tr("Bluetooth LE")) + if (v.likely) " · vario" else "")
+                                Kicker((if (v.classic) tr("Paired · classic Bluetooth") else tr("Bluetooth LE")) + if (v.likely) tr(" · vario") else "")
                             }
                             Spacer(Modifier.width(8.dp))
                             Pill(tr("Connect"), { onConnect(v) }, strong = v.likely)
@@ -221,7 +221,7 @@ fun VarioAltimeterSections(prefs: Prefs, onExtVario: () -> Unit, onAltimeter: ()
     val saved = prefs.extVarioAddress.isNotBlank()
     AgentASection(tr("Bluetooth vario")) {
         val line = when (val s = state) {
-            is VarioLinkState.Connected -> "${s.name} connected"
+            is VarioLinkState.Connected -> tr("{0} connected", s.name)
             is VarioLinkState.Connecting -> tr("Connecting to {0}", s.name)
             is VarioLinkState.Searching -> tr("Searching")
             is VarioLinkState.Problem -> s.message

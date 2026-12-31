@@ -266,7 +266,7 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${m.hr} bpm", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
+                                Text(tr("{0} bpm", m.hr), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                                 Text(formatDuration(m.elapsedS), color = c.softTx, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
                             }
                             Body("${m.phase.replaceFirstChar { it.uppercase() }} at ${u.alt(m.altM)} ${u.alt}", c.tx, 14.sp)

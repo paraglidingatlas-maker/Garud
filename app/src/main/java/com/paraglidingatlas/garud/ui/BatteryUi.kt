@@ -52,6 +52,7 @@ import com.paraglidingatlas.garud.record.PureTrackFeed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // ---------- Wave 6, 6.5: in flight ----------
 
@@ -165,7 +166,7 @@ fun BatterySection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
         val usual = history?.let { BatteryPlan.usualDrain(it, prefs.lowPower) }
         Body(
             if (usual == null) tr("Garud measures the battery in flight and, from your first flight on, says before take-off how long it should last.")
-            else tr("At your usual rate a full battery lasts about {0} ({1} flight{2}).", BatteryPlan.hm(100 / usual), history.size, if (history.size == 1) "" else "s"),
+            else trn(history.size, "At your usual rate a full battery lasts about {0} ({1} flight).", "At your usual rate a full battery lasts about {0} ({1} flights).", BatteryPlan.hm(100 / usual), history.size),
             c.tx, 13.sp, FontWeight.SemiBold
         )
         Body(tr("In flight the top row shows the battery and the time left. At 20% and 10% you see and hear it once each. ") +

@@ -152,21 +152,21 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             ?: BoxText(NONE, u.speed, tr("circle once"), BoxTone.MUTED)
         BoxValue.PULSE -> BoxText(i.hr?.toString() ?: NONE, "bpm", if (i.hr == null) tr("no strap") else null, if (i.hr == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.FLIGHT_TIME -> BoxText(formatDuration(i.elapsedS), "")
-        BoxValue.CLOCK -> BoxText(SimpleDateFormat("HH:mm", Locale.UK).format(Date(i.clockMs)), "")
+        BoxValue.CLOCK -> BoxText(SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(i.clockMs)), "")
         BoxValue.TAKEOFF_DIST -> BoxText(i.takeoffDistM?.let { u.dist(it) } ?: NONE, u.dist)
         BoxValue.TAKEOFF_HEIGHT -> BoxText(i.takeoffHeightM?.let { signed(it) } ?: NONE, u.alt,
-            i.takeoffHeightM?.let { if (it >= 0) "above" else "below" })
+            i.takeoffHeightM?.let { if (it >= 0) "above" else tr("below") })
         BoxValue.GOAL_DIST -> BoxText(i.goalDistM?.let { u.dist(it) } ?: NONE, u.dist, i.goalName ?: tr("no goal set"),
             if (i.goalName == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.GOAL_ARRIVAL -> BoxText(i.goalArrivalM?.let { signed(it) } ?: NONE, u.alt,
-            when { i.goalName == null -> tr("no goal set"); i.goalArrivalM == null -> tr("no progress"); i.goalArrivalM >= 0 -> tr("above goal"); else -> "short" },
+            when { i.goalName == null -> tr("no goal set"); i.goalArrivalM == null -> tr("no progress"); i.goalArrivalM >= 0 -> tr("above goal"); else -> tr("short") },
             when { i.goalArrivalM == null -> BoxTone.MUTED; i.goalArrivalM < 0 -> BoxTone.WARN; else -> BoxTone.NORMAL })
         BoxValue.XC_SCORE -> BoxText(i.xcKm?.let { u.dist(it * 1000) } ?: NONE, u.dist, i.xcType)
         BoxValue.NEXT_TP -> BoxText(i.nextTpDistM?.let { u.dist(it) } ?: NONE, u.dist, i.nextTpName ?: tr("no task"),
             if (i.nextTpName == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.BATTERY -> i.battery?.let { b ->
             BoxText("${b.percent}", "%", when {
-                b.charging -> "charging"
+                b.charging -> tr("charging")
                 b.hoursLeft != null -> tr("about {0} left", hoursLeft(b.hoursLeft))
                 else -> null
             }, if (b.percent <= 20 && !b.charging) BoxTone.WARN else BoxTone.NORMAL)
@@ -192,7 +192,7 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             when { !i.hasTask -> tr("no task"); i.taskSpeedMs == null -> tr("after the start"); else -> tr("since start") },
             if (i.taskSpeedMs == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.LAST_THERMAL -> BoxText(i.lastThermal?.let { u.climb(it.toFloat()) } ?: NONE, u.climb,
-            if (i.lastThermal == null) tr("none yet") else "average", if (i.lastThermal == null) BoxTone.MUTED else BoxTone.NORMAL)
+            if (i.lastThermal == null) tr("none yet") else tr("average"), if (i.lastThermal == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.AIRSPACE -> when {
             i.airspaceDistM == null -> BoxText(NONE, u.dist, tr("none saved near"), BoxTone.MUTED)
             i.airspaceDistM <= 0.0 -> BoxText(tr("Inside"), "", listOfNotNull(i.airspaceName, tr("check height")).joinToString(" · "), BoxTone.WARN)
@@ -202,7 +202,7 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             val to = i.backName ?: "take-off"
             val verdict = when (i.backReach) {
                 Glide.Reach.EASY -> tr("within glide")
-                Glide.Reach.TIGHT -> "tight"
+                Glide.Reach.TIGHT -> tr("tight")
                 Glide.Reach.NO -> tr("out of glide")
                 else -> null
             }
@@ -218,7 +218,7 @@ private fun toneOf(climb: Float): BoxTone = when (airOf(climb)) { Air.LIFT -> Bo
 /** "4 h 10" or "50 min". */
 fun hoursLeft(h: Double): String {
     val m = (h * 60).roundToInt()
-    return if (m >= 60) "${m / 60} h ${String.format(Locale.US, "%02d", m % 60)}" else "$m min"
+    return if (m >= 60) "${m / 60} h ${String.format(Locale.US, "%02d", m % 60)}" else tr("{0} min", m)
 }
 
 /** The box inputs from the live flight. */
@@ -316,7 +316,7 @@ internal fun VarioPage(live: LiveState, t: Trends, glove: Boolean) {
                 fontFamily = InterTight, letterSpacing = (-3).sp, maxLines = 1, textAlign = TextAlign.Center)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            VarioFigure("30 s average", avg30?.let { u.climb(it) } ?: NONE, u.climb, glove, Modifier.weight(1f))
+            VarioFigure(tr("30 s average"), avg30?.let { u.climb(it) } ?: NONE, u.climb, glove, Modifier.weight(1f))
             VarioFigure(tr("Altitude"), if (live.hasFix) u.alt(live.altM) else NONE, u.alt, glove, Modifier.weight(1f))
         }
     }

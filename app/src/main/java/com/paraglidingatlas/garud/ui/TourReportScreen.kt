@@ -102,10 +102,10 @@ private fun day(ms: Long): String = SimpleDateFormat("EEE d MMM", Locale.getDefa
 
 /** The report as text, for the share sheet. */
 fun tourReportText(r: TourReport, pilotName: String, u: Units): String = buildString {
-    append(pilotName.trim().ifEmpty { "My" }.let { if (it == "My") tr("My tour") else "$it: tour" })
+    append(pilotName.trim().ifEmpty { "My" }.let { if (it == "My") tr("My tour") else tr("{0}: tour", it) })
     append(if (r.tag.groupName.isBlank()) "" else " \"${r.tag.groupName}\"").append('\n')
     append(tr("{0} flights on {1} days, {2} in the air, ", r.flights.size, r.days, TourReports.airtime(r.airtimeS)))
-    append("${u.dist(r.distanceKm * 1000)} ${u.dist}, highest ${u.alt(r.maxAltM.toDouble())} ${u.alt}\n")
+    append(tr("{0} {1}, highest {2} {3}\n", u.dist(r.distanceKm * 1000), u.dist, u.alt(r.maxAltM.toDouble()), u.alt))
     r.best?.let { append(bestTitle(it)).append(": ").append(bestFacts(it, u)).append('\n') }
     r.stress?.let { append(TourReports.stressLine(it)).append('\n') }
     append(tr("Recorded with Garud"))

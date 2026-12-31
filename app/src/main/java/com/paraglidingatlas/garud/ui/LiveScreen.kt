@@ -522,7 +522,7 @@ private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, n
                         textAlign = TextAlign.Center, maxLines = 1
                     )
                     Text(
-                        "30 s average  " + (avg30?.let { u.climb(it) } ?: "—"),
+                        tr("30 s average  ") + (avg30?.let { u.climb(it) } ?: "—"),
                         color = Color.White.copy(alpha = 0.85f), fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight
                     )
                 }
@@ -601,8 +601,8 @@ private fun PulseTile(hr: Int?, trend: List<Float>) {
                 val (zone, col) = when {
                     hr == null -> tr("no strap") to c.mu
                     hr > 140 -> tr("high · breathe out") to c.warn
-                    hr > 115 -> "working" to c.mu
-                    else -> "calm" to c.ok
+                    hr > 115 -> tr("working") to c.mu
+                    else -> tr("calm") to c.ok
                 }
                 Row {
                     Kicker(tr("Pulse · "))
@@ -665,7 +665,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Glide over ground"), color = Color.White.copy(alpha = 0.9f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                    Text("last 30 s", color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
+                    Text(tr("last 30 s"), color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                 }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     // The ratio shrinks to the room it has, never clipped.
@@ -873,7 +873,7 @@ private fun homeVerdict(leg: Glide.Leg): Pair<String, Color> {
 
 /** " · +120 m" or " · 80 m short" at take-off, or nothing when over it. */
 private fun homeArrival(leg: Glide.Leg, u: Units): String =
-    leg.arrivalM?.takeIf { leg.distM >= 300 }?.let { a -> if (a >= 0) " · +${u.height(a)}" else " · ${u.height(a)} short" } ?: ""
+    leg.arrivalM?.takeIf { leg.distM >= 300 }?.let { a -> if (a >= 0) " · +${u.height(a)}" else tr(" · {0} short", u.height(a)) } ?: ""
 
 /** An arrow showing which way to turn for the goal; straight up means straight ahead. */
 @Composable
@@ -947,7 +947,7 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
             // Wave 4: with a task active, the Task page and the next-turnpoint chip give the distances; no second goal figure.
             if (nav.goal != null && g != null && task?.status == null) MapChip(
                 "${nav.goal.name}  ${u.dist(g.distM)} ${u.dist}  " +
-                    (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else "${u.height(it)} short" } ?: tr("no progress")),
+                    (g.arrivalM?.let { if (it >= 0) "+${u.height(it)}" else tr("{0} short", u.height(it)) } ?: tr("no progress")),
                 if (g.reach == Glide.Reach.NO) c.warn else if (g.reach == Glide.Reach.TIGHT) c.warn else c.ok
             )
             // Wave 4, I4-task: the next turnpoint and the distance to its edge.

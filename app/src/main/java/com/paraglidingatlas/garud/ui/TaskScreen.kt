@@ -72,13 +72,14 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // Wave 4, I4-task: building, importing and choosing the task for the next flight.
 
 /** Default cylinder radius for a new turnpoint, m. */
 private const val DEFAULT_RADIUS = 400.0
 
-private fun newTask() = FlightTask(tr("Task ") + SimpleDateFormat("d MMM", Locale.UK).format(Date()), emptyList())
+private fun newTask() = FlightTask(tr("Task ") + SimpleDateFormat("d MMM", com.paraglidingatlas.garud.data.Lang.locale).format(Date()), emptyList())
 
 /** A turnpoint's kind when it is added at the end of [points]: take-off first, then turnpoints; the last becomes the goal. */
 private fun kindFor(points: List<Turnpoint>) = if (points.isEmpty()) TpKind.TAKEOFF else TpKind.TURN
@@ -118,7 +119,7 @@ fun TaskScreen(onBack: () -> Unit) {
 
     fun addCup(pts: List<Place>, noHeight: Int) {
         Places.addAll(context, pts)
-        notice = tr("Added {0} waypoint{1} to saved places.", pts.size, if (pts.size == 1) "" else "s") +
+        notice = trn(pts.size, "Added {0} waypoint to saved places.", "Added {0} waypoints to saved places.", pts.size) +
             (if (noHeight > 0) tr(" {0} had no height and were left out.", noHeight) else "") + tr(" Pick them below to build the task.")
         picking = true
     }
@@ -365,8 +366,8 @@ fun TaskContent(
                         Column(Modifier.weight(1f)) {
                             Text(p.place.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Kicker(if (p.kind == TpKind.TAKEOFF) heightText(p.place.alt) else
-                                (if (i == draft.goalIndex && draft.goal == GoalKind.LINE) "line ${formatThousands((p.radiusM * 2).roundToInt())} m"
-                                else "radius ${formatThousands(p.radiusM.roundToInt())} m") + " · " + heightText(p.place.alt),
+                                (if (i == draft.goalIndex && draft.goal == GoalKind.LINE) tr("line {0} m", formatThousands((p.radiusM * 2).roundToInt()))
+                                else tr("radius {0} m", formatThousands(p.radiusM.roundToInt()))) + " · " + heightText(p.place.alt),
                                 if (i == draft.goalIndex && !p.place.alt.isFinite()) c.orange else c.mu)
                         }
                         if (i > 0) RoundButton("↑", tr("Move up")) { onChange(draft.copy(points = draft.points.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) })) }
@@ -461,7 +462,7 @@ fun TaskContent(
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(t.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Kicker("${t.navCount} points · " + gatesLine(t.startGatesUtc))
+                            Kicker(tr("{0} points · ", t.navCount) + gatesLine(t.startGatesUtc))
                         }
                         if (active?.name == t.name) {
                             Text(tr("Active"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,

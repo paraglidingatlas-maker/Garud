@@ -43,7 +43,7 @@ object LicencePdf {
         typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
     }
 
-    private fun date(ms: Long) = SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(ms))
+    private fun date(ms: Long) = SimpleDateFormat("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
     private fun hm(s: Long) = String.format(Locale.UK, "%d:%02d", s / 3600, (s % 3600) / 60)
     private fun dist(km: Double, miles: Boolean) =
         if (miles) String.format(Locale.UK, "%.1f mi", km / 1.609344) else String.format(Locale.UK, "%.1f km", km)
@@ -146,7 +146,7 @@ object LicencePdf {
             for ((type, n, first) in d.manoeuvres.take(6)) {
                 y += 16f
                 c.drawText(fit(type, label, w - 200f), m, y, paint(11f))
-                c.drawText("$n · first ${date(first)}", m + w - 160f, y, value)
+                c.drawText(tr("{0} · first {1}", n, date(first)), m + w - 160f, y, value)
             }
         }
         val note = paint(10f, color = MUTED)

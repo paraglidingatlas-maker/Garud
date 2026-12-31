@@ -78,7 +78,7 @@ import com.paraglidingatlas.garud.l10n.tr
 // switch of the ground map. Ground only: every piece checks Show trophies and the in-air guard; nothing here is
 // placed on a decision screen. The logic is in game/Passport.kt.
 
-private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
+private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale)
 
 private fun dayText(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().format(DAY)
@@ -307,7 +307,7 @@ fun OnThisDayCard(moment: Moment, onScreen: (Screen) -> Unit) {
             val entries = runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList()).filter { !it.sample && it.id !in mock }
             Passport.onThisDay(entries.map { it.id to it.startMs }, LocalDate.now(), ZoneId.systemDefault())?.let { m ->
                 val e = entries.first { it.id == m.id }
-                m to listOf(e.site.ifBlank { "A flight" }, Passport.hoursText(e.airtimeS)).joinToString(", ")
+                m to listOf(e.site.ifBlank { tr("A flight") }, Passport.hoursText(e.airtimeS)).joinToString(", ")
             }
         } ?: return@LaunchedEffect
         if (session.day != today) { session.day = today; session.closed = false; store.edit().putString(PREF_ON_THIS_DAY, today).apply() }

@@ -135,7 +135,7 @@ fun FlyableContent(
         Kicker(
             when {
                 demo -> tr("Sample forecasts")
-                fetchedMs != null -> tr("Open-Meteo forecast, {0}", Weather.ageText(fetchedMs, nowMs)) + if (loading) " · updating…" else ""
+                fetchedMs != null -> tr("Open-Meteo forecast, {0}", Weather.ageText(fetchedMs, nowMs)) + if (loading) tr(" · updating…") else ""
                 loading -> tr("Loading the forecasts…")
                 else -> tr("No forecast yet")
             } + (problem?.let { " · $it" } ?: ""),

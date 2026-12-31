@@ -38,7 +38,7 @@ data class Pause(val reason: PauseReason, val sinceMs: Long)
 
 /** What can make a week active. */
 enum class WeekKind(val label: String) {
-    FLIGHT("a flight"), GROUND_HANDLING(tr("ground handling")), GEAR_CHECK(tr("a gear check")), RESERVE_DRILL(tr("reserve practice")),
+    FLIGHT(tr("a flight")), GROUND_HANDLING(tr("ground handling")), GEAR_CHECK(tr("a gear check")), RESERVE_DRILL(tr("reserve practice")),
     WALKED_DOWN(tr("a walk down")), BRIEFING(tr("a site briefing")), GOOD_CALL(tr("a Good Call"))
 }
 
@@ -119,7 +119,7 @@ object Weeks {
     }
 
     fun day(ms: Long, zone: ZoneId): String =
-        Instant.ofEpochMilli(ms).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
+        Instant.ofEpochMilli(ms).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM", com.paraglidingatlas.garud.data.Lang.locale))
 }
 
 // ---------- season goals ----------
@@ -248,7 +248,7 @@ object Goals {
 
     /** "4 of 10", "2.5 of 10 h", "Done 3 May". */
     fun line(p: GoalProgress, zone: ZoneId): String = when {
-        p.doneMs != null -> tr("Done ") + Instant.ofEpochMilli(p.doneMs).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK))
+        p.doneMs != null -> tr("Done ") + Instant.ofEpochMilli(p.doneMs).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale))
         p.goal.kind == GoalKind.KITE_HOURS -> String.format(Locale.UK, "%.1f of %d h", p.count, p.target)
         else -> "${p.count.toInt()} of ${p.target}"
     }

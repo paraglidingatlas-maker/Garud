@@ -637,7 +637,7 @@ class RecordingService : Service() {
         private const val ALERT_ID = 3
         private const val NO_FIX_AFTER_RESUME_MS = 60_000L
         /** A start tapped while the last flight is still being saved (or picked back up). */
-        const val BUSY = "Still saving the last flight. Try again in a moment."
+        val BUSY: String get() = tr("Still saving the last flight. Try again in a moment.")
         private const val TICK_MS = 5_000L
         private const val LAND_AGAIN_MS = 5_000L
         /** The voice and helpers start listening first, then hear the armed flight's take-off. */

@@ -162,7 +162,7 @@ fun SosContent(
 
         BentoField(tr("Name"), name, onName, tr("Who to text"))
         BentoField(tr("Phone number"), number, onNumber, "+47 912 34 567", KeyboardType.Phone)
-        notice?.let { Body(it, if (it == "Saved." || it == "Removed.") c.ok else c.orange, 14.sp) }
+        notice?.let { Body(it, if (it == tr("Saved.") || it == tr("Removed.")) c.ok else c.orange, 14.sp) }
         WidePill(tr("Save contact"), onSave, strong = true)
         WidePill(tr("Pick from contacts"), onPick)
         WidePill(tr("Test: open the text now"), onTest)
@@ -232,7 +232,7 @@ fun CancelAlertPart() {
         }, strong = true)
         if (busy) Body(tr("Without signal Garud keeps trying every 30 seconds."), c.mu, 13.sp)
     }
-    note?.let { Body(it, if (it == "Alert cancelled.") c.ok else c.orange, 14.sp, FontWeight.Bold) }
+    note?.let { Body(it, if (it == tr("Alert cancelled.")) c.ok else c.orange, 14.sp, FontWeight.Bold) }
 }
 
 /**

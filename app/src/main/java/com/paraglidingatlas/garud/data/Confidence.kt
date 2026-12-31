@@ -76,7 +76,7 @@ object ConfidenceTrend {
      * Shown with every pulse trend (rule 2): pulse is not only nerves. The trend says nothing of where or when each
      * flight was, so the pilot weighs that.
      */
-    const val CONFOUNDERS = "Pulse also rises with altitude, cold, heat and the season, not only with nerves."
+    val CONFOUNDERS: String get() = tr("Pulse also rises with altitude, cold, heat and the season, not only with nerves.")
 
     /** Phases of a stress moment that are not "in the air" for the rough-air pulse. */
     private val GROUND = setOf(tr("on the ground"), "take-off", "landed")
@@ -177,7 +177,7 @@ object ConfidenceTrend {
     fun monthText(fromMs: Long, toMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
         fun year(ms: Long) = Calendar.getInstance(zone).apply { timeInMillis = ms }.get(Calendar.YEAR)
         val pattern = if (year(fromMs) == year(toMs)) "MMMM" else tr("MMMM yyyy")
-        return SimpleDateFormat(pattern, Locale.UK).apply { timeZone = zone }.format(Date(fromMs))
+        return SimpleDateFormat(pattern, com.paraglidingatlas.garud.data.Lang.locale).apply { timeZone = zone }.format(Date(fromMs))
     }
 
     /** "3 of 5 rated flights so far": shown instead of a trend until there are enough. */

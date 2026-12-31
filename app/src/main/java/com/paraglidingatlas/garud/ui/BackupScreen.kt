@@ -191,7 +191,7 @@ fun BackupContent(
         when (phase) {
             is BackupPhase.Exporting -> StatusTile(tr("Exporting"), if (phase.total == 0) tr("Starting…") else "${minOf(phase.done + 1, phase.total)} of ${phase.total}")
             is BackupPhase.Exported -> StatusTile(tr("Saved"),
-                (if (phase.flights == 1) "1 flight" else "${phase.flights} flights") + " · ${sizeText(phase.bytes)}")
+                (if (phase.flights == 1) tr("1 flight") else tr("{0} flights", phase.flights)) + " · ${sizeText(phase.bytes)}")
             is BackupPhase.Restoring -> StatusTile(tr("Restoring"), if (phase.flights == 0) tr("Reading the zip…") else tr("{0} flights read", phase.flights))
             is BackupPhase.Restored -> {
                 val r = phase.result

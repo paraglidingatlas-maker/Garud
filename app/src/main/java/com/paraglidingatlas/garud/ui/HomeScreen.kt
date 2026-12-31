@@ -69,6 +69,7 @@ import androidx.activity.compose.BackHandler
 import com.paraglidingatlas.garud.data.Look
 import java.util.Calendar
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /** Wave 5, R1: a message under the grid; [openSettings] adds an "Open phone settings" button. */
 private data class HomeNotice(val text: String, val openSettings: Boolean = false)
@@ -332,7 +333,7 @@ fun HomeScreen(
                 // Wave 5, R9: the logbook comes right after the grid: the five latest, then the full logbook and import.
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(tr("Logbook"), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                    if (loaded != null) Kicker("${flights.size} flight${if (flights.size == 1) "" else "s"}")
+                    if (loaded != null) Kicker(trn(flights.size, "{0} flight", "{0} flights", flights.size))
                 }
                 if (loaded != null && flights.isEmpty()) Body(tr("No flights yet. Start one outdoors with a clear view of the sky, or import your vario's IGC files."), c.mu, 14.sp)
                 // Lead merge: the five latest as logbook rows (site, wing, the pilot's units), read on IO.
@@ -441,7 +442,7 @@ private fun explain(id: TileId, demo: Boolean): String {
 }
 
 private fun formatToday(): String =
-    java.text.SimpleDateFormat("EEEE d MMMM", Locale.UK).format(java.util.Date())
+    java.text.SimpleDateFormat("EEEE d MMMM", com.paraglidingatlas.garud.data.Lang.locale).format(java.util.Date())
 
 @Composable
 private fun FlightRow(f: FlightSummary, onClick: () -> Unit) {

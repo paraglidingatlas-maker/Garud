@@ -1,5 +1,7 @@
 package com.paraglidingatlas.garud.data
 
+import com.paraglidingatlas.garud.l10n.tr
+
 /**
  * Wave 3 contract (S2, S3, T1): the small online service for live positions, crash and SOS alerts and tour groups.
  * Written by the lead before the builders start; see `docs/specs/wave3.md` for the matching SQL functions.
@@ -158,7 +160,7 @@ object Live {
 
     val configured: Boolean get() = api != null
 
-    const val NOT_SET_UP_TEXT = "Live service not set up yet"
+    val NOT_SET_UP_TEXT: String get() = tr("Live service not set up yet")
     const val BETA_TEXT = "Beta: do not rely on it"
 
     /** The page a share link opens; the track id goes after the #. */

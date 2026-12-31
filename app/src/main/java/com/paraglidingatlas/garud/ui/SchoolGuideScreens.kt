@@ -267,7 +267,7 @@ private fun SharedFlightLine(f: SharedFlightRow, onClick: () -> Unit) {
 fun sharedFlightFacts(f: SharedFlightRow): String {
     val parts = arrayListOf(ShareCard.airtime(f.durS), String.format(Locale.US, "%.1f km", f.distKm), "${formatThousands(f.maxAltM)} m")
     if (f.pulse) parts += "pulse"
-    if (f.notes > 0) parts += if (f.notes == 1) "1 comment" else "${f.notes} comments"
+    if (f.notes > 0) parts += if (f.notes == 1) tr("1 comment") else tr("{0} comments", f.notes)
     return parts.joinToString(" · ")
 }
 
@@ -385,7 +385,7 @@ fun GuideFlightContent(
         }
 
         // The comments.
-        if (notes.isNotEmpty()) Kicker(if (notes.size == 1) "1 comment" else "${notes.size} comments")
+        if (notes.isNotEmpty()) Kicker(if (notes.size == 1) tr("1 comment") else tr("{0} comments", notes.size))
         notes.forEach { n ->
             val number = pinned.indexOf(n).takeIf { it >= 0 }?.plus(1)
             BTile(Modifier.fillMaxWidth(), pad = 14.dp) {

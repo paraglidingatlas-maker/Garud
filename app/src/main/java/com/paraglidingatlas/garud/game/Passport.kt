@@ -10,6 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // G1, builder C: the Atlas passport (stamps, regions, places flown), "On this day" and the season story. Pure: the
 // screens in ui/PassportScreen.kt read the engine's report and the guide and hand them to these functions.
@@ -46,7 +47,7 @@ object Passport {
         val total: Int get() = region.sites.size
         val comingSoon: Boolean get() = region.comingSoon
         /** "Kenya: 2 of 6 sites"; a region of one site reads "Bir Billing: 1 of 1 site". */
-        val countText: String get() = tr("{0}: {1} of {2} site", region.name, stamped.size, total) + if (total == 1) "" else "s"
+        val countText: String get() = trn(total, "{0}: {1} of {2} site", "{0}: {1} of {2} sites", region.name, stamped.size, total)
     }
 
     /**
@@ -73,7 +74,7 @@ object Passport {
         if (atlas == null) 0 else atlas.sites.count { it.id in stamps }
 
     /** "Atlas passport: 3 stamps". */
-    fun hubText(count: Int): String = tr("Atlas passport: {0} stamp", count) + if (count == 1) "" else "s"
+    fun hubText(count: Int): String = trn(count, "Atlas passport: {0} stamp", "Atlas passport: {0} stamps", count)
 
     // ---------- where you have flown ----------
 
@@ -111,7 +112,7 @@ object Passport {
         }.sortedWith(compareBy({ it.years }, { it.startMs })).firstOrNull()
 
     /** "1 year ago today", "3 years ago today". */
-    fun memoryText(m: Memory): String = "${m.years} year" + (if (m.years == 1) "" else "s") + tr(" ago today")
+    fun memoryText(m: Memory): String = trn(m.years, "{0} year ago today", "{0} years ago today", m.years)
 
     // ---------- the season story ----------
 
@@ -210,6 +211,6 @@ object Passport {
     /** "12 h 40 min", "45 min". */
     fun hoursText(s: Long): String {
         val h = s / 3600; val m = (s % 3600) / 60
-        return if (h == 0L) "$m min" else "$h h $m min"
+        return if (h == 0L) "$m min" else tr("{0} h {1} min", h, m)
     }
 }

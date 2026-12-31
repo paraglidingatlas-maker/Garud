@@ -52,6 +52,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /**
  * True when [flight] is the newest of its kind (real, or sample and simulated) in the logbook, so it is
@@ -209,7 +210,7 @@ private fun RecordControl(label: String, h: RecorderHandle) {
         }
     } else WidePill(label, h.onTap, strong = true)
     when {
-        s is Rec.Done -> Body(s.text, if (s.text == "Saved") c.ok else c.orange, 13.sp)
+        s is Rec.Done -> Body(s.text, if (s.text == tr("Saved")) c.ok else c.orange, 13.sp)
         h.refused -> Body(tr("Microphone not allowed, so no note was recorded. You can allow it in the phone's app settings."), c.mu, 13.sp)
         !h.granted && s !is Rec.Running -> Body(tr("Up to 20 seconds. Garud asks for the microphone once, only to record your notes."), c.mu, 13.sp)
         s !is Rec.Running -> Body(tr("Up to 20 seconds, pinned to the moment."), c.mu, 13.sp)
@@ -259,7 +260,7 @@ fun VoiceNotesCard(flight: Flight, latest: Boolean) {
     confirm?.let { n ->
         BentoConfirm(
             title = tr("Delete this voice note?"), text = tr("The recording is removed from this phone."),
-            confirm = "Delete note", dismiss = tr("Keep it"),
+            confirm = tr("Delete note"), dismiss = tr("Keep it"),
             onConfirm = {
                 if (playing == n.file) playing = null
                 notes = VoiceNotes.delete(context, id, n).voiceNotes
@@ -285,7 +286,7 @@ fun VoiceNotesContent(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Voice notes"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                Kicker(if (notes.isEmpty()) tr("None yet") else "${notes.size} note${if (notes.size == 1) "" else "s"}")
+                Kicker(if (notes.isEmpty()) tr("None yet") else trn(notes.size, "{0} note", "{0} notes", notes.size))
             }
             if (notes.isNotEmpty()) {
                 val alt = remember(flight) { flight.samples.map { it.gpsAlt.toFloat() } }

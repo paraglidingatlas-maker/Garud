@@ -309,7 +309,7 @@ private fun Modifier.scrubInput(onScrub: (Float) -> Unit): Modifier = pointerInp
     }
 }
 
-private fun timeOfDay(ms: Long): String = SimpleDateFormat("HH:mm:ss", Locale.UK).format(Date(ms))
+private fun timeOfDay(ms: Long): String = SimpleDateFormat("HH:mm:ss", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /** The debrief's two buttons for the replay and the share card, side by side. */
 @Composable

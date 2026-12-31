@@ -20,7 +20,7 @@ data class LiveSession(
     val text: String
         get() {
             val pts = if (pointsSent == 1) tr("1 point sent") else tr("{0} points sent", pointsSent)
-            val bat = if (batteryStart != null && batteryEnd != null) ", battery $batteryStart% to $batteryEnd%" else ""
+            val bat = if (batteryStart != null && batteryEnd != null) tr(", battery {0}% to {1}%", batteryStart, batteryEnd) else ""
             return tr("Live tracking: {0}{1}", pts, bat)
         }
 

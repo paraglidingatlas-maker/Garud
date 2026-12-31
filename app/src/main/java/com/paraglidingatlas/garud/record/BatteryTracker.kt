@@ -124,7 +124,7 @@ object BatteryTracker {
             offered = true
             _offer.value = true
             val text = BatteryPlan.offerText(left)
-            VoiceFeed.post("$text Tap the battery.")
+            VoiceFeed.post(tr("{0} Tap the battery.", text))
             Speech.say(tr("Battery may run out in {0}.", BatteryPlan.hm(left)), SpeechPriority.EVENT, "battery")
             scope.launch { delay(OFFER_MS); _offer.value = false }
         }

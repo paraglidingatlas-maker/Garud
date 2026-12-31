@@ -151,7 +151,7 @@ data class SyncStatus(val running: Boolean = false, val text: String = "")
  */
 object CloudSync {
     const val DEBOUNCE_MS = 5_000L
-    const val WAITING_FOR_WIFI = "Waiting for Wi-Fi. Press \"Sync now\" to copy over mobile data."
+    val WAITING_FOR_WIFI: String get() = tr("Waiting for Wi-Fi. Press \"Sync now\" to copy over mobile data.")
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()

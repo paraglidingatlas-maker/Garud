@@ -204,8 +204,10 @@ object Speech {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build()
         )
+        // Wave 8, 8.6: the voice speaks the app's language when the phone has that voice, else English as before.
+        val own = com.paraglidingatlas.garud.data.Lang.locale
         val uk = engine.isLanguageAvailable(Locale.UK) >= TextToSpeech.LANG_AVAILABLE
-        engine.language = if (uk) Locale.UK else Locale.ENGLISH
+        engine.language = if (engine.isLanguageAvailable(own) >= TextToSpeech.LANG_AVAILABLE) own else if (uk) Locale.UK else Locale.ENGLISH
         engine.setSpeechRate(1.0f)
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) {}

@@ -184,7 +184,7 @@ private fun pageNote(p: FlightPage, boxes: Int): String = when (p) {
     FlightPage.MAP -> tr("Map with track, goal and airspace")
     FlightPage.VARIO -> tr("One huge climb number, 30 s average, altitude")
     FlightPage.SIMPLE -> tr("Climb, height, speed, the way back, time and wind")
-    else -> if (boxes == 1) "1 box" else "$boxes boxes"
+    else -> if (boxes == 1) tr("1 box") else tr("{0} boxes", boxes)
 }
 
 @Composable

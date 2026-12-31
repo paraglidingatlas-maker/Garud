@@ -216,7 +216,7 @@ fun TourGuideContent(
             selected = id
         }
         val status = when {
-            offline -> tr("No signal: showing the last positions") + (updatedAt?.let { ", read ${TourRules.age(it, now)}" } ?: "")
+            offline -> tr("No signal: showing the last positions") + (updatedAt?.let { tr(", read {0}", TourRules.age(it, now)) } ?: "")
             updatedAt == null -> tr("Reading the group…")
             sample -> tr("Sample: moves every 2 s")
             else -> tr("Updated {0} · every 15 s", TourRules.age(updatedAt, now))

@@ -73,8 +73,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
-const val NOT_CHECKED = "Not yet checked by the Atlas guide"
+val NOT_CHECKED: String get() = tr("Not yet checked by the Atlas guide")
 
 /** A site's point as a saved place. Null when its height is unknown (a place needs one for the glide maths). */
 fun sitePlace(p: SitePoint, landing: Boolean): Place? =
@@ -141,7 +142,7 @@ fun SiteScreen(id: String, onBack: () -> Unit, onWeather: (WeatherPlace) -> Unit
             val all = site.takeoffs.mapNotNull { sitePlace(it, false) } + site.landings.mapNotNull { sitePlace(it, true) }
             all.forEach { Places.add(context, it, makeGoal = false) }
             notice = if (all.isEmpty()) tr("No take-offs or landings on record for this site yet.")
-                else tr("Added {0} place{1} to your places.", all.size, if (all.size == 1) "" else "s")
+                else trn(all.size, "Added {0} place to your places.", "Added {0} places to your places.", all.size)
         },
         onSaveMap = {
             saveAreaOffline(context, site.lat, site.lon, site.name, onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
@@ -220,7 +221,7 @@ fun SiteContent(
         val hazards = site.hazards + region.hazards
         if (site.takeoffs.isNotEmpty() || site.landings.isNotEmpty()) {
             Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(22.dp))) { SiteMap(site, hazards, Modifier.fillMaxSize()) }
-            Kicker(tr("▲ take-off   ■ ") + (if (site.checked) "landing" else tr("reported landing")) + "   ! hazard")
+            Kicker(tr("▲ take-off   ■ ") + (if (site.checked) "landing" else tr("reported landing")) + tr("   ! hazard"))
         }
         if (site.takeoffs.isNotEmpty() || site.landings.isNotEmpty() || site.coordsNote.isNotBlank()) {
             BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
@@ -260,7 +261,7 @@ fun SiteContent(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(e.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-                            if (e.guest.isNotBlank()) Kicker("with ${e.guest}")
+                            if (e.guest.isNotBlank()) Kicker(tr("with {0}", e.guest))
                         }
                         Text("↗", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = c.orange)
                     }
@@ -293,7 +294,7 @@ private fun PointRow(symbol: String, kind: String, p: SitePoint, onGoal: (() -> 
         Column(Modifier.weight(1f)) {
             Text(p.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
             Kicker(kind + (if (!p.alt.isNaN()) " · ${formatThousands(p.alt.roundToInt())} m" else "") +
-                (if (p.facing.isNotBlank()) " · faces ${p.facing}" else "") +
+                (if (p.facing.isNotBlank()) tr(" · faces {0}", p.facing) else "") +
                 String.format(java.util.Locale.US, " · %.4f, %.4f", p.lat, p.lon))
             if (p.notes.isNotBlank()) Body(p.notes, c.tx, 13.sp)
         }

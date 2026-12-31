@@ -129,7 +129,7 @@ object AirspaceStore {
             val json = conn.contentType?.contains("json") == true
             // The API's own refusal is JSON; a firewall's refusal is a web page and says nothing about the key.
             if ((code == 401 || code == 403) && json) throw KeyRefused(tr("OpenAIP refused the key (HTTP {0}). Check the key in settings", code))
-            if (code !in 200..299) throw java.io.IOException("OpenAIP answered HTTP $code. Try again later")
+            if (code !in 200..299) throw java.io.IOException(tr("OpenAIP answered HTTP {0}. Try again later", code))
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()

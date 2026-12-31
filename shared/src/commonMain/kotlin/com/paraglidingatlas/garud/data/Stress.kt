@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /** Where the calm pulse used for the stress index came from. */
 enum class BaselineSource { RESTING, PAST_FLIGHTS, THIS_FLIGHT }
@@ -228,7 +229,7 @@ object Stress {
     /** Text for where the baseline came from. */
     fun baselineText(b: StressBaseline): String = when (b.source) {
         BaselineSource.RESTING -> tr("baseline: your resting pulse in settings")
-        BaselineSource.PAST_FLIGHTS -> tr("baseline: your last {0} flight{1}", b.flights, if (b.flights == 1) "" else "s")
+        BaselineSource.PAST_FLIGHTS -> trn(b.flights, "baseline: your last {0} flight", "baseline: your last {0} flights", b.flights)
         BaselineSource.THIS_FLIGHT -> tr("baseline: this flight only")
     }
 }

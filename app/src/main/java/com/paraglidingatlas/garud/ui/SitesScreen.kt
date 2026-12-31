@@ -50,6 +50,7 @@ import com.paraglidingatlas.garud.data.SiteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /** Opens an https link in the browser. False when no browser could take it. */
 fun openLink(context: Context, url: String): Boolean = try {
@@ -136,7 +137,7 @@ fun SitesContent(atlas: Atlas?, here: Pair<Double, Double>?, onBack: () -> Unit,
 /** Dates in the guide are ISO (2026-12-24); the app shows them as 24 Dec 2026, or as given when not a date. */
 object SiteDates {
     fun day(iso: String): String = runCatching {
-        java.time.LocalDate.parse(iso.trim()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.UK))
+        java.time.LocalDate.parse(iso.trim()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale))
     }.getOrDefault(iso)
 }
 
@@ -184,8 +185,8 @@ private fun SiteRow(s: Site, here: Pair<Double, Double>?, onSite: (String) -> Un
             Text(s.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Kicker(when {
                 s.takeoffs.isEmpty() -> tr("No take-off position yet")
-                else -> "${s.takeoffs.size} take-off" + (if (s.takeoffs.size == 1) "" else "s") +
-                    if (s.landings.isNotEmpty()) " · ${s.landings.size} ${if (s.checked) "landing" else tr("reported landing")}" + (if (s.landings.size == 1) "" else "s") else ""
+                else -> trn(s.takeoffs.size, "{0} take-off", "{0} take-offs", s.takeoffs.size) +
+                    if (s.landings.isNotEmpty()) " · " + (if (s.checked) trn(s.landings.size, "{0} landing", "{0} landings", s.landings.size) else trn(s.landings.size, "{0} reported landing", "{0} reported landings", s.landings.size)) else ""
             })
         }
         here?.let { Kicker(SiteGeo.distanceText(SiteGeo.distanceTo(s, it.first, it.second)), c.tx) }

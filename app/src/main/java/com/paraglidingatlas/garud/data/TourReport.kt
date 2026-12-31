@@ -104,7 +104,7 @@ object TourReports {
     fun testimonial(words: String, pilotName: String, groupName: String, mayPublish: Boolean): String? {
         val w = words.trim()
         if (w.isEmpty()) return null
-        val name = pilotName.trim().ifEmpty { "A pilot" }
+        val name = pilotName.trim().ifEmpty { tr("A pilot") }
         return buildString {
             append(tr("About the tour")).append(if (groupName.isBlank()) "" else " \"${groupName.trim()}\"").append(":\n\n")
             append(w).append("\n\n— ").append(name).append("\n\n")

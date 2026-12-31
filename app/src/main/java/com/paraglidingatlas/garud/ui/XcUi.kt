@@ -73,6 +73,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // Wave 4, I4-score: the cross-country score on the Map page, in the debrief and in the stats.
 
@@ -128,7 +129,7 @@ fun XcDebriefTile(s: XcScore, f: Flight?, onUpload: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(best.type.label, color = c.tx, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-                    Kicker("${u.dist(best.km * 1000)} ${u.dist}" + (best.closingKm?.let { " · gap ${u.dist(it * 1000)} ${u.dist}" } ?: ""))
+                    Kicker("${u.dist(best.km * 1000)} ${u.dist}" + (best.closingKm?.let { tr(" · gap {0} {1}", u.dist(it * 1000), u.dist) } ?: ""))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,12 +333,12 @@ fun XcSeasonTile(s: XcSeason) {
                 return@Column
             }
             ValueUnit(pts(s.points), "points", 40.sp, c.orange)
-            Kicker(tr("Best {0} of {1} flight{2}, last 12 months", s.counted.size, s.scored, if (s.scored == 1) "" else "s"))
+            Kicker(trn(s.scored, "Best {0} of {1} flight, last 12 months", "Best {0} of {1} flights, last 12 months", s.counted.size, s.scored))
             val b = s.best.best!!
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Kicker(tr("Best flight"))
                 Spacer(Modifier.width(10.dp))
-                Text("${pts(b.points)} · ${b.type.label} ${u.dist(b.km * 1000)} ${u.dist} · ${SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(s.best.startMs))}",
+                Text("${pts(b.points)} · ${b.type.label} ${u.dist(b.km * 1000)} ${u.dist} · ${SimpleDateFormat("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(Date(s.best.startMs))}",
                     color = c.tx, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }

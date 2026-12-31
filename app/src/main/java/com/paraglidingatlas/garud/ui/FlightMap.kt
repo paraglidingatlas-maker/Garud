@@ -43,11 +43,12 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Overlay
 import java.io.File
 import kotlin.math.cos
+import com.paraglidingatlas.garud.l10n.tr
 
 /** Map tiles: OpenTopoMap through osmdroid, kept in the app's own storage. */
 object Maps {
     /** OpenTopoMap asks for this credit to be clearly visible wherever its map is shown. */
-    const val CREDIT = "Map data © OpenStreetMap contributors, SRTM · Map style © OpenTopoMap (CC-BY-SA)"
+    val CREDIT: String get() = tr("Map data © OpenStreetMap contributors, SRTM · Map style © OpenTopoMap (CC-BY-SA)")
 
     /** A small area only: OpenTopoMap welcomes app use as long as its server is not loaded by mass downloads. */
     const val AREA_RADIUS_KM = 10.0

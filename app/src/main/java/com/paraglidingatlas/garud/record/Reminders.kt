@@ -115,7 +115,7 @@ class Reminders {
         fun flown(minutes: Int): String {
             val h = minutes / 60
             val m = minutes % 60
-            val hours = when (h) { 0 -> null; 1 -> "1 hour"; else -> "$h hours" }
+            val hours = when (h) { 0 -> null; 1 -> tr("1 hour"); else -> "$h hours" }
             val mins = if (m == 0) null else "$m minutes"
             return listOfNotNull(hours, mins).joinToString(" ") + " flown"
         }

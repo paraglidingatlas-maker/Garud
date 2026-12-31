@@ -195,7 +195,7 @@ private fun CallRow(call: GoodCall, prefs: Prefs, onDelete: () -> Unit) {
                     modifier = Modifier.weight(1f))
                 if (call.sample) GMark(tr("Sample"), c.mu)
             }
-            Kicker(SimpleDateFormat("EEE d MMM yyyy, HH:mm", Locale.UK).format(Date(call.t)))
+            Kicker(SimpleDateFormat("EEE d MMM yyyy, HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(call.t)))
             val sawLine = (call.saw + listOfNotNull(call.sawText.takeIf { it.isNotBlank() })).joinToString(", ")
             if (sawLine.isNotBlank()) Body(tr("Saw: {0}", sawLine), c.tx, 14.sp)
             if (call.decided.isNotBlank()) Body(tr("Decided: {0}", call.decided), c.tx, 14.sp)
@@ -259,7 +259,7 @@ private fun shortLabel(k: LimitKind) = when (k) {
     else -> k.label
 }
 
-internal fun groundDay(ms: Long): String = SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(ms))
+internal fun groundDay(ms: Long): String = SimpleDateFormat("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /** Go or no-go screen, at the bottom: "I'm not flying today", a plain button with no trophy words. */
 @Composable

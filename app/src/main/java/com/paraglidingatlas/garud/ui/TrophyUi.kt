@@ -126,7 +126,7 @@ fun Emblem(shelf: Shelf, size: Dp, fraction: Float? = null) {
 }
 
 /** "25 December 2026". */
-fun trophyDate(ms: Long): String = SimpleDateFormat("d MMMM yyyy", Locale.UK).format(Date(ms))
+fun trophyDate(ms: Long): String = SimpleDateFormat("d MMMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /** What every game piece reads: Show trophies, demo mode, the last run, the names, the cabinet's items. */
 data class CabinetView(

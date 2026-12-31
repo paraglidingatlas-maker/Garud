@@ -46,7 +46,7 @@ object ScarePlans {
             tr("When your confidence ratings are back near your usual."))
     )
 
-    const val INTRO = "Most pilots have a scare at some point. Go at your own pace; an instructor can help you set the steps."
+    val INTRO: String get() = tr("Most pilots have a scare at some point. Go at your own pace; an instructor can help you set the steps.")
 
     fun progress(p: ScarePlan): Int = STEPS.count { it.id in p.done }
 

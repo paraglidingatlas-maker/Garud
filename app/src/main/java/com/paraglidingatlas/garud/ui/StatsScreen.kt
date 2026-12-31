@@ -49,6 +49,7 @@ import java.text.DateFormatSymbols
 import java.util.Locale
 import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /** The last 12 months: what the logbook's months were made of. */
 class MonthlyStats(val months: List<MonthSplit>, val sample: Boolean)
@@ -100,7 +101,7 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Kicker(tr("Airtime · {0} flight{1}", flights, if (flights == 1) "" else "s"), Color(0xFF9BA3AF), Modifier.weight(1f))
+                    Kicker(trn(flights, "Airtime · {0} flight", "Airtime · {0} flights", flights), Color(0xFF9BA3AF), Modifier.weight(1f))
                     if (stats.sample) Text(tr("Sample"), color = c.lime, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x22C6F432)).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
@@ -125,7 +126,7 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Airtime by month"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, modifier = Modifier.weight(1f))
                     val most = m.maxOf { it.airtimeS }
-                    Kicker("most ${hoursMinutes(most)}")
+                    Kicker(tr("most {0}", hoursMinutes(most)))
                 }
                 MonthBars(m, Modifier.fillMaxWidth().height(150.dp))
                 Row(Modifier.fillMaxWidth()) {
@@ -157,7 +158,7 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
                         }
                         SplitBar(listOf(mo.climbS, mo.glideS, mo.searchS), Modifier.fillMaxWidth().height(12.dp))
                         val t = (mo.climbS + mo.glideS + mo.searchS).coerceAtLeast(1)
-                        Kicker(tr("{0} flight{1} · climbing {2} · gliding {3} · searching {4}", mo.flights, if (mo.flights == 1) "" else "s", pct(mo.climbS, t), pct(mo.glideS, t), pct(mo.searchS, t)))
+                        Kicker(trn(mo.flights, "{0} flight · climbing {1} · gliding {2} · searching {3}", "{0} flights · climbing {1} · gliding {2} · searching {3}", mo.flights, pct(mo.climbS, t), pct(mo.glideS, t), pct(mo.searchS, t)))
                     }
                 }
             }
@@ -169,8 +170,8 @@ fun StatsContent(stats: MonthlyStats?, onBack: () -> Unit, scroll: androidx.comp
 
 private fun pct(s: Long, t: Long) = "${(s * 100.0 / t).roundToInt()}%"
 
-private fun monthLetter(m: Int) = DateFormatSymbols(Locale.UK).shortMonths[m - 1].take(1)
-private fun monthName(m: Int) = DateFormatSymbols(Locale.UK).months[m - 1]
+private fun monthLetter(m: Int) = DateFormatSymbols(com.paraglidingatlas.garud.data.Lang.locale).shortMonths[m - 1].take(1)
+private fun monthName(m: Int) = DateFormatSymbols(com.paraglidingatlas.garud.data.Lang.locale).months[m - 1]
 
 /** Twelve stacked bars: climbing at the bottom, then gliding, then searching. */
 @Composable

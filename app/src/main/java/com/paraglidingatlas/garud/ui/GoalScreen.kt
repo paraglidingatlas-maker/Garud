@@ -89,14 +89,14 @@ object Here {
 class Landing(val label: String, val place: Place)
 
 private fun landingsFrom(context: Context): List<Landing> {
-    val fmt = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.UK)
+    val fmt = SimpleDateFormat("d MMM yyyy, HH:mm", com.paraglidingatlas.garud.data.Lang.locale)
     return FlightStore.list(context).sortedByDescending { it.startMs }.take(20).mapNotNull { s ->
         val f = FlightStore.load(context, s.id) ?: return@mapNotNull null
         val last = f.samples.lastOrNull() ?: return@mapNotNull null
         val first = f.samples.first()
         if (Stats.haversine(first.lat, first.lon, last.lat, last.lon) < 200) return@mapNotNull null
-        val label = tr("Landed ") + fmt.format(Date(last.t)) + if (DemoFlights.isDemo(s.id)) " · sample" else ""
-        Landing(label, Place(tr("Landing ") + SimpleDateFormat("d MMM", Locale.UK).format(Date(last.t)), last.lat, last.lon, last.gpsAlt))
+        val label = tr("Landed ") + fmt.format(Date(last.t)) + if (DemoFlights.isDemo(s.id)) tr(" · sample") else ""
+        Landing(label, Place(tr("Landing ") + SimpleDateFormat("d MMM", com.paraglidingatlas.garud.data.Lang.locale).format(Date(last.t)), last.lat, last.lon, last.gpsAlt))
     }
 }
 
@@ -368,7 +368,7 @@ private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave:
             Body(tr("Warns in flight near controlled and restricted airspace within {0} km of ", com.paraglidingatlas.garud.data.AirspaceStore.AREA_RADIUS_M / 1000) +
                 (if (hasGoal) tr("the goal") else tr("where you are")) + tr(". Data from OpenAIP. {0}. Check the official charts and NOTAMs.", SAFETY_BETA), c.tx, 14.sp)
             Pill(tr("Save airspace for this area"), onSave, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-            age?.let { Body(it, if (it.startsWith("Airspace data is")) c.orange else c.mu, 13.sp) }
+            age?.let { Body(it, if (it.startsWith(tr("Airspace data is"))) c.orange else c.mu, 13.sp) }
             state?.let { Body(it, c.sky, 13.sp) }
         }
     }

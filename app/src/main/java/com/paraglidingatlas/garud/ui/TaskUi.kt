@@ -71,7 +71,7 @@ fun taskMarks(task: FlightTask, line: List<DoubleArray>, status: TaskStatus? = n
     goalLine = TaskGeo.goalLine(task)
 )
 
-private fun localClock(ms: Long) = SimpleDateFormat("HH:mm:ss", Locale.UK).format(Date(ms))
+private fun localClock(ms: Long) = SimpleDateFormat("HH:mm:ss", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /** "12:30" for minutes and seconds, "1:02:30" past an hour. */
 fun countdown(ms: Long): String {
@@ -194,7 +194,7 @@ private fun FinalGlideTile(tl: TaskLive, margin: Double) {
                     } else {
                         Text((if (a >= 0) "+" else "") + u.height(kotlin.math.abs(a)), color = if (a >= 0) c.tx else c.warn,
                             fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-                        Kicker((if (a >= 0) "above" else tr("short of")) + " goal + ${u.height(margin)}" + if (!tl.hasWind) tr(" · no wind yet") else "")
+                        Kicker((if (a >= 0) "above" else tr("short of")) + tr(" goal + {0}", u.height(margin)) + if (!tl.hasWind) tr(" · no wind yet") else "")
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {

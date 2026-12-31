@@ -47,7 +47,7 @@ object Preflight {
     }
 
     fun battery(percent: Int?, charging: Boolean): CheckRow {
-        val plug = if (charging) " · charging" else ""
+        val plug = if (charging) tr(" · charging") else ""
         return when {
             percent == null -> CheckRow(tr("Battery"), Grade.AMBER, tr("Level not known"))
             percent < LOW_BATTERY -> CheckRow(tr("Battery"), Grade.RED, tr("{0}%{1}: charge before you fly", percent, plug))
@@ -82,7 +82,7 @@ object Preflight {
     fun currency(c: CurrencyFacts): CheckRow = when (c.flags.size) {
         0 -> CheckRow(tr("Currency"), Grade.GREEN, c.summary)
         1 -> CheckRow(tr("Currency"), Grade.AMBER, c.flags[0].line)
-        else -> CheckRow(tr("Currency"), Grade.AMBER, c.flags[0].line + " (+${c.flags.size - 1} more)")
+        else -> CheckRow(tr("Currency"), Grade.AMBER, c.flags[0].line + tr(" (+{0} more)", c.flags.size - 1))
     }
 
     // Wave 6, 6.1: the Bluetooth vario. [remembered] the saved device's name, blank for none.

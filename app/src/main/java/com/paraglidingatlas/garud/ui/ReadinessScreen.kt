@@ -68,6 +68,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 private enum class Step { SLEEP, REACTION, BODY, RESULT }
 
@@ -236,7 +237,7 @@ private fun ReactionStep(onDone: (ReactionStats?) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Kicker(tr("Reaction test done"))
                     ValueUnit(s.medianMs?.toString() ?: "—", tr("ms median"), 54.sp)
-                    Body(tr("{0} reactions, {1} slower than half a second, {2} false start{3}.", s.count, s.lapses, s.falseStarts, if (s.falseStarts == 1) "" else "s"), c.mu, 15.sp)
+                    Body(trn(s.falseStarts, "{0} reactions, {1} slower than half a second, {2} false start.", "{0} reactions, {1} slower than half a second, {2} false starts.", s.count, s.lapses, s.falseStarts), c.mu, 15.sp)
                 }
             }
             WidePill(tr("Next"), { onDone(s) }, strong = true)
@@ -259,11 +260,11 @@ internal fun ReactionPad(lit: Boolean, leftMs: Long, count: Int, last: String?, 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Big(if (lit) tr("Tap!") else tr("Wait…"), 56.sp, if (lit) Color.White else c.tx)
             Spacer(Modifier.height(8.dp))
-            Kicker(last ?: " ", if (lit) Color.White else if (last == "Too early") c.warn else c.mu)
+            Kicker(last ?: " ", if (lit) Color.White else if (last == tr("Too early")) c.warn else c.mu)
         }
         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(16.dp)) {
-            Kicker("${(leftMs + 999) / 1000} s left", if (lit) Color.White else c.mu, Modifier.weight(1f))
-            Kicker("$count reactions", if (lit) Color.White else c.mu)
+            Kicker(tr("{0} s left", (leftMs + 999) / 1000), if (lit) Color.White else c.mu, Modifier.weight(1f))
+            Kicker(tr("{0} reactions", count), if (lit) Color.White else c.mu)
         }
     }
 }

@@ -48,7 +48,7 @@ object Sos {
         lat: Double?, lon: Double?, altM: Double?, timeMs: Long, ageS: Long?,
         test: Boolean = false
     ): String {
-        val clock = SimpleDateFormat("HH:mm 'UTC' d MMM", Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        val clock = SimpleDateFormat("HH:mm 'UTC' d MMM", com.paraglidingatlas.garud.data.Lang.locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(Date(timeMs))
         val sb = StringBuilder()
         if (test) sb.append(tr("TEST ONLY, not a real emergency. "))

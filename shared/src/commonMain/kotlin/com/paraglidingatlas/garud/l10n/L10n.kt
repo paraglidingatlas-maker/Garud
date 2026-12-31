@@ -72,3 +72,12 @@ fun tr(text: String): String = L10n.lookup(text)
 
 /** [text] in the pilot's language, with {0}, {1} ... filled from [args]. */
 fun tr(text: String, vararg args: Any?): String = L10n.fill(L10n.lookup(text), args)
+
+/** One of two texts by count: [one] when [n] is 1, else [many]; then as [tr]. Each language translates both. */
+fun trn(n: Int, one: String, many: String, vararg args: Any?): String = L10n.fill(L10n.lookup(if (n == 1) one else many), args)
+
+/**
+ * A text kept as a map by language ("en", "de" ...), as the trophy rules are: the pilot's language when the map
+ * has it, else the English one through [tr].
+ */
+fun Map<String, String>.local(): String? = this[L10n.code] ?: this["en"]?.let { tr(it) }

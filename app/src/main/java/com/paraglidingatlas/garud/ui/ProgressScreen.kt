@@ -39,6 +39,7 @@ import com.paraglidingatlas.garud.game.CabinetNext
 import com.paraglidingatlas.garud.game.CabinetShelf
 import com.paraglidingatlas.garud.game.GameSync
 import com.paraglidingatlas.garud.game.Shelf
+import com.paraglidingatlas.garud.l10n.local
 import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: the Progress hub. The cabinet first (when Show trophies is on), then the passport, Good Calls,
@@ -135,7 +136,7 @@ private fun ShelfBlock(shelf: CabinetShelf, onScreen: (Screen) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(shelf.shelf.label, color = c.tx, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
             modifier = Modifier.weight(1f))
-        if (shelf.earnedCount > 0) Kicker("${shelf.earnedCount} earned")
+        if (shelf.earnedCount > 0) Kicker(tr("{0} earned", shelf.earnedCount))
     }
     Body(shelfLine(shelf.shelf), c.mu, 13.sp)
     shelf.groups.forEach { GroupTile(it, onScreen) }
@@ -173,7 +174,7 @@ private fun NextRow(n: CabinetNext) {
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             val p = n.progress
             val sub = if (n.showsBar && p != null) tr("Next · ") + Cabinet.progressText(n.rule, p)
-                else tr("Next · ") + com.paraglidingatlas.garud.game.Rules.words(n.rule.text["en"].orEmpty(), n.rule.tiers.firstOrNull() ?: n.rule.atLeast, null)
+                else tr("Next · ") + com.paraglidingatlas.garud.game.Rules.words(n.rule.text.local().orEmpty(), n.rule.tiers.firstOrNull() ?: n.rule.atLeast, null)
             Text(sub, color = c.mu, fontSize = 12.sp, fontFamily = InterTight, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

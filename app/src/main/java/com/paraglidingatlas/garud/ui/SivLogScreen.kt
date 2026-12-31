@@ -88,7 +88,7 @@ fun SivLogContent(
                 log.byType.forEach { row ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(row.type.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight, modifier = Modifier.weight(1f))
-                        Kicker("last ${day(row.lastMs)}")
+                        Kicker(tr("last {0}", day(row.lastMs)))
                         Spacer(Modifier.width(12.dp))
                         Text("${row.count}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                     }
@@ -123,4 +123,4 @@ private fun Mark(text: String, color: Color) {
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp))
 }
 
-private fun day(ms: Long): String = SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(ms))
+private fun day(ms: Long): String = SimpleDateFormat("d MMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))

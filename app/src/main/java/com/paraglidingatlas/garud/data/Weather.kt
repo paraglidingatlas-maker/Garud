@@ -217,7 +217,7 @@ object Weather {
         return when {
             min < 2 -> tr("just now")
             min < 60 -> tr("{0} min old", min)
-            min < 48 * 60 -> "${(min / 60.0).roundToInt()} h old"
+            min < 48 * 60 -> tr("{0} h old", (min / 60.0).roundToInt())
             else -> tr("{0} days old", min / (24 * 60))
         }
     }

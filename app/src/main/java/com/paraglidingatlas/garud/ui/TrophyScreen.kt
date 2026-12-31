@@ -53,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.paraglidingatlas.garud.l10n.local
 import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: one trophy (award key [key], as in files/game/state.json): the emblem, what earned it in the
@@ -75,7 +76,7 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        val group = rule?.let { ru -> r?.rules?.groups?.firstOrNull { it.id == ru.group }?.title?.get("en") }
+        val group = rule?.let { ru -> r?.rules?.groups?.firstOrNull { it.id == ru.group }?.title?.local() }
         ScreenHeader(rule?.let { it.shelf.label + (group?.let { g -> " · $g" } ?: "") } ?: tr("Progress"), tr("Trophy"), onBack)
         Spacer(Modifier.height(2.dp))
         if (!v.show || GameSync.inAir()) {
@@ -119,7 +120,7 @@ fun TrophyScreen(key: String, onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 Kicker(tr("Tiers"))
                 tiers.forEach { (t, a) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(com.paraglidingatlas.garud.game.Rules.words(rule.title["en"] ?: rule.id, t, v.names.each(rule, award.each)),
+                        Text(com.paraglidingatlas.garud.game.Rules.words(rule.title.local() ?: rule.id, t, v.names.each(rule, award.each)),
                             color = if (a != null) c.tx else c.mu, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight,
                             modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))

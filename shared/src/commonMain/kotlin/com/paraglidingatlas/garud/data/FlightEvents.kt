@@ -1,5 +1,7 @@
 package com.paraglidingatlas.garud.data
 
+import com.paraglidingatlas.garud.l10n.tr
+
 /** Something that happened in a flight, at epoch milliseconds [t]. Stored in events.csv. */
 sealed class FlightEvent(open val t: Long) {
     data class TakeOff(override val t: Long) : FlightEvent(t)
@@ -14,7 +16,7 @@ sealed class FlightEvent(open val t: Long) {
 
     companion object {
         /** Review fix: the marker text kept when the crash alarm goes off in a recording (the game holds the flight). */
-        const val CRASH_ALARM = "Crash alarm"
+        val CRASH_ALARM: String get() = tr("Crash alarm")
     }
 
     /** The type word used in events.csv. */

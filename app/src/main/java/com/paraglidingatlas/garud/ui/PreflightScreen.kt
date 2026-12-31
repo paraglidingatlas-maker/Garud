@@ -61,7 +61,7 @@ import kotlinx.coroutines.delay
 import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 5 fix: said by the Arm button when the phone has no barometer. */
-const val NO_BARO_ARM = "No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure."
+val NO_BARO_ARM: String get() = tr("No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure.")
 
 /** Wave 5, R3: what the phone says right now, read by [PreflightScreen] and shown by [PreflightContent]. */
 data class PreflightFacts(

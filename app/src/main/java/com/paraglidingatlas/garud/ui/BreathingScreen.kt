@@ -166,7 +166,7 @@ internal fun BreathingCircle(frame: BreathFrame?, pulse: Int?, startPulse: Int?,
                         else -> tr("Breath {0} · {1} left", frame.round, clock(frame.remainingMs))
                     }, Color(0xFF9BA3AF), Modifier.weight(1f)
                 )
-                if (pulse != null) Kicker("$pulse bpm" + if (demo) " · sample" else "", c.pulse)
+                if (pulse != null) Kicker(tr("{0} bpm", pulse) + if (demo) " · sample" else "", c.pulse)
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val scale = frame?.takeIf { !finished }?.scale ?: BreathingTimer.SMALL

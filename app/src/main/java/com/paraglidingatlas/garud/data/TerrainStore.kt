@@ -27,7 +27,7 @@ object TerrainStore : TerrainSource {
     private const val RETRY_MS = 120_000L
 
     /** Credit for the elevation data, shown where the terrain is used. */
-    const val CREDIT = "Terrain: Mapzen Terrain Tiles on AWS (SRTM, GMTED and others)"
+    val CREDIT: String get() = tr("Terrain: Mapzen Terrain Tiles on AWS (SRTM, GMTED and others)")
 
     private var base: File? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

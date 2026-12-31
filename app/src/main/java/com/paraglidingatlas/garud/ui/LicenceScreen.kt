@@ -62,6 +62,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // Wave 7, 7.4: licence logbook: pilot details, skills with dates, totals from the logbook, and the PDF.
 
@@ -155,7 +156,7 @@ fun LicenceContent(
                 Kicker(listOfNotNull(fed?.label, prefs.licenceLevel.ifBlank { null }).joinToString(" · ").ifEmpty { tr("Your licence") }, Color(0xFF9BA3AF))
                 Big(prefs.pilotName.ifBlank { tr("Your name") }, 28.sp, if (prefs.pilotName.isBlank()) Color(0xFF9BA3AF) else Color.White)
                 if (totals == null) Body(tr("Loading…"), Color(0xFFC9CED6), 14.sp)
-                else Body(tr("{0} flight{1} · {2} h airtime · ", totals.flights, if (totals.flights == 1) "" else "s", hm(totals.airtimeS)) +
+                else Body(trn(totals.flights, "{0} flight · {1} h airtime · ", "{0} flights · {1} h airtime · ", totals.flights, hm(totals.airtimeS)) +
                     tr("{0} of {1} skills", dates.keys.count { k -> skills.any { it.id == k } }, skills.size), Color(0xFFC9CED6), 14.sp)
             }
         }
@@ -225,7 +226,7 @@ fun LicenceContent(
                 val ms = Licence.manoeuvreCounts(data.manoeuvres, data.flights)
                 if (ms.isNotEmpty()) {
                     Kicker(tr("Manoeuvres logged"))
-                    ms.forEach { (t, n, first) -> TotalRow(t, "$n · first ${dayText(first)}") }
+                    ms.forEach { (t, n, first) -> TotalRow(t, tr("{0} · first {1}", n, dayText(first))) }
                 }
                 Body(tr("Real flights only; sample flights are left out. Cross-country distance counts the flights with a score."), c.mu, 12.sp)
             }

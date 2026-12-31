@@ -59,7 +59,7 @@ fun LogbookRow(entry: LogbookEntry, onClick: () -> Unit, onEdit: (() -> Unit)? =
         }
         entry.avgHr?.let {
             Spacer(Modifier.width(8.dp))
-            Text("$it bpm", color = c.pulse, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
+            Text(tr("{0} bpm", it), color = c.pulse, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
         }
         if (onEdit != null) {
             Spacer(Modifier.width(8.dp))
@@ -82,6 +82,6 @@ private fun RowBadge(text: String, color: Color) {
 /** "1:42 h  ·  23.4 km  ·  2 350 m max", in the pilot's units. */
 fun rowNumbers(e: LogbookEntry, u: Units): String =
     String.format(Locale.US, "%d:%02d h", e.airtimeS / 3600, (e.airtimeS % 3600) / 60) +
-        "  ·  ${u.dist(e.distanceKm * 1000.0)} ${u.dist}  ·  ${u.alt(e.maxAltM.toDouble())} ${u.alt} max"
+        tr("  ·  {0} {1}  ·  {2} {3} max", u.dist(e.distanceKm * 1000.0), u.dist, u.alt(e.maxAltM.toDouble()), u.alt)
 
-private fun rowDate(ms: Long): String = SimpleDateFormat("EEE d MMM yyyy, HH:mm", Locale.UK).format(Date(ms))
+private fun rowDate(ms: Long): String = SimpleDateFormat("EEE d MMM yyyy, HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))

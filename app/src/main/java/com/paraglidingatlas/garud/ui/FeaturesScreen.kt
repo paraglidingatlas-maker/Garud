@@ -160,7 +160,7 @@ private fun FeatureRow(title: String, line: String, state: String?, onOpen: (() 
 @Composable
 private fun StateChip(text: String) {
     val c = LocalBento.current
-    val new = text == "New"
+    val new = text == tr("New")
     Text(text, color = if (new) c.ok else c.mu, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (new) c.ok.copy(alpha = 0.15f) else c.bg)
             .padding(horizontal = 7.dp, vertical = 2.dp))

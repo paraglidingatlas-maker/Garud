@@ -43,7 +43,7 @@ data class GearDue(val item: String, val what: String, val daysLeft: Int?, val h
             else -> tr("Due in {0} of flying", hours(hoursLeft!!))
         }
 
-    private fun days(d: Int) = if (d == 1) "1 day" else "$d days"
+    private fun days(d: Int) = if (d == 1) tr("1 day") else "$d days"
     private fun hours(h: Double) = "${Math.ceil(h).toInt()} h"
 }
 

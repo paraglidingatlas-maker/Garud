@@ -5,6 +5,7 @@ import com.paraglidingatlas.garud.data.GoNoGo
 import com.paraglidingatlas.garud.data.SpeedUnit
 import com.paraglidingatlas.garud.data.Verdict
 import java.util.Locale
+import com.paraglidingatlas.garud.l10n.local
 import com.paraglidingatlas.garud.l10n.tr
 
 // G1.1, builder A: what the cabinet, the trophy screen, the debrief tile and the home pieces show. Pure: the screens
@@ -84,21 +85,21 @@ object Cabinet {
     /** At most this many "next" items in each group. */
     const val NEXT_PER_GROUP = 2
 
-    const val SAMPLE_LINE = "Sample flights never count for trophies."
-    const val PENDING_LINE = "Trophies wait until the conditions at take-off are checked."
-    const val MOCK_LINE = "This flight's positions came from a mock location app, so it does not count for trophies."
-    const val TOUR_SAMPLE_LINE = "Flights in the sample tour group never count for trophies."
-    const val NO_SEGMENT_LINE = "No part of this flight counts for trophies: it looks like a ride up, a short hop or a drive."
+    val SAMPLE_LINE: String get() = tr("Sample flights never count for trophies.")
+    val PENDING_LINE: String get() = tr("Trophies wait until the conditions at take-off are checked.")
+    val MOCK_LINE: String get() = tr("This flight's positions came from a mock location app, so it does not count for trophies.")
+    val TOUR_SAMPLE_LINE: String get() = tr("Flights in the sample tour group never count for trophies.")
+    val NO_SEGMENT_LINE: String get() = tr("No part of this flight counts for trophies: it looks like a ride up, a short hop or a drive.")
 
     private fun num(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else String.format(Locale.UK, "%.1f", v)
 
     /** "Good calls: 5", "Signed off: Big ears", "Kerio Valley": the rule's English title with its number and name. */
     fun title(rule: Rule?, award: Award, names: CabinetNames): String =
-        Rules.words(rule?.title?.get("en") ?: award.ruleId, award.tier, names.each(rule, award.each))
+        Rules.words(rule?.title?.local() ?: award.ruleId, award.tier, names.each(rule, award.each))
 
     /** What earned it, in the rule's words: "Said how 25 flights felt after landing." */
     fun words(rule: Rule?, award: Award, names: CabinetNames): String =
-        Rules.words(rule?.text?.get("en").orEmpty(), award.tier, names.each(rule, award.each))
+        Rules.words(rule?.text?.local().orEmpty(), award.tier, names.each(rule, award.each))
 
     /**
      * The awards the cabinet shows: only those whose rule is in the current rules file (a retired rule still there
@@ -131,10 +132,10 @@ object Cabinet {
         val p = progress[rule.id]
         if (p != null) {
             val t = p.next ?: return null
-            return CabinetNext(rule, Rules.words(rule.title["en"] ?: rule.id, t.takeIf { rule.tiers.isNotEmpty() }, null), p)
+            return CabinetNext(rule, Rules.words(rule.title.local() ?: rule.id, t.takeIf { rule.tiers.isNotEmpty() }, null), p)
         }
         if (state.awards.any { it.ruleId == rule.id }) return null
-        return CabinetNext(rule, Rules.words(rule.title["en"] ?: rule.id, rule.tiers.firstOrNull(), null), null)
+        return CabinetNext(rule, Rules.words(rule.title.local() ?: rule.id, rule.tiers.firstOrNull(), null), null)
     }
 
     /**
@@ -155,7 +156,7 @@ object Cabinet {
                 val next = if (!shelf.showsProgress) emptyList() else rules.rules.filter { it.shelf == shelf && it.group == gid }
                     .mapNotNull { next(it, state, progress, ground) }.take(NEXT_PER_GROUP)
                 if (earned.isEmpty() && next.isEmpty()) null
-                else CabinetGroup(gid, rules.groups.firstOrNull { it.id == gid }?.title?.get("en") ?: gid, earned, next)
+                else CabinetGroup(gid, rules.groups.firstOrNull { it.id == gid }?.title?.local() ?: gid, earned, next)
             }
             CabinetShelf(shelf, groups)
         }.filter { it.groups.isNotEmpty() }
@@ -256,7 +257,7 @@ object Cabinet {
     fun historyLine(hours: Double, sites: Int, stamps: List<String>): String? {
         val parts = ArrayList<String>()
         if (hours >= 1) parts += "${Math.round(hours)} h" else if (hours > 0) parts += "${Math.max(1, Math.round(hours * 60))} min"
-        if (sites > 0) parts += if (sites == 1) "1 site" else "$sites sites"
+        if (sites > 0) parts += if (sites == 1) tr("1 site") else "$sites sites"
         if (stamps.isNotEmpty()) parts += stamps.first() + " stamp" + when (stamps.size) {
             1 -> ""
             2 -> tr(" and 1 more")

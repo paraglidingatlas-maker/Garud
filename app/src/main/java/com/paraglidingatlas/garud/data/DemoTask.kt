@@ -28,7 +28,7 @@ object DemoTask {
      */
     fun task(nowMs: Long): FlightTask {
         val gate = (nowMs / 60_000L + 3) * 60_000L // between two and three minutes away
-        val hhmm = SimpleDateFormat("HH:mm", Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(gate))
+        val hhmm = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(gate))
         return FlightTask(
             tr("Sample task"),
             listOf(

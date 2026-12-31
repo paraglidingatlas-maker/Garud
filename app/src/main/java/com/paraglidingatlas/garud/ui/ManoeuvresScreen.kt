@@ -140,7 +140,7 @@ fun ManoeuvresContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Kicker(tr("Altitude"), c.sky)
                     Spacer(Modifier.width(10.dp))
-                    Kicker(if (fd.motion.hasG) "g felt" else tr("g not recorded"), c.warn)
+                    Kicker(if (fd.motion.hasG) tr("g felt") else tr("g not recorded"), c.warn)
                     Spacer(Modifier.weight(1f))
                     Kicker(tr("Tap to pick a moment"))
                 }
@@ -380,7 +380,7 @@ private fun MotionChart(fd: MotionFindings, tags: List<ManoeuvreTag>, open: List
     }
 }
 
-private fun clockSeconds(ms: Long): String = SimpleDateFormat("HH:mm:ss", Locale.UK).format(Date(ms))
+private fun clockSeconds(ms: Long): String = SimpleDateFormat("HH:mm:ss", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 /**
  * Wave 7, 7.5 and 7.6: the debrief's tile, "Manoeuvres and collapse-like moments", with counts; opens the flight's

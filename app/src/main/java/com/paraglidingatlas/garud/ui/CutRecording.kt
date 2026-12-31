@@ -54,7 +54,7 @@ object CutRules {
     }
 }
 
-private fun clock(ms: Long) = SimpleDateFormat("HH:mm", Locale.UK).format(Date(ms))
+private fun clock(ms: Long) = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
 @Composable
 fun CutRecordingTile(d: CutData, onCut: (Long) -> Unit, onUndo: () -> Unit) {

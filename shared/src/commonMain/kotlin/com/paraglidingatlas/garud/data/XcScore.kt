@@ -35,7 +35,7 @@ object XcRules {
     const val FAI_MIN_SIDE = 0.28
     /** Points closer than this to the last one kept are dropped before the search (the turnpoints are refined after). */
     const val THIN_M = 50.0
-    const val NOTE = "Estimated. XContest decides the official score."
+    val NOTE: String get() = tr("Estimated. XContest decides the official score.")
     const val UPLOAD_URL = "https://www.xcontest.org/world/en/flights/add/"
     /** The season: the best this many flights of the last [SEASON_DAYS] days. */
     const val SEASON_FLIGHTS = 6

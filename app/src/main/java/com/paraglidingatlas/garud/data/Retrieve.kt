@@ -44,7 +44,7 @@ object Retrieve {
         landedMs: Long, lat: Double, lon: Double, altText: String?, near: Near?,
         test: Boolean, zone: TimeZone = TimeZone.getDefault()
     ): String {
-        val clock = SimpleDateFormat("HH:mm", Locale.UK).apply { timeZone = zone }.format(Date(landedMs))
+        val clock = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).apply { timeZone = zone }.format(Date(landedMs))
         val pos = String.format(Locale.US, "%.5f, %.5f", lat, lon)
         val link = String.format(Locale.US, "%.5f,%.5f", lat, lon)
         val lines = ArrayList<String>()

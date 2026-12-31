@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 import java.io.File
+import com.paraglidingatlas.garud.l10n.local
 import com.paraglidingatlas.garud.l10n.tr
 
 // G1, builder B: discovery (05, sections 2.1 to 2.5 and 3.4). Discovery introduces; it never locks. Every feature stays
@@ -374,7 +375,7 @@ object Discovery {
             .replace("{km}", num(Math.round((ev?.xcFreeKm ?: 0.0) * 10) / 10.0))
             .replace("{h}", num(Math.round((ev?.airtimeS ?: 0L) / 360.0) / 10.0))
         val screen = if (i.screen.contains("{flight}")) ev?.let { i.screen.replace("{flight}", it.id) } ?: "logbook" else i.screen
-        return DiscoveryPick(i, fill(i.title["en"].orEmpty()), fill(i.text["en"].orEmpty()), screen)
+        return DiscoveryPick(i, fill(i.title.local().orEmpty()), fill(i.text.local().orEmpty()), screen)
     }
 
     /** "Show me", or the feature's screen opened anywhere. The earliest date is kept. */

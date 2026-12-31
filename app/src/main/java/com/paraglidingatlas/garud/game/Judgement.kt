@@ -187,7 +187,7 @@ object Judge {
     fun takeoffClock(j: Judgement, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
         // Review fix: the place's own zone (right across a clock change), else its offset, else the phone's.
         val z = zoneOf(j.timezone, j.utcOffsetS) ?: zone.toZoneId()
-        return java.time.Instant.ofEpochMilli(j.takeoffMs).atZone(z).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", Locale.UK))
+        return java.time.Instant.ofEpochMilli(j.takeoffMs).atZone(z).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", com.paraglidingatlas.garud.data.Lang.locale))
     }
 
     /**

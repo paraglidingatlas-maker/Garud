@@ -60,8 +60,8 @@ object ExtVario {
 
     /** A reading older than this is not used: the phone's barometer takes over. */
     const val FRESH_MS = 3_000L
-    const val LOST_NOTE = "Vario lost, using phone"
-    const val LOST_NOTE_NO_BARO = "Vario lost, climb from GPS"
+    val LOST_NOTE: String get() = tr("Vario lost, using phone")
+    val LOST_NOTE_NO_BARO: String get() = tr("Vario lost, climb from GPS")
 
     private val _state = MutableStateFlow<VarioLinkState>(VarioLinkState.Off)
     val state: StateFlow<VarioLinkState> = _state

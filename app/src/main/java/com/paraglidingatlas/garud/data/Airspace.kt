@@ -377,7 +377,7 @@ class AirspaceWarner(
                 val s = String.format(Locale.UK, "%.1f", mi)
                 return "$s mi" to "$s miles"
             }
-            if (m < 100) return "under 100 m" to tr("under 100 metres")
+            if (m < 100) return tr("under 100 m") to tr("under 100 metres")
             val s = String.format(Locale.UK, "%.1f", m / 1000)
             return "$s km" to "$s kilometres"
         }

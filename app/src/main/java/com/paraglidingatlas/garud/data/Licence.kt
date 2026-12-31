@@ -68,7 +68,7 @@ object LicenceManoeuvres {
 }
 
 object Licence {
-    const val PERSONAL_LOG = "This is a personal logbook made by Garud; check with your federation whether they accept it."
+    val PERSONAL_LOG: String get() = tr("This is a personal logbook made by Garud; check with your federation whether they accept it.")
     const val UNKNOWN_SITE = "Unknown site"
 
     private val COMMON_START = listOf(

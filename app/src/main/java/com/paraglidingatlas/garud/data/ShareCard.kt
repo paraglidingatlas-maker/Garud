@@ -140,7 +140,7 @@ object ShareCard {
     }
 
     /** "24 December 2026". */
-    fun dateText(ms: Long): String = SimpleDateFormat("d MMMM yyyy", Locale.UK).format(Date(ms))
+    fun dateText(ms: Long): String = SimpleDateFormat("d MMMM yyyy", com.paraglidingatlas.garud.data.Lang.locale).format(Date(ms))
 
     /** "2:14" hours and minutes. */
     fun airtime(seconds: Long): String = String.format(Locale.US, "%d:%02d", seconds / 3600, (seconds % 3600) / 60)

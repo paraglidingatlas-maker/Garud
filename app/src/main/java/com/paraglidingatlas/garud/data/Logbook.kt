@@ -63,7 +63,7 @@ object Logbook {
     /** Dates the search box understands: "24 Dec 2026", "24 December 2026", "2026-12-24", "24/12/2026". */
     fun dateText(startMs: Long, zone: TimeZone = TimeZone.getDefault()): String =
         listOf(tr("d MMM yyyy"), tr("d MMMM yyyy"), "yyyy-MM-dd", "dd/MM/yyyy", "EEEE").joinToString(" ") {
-            SimpleDateFormat(it, Locale.UK).apply { timeZone = zone }.format(Date(startMs))
+            SimpleDateFormat(it, com.paraglidingatlas.garud.data.Lang.locale).apply { timeZone = zone }.format(Date(startMs))
         }
 
     /** True when every word of [query] is found in the site, wing, note or date. Case and accents are ignored. */

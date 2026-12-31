@@ -73,8 +73,8 @@ object Collapses {
     /** Straight again: calm for this long in a row, seconds. */
     const val CALM_S = 2
 
-    const val NOT_RECORDED = "Not recorded on this flight: the lowest g each second is kept from this version of Garud on."
-    const val BETA = "Beta: a guide, you decide. The phone feels the harness, not the wing."
+    val NOT_RECORDED: String get() = tr("Not recorded on this flight: the lowest g each second is kept from this version of Garud on.")
+    val BETA: String get() = tr("Beta: a guide, you decide. The phone feels the harness, not the wing.")
 
     fun find(samples: List<Sample>, accel: List<AccelPeak>, events: List<FlightEvent> = emptyList()): CollapseResult =
         find(Motion.of(samples, accel), events)
@@ -150,13 +150,13 @@ object Collapses {
         val parts = ArrayList<String>()
         parts += tr("unloaded to {0} g", Manoeuvres.fmt1(m.lowestG))
         parts += m.straightAgainS?.let { tr("straight again in {0} s", it) } ?: tr("no clear recovery in the data")
-        m.hrRise?.let { parts += "pulse +$it" }
+        m.hrRise?.let { parts += tr("pulse +{0}", it) }
         return "$clock: " + parts.joinToString(", ")
     }
 
     /** What was seen, in a few words, for the detail under the line. */
     fun seen(m: CollapseMoment): String {
-        val what = listOfNotNull(if (m.surge) "a surge" else null, if (m.turn) tr("a turn you did not start") else null).joinToString(" and ")
+        val what = listOfNotNull(if (m.surge) tr("a surge") else null, if (m.turn) tr("a turn you did not start") else null).joinToString(" and ")
         return tr("Unloading, then {0}, sink {1} m/s below the moment before", what, Manoeuvres.fmt1(m.sinkDrop)) +
             (if (m.circling) tr(", while circling") else "") + tr(". Confidence {0}.", m.confidence.label)
     }

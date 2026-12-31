@@ -197,9 +197,9 @@ object TourRules {
         if (lastAt == null) return tr("No update yet")
         val s = ((nowMs - lastAt) / 1000).coerceAtLeast(0)
         return when {
-            s < 60 -> "$s s ago"
+            s < 60 -> tr("{0} s ago", s)
             s < 3600 -> tr("{0} min ago", s / 60)
-            else -> "${s / 3600} h ago"
+            else -> tr("{0} h ago", s / 3600)
         }
     }
 }
@@ -233,7 +233,7 @@ class TourAlertTracker {
                 kind == AlertKind.SOS || (kind == null && p.state == PilotState.SOS) -> "SOS"
                 else -> tr("needs pickup")
             }
-            val alarm = what != "needs pickup"
+            val alarm = what != tr("needs pickup")
             out.add(Line(p.id, (if (alarm) tr("Alert: ") else tr("Tour: ")) + "$name, $what", alarm))
         }
         val ids = group.pilots.map { it.id }.toSet()
@@ -247,7 +247,7 @@ class TourAlertTracker {
  * moving with the clock so the guide view can be checked without anyone flying. Ids start with "sample-".
  */
 object TourSample {
-    const val NAME = "Sample group: Kerio Valley"
+    val NAME: String get() = tr("Sample group: Kerio Valley")
     const val ID_PREFIX = "sample-"
 
     /** Take-off on the Elgeyo escarpment above the valley, near Iten. */

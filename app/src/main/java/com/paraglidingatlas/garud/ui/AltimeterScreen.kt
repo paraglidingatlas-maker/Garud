@@ -122,8 +122,8 @@ fun AltimeterScreen(onBack: () -> Unit) {
     )
 }
 
-private const val NO_POSITION_TYPED = "No position yet: a typed height is kept with where you are. Open the pre-flight check outside, then type it again."
-private const val NO_POSITION = "No position yet: open the pre-flight check outside, then try again."
+private val NO_POSITION_TYPED: String get() = tr("No position yet: a typed height is kept with where you are. Open the pre-flight check outside, then type it again.")
+private val NO_POSITION: String get() = tr("No position yet: open the pre-flight check outside, then try again.")
 
 /** The phone's last position, or null (no permission or none yet). */
 @SuppressLint("MissingPermission")

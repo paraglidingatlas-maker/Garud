@@ -92,7 +92,7 @@ object Altimeter {
         if (atMs <= 0) return ""
         val min = ((nowMs - atMs).coerceAtLeast(0) / 60_000).toInt()
         val t = if (min < 60) "$min min" else "${min / 60} h"
-        return if (nowMs - atMs > QNH_OLD_MS) "old ($t)" else "$t old"
+        return if (nowMs - atMs > QNH_OLD_MS) tr("old ({0})", t) else "$t old"
     }
 
     fun isOld(atMs: Long, nowMs: Long) = atMs <= 0 || nowMs - atMs > QNH_OLD_MS
@@ -124,7 +124,7 @@ object Altimeter {
     fun qnhTooOld(s: AltSetup, nowMs: Long): Boolean = s.mode == AltMode.QNH && isOld(s.qnhAtMs, nowMs)
 
     /** The in-flight label when an old QNH was set aside for Auto. */
-    const val QNH_OLD_LABEL = "QNH old"
+    val QNH_OLD_LABEL: String get() = tr("QNH old")
 
     /** The nearest of [known] within [NEAR_M] of here, or null. */
     fun nearest(lat: Double, lon: Double, known: List<KnownHeight>): KnownHeight? =

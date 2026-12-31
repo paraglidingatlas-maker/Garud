@@ -12,7 +12,7 @@ import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCES = ['app/src/main/java', 'shared/src/commonMain/kotlin']
-SKIP_FILES = {'L10n.kt', 'Igc.kt', 'IgcRead.kt', 'IgcCheck.kt', 'LiveJson.kt', 'ZoneCountry.kt', 'Pure.kt', 'NmeaVario.kt',
+SKIP_FILES = {'L10n.kt', 'Lang.kt', 'Igc.kt', 'IgcRead.kt', 'IgcCheck.kt', 'LiveJson.kt', 'ZoneCountry.kt', 'Pure.kt', 'NmeaVario.kt',
               'HeartRateParser.kt', 'SupabaseLiveApi.kt', 'VersionedAsset.kt'}
 IMPORT = 'import com.paraglidingatlas.garud.l10n.tr'
 
@@ -144,7 +144,7 @@ class Lexer:
         line = before[before.rfind('\n') + 1:]
         original = '"' + ''.join(p[1] if p[0] == 't' else self.template(p) for p in parts) + '"'
         tail = before.rstrip()
-        already = tail.endswith('tr(')
+        already = tail.endswith('tr(') or bool(re.search(r'\btrn\([^"\n]*$', line)) or bool(re.search(r'\btrn\([^"\n]*"(?:[^"\\\\]|\\\\.)*",\s*$', line))
         if already:
             self.keys.append(''.join(p[1] for p in parts if p[0] == 't') if all(p[0] == 't' for p in parts) else None)
             return original
@@ -200,6 +200,7 @@ def sort_imports(src):
 
 
 KEY = re.compile(r'\btr\(\s*"((?:[^"\\]|\\.)*)"')
+KEYN = re.compile(r'\btrn\([^"\n]*?,\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"')
 
 
 def unkotlin(s):
@@ -224,6 +225,17 @@ def catalog():
         for m in KEY.finditer(src):
             k = unkotlin(m.group(1))
             seen.setdefault(k, os.path.relpath(f, ROOT).split('/')[-1])
+        for m in KEYN.finditer(src):
+            for g in (1, 2): seen.setdefault(unkotlin(m.group(g)), '')
+    # the trophy rules and "new for you" cards keep their English under "en" (assets/game/rules.json)
+    import json
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get('en'), str): seen.setdefault(o['en'], 'rules.json')
+            for v in o.values(): walk(v)
+        elif isinstance(o, list):
+            for v in o: walk(v)
+    walk(json.load(open(os.path.join(ROOT, 'app/src/main/assets/game/rules.json'), encoding='utf-8')))
     path = os.path.join(ROOT, 'tools/l10n/catalog.txt')
     with open(path, 'w', encoding='utf-8') as o:
         for k in seen: o.write(esc(k) + '\n')
@@ -231,5 +243,16 @@ def catalog():
     return seen
 
 
+def check():
+    """Says how complete each language file is, and what in it no longer matches a text in the app."""
+    keys = set(catalog().keys())
+    for f in sorted(glob.glob(os.path.join(ROOT, 'app/src/main/assets/lang/*.txt'))):
+        have = set()
+        for line in open(f, encoding='utf-8').read().split('\n'):
+            if not line or line[0] == '#' or '\t' not in line: continue
+            have.add(line.split('\t', 1)[0].replace('\\n', '\n').replace('\\t', '\t').replace('\\\\', '\\'))
+        print('%s: %d of %d texts, %d no longer used' % (os.path.basename(f), len(have & keys), len(keys), len(have - keys)))
+
+
 if __name__ == '__main__':
-    {'wrap': wrap, 'catalog': catalog}[sys.argv[1]]()
+    {'wrap': wrap, 'catalog': catalog, 'check': check}[sys.argv[1]]()

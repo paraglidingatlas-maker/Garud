@@ -3,6 +3,7 @@ package com.paraglidingatlas.garud.data
 import java.util.Locale
 import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 /** Wave 7, 7.2: what a currency flag is about. */
 enum class CurrencyKind { SEASON, WING, SITE }
@@ -21,7 +22,7 @@ data class CurrencyFacts(
     /** "Last flight 3 days ago · 12 flights, 14 h in 90 days", or "No flights in your logbook yet". */
     val summary: String
         get() = if (daysSinceLast == null) tr("No flights in your logbook yet") else
-            tr("Last flight {0} · {1} flight{2}, ", Currency.ago(daysSinceLast), flights90, if (flights90 == 1) "" else "s") +
+            trn(flights90, "Last flight {0} · {1} flight, ", "Last flight {0} · {1} flights, ", Currency.ago(daysSinceLast), flights90) +
                 tr("{0} in 90 days", Currency.hoursText(hours90))
 }
 

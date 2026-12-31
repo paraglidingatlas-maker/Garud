@@ -154,8 +154,8 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Kicker(tr("Now · {0}", now?.time?.substringAfter('T') ?: "—"), Color(0xFF9BA3AF), Modifier.weight(1f))
                     Kicker(
-                        tr("Updated {0}", SimpleDateFormat("HH:mm", Locale.UK).format(Date(saved.fetchedMs))) +
-                            if (stale) " · stale, ${Weather.ageText(saved.fetchedMs, nowMs)}" else "",
+                        tr("Updated {0}", SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(saved.fetchedMs))) +
+                            if (stale) tr(" · stale, {0}", Weather.ageText(saved.fetchedMs, nowMs)) else "",
                         if (stale) c.warn else Color(0xFF9BA3AF)
                     )
                 }
@@ -167,7 +167,7 @@ fun WeatherContent(place: WeatherPlace?, state: WeatherState, nowMs: Long, onBac
                             ValueUnit(now.windKmh?.let { u.speed(it / 3.6) } ?: "—", u.speed, 44.sp, Color.White, Color(0xFF9BA3AF))
                             Kicker(
                                 (now.windFromDeg?.let { tr("From {0}", compass(it)) } ?: "") +
-                                    (now.gustKmh?.let { " · gusts ${u.speed(it / 3.6)}" } ?: ""),
+                                    (now.gustKmh?.let { tr(" · gusts {0}", u.speed(it / 3.6)) } ?: ""),
                                 Color(0xFFC9CED6)
                             )
                         }
@@ -243,7 +243,7 @@ private fun hh(h: Int) = String.format(Locale.US, "%02d:00", h)
 private fun dayLabel(i: Int, date: String): String = when (i) {
     0 -> tr("Today")
     1 -> tr("Tomorrow")
-    else -> runCatching { SimpleDateFormat("EEEE", Locale.UK).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!) }.getOrDefault(date)
+    else -> runCatching { SimpleDateFormat("EEEE", com.paraglidingatlas.garud.data.Lang.locale).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!) }.getOrDefault(date)
 }
 
 @Composable
@@ -286,7 +286,7 @@ private fun HourRow(h: WeatherHour, f: WeatherForecast, groundM: Double, levels:
             Kicker(
                 listOfNotNull(
                     Weather.thermals(h, f.day(h.date)).takeIf { it != WeatherThermals.NONE }?.let { "${it.label} thermals" },
-                    h.rainProbPct?.let { "rain ${it.toInt()}%" }
+                    h.rainProbPct?.let { tr("rain {0}%", it.toInt()) }
                 ).joinToString(" · "), c.mu
             )
         }
@@ -436,7 +436,7 @@ fun weatherLine(saved: WeatherSaved, u: Units, nowMs: Long = System.currentTimeM
     val h = Weather.hourAt(f, nowKey) ?: return null
     val window = Weather.bestWindow(f, nowKey.substringBefore('T'))
     return tr("Wind ") + (h.windKmh?.let { u.speed(it / 3.6) } ?: "—") + " ${u.speed}" + (h.windFromDeg?.let { " " + compass(it) } ?: "") +
-        (h.gustKmh?.let { ", gusts ${u.speed(it / 3.6)}" } ?: "") + " · " + Weather.flyable(h).label +
+        (h.gustKmh?.let { tr(", gusts {0}", u.speed(it / 3.6)) } ?: "") + " · " + Weather.flyable(h).label +
         (window?.let { tr(" · best {0} to {1}", hh(it.first), hh(it.second)) } ?: "") +
-        if (Weather.isStale(saved.fetchedMs, nowMs)) " · stale" else ""
+        if (Weather.isStale(saved.fetchedMs, nowMs)) tr(" · stale") else ""
 }
