@@ -3,27 +3,27 @@
 A flight companion for paraglider pilots. It records a flight together with the pilot's
 heart rate, so the two can be read side by side afterwards.
 
-This is the first test version for Android phones. The Wear OS watch app and the coaching
-layer come later.
+This is a test version for Android phones, not yet on the Play Store. It has been checked by
+automatic tests and on the owner's past flights, but not yet flown. Do not rely on it in the air:
+fly with your normal instrument.
 
 ## What this version does
 
-- Records a flight in the background: GPS track once a second, climb rate from the phone's
-  barometer (from GPS when the phone has none), ground speed.
-- Connects to any standard Bluetooth heart rate chest strap and records beats per minute
-  and beat-to-beat intervals.
-- Shows climb, altitude, speed and pulse while flying.
-- Saves each flight to a logbook and opens a debrief: headline numbers, altitude and heart
-  rate over the flight, and whole-flight heart rate variability (RMSSD).
-- Shares the flight as an IGC track or as a CSV with every recorded value.
+- Records a flight in the background with vario sound, thermal, glide and map pages, wind from
+  circling, tasks, airspace warnings, live tracking and an SOS card.
+- Connects to a standard Bluetooth heart rate chest strap, or reads sleep and resting pulse from
+  a watch or ring through Health Connect.
+- Before the flight: a readiness check, a currency check and a go or no-go with its reasons.
+- After the flight: a debrief with findings, a stress map, a cross-country score and a logbook.
+  Imports IGC files from other instruments.
+- Optional account with cloud backup (EU). Works fully without one.
+- English, German, French, Italian, Spanish and Norwegian.
 
 ## What it does not do yet
 
-- No vario sound, map, airspace or live tracking. Fly with your normal instrument.
-- No findings or coaching. This version collects the data those will be built on.
 - The IGC file has no security record, so contest servers treat it as unvalidated.
-- A flight is held in memory until you land and save. If Android stops the app mid-flight,
-  that flight is lost.
+- No iPhone app and no watch app.
+- Where it stands and what comes next: `docs/STRATEGY_REVIEW.md`.
 
 ## Installing a test build
 
@@ -45,9 +45,8 @@ The app file lands in `app/build/outputs/apk/debug/`.
 
 ## Layout
 
-- `app/src/main/java/com/paraglidingatlas/garud/record/` records the flight: the
-  foreground service, the strap connection, the climb-rate filter.
-- `.../data/` stores flights and writes IGC.
-- `.../ui/` holds the three screens: home and logbook, live, debrief.
-- `app/src/test/` has unit tests for the IGC writer, the strap decoder, the climb-rate
-  filter and the variability calculation.
+- `app/` is the Android app (`record/` records the flight, `data/` holds the logic and files,
+  `ui/` the screens). `shared/` holds the maths and file code that does not depend on Android.
+- `web/` holds the live viewer, the shared flight page and the account page.
+- `backend/supabase/` holds the service's database and functions.
+- `docs/PROJECT_BRIEF.md` is the full record of the project.

@@ -1007,6 +1007,24 @@ a good look on how we stand according to industry standards". Do not ask again; 
   `docs/research/library-run.md`); (5) the strategy itself: who it is for, what to cut, what to do first, with a
   plain recommendation. Give him a short reply in the chat and the full review as one page he can read (he is not a
   developer; short, plain, honest about weak spots). One chat, medium effort, no multi-agent workflow unless he asks.
+**Chat 26, 31 Dec 2026 (ran by itself from the handover): the strategy review, done. `docs/STRATEGY_REVIEW.md`;
+his page: https://claude.ai/artifact/KaKrdvksmm9HddcqPpRHTg (rebuild from the file; tables stack on a phone).**
+- **Verdict given to him:** not behind on features, behind on proof. About 69,000 lines, 919 tests, six languages,
+  no real flight, no phone report, no other pilot. Recommendation: stop adding features; January to April for
+  proving and releasing (ground check, chest strap, first flights, closed test in March or April, public in May 2027).
+- **New finding:** Play has required target Android 16 (API 36) for new apps since 31 Aug 2026; Garud targets 35.
+  Also missing for release: a release signing key, privacy policy page, Play forms (data safety, health apps
+  declaration for the Health Connect reads, foreground location), store page, battery measurement.
+- **Rivals looked up today:** XC Core (free; iPhone and Apple Watch live, Android and Wear OS "coming soon"),
+  Aeromigo (Android in testing), OutDare (free, flyable verdicts with personal limits, both stores), Skyvarg (AI
+  debrief now paid, about 9 to 16 euros a year), Gaggle and SeeYou prices. Burnair and PureTrack not re-checked.
+- README rewritten (it still described build 0.1.3). No app code changed; no new app build needed.
+- **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
+  (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
+- **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do
+  without him: target Android 16, tests on a virtual phone in CI (GitHub's Linux runners can run an emulator),
+  privacy policy and store page drafts, release signing. Do not start new features unless he overrules the review.
+
 - Still waiting for him: his phone report on 0.1.113 (checklist in the chat-25 reply: demo flights reload once, 6 Feb
   2025 shows "Flat triangle ×1.4" about 277 points, 6 Jun 2020 a few km, every demo flight ends with a landing).
 
