@@ -879,6 +879,8 @@ the four pieces left; one chat, medium effort, no workflow). Everything in `docs
   a paraglider app cannot be. He has not decided; if he says go, start with (1) OGN/SafeSky upload and (2) traffic
   from a Bluetooth FANET/FLARM device (Garud already reads Bluetooth varios in `record/ExtVario.kt`).
 
+**Chat 22, 31 Dec 2026:** the owner said "forget flarm and fanet thing": FLARM / FANET, OGN and SafeSky are dropped, do not raise them again. He asked for a catch-up and wants to keep building; waiting for his pick of the next piece (8.6 languages, 8.5 Pro, 8.8 iPhone groundwork, or a second review of 8.3).
+
 **Next (chat 22):** wait for the owner. His phone report on 0.1.84 to the 8.3 build, fixes first; the two email
 templates and first sign-in (8.4) are still open; his answer on the FLARM / FANET routes; then by his word 8.5 Pro
 (needs free against paid), the CIVL letter, 8.6 languages, 8.8 iPhone groundwork. Work as before: one chat, medium
