@@ -3,6 +3,7 @@ package com.paraglidingatlas.garud.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -339,7 +340,10 @@ private fun fitText(text: String, w: Dp, h: Dp, max: Float): Float {
 
 // ---------- Custom pages ----------
 
-/** A custom page: its boxes in a 2 by up to 4 grid, sized to the room. Glove mode makes the text bigger. */
+/**
+ * A custom page: its boxes in rows ([PageGrid]), sized to the room. Glove mode makes the text bigger. Build 3: boxes
+ * of a third to a whole row and three heights; with the phone sideways the rows stand in two columns side by side.
+ */
 @Composable
 internal fun CustomPage(boxes: List<PageBox>, inputs: BoxInputs, glove: Boolean, onBox: ((Int) -> Unit)? = null, selected: Int = -1) {
     val c = LocalBento.current
@@ -352,19 +356,68 @@ internal fun CustomPage(boxes: List<PageBox>, inputs: BoxInputs, glove: Boolean,
     val rows = PageGrid.rows(boxes)
     var index = 0
     val rowIndex = rows.map { r -> List(r.size) { index++ } }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEachIndexed { ri, r ->
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                r.forEachIndexed { k, b ->
-                    val i = rowIndex[ri][k]
-                    BoxTile(b, boxText(b.value, inputs, LocalUnits.current), glove, i == selected,
-                        Modifier.weight(1f).fillMaxSize(), onBox?.let { { it(i) } })
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sideways = SidewaysLayout.splits(maxWidth.value, maxHeight.value)
+        val cut = if (sideways) SidewaysLayout.cut(rows.map { PageGrid.rowUnits(it) }) else rows.size
+        val half = PageGrid.MAX_UNITS / 2
+        @Composable
+        fun Rows(from: Int, to: Int, total: Int, modifier: Modifier) {
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                var used = 0
+                for (ri in from until to) {
+                    val r = rows[ri]
+                    val ru = PageGrid.rowUnits(r)
+                    used += ru
+                    Row(Modifier.fillMaxWidth().weight(ru.toFloat()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        r.forEachIndexed { k, b ->
+                            val i = rowIndex[ri][k]
+                            BoxTile(b, boxText(b.value, inputs, LocalUnits.current), glove, i == selected,
+                                Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
+                        }
+                        val free = PageGrid.COLUMNS - r.sumOf { it.span }
+                        if (free > 0) Spacer(Modifier.weight(free.toFloat()))
+                    }
                 }
-                if (r.size == 1 && !r[0].wide) Spacer(Modifier.weight(1f))
+                // Not full: the boxes stay their usual height rather than stretch to fill the page.
+                if (used < total) Spacer(Modifier.weight((total - used).toFloat()))
             }
         }
-        // Fewer than four rows: the boxes stay their usual height rather than stretch to fill the page.
-        repeat(PageGrid.MAX_ROWS - rows.size) { Spacer(Modifier.weight(1f)) }
+        if (sideways) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Rows(0, cut, half, Modifier.weight(1f).fillMaxSize())
+            Rows(cut, rows.size, half, Modifier.weight(1f).fillMaxSize())
+        } else Rows(0, rows.size, PageGrid.MAX_UNITS, Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * Build 3: a page made of one big tile and smaller ones under it. Upright they stand in a column; with the phone held
+ * sideways the big tile takes the left half and the rest the right, which scrolls if it is higher than the screen.
+ */
+@Composable
+internal fun PageSplit(hero: @Composable (Modifier) -> Unit, rest: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (SidewaysLayout.splits(maxWidth.value, maxHeight.value)) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            hero(Modifier.weight(1f).fillMaxSize())
+            Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = rest)
+        } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            hero(Modifier.fillMaxWidth().weight(1f))
+            rest()
+        }
+    }
+}
+
+/** Build 3: how a page of rows is laid out with the phone held sideways. Pure. */
+internal object SidewaysLayout {
+    /** True when the room is wide and low enough that two columns of rows read better than one. */
+    fun splits(widthDp: Float, heightDp: Float): Boolean = widthDp > heightDp * 1.4f && heightDp < 480f
+
+    /** The number of rows (heights in half rows) that go in the left column: as many as fit half the page. */
+    fun cut(rowUnits: List<Int>): Int {
+        val half = PageGrid.MAX_UNITS / 2
+        var used = 0
+        var n = 0
+        for (u in rowUnits) { if (used + u > half && n > 0) break; used += u; n++ }
+        return n
     }
 }
 
@@ -381,17 +434,30 @@ private fun BoxTile(b: PageBox, t: BoxText, glove: Boolean, selected: Boolean, m
     }
     BTile(
         modifier.then(if (selected) Modifier.background(c.orange, RoundedCornerShape(22.dp)).padding(3.dp) else Modifier),
-        onClick = onClick, pad = 12.dp
+        onClick = onClick, pad = if (b.units == PageBox.SHORT) 8.dp else 12.dp
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val scale = if (glove) 1.2f else 1f
             val label = (13f * scale)
-            val note = t.note != null && maxHeight >= 74.dp
+            // Build 3: a box too low for a label over a value (a short box on a small screen) puts them on one line.
+            if (maxHeight < 46.dp) {
+                val big = BoxSizing.lineValue(t.value, t.unit, maxWidth.value, maxHeight.value, scale)
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(BoxSizing.shortLabel(b.value), color = c.mu, fontSize = label.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
+                    Text(t.value, color = col, fontSize = big.sp, lineHeight = big.sp, fontWeight = FontWeight.ExtraBold,
+                        fontFamily = InterTight, letterSpacing = (-0.5).sp, maxLines = 1, softWrap = false)
+                    if (t.unit.isNotEmpty()) Text(" ${t.unit}", color = c.mu, fontSize = (label * 0.95f).sp, fontWeight = FontWeight.SemiBold,
+                        fontFamily = InterTight, maxLines = 1, softWrap = false)
+                }
+                return@BoxWithConstraints
+            }
+            val note = t.note != null && maxHeight >= 74.dp && maxWidth >= 90.dp
             // Review fix (screenshots): text lines take about 1.5 times their size with the font's padding, and a short
             // value ("—") is sized as a typical one (four characters), so it does not draw huge.
             val room = maxHeight.value - label * 1.5f - (if (note) label * 1.5f else 0f)
             val chars = BoxSizing.chars(t.value, t.unit)
-            val big = minOf(room * 0.8f, maxWidth.value / (chars * 0.6f), (if (b.wide) 96f else 72f) * scale)
+            val big = minOf(room * 0.8f, maxWidth.value / (chars * 0.6f), BoxSizing.maxValue(b.span, b.units) * scale)
                 .coerceAtLeast(16f)
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(b.value.label, color = c.mu, fontSize = label.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight,
@@ -416,7 +482,7 @@ private fun BoxTile(b: PageBox, t: BoxText, glove: Boolean, selected: Boolean, m
  * locked (the volume keys change page) but not tappable.
  */
 @Composable
-internal fun PageTabs(pages: List<FlightPage>, current: Int, glove: Boolean, locked: Boolean, onPick: (Int) -> Unit) {
+internal fun PageTabs(pages: List<String>, current: Int, glove: Boolean, locked: Boolean, onPick: (Int) -> Unit) {
     val c = LocalBento.current
     val h = if (glove) GLOVE_H else 44.dp
     val scroll = pages.size > 5
@@ -439,7 +505,7 @@ internal fun PageTabs(pages: List<FlightPage>, current: Int, glove: Boolean, loc
                 // Review fix (screenshots): the text shrinks to fit its tab, never cutting a word.
                 BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
                     val base = if (glove) 20f else if (pages.size == 5) 14f else 16f
-                    Text(p.tab, color = if (on) c.bg else c.mu, fontSize = BoxSizing.tabSize(p.tab, maxWidth.value, base).sp,
+                    Text(p, color = if (on) c.bg else c.mu, fontSize = BoxSizing.tabSize(p, maxWidth.value, base).sp,
                         fontWeight = FontWeight.Bold, fontFamily = InterTight, maxLines = 1, softWrap = false)
                 }
             }
@@ -449,6 +515,47 @@ internal fun PageTabs(pages: List<FlightPage>, current: Int, glove: Boolean, loc
 
 /** Review fix (screenshots): text sizing for the custom page boxes and the page tabs. Pure. */
 internal object BoxSizing {
+    /**
+     * Build 3: the value text of a one-line box, sp: as high as the box allows, and narrow enough that the value and
+     * its unit leave a third of the width to the label.
+     */
+    fun lineValue(value: String, unit: String, widthDp: Float, heightDp: Float, scale: Float): Float {
+        val unitW = if (unit.isEmpty()) 0f else (unit.length + 1) * 6.5f * scale
+        val byWidth = (widthDp * 0.66f - unitW) / (value.length.coerceAtLeast(1) * 0.6f)
+        return minOf(heightDp * 0.72f, 40f * scale, byWidth).coerceAtLeast(14f)
+    }
+
+    /** Build 3: a box's name in a word, for the one-line box. */
+    fun shortLabel(v: BoxValue): String = when (v) {
+        BoxValue.ALTITUDE -> "Alt"
+        BoxValue.AGL -> "AGL"
+        BoxValue.AVG30 -> "Avg"
+        BoxValue.GROUND_SPEED -> "Spd"
+        BoxValue.AIRSPEED -> "Air"
+        BoxValue.GLIDE -> "Glide"
+        BoxValue.FLIGHT_TIME -> "Time"
+        BoxValue.TAKEOFF_DIST -> "T/O"
+        BoxValue.TAKEOFF_HEIGHT -> "Over T/O"
+        BoxValue.GOAL_DIST -> "Goal"
+        BoxValue.GOAL_ARRIVAL -> "Arrive"
+        BoxValue.XC_SCORE -> "XC"
+        BoxValue.NEXT_TP -> "Next"
+        BoxValue.ALTIMETER -> "Alt set"
+        BoxValue.WAY_BACK -> "Back"
+        BoxValue.START_IN -> "Start"
+        BoxValue.ESS_DIST -> "ESS"
+        BoxValue.TASK_LEFT -> "Left"
+        BoxValue.GOAL_GLIDE -> "Need"
+        BoxValue.TASK_SPEED -> "Task"
+        BoxValue.LAST_THERMAL -> "Last"
+        BoxValue.AIRSPACE -> "Airsp."
+        else -> v.label
+    }
+
+    /** Build 3: the largest value text for a box [span] sixths wide and [units] half rows high, sp. */
+    fun maxValue(span: Int, units: Int): Float =
+        (when { span >= 6 -> 96f; span >= 4 -> 84f; span >= 3 -> 72f; else -> 52f }) * (if (units >= 4) 1.6f else 1f)
+
     /** Characters to size a box's value for: at least a typical four, plus the unit at a smaller size. */
     fun chars(value: String, unit: String): Float =
         maxOf(value.length, 4) + (if (unit.isEmpty()) 0f else 2f + unit.length * 0.45f)

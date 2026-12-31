@@ -107,8 +107,8 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
     val task = s.task
     val nx = s.next
     val margin = Settings.state.collectAsStateWithLifecycle().value.finalGlideMarginM
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = Color.White, pad = 16.dp) {
+    PageSplit(hero = { heroM ->
+        BTile(heroM, bg = c.hero, fg = Color.White, pad = 16.dp) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val roomy = maxHeight >= 240.dp
                 Column(Modifier.fillMaxSize()) {
@@ -154,6 +154,7 @@ fun TaskPage(live: LiveState, tl: TaskLive?, flown: FlightTask?) {
                 }
             }
         }
+        }) {
         FinalGlideTile(tl, margin)
         BTile(Modifier.fillMaxWidth().height(44.dp), pad = 10.dp) { TaskStrip(task, s.tagged, s.next, Modifier.fillMaxSize()) }
     }

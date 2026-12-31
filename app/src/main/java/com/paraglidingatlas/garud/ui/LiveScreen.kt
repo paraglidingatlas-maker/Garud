@@ -140,6 +140,14 @@ fun LiveScreen(live: LiveState) {
         return
     }
     val view = LocalView.current
+    // Build 3: sideways in flight when the pilot chose it (either way round, never upright); upright again on leaving.
+    val sidewaysOn = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.sideways
+    androidx.compose.runtime.DisposableEffect(sidewaysOn) {
+        val activity = context as? android.app.Activity
+        activity?.requestedOrientation = if (sidewaysOn) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose { activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val climb = remember { mutableStateListOf<Float>() }
     val pulse = remember { mutableStateListOf<Float>() }
@@ -207,7 +215,8 @@ fun LiveScreen(live: LiveState) {
         glove = prefs.gloveMode, keySteps = FlightKeys.steps, // Wave 5, R10
         // Wave 6, 6.2 and 6.3: the pilot's pages and the thermal assistant
         pagesSetup = remember(prefs.flightPages, prefs.pilotLevel) { com.paraglidingatlas.garud.data.FlightPagesSetup.decode(prefs.flightPages, prefs.pilotLevel) },
-        assistMode = com.paraglidingatlas.garud.data.AssistMode.of(prefs.thermalAssist), assistNorthUp = prefs.thermalAssistNorthUp
+        assistMode = com.paraglidingatlas.garud.data.AssistMode.of(prefs.thermalAssist), assistNorthUp = prefs.thermalAssistNorthUp,
+        autoPage = prefs.autoPage
     )
     }
 }
@@ -249,7 +258,9 @@ fun LiveContent(
     pagesSetup: com.paraglidingatlas.garud.data.FlightPagesSetup = com.paraglidingatlas.garud.data.FlightPagesSetup.DEFAULT,
     /** Wave 6, 6.2: when the thermal assistant takes the vario ring's place, and which way up it is drawn. */
     assistMode: com.paraglidingatlas.garud.data.AssistMode = com.paraglidingatlas.garud.data.AssistMode.CIRCLING,
-    assistNorthUp: Boolean = false
+    assistNorthUp: Boolean = false,
+    /** Build 3: go to the Thermal page when circling starts and back when the glide starts. */
+    autoPage: Boolean = false
 ) {
     val c = LocalBento.current
     // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task; Wave 6: 4 Vario,
@@ -267,6 +278,23 @@ fun LiveContent(
         val i = pages.indexOf(shownId)
         if (i >= 0 && i != pager.currentPage) pager.scrollToPage(i)
     }
+    // Build 3: the automatic thermal and glide pages (data/AutoPage). Only the change of phase moves the page, so a
+    // pilot who swipes elsewhere is left there.
+    var cameFrom by remember { mutableStateOf<Int?>(null) }
+    val circling = live.phase == com.paraglidingatlas.garud.data.FlightPhase.CLIMBING
+    val gliding = !circling && lastClimbMs.let { it != null && live.fixMs - it >= com.paraglidingatlas.garud.data.AutoPage.GLIDE_AFTER_MS }
+    LaunchedEffect(autoPage, circling) {
+        if (autoPage && circling) com.paraglidingatlas.garud.data.AutoPage.onClimb(shownId, pages)?.let { to ->
+            cameFrom = shownId
+            pager.animateScrollToPage(pages.indexOf(to))
+        }
+    }
+    LaunchedEffect(autoPage, gliding) {
+        if (autoPage && gliding) {
+            com.paraglidingatlas.garud.data.AutoPage.onGlide(shownId, pages, cameFrom)?.let { to -> pager.animateScrollToPage(pages.indexOf(to)) }
+            cameFrom = null
+        }
+    }
     val scope = rememberCoroutineScope()
     var sos by remember { mutableStateOf(sosOpen) }
     // Wave 5, R10: the lock (off at each start) and the volume keys, which work locked too.
@@ -275,9 +303,10 @@ fun LiveContent(
         keySteps?.collect { step -> pager.animateScrollToPage(PageKeys.target(pager.currentPage, pages.size, step)) }
     }
     val rowH = if (glove) GLOVE_H else STATUS_H // Wave 5, R10
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val sidewaysFrame = SidewaysLayout.splits(maxWidth.value, maxHeight.value) // Build 3: the phone held sideways
     Column(
-        Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(c.bg).padding(horizontal = 16.dp, vertical = if (sidewaysFrame) 8.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Status: recording time or waiting for GPS, SOS and the sound switch. A reminder covers this row
@@ -376,14 +405,22 @@ fun LiveContent(
         }
 
         // Page tabs. Wave 5, R10: still shown while locked (the volume keys change page), but not tappable.
-        // Wave 6, 6.3: in ui/FlightPagesUi.kt, so more than five pages scroll sideways.
-        PageTabs(pages.mapNotNull { com.paraglidingatlas.garud.data.FlightPage.ofCode(it) }, pager.currentPage, glove, locked) { i ->
-            scope.launch { pager.animateScrollToPage(i) }
+        // Wave 6, 6.3: in ui/FlightPagesUi.kt, so more than five pages scroll sideways. Build 3: the pilot's own names.
+        val tabs: @Composable () -> Unit = {
+            PageTabs(pages.mapNotNull { com.paraglidingatlas.garud.data.FlightPage.ofCode(it) }.map { pagesSetup.tabOf(it) }, pager.currentPage, glove, locked) { i ->
+                scope.launch { pager.animateScrollToPage(i) }
+            }
         }
-
         // Wave 5, R10: locked, the land button gives way to hold to unlock (1 s), in the same place.
-        if (locked) HoldButton("Hold to unlock", holdMs = 1000) { locked = false }
-        else HoldButton("Hold to land and save", onDone = onEnd)
+        val hold: @Composable () -> Unit = {
+            if (locked) HoldButton("Hold to unlock", holdMs = 1000) { locked = false }
+            else HoldButton("Hold to land and save", onDone = onEnd)
+        }
+        // Build 3: sideways the tabs and the hold button share one row, so the pages keep the height.
+        if (sidewaysFrame) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { tabs() }
+            Box(Modifier.width(280.dp)) { hold() }
+        } else { tabs(); hold() }
     }
     if (sos) LiveSosSheet(live, nav.contact, onSosText, onSosShare, onSosCall) { sos = false }
     }
@@ -450,10 +487,10 @@ private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, n
         when (air) { Air.LIFT -> if (LocalInFlightContrast.current) ContrastLift else LiftGreen; Air.SINK -> if (LocalInFlightContrast.current) ContrastSink else c.orange; Air.NEUTRAL -> c.hero }, tween(400), label = "air"
     )
     val avg30 = t.avg30
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PageSplit(hero = { heroM ->
         // Wave 6, 6.2: while circling the thermal assistant takes the vario ring's place; the climb number stays.
         val assist = rememberAssistView(t.fixes, live.wind, live.hasBarometer, assistOn)
-        BTile(Modifier.fillMaxWidth().weight(1f), bg = tileColor, fg = Color.White, pad = 16.dp) {
+        BTile(heroM, bg = tileColor, fg = Color.White, pad = 16.dp) {
             if (assistOn) ThermalAssistHero(
                 u.climb(live.vario), avg30?.let { u.climb(it) } ?: "—", u.climb,
                 when (air) { Air.LIFT -> "Climbing"; Air.SINK -> "Strong sink"; Air.NEUTRAL -> if (live.vario >= 0f) "Climb" else "Sink" },
@@ -486,6 +523,7 @@ private fun ThermalPage(live: LiveState, t: Trends, assistOn: Boolean = false, n
                 }
             }
         }
+        }) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(112.dp)) {
@@ -606,8 +644,8 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
     val sink30 = t.avg30
     val speed30 = t.speed30.takeIf { it.size >= 5 }?.average()?.toFloat()
     val l = legs(live, t, goal, trimSink)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BTile(Modifier.fillMaxWidth().weight(1f), bg = c.hero, fg = Color.White, pad = 16.dp) {
+    PageSplit(hero = { heroM ->
+        BTile(heroM, bg = c.hero, fg = Color.White, pad = 16.dp) {
             // Sized to the room left: on a small phone with a goal the hero is about 270 dp, on a large one twice that.
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val roomy = maxHeight >= 300.dp
@@ -667,6 +705,7 @@ private fun GlidePage(live: LiveState, t: Trends, goal: Place?, trimSink: Double
             }
             }
         }
+        }) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BTile(Modifier.weight(1f).height(104.dp)) {

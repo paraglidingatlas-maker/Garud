@@ -708,8 +708,39 @@ rounds used about 70% of his weekly Fable limit. Decisions:
   - Build tools in a cloud chat: Android SDK via cmdline-tools into `/opt/android` (`platforms;android-35`,
     `build-tools;35.0.0`), `ANDROID_HOME=/opt/android`, and the Maven mirror init script from section 7 (remove
     `repo.maven.apache.org`, mirror first). About ten minutes to set up; tests then run in about a minute.
+- **Build 3, own layouts, done (31 Dec 2026, chat 18; owner: "I want to proceed with the build"; one chat, no workflow).**
+  - **Free box layout:** a row of a custom page is six columns; a box is a third, half, two thirds or the whole row
+    (`PageBox.span` 2, 3, 4, 6) and short, normal or tall (`PageBox.units` 1, 2, 4). Boxes fill rows in order; the page
+    holds eight half rows (`PageGrid.MAX_UNITS`), so every older layout reads and looks as before. Stored text: `@2`
+    and `@4` after a box, then `_` short or `^` tall. A box too low for label over value (under 46 dp) shows a one-word
+    label and the value on one line (`BoxSizing.shortLabel`, `lineValue`). Editor: Width and Height rows per box; a
+    size with no room is greyed.
+  - **Own names for custom page tabs:** `FlightPagesSetup.names` (12 characters, section `names:a|b|c`), a field at the
+    top of the box editor; `tabOf` and `labelOf` are used by the tabs and the page list.
+  - **Automatic page:** `Prefs.autoPage` (off by default; Settings, Flight pages, "Switch pages by itself"). Circling
+    (`FlightPhase.CLIMBING`) opens Thermal; 20 s after the last circling fix the pilot is back on the page they came
+    from, or Glide. Only the change of phase moves the page, so a page swiped to by hand is left. Pure rule in
+    `AutoPage` (data/FlightPagesSetup.kt), wiring in `LiveContent`.
+  - **Sideways:** `Prefs.sideways` (off by default, "Phone held sideways"). Only the flight screen turns
+    (`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`, set in `LiveScreen`, upright again on leaving; `MainActivity` now handles
+    the turn itself through `configChanges`, so nothing restarts). Sideways the tabs and the hold button share one
+    row; custom, Simple and competition pages stand as two columns of rows (`SidewaysLayout`); Thermal, Glide and Task
+    put the big tile left and the rest right (`PageSplit`), the right side scrolling when it is higher than the screen;
+    Vario and Map fill the room.
+  - **Save and share:** `SetupShare`: up to six named setups in `Prefs.savedSetups` (Save, Use, Remove), "Send these
+    pages to another pilot" (share sheet, a line starting `garud-setup:`), "Load a setup someone sent" (paste the
+    whole message).
+  - 858 unit tests pass (6 new, `Build3Test`), lint clean. Checked as pictures with Paparazzi (removed again): free
+    layout upright and sideways, competition page, Thermal, Glide, Vario and Simple sideways, the box editor, a small
+    phone. **Not checked as pictures:** the Save and share tile, the Task and Map pages sideways, the armed card
+    (it stays upright). **Not checked at all without a phone:** the turn itself, and the notch or camera hole sideways.
+  - Known, left as is: sideways the Glide page's right side scrolls (take-off tile below the fold); the automatic page
+    also leaves the Map page when circling starts; the competition preset does not switch the automatic page on.
 - **Cost rule:** no multi-agent workflows unless he asks, and tell him first roughly how heavy a run is. Work in one
   chat, one piece at a time, at a normal effort setting.
+
+**Next (after build 3, 31 Dec 2026):** his report on the build 3 app (and 0.1.84, 0.1.86), fixes first. Then the
+signed IGC application (outside approval), and only then new features. Older line, still true apart from build 3:
 
 **Next (chat 18):** wait for the owner. He works cost-aware now: medium effort, no workflows unless he asks, say how
 heavy a run is first. If he reports on 0.1.84 or 0.1.86 (or 0.1.74, 0.1.69), fixes come first. Otherwise build 3 on his
