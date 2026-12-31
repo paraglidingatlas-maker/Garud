@@ -3017,3 +3017,10 @@ flights	Flüge
 Progress · {0} trophy	Fortschritt · {0} Trophäe
 Progress · {0} trophies	Fortschritt · {0} Trophäen
 points	Punkte
+Demo flight: a real flight by {0} ({1}). The heart rate is invented, to show what a debrief looks like.	Demoflug: ein echter Flug von {0} ({1}). Der Puls ist erfunden, um zu zeigen, wie eine Nachbesprechung aussieht.
+Adding demo flights: {0} of {1}	Demoflüge werden hinzugefügt: {0} von {1}
+Remove demo flights	Demoflüge entfernen
+Add demo flights	Demoflüge hinzufügen
+Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.	Echte Flüge von {0} ({1}), 2020 bis 2026, mit erfundenem Puls. Im Flugbuch als Beispiel markiert; sie zählen nie für deine Trophäen und werden nie in die Cloud kopiert. Etwa 40 MB.
+The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.	Im Flugbuch liegen schon Demoflüge: echte Flüge von {0} ({1}), als Beispiel markiert, mit erfundenem Puls. Entferne sie in Einstellungen, Demo.
+Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.	Als Beispiel markierte Flüge sind Demoflüge: echte Flüge von {0} ({1}) und jeder simulierte Flug, den du aufgezeichnet hast. Blende sie mit dem Chip oben aus oder entferne sie in Einstellungen, Demo.

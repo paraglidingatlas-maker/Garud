@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
                 com.paraglidingatlas.garud.data.SchoolSync.start(this@MainActivity)
             }
             LaunchedEffect(Unit) { com.paraglidingatlas.garud.game.GameSync.start(this@MainActivity) } // G0: the game, on the ground only
+            // docs/specs/demo.md: the demo flights every build comes with, added once in the background (never in the air).
+            LaunchedEffect(Unit) { com.paraglidingatlas.garud.data.DemoLibrary.ensure(this@MainActivity) { com.paraglidingatlas.garud.game.GameSync.inAir() } }
             // G0: back on home, the game looks again (gear, limits, contacts may have changed).
             LaunchedEffect(stack.last() == Screen.Home, live.recording) {
                 if (stack.last() == Screen.Home && !live.recording) com.paraglidingatlas.garud.game.GameSync.poke(this@MainActivity)

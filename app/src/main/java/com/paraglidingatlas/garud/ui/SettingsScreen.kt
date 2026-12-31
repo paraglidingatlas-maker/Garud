@@ -50,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.data.AltUnit
 import com.paraglidingatlas.garud.data.Cert
 import com.paraglidingatlas.garud.data.ClimbUnit
-import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.DistUnit
 import com.paraglidingatlas.garud.data.FlightStore
 import com.paraglidingatlas.garud.data.Prefs
@@ -85,7 +84,9 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var logbook by remember { mutableIntStateOf(0) }
-    val hasSamples = remember(logbook) { FlightStore.list(context).any { DemoFlights.isDemo(it.id) } }
+    // docs/specs/demo.md: the demo flights are added in the background; the button shows how far it is.
+    val adding by com.paraglidingatlas.garud.data.DemoLibrary.progress.collectAsStateWithLifecycle()
+    val hasSamples = remember(logbook, adding == null) { FlightStore.hasDemos(context) }
     SettingsContent(
         prefs = prefs,
         onChange = { change -> Settings.update(context, change) },
@@ -93,15 +94,17 @@ fun SettingsScreen(
         sosContact = sos,
         hasSamples = hasSamples,
         busy = busy,
+        adding = adding?.let { tr("Adding demo flights: {0} of {1}", it.done, it.total) },
         onSamples = {
-            if (!busy) {
-                busy = true
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        if (hasSamples) DemoFlights.removeSamples(context) else DemoFlights.addSamples(context)
+            if (!busy && adding == null) {
+                if (!hasSamples) com.paraglidingatlas.garud.data.DemoLibrary.add(context) { com.paraglidingatlas.garud.game.GameSync.inAir() }
+                else {
+                    busy = true
+                    scope.launch {
+                        withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.DemoLibrary.remove(context) }
+                        busy = false
+                        logbook++
                     }
-                    busy = false
-                    logbook++
                 }
             }
         },
@@ -132,6 +135,8 @@ fun SettingsContent(
     sosContact: Sos.Contact? = null,
     hasSamples: Boolean = true,
     busy: Boolean = false,
+    /** The progress line while the demo flights are being added, else null. */
+    adding: String? = null,
     onSamples: () -> Unit = {},
     onTestVoice: () -> Unit = {},
     /** The phone's text-to-speech engine would not start. */
@@ -274,9 +279,11 @@ fun SettingsContent(
                 onChange { it.copy(demo = v) }
             }
             Pill(
-                when { busy -> tr("Working…"); hasSamples -> tr("Remove sample flights"); else -> tr("Add sample flights") },
+                when { busy -> tr("Working…"); adding != null -> adding; hasSamples -> tr("Remove demo flights"); else -> tr("Add demo flights") },
                 onSamples, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
             )
+            Note(tr("Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.",
+                com.paraglidingatlas.garud.data.DemoLibrary.PILOT, com.paraglidingatlas.garud.data.DemoLibrary.LICENCE))
             Pill(tr("Show the welcome cards again"), onWelcome, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Wave 5, R1
         }
         TrophiesSettingsSection(prefs, onChange, onGameCheck, onFeatures) // G1, builder B (ui/GameSettings.kt)

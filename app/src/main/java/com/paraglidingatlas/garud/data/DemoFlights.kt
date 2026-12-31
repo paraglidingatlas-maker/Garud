@@ -1,7 +1,6 @@
 package com.paraglidingatlas.garud.data
 
 import android.content.Context
-import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -14,9 +13,10 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Fictional flights for trying the app without flying. Everything here is invented:
+ * The simulated flight for trying the app without flying. Everything here is invented:
  * a thermal flight over the Kerio Valley, Kenya, with a made-up pilot's heart rate.
- * Demo flights are saved with ids starting "demo-" so they can be told apart and removed.
+ * Sample flights are saved with ids starting "demo-" so they can be told apart and removed: a simulated flight
+ * recorded in demo mode, and the demo flights every build comes with ([DemoLibrary], real tracks).
  */
 object DemoFlights {
 
@@ -237,28 +237,6 @@ object DemoFlights {
             t += 1000
         }
         return samples to rr
-    }
-
-    /** Adds three fictional flights to the logbook, dated over the past few weeks. */
-    fun addSamples(context: Context) {
-        val plans = listOf(
-            Triple(3, 6000, 11L),   // days ago, planned seconds aloft, seed
-            Triple(11, 3300, 23L),
-            Triple(26, 8100, 37L)
-        )
-        for ((daysAgo, seconds, seed) in plans) {
-            val cal = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, -daysAgo)
-                set(Calendar.HOUR_OF_DAY, 11)
-                set(Calendar.MINUTE, 20 + seed.toInt())
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val (built, rr) = build(seed, cal.timeInMillis, seconds)
-            // Wave 7, 7.5 and 7.6: invented motion with collapse-like moments (and big ears on the first), marked sample.
-            val (samples, accel) = DemoMotion.invent(built, seed, collapses = if (seed == 37L) 2 else 1, bigEars = seed == 11L)
-            FlightStore.save(context, samples, rr, demo = true, extras = FlightExtras(events = EventDetector.run(samples), accel = accel))
-        }
     }
 
     fun removeSamples(context: Context) = FlightStore.deleteDemos(context)

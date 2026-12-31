@@ -86,7 +86,7 @@ fun WebShareScreen(id: String, onBack: () -> Unit) {
             WebShareInfo(
                 date = ShareCard.dateText(it.summary.startMs),
                 site = it.notes.site?.takeIf { s -> s.isNotBlank() } ?: ShareCard.siteName(first.lat, first.lon, places),
-                pilotName = prefs.pilotName.trim(),
+                pilotName = if (com.paraglidingatlas.garud.data.DemoLibrary.isLibrary(it.meta)) com.paraglidingatlas.garud.data.DemoLibrary.PILOT else prefs.pilotName.trim(),
                 hasPulse = body?.stress != null,
                 sample = DemoFlights.isDemo(it.summary.id)
             )

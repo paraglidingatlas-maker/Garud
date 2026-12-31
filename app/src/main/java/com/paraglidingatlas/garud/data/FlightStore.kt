@@ -110,6 +110,9 @@ object FlightStore {
         changed()
     }
 
+    /** Any sample flight in the logbook; reads folder names only. */
+    fun hasDemos(context: Context): Boolean = root(context).list()?.any { DemoFlights.isDemo(it) } == true
+
     /** Removes every sample (fictional) flight, leaving real ones alone. */
     fun deleteDemos(context: Context) {
         root(context).listFiles()?.filter { DemoFlights.isDemo(it.name) }?.forEach {

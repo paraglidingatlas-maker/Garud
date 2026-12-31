@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.paraglidingatlas.garud.data.Logbook
 import com.paraglidingatlas.garud.data.LogbookEntry
 import com.paraglidingatlas.garud.data.LogbookFilter
@@ -49,7 +50,9 @@ import com.paraglidingatlas.garud.l10n.tr
 @Composable
 fun LogbookScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: (String) -> Unit, onImport: () -> Unit) {
     val context = LocalContext.current
-    val entries by produceState<List<LogbookEntry>?>(null) {
+    // Read again when the logbook changes under the screen (the demo flights arrive in the background).
+    val changes by com.paraglidingatlas.garud.data.FlightStore.changes.collectAsStateWithLifecycle()
+    val entries by produceState<List<LogbookEntry>?>(null, changes) {
         value = withContext(Dispatchers.IO) { LogbookIndex.load(context) }
     }
     LogbookContent(entries, onBack, onOpen, onEdit, onImport)
@@ -112,6 +115,9 @@ fun LogbookContent(
                     if (anyPulse) FilterChip(tr("With pulse"), pulse) { pulse = !pulse }
                     if (anySamples) FilterChip(if (samples) tr("Samples shown") else tr("Samples hidden"), samples) { samples = !samples }
                 }
+                // docs/specs/demo.md: whose flights the samples are.
+                if (anySamples && samples) Body(tr("Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.",
+                    com.paraglidingatlas.garud.data.DemoLibrary.PILOT, com.paraglidingatlas.garud.data.DemoLibrary.LICENCE), c.mu, 13.sp)
             }
         }
         item {

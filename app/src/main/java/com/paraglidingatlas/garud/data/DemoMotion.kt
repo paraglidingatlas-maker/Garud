@@ -9,7 +9,8 @@ import kotlin.random.Random
  * Wave 7, 7.5 and 7.6: invented motion for the sample flights, so the manoeuvre screen has something to show.
  * Everything here is made up: an accelerometer trace (one highest and lowest g a second), one or two
  * collapse-like moments on straight glides (an unloading, a surge, a turn and back, a sink spike), and on the
- * first sample flight a stretch of big ears. Used only by [DemoFlights.addSamples].
+ * first sample flight a stretch of big ears. No screen uses it since the demo flights became real tracks (docs/specs/demo.md); kept for the tests of the
+ * manoeuvre and collapse detectors.
  */
 object DemoMotion {
 

@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -42,13 +41,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.paraglidingatlas.garud.data.DemoFlights
 import com.paraglidingatlas.garud.data.Settings
 import com.paraglidingatlas.garud.data.Sos
 import com.paraglidingatlas.garud.record.DemoFlight
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 5, R1: the home screen opens the welcome cards by itself at most once per app run (back cannot loop it). */
@@ -200,10 +196,8 @@ private fun PermissionRow(title: String, why: String, allow: String, ask: Permis
 private fun FirstFlightCard(onSos: () -> Unit, onSettings: () -> Unit, onSimulated: () -> Unit) {
     val context = LocalContext.current
     val c = LocalBento.current
-    val scope = rememberCoroutineScope()
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val contact by Sos.contact.collectAsStateWithLifecycle()
-    var samples by remember { mutableIntStateOf(0) } // 0 not added, 1 adding, 2 added
 
     CardTitle(tr("Before your first flight"), tr("Two things to set"))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -218,20 +212,8 @@ private fun FirstFlightCard(onSos: () -> Unit, onSettings: () -> Unit, onSimulat
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(tr("Try a simulated flight"), onSimulated, Modifier.fillMaxWidth(), strong = true)
             Body(tr("An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo."), c.mu, 14.sp)
-            Pill(
-                when (samples) { 1 -> tr("Adding…"); 2 -> tr("Sample flights added"); else -> tr("Add sample flights to look around") },
-                {
-                    if (samples == 0) {
-                        samples = 1
-                        scope.launch {
-                            withContext(Dispatchers.IO) { DemoFlights.addSamples(context) }
-                            samples = 2
-                        }
-                    }
-                },
-                Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))
-            )
-            Body(tr("Three invented flights marked Sample in the logbook. Remove them in Settings, Demo."), c.mu, 14.sp)
+            Body(tr("The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.",
+                com.paraglidingatlas.garud.data.DemoLibrary.PILOT, com.paraglidingatlas.garud.data.DemoLibrary.LICENCE), c.mu, 14.sp)
         }
     }
 }

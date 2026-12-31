@@ -1264,6 +1264,7 @@ This flight could not be opened.
 Back to logbook
 Sample
 Max alt
+Demo flight: a real flight by {0} ({1}). The heart rate is invented, to show what a debrief looks like.
 Sample flight. The track and heart rate are invented, to show what a debrief looks like.
 One finding
 {0} findings
@@ -2037,6 +2038,7 @@ All wings
 With pulse
 Samples shown
 Samples hidden
+Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.
 No flights match.
 Manoeuvres
 Sample flight. The motion, the collapse-like moments and the big ears are invented.
@@ -2305,6 +2307,7 @@ A flight goes with its track, heights, climb and your pulse level, to the guide 
 From your guide
 At {0} · tap to see the moment
 The whole flight
+Adding demo flights: {0} of {1}
 Your flying
 How you fly
 Student and New start with a short home screen, one simple flight page and the basic settings. 
@@ -2350,8 +2353,9 @@ Demo
 Demo mode
 Readings, strap and flights are invented
 Uses the real GPS, barometer and strap
-Remove sample flights
-Add sample flights
+Remove demo flights
+Add demo flights
+Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.
 Show the welcome cards again
 Show fewer settings
 More settings
@@ -2936,10 +2940,7 @@ Look around first
 No flying day needed
 Try a simulated flight
 An invented flight, played in real time. It turns demo mode on: turn it off in Settings, Demo.
-Adding…
-Sample flights added
-Add sample flights to look around
-Three invented flights marked Sample in the logbook. Remove them in Settings, Demo.
+The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.
 Garud starts at your size
 You start with a short home screen and one flight page: climb, height, speed and the way back. Nothing is locked: add the rest when you want it, or change this in Settings.
 You start with the competition flight pages: the task, a page of race boxes, thermal, glide and map. Change any of it in Settings, Flight pages.

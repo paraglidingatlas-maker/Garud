@@ -184,9 +184,13 @@ fun DebriefContent(
             }
         }
         if (!sample) TakeoffVerdictRow(judgement) // G0, E1: a quiet row under the summary
-        if (sample) Body(tr("Sample flight. The track and heart rate are invented, to show what a debrief looks like."), c.mu, 13.sp)
+        // docs/specs/demo.md: a flight from the demo library is a real track with an invented pulse.
+        val library = com.paraglidingatlas.garud.data.DemoLibrary.isLibrary(f.meta)
+        if (library) Body(tr("Demo flight: a real flight by {0} ({1}). The heart rate is invented, to show what a debrief looks like.",
+            com.paraglidingatlas.garud.data.DemoLibrary.PILOT, com.paraglidingatlas.garud.data.DemoLibrary.LICENCE), c.mu, 13.sp)
+        else if (sample) Body(tr("Sample flight. The track and heart rate are invented, to show what a debrief looks like."), c.mu, 13.sp)
         // Wave 5, R5: an imported flight says where it came from; it has no pulse, voice notes or retrieve.
-        val imported = f.meta?.imported == true
+        val imported = f.meta?.imported == true && !library
         if (imported) Body(importedLine(f), c.mu, 13.sp)
         LogbookLine(f, onEdit) // Wave 5, R7: site, wing and notes, with Edit
         RetrieveButton(latest && !imported, onRetrieve)
