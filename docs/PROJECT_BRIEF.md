@@ -802,6 +802,10 @@ Waiting on: the owner sending the request, and CIVL's answer.
   **Not checked:** a real phone putting a real flight up end to end (the phone-to-service call is the same code path
   as live tracking, and the service was checked with curl); link previews in WhatsApp and similar show a fixed title
   and no picture.
+- **A sample page is on the web** for him to look at (made by chat 19 with invented data, no name, marked Sample):
+  https://paraglidingatlas-maker.github.io/Garud/flight/#samplerj296i . Its write token was not kept; it runs out on
+  31 Dec 2027, or delete it with the Supabase tools: `delete from public.flights where id = 'samplerj296i';`.
+  The public page and `get/` were opened in a browser after the publish and work.
 - **Open for the owner:** (1) whether "Get Garud" may offer the Android test version to anyone with a link
   (fill `testUrl`), or stays as it is until Google Play; (2) the 12 months; (3) pulse shown by default.
 - Build tools this chat: as in "Build tools in a cloud chat"; PostgreSQL 16 was already in the box
