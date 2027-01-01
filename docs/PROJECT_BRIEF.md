@@ -1739,6 +1739,7 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
     `.github/workflows/phone.yml`): a photo and a video put into the gallery are found once, not doubled, stay
     removed; a photo with a 2025 time in it joins only the flight of that day; a deleted video leaves the flight.
     1,096 unit tests pass, lint has no errors. 14 new texts in the five languages.
+    The virtual phone run passed (run 9, 1 Jan 2027). The docs push after it makes 0.1.155, the same app.
     **Not seen as a picture (the tile hides itself in preview tools) and not on his phone.** Not known: under
     which time Samsung's camera files a video (start or end); the code accepts both.
 - **Step 23, safety notice, same build. Owner sent Suunto's "Maps and navigation" notice: "Something similar might
@@ -1754,6 +1755,22 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   by themselves", allow all; photos and videos of that flight appear; (3) tap a video, "Play"; (4) remove one, leave
   and come back: it stays away; (5) next flight: take a photo and a short video with the phone's camera in the air,
   land, open the debrief: they are there.
+- **Owner's notes for a later step, "Take notes" (1 Jan 2027, three screens of another app's Emergency page; not
+  built, step 24 in the strategy file).** What that page has and Garud's SOS page lacks:
+  (1) **My location, made to be read out:** big decimal degrees ("read these to the dispatcher"), country, region
+  and place under it, the same in degrees, minutes, seconds, height, accuracy (±13 m), a "GPS lock" badge, and
+  three buttons: Copy, Share, Read aloud. (2) Battery per cent and time to sunrise or sunset in one row.
+  (3) **Call for help by country:** a country picker, one big "Call 112" button, then the direct lines of that
+  country (Norway: 112 police and joint rescue "best for backcountry incidents", 110 fire, 113 ambulance), with a
+  line on how fast helicopter rescue is and how good mobile cover is there. (4) **Nearest shelters:** huts, camps
+  and service points with distance, direction, height difference, walking time and a phone where there is one.
+  (5) **Tell someone:** a trusted contact gets a prefilled text with the live position and status (Garud has this:
+  the SOS text and the live link). (6) **No signal?** Go higher, save battery, satellite SOS on newer phones, carry
+  a beacon; the whistle code (6 blasts, a minute's pause; answer 3) and helicopter signals (both arms up: need
+  help; one arm up: no help needed). What Garud has today: emergency contact, hold-to-text with position, "Share
+  position", "Call 112", crash alert on the live link. For a pilot the list would add: nearest road or landing
+  field instead of only huts, "hanging in a tree" advice, and the national air rescue numbers. Emergency numbers
+  per country and shelter data need a source checked before anything is shown (wrong numbers are worse than none).
 - **Next (chat 37, started by the owner):** his phone reports on 0.1.149 and 0.1.154, then step 21, the reach map
   ("Height bands"), starting with one test build of a drawn map on the in-flight page. Build tools as before (this
   chat: cmdline-tools 11076708 into `/opt/android`, `platforms;android-36`, `build-tools;36.0.0`, the mirror init
