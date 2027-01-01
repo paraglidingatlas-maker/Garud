@@ -72,6 +72,9 @@ when you check in. The e-mail is sent through Resend (resend.com). The plan and 
 after the time; the service keeps no list of addresses, only a scrambled mark of each for three days to limit abuse.
 Anyone with your link can see the time and whether you have checked in.
 
+**Stranded mode ("I need help, here", only when you tap it).** Garud sends your position once to the live service,
+marks your link as SOS and, if you saved an e-mail address for your contact, sends them one e-mail with it.
+
 **PureTrack (off until you turn it on).** If you switch it on, your live position is also sent to PureTrack under
 their terms.
 

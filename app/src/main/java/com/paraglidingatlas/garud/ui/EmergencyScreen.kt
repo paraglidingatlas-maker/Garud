@@ -3,6 +3,8 @@ package com.paraglidingatlas.garud.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import com.paraglidingatlas.garud.data.EmergencySaver
+import com.paraglidingatlas.garud.data.Stranded
+import com.paraglidingatlas.garud.data.StrandedLogic
 import androidx.activity.compose.BackHandler
 import com.paraglidingatlas.garud.data.DistressTone
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -149,7 +151,13 @@ fun EmergencyScreen(onBack: () -> Unit, onContact: (() -> Unit)? = null, live: L
     var own by remember { mutableStateOf(Here.lastKnown(context)?.toFix()) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed = Here.allowed(context) }
     val useLive = live != null && (live.recording || live.hasFix)
-    if (!useLive) GpsWhileOpen(allowed, if (saver) EmergencySaver.GPS_EVERY_MS else 1000L) { own = it.toFix() }
+    // Stranded mode (step 26): one good position, then the GPS goes off.
+    LaunchedEffect(Unit) { Stranded.load(context); if (Stranded.state.value != null) saver = true }
+    val stranded by Stranded.state.collectAsStateWithLifecycle()
+    val gpsOn = !saver || stranded?.fix == null
+    var seekingSince by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(saver, stranded?.fix == null) { seekingSince = System.currentTimeMillis() }
+    if (!useLive && gpsOn) GpsWhileOpen(allowed, 1000L) { own = it.toFix() }
     val fix = if (useLive) live!!.takeIf { it.hasFix }?.let { EmFix(it.lat, it.lon, it.altM, null, it.fixMs.takeIf { t -> t > 0 } ?: now) } else own
 
     val battery = remember(now / 30_000) {
@@ -224,16 +232,31 @@ fun EmergencyScreen(onBack: () -> Unit, onContact: (() -> Unit)? = null, live: L
         val msg = Sos.message(fix?.lat, fix?.lon, fix?.altM, System.currentTimeMillis(), fix?.let { (System.currentTimeMillis() - it.timeMs) / 1000 }, test = live?.demo == true)
         if (!SosActions.text(context, c.number, msg)) SosActions.share(context, msg)
     }
-    if (saver) {
-        BackHandler { saver = false }
-        EmergencySaverContent(fix, now, battery, EmergencyNumbers.of(code), contact, recording = useLive && live?.recording == true, onCall = call, onText = text, onLeave = { saver = false },
+    val st = stranded
+    if (saver && st != null) {
+        // The first fix that is exact enough, or the best after a minute and a half, is the one that is kept.
+        LaunchedEffect(fix, st.fix == null) {
+            val f = fix ?: return@LaunchedEffect
+            if (st.fix == null && now - f.timeMs < 120_000 && StrandedLogic.goodEnough(f, System.currentTimeMillis() - seekingSince)) Stranded.setFix(context, f)
+        }
+        BackHandler { }
+        StrandedContent(st, fix, now, battery, EmergencyNumbers.of(code), contact, recording = useLive && live?.recording == true, onCall = call,
+            onHelp = { Stranded.askHelp(context) },
+            onText = {
+                val msg = StrandedLogic.message(st.fix ?: fix, System.currentTimeMillis())
+                val c = contact
+                if (c == null || !SosActions.text(context, c.number, msg)) SosActions.share(context, msg)
+            },
+            onNewFix = { Stranded.setFix(context, null) },
+            onLeave = { Stranded.stop(context); saver = false },
             onPhoneSaver = {
                 runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             })
         return
     }
     EmergencyContent(
-        onSaver = { torchOn = false; soundOn = false; saver = true },
+        onSaver = { torchOn = false; soundOn = false; Stranded.start(context, battery); saver = true },
+        startFull = false,
         torchOn = torchOn, soundOn = soundOn, onTorch = { torchOn = !torchOn }, onSound = { soundOn = !soundOn },
         onOpen = { p ->
             val label = Uri.encode(p.title + if (p.name.isNotEmpty()) " " + p.name else "")
@@ -362,13 +385,16 @@ fun EmergencyContent(
     fix: EmFix?, nowMs: Long, battery: Int?, country: EmCountry, place: String?,
     help: List<HelpPlace>, helpNote: String?, contact: Sos.Contact?, simulated: Boolean = false,
     locationAllowed: Boolean = true, openCard: String? = null, allNumbers: Boolean = false,
-    torchOn: Boolean = false, soundOn: Boolean = false,
+    torchOn: Boolean = false, soundOn: Boolean = false, startFull: Boolean = true,
     onBack: () -> Unit = {}, onCopy: () -> Unit = {}, onShare: () -> Unit = {}, onSpeak: () -> Unit = {},
     onCall: (String) -> Unit = {}, onCountry: () -> Unit = {}, onText: () -> Unit = {},
     onContact: (() -> Unit)? = null, onDueBack: (() -> Unit)? = null, onAllow: () -> Unit = {}, onOpen: (HelpPlace) -> Unit = {},
     onTorch: () -> Unit = {}, onSound: () -> Unit = {}, onSaver: () -> Unit = {}
 ) {
     val c = LocalBento.current
+    // Step 26: the page opens on three big choices. 0 the choices, 1 everything, 2 what to do.
+    var mode by rememberSaveable { mutableStateOf(if (startFull) 1 else 0) }
+    BackHandler(enabled = !startFull && mode != 0) { mode = 0 }
     Column(Modifier.fillMaxSize().background(c.bg)) {
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -411,6 +437,19 @@ fun EmergencyContent(
             }
         }
 
+        if (mode == 0) {
+            BigChoice(tr("Call {0}", country.main), tr("Emergency services, {0}", EmergencyNumbers.name(country.code, Lang.locale)), SosRed, Color.White) { onCall(country.main) }
+            BigChoice(tr("Send my position"), if (contact != null) tr("A text to {0}, ready to send", contact.name) else tr("To anyone, by any app"), c.tile, c.tx) { if (contact != null) onText() else onShare() }
+            BigChoice(tr("What do I do?"), tr("Tree, water, power line, hurt, helicopter, no signal"), c.tile, c.tx) { mode = 2 }
+            Pill(tr("Stranded: no signal, low battery"), onSaver, Modifier.fillMaxWidth().border(1.dp, if (battery != null && battery <= 20) c.orange else c.ln, RoundedCornerShape(18.dp)),
+                strong = battery != null && battery <= 20)
+            Pill(tr("Everything: numbers, nearest road and hut, signals"), { mode = 1 }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+        }
+        if (mode == 2) {
+            Pill(tr("‹ Back to the three choices"), { mode = 0 }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            for (card in EmergencyAdvice.cards()) AdviceCard(card, card.key == openCard)
+        }
+        if (mode == 1) {
         // 3. Call for help, with the numbers of the country.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -496,7 +535,7 @@ fun EmergencyContent(
             }
         }
 
-        Pill(tr("Low power mode"), onSaver, Modifier.fillMaxWidth().border(1.dp, if (battery != null && battery <= 20) c.orange else c.ln, RoundedCornerShape(18.dp)),
+        Pill(tr("Stranded: no signal, low battery"), onSaver, Modifier.fillMaxWidth().border(1.dp, if (battery != null && battery <= 20) c.orange else c.ln, RoundedCornerShape(18.dp)),
             strong = battery != null && battery <= 20)
 
         // The alpine distress signal, given by the phone: light and sound, six in a minute.
@@ -539,6 +578,7 @@ fun EmergencyContent(
         Kicker(tr("What to do"), c.mu, Modifier.padding(top = 6.dp, start = 4.dp))
         for (card in EmergencyAdvice.cards()) AdviceCard(card, card.key == openCard)
 
+        }
         Box(Modifier.padding(horizontal = 4.dp)) {
             Body(tr("Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first.") +
                 " " + EmergencyPlaces.CREDIT + ".", c.mu, 13.sp)
@@ -546,7 +586,7 @@ fun EmergencyContent(
         Spacer(Modifier.height(8.dp))
     }
     // Always in reach, wherever the page is scrolled to.
-    Box(
+    if (mode != 0) Box(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(64.dp).clip(RoundedCornerShape(20.dp)).background(SosRed)
             .clickable(role = Role.Button) { onCall(country.main) },
         contentAlignment = Alignment.Center
@@ -556,45 +596,15 @@ fun EmergencyContent(
     }
 }
 
-/**
- * Low power: black, dimmed, and only what saves a life. Black costs an OLED screen next to nothing; the buttons are
- * outlines for the same reason.
- */
+/** One of the three big choices the Emergency page opens on. */
 @Composable
-fun EmergencySaverContent(
-    fix: EmFix?, nowMs: Long, battery: Int?, country: EmCountry, contact: Sos.Contact?, recording: Boolean = false,
-    onCall: (String) -> Unit = {}, onText: () -> Unit = {}, onLeave: () -> Unit = {}, onPhoneSaver: () -> Unit = {}
-) {
-    val ink = Color.White
-    val dim = Color(0xFF9A9A9A)
-    @Composable fun outline(text: String, color: Color, big: Boolean = false, onClick: () -> Unit) {
-        Box(
-            Modifier.fillMaxWidth().height(if (big) 72.dp else 52.dp).clip(RoundedCornerShape(18.dp)).border(2.dp, color, RoundedCornerShape(18.dp))
-                .clickable(role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) { Text(text, color = color, fontSize = if (big) 26.sp else 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1) }
-    }
+private fun BigChoice(title: String, sub: String, bg: Color, fg: Color, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(tr("Low power"), color = dim, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-        if (fix != null) {
-            Text(EmergencyPos.lat(fix.lat), color = ink, fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-            Text(EmergencyPos.lon(fix.lon), color = ink, fontSize = 38.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
-            val parts = listOfNotNull(fix.altM?.let { tr("Height {0} m", it.roundToInt()) }, EmergencyPos.age(fix, nowMs))
-            if (parts.isNotEmpty()) Text(parts.joinToString(" · "), color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterTight)
-        } else {
-            Text(tr("No position yet"), color = ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-        }
-        val sun = fix?.let { Daylight.line(it.lat, it.lon, nowMs) }
-        Text(listOfNotNull(battery?.let { tr("Battery {0} %", it) }, sun?.text).joinToString(" · "), color = ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
-        outline(tr("Call {0}", country.main), Color(0xFFFF5A5F), big = true) { onCall(country.main) }
-        country.lines.firstOrNull()?.let { l -> outline(l.number + " · " + l.label, ink) { onCall(l.number) } }
-        if (contact != null) outline(tr("Text {0}", contact.name), ink, onClick = onText)
-        outline(tr("Open the phone's battery saver"), ink, onClick = onPhoneSaver)
-        for (line in EmergencySaver.advice(recording)) Text(line, color = dim, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, fontFamily = InterTight)
-        outline(tr("Back to the full page"), dim, onClick = onLeave)
+        Text(title, color = fg, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
+        Text(sub, color = fg.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterTight)
     }
 }
 

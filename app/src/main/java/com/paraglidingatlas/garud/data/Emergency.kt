@@ -423,18 +423,8 @@ object DistressTone {
     }
 }
 
-/** Low power on the Emergency page: what Garud itself stops, and what it tells the pilot to do by hand. */
+/** Stranded mode on the Emergency page (step 26). */
 object EmergencySaver {
     /** The screen as dark as it stays readable in the shade. */
     const val BRIGHTNESS = 0.03f
-    /** A position every two minutes is enough for someone who has landed. */
-    const val GPS_EVERY_MS = 120_000L
-
-    fun advice(recording: Boolean = false): List<String> = listOf(
-        if (recording) tr("A flight is still being recorded, with the GPS once a second. Stop the recording to save more.")
-        else tr("Garud now asks for your position every two minutes only, and has stopped its light and sound."),
-        tr("An app cannot close other apps or switch the phone's own battery saver on. The button above opens it: switch it on there."),
-        tr("Switch off Wi-Fi and Bluetooth. Leave mobile data and the phone itself on: rescuers may call back, and can sometimes find the phone."),
-        tr("Lock the screen between calls and keep the phone warm inside your jacket. Cold empties a battery fast.")
-    )
 }

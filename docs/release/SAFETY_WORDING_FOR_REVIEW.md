@@ -49,6 +49,21 @@ is told by e-mail."
 > emergency number where Paul is flying is 112. From another country, call your own emergency number and explain.
 > You will get a second e-mail as soon as Paul checks in. [...] Garud is an aid, not a rescue service.
 
+## 2c. Stranded mode (step 26)
+
+The plan shown on the black page, for a rescue professional to read:
+
+1. "Switch on flight mode now. A phone hunting for signal empties itself."
+2. "At every full hour Garud buzzes: switch flight mode off for 5 minutes, look for signal, then on again."
+3. "Your contact is told to call at the full hour."
+4. "No network at all? Call the emergency number anyway: the phone may use any network in reach, and some phones offer help by satellite then."
+5. "Keep the phone warm inside your jacket. Cold empties a battery fast."
+6. "Now lock the phone."
+
+The message to the contact: "I have landed out while paragliding and need help. Position at 12:00: ... To save
+battery my phone is on only at every full hour, for 5 minutes. Call then. Call the emergency services and give them
+this position."
+
 ## 3. The advice cards on the Emergency page
 
 **Hanging in a tree**

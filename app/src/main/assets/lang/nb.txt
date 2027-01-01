@@ -3786,3 +3786,43 @@ Setting, moving and checking in need signal. Without it the page says "not sent 
 An aid, not a rescue service. Tell people your plans as you always would.	Et hjelpemiddel, ikke en redningstjeneste. Si fra om planene dine slik du ellers ville gjort.
 Back by: tell someone when to expect you	Tilbake innen: si fra når du ventes tilbake
 Back by: set a time to be missed	Tilbake innen: sett en tid for når du blir savnet
+Battery: not known	Batteri: ukjent
+Battery {0} %: lasts until about {1} at this rate	Batteri {0} %: varer til omtrent {1} i dette tempoet
+Battery {0} %. How long it lasts shows after 20 minutes.	Batteri {0} %. Hvor lenge det varer, vises etter 20 minutter.
+I have landed out while paragliding and need help.	Jeg har landet ute med paraglider og trenger hjelp.
+Position at {0}: {1}	Posisjon kl. {0}: {1}
+Position: not known (no GPS fix).	Posisjon: ukjent (ingen GPS-posisjon).
+To save battery my phone is on only at every full hour, for {0} minutes. Call then.	For å spare batteri er telefonen min bare på hver hele time, i {0} minutter. Ring da.
+Call the emergency services and give them this position.	Ring nødetatene og gi dem denne posisjonen.
+Nothing has been sent.	Ingenting er sendt.
+Waiting for a position before it can go.	Venter på en posisjon før den kan sendes.
+"I need help, here" is waiting. It goes by itself the moment this phone has data.	«Jeg trenger hjelp, her» venter. Den går av seg selv i det øyeblikket telefonen har data.
+Sent at {0}: your link shows SOS, and {1} gets an e-mail with your position.	Sendt {0}: lenken din viser SOS, og {1} får en e-post med posisjonen din.
+Sent at {0}: your link shows SOS with your position. No e-mail went to {1}: text or call too.	Sendt {0}: lenken din viser SOS med posisjonen din. Ingen e-post gikk til {1}: send melding eller ring også.
+Switch on flight mode now. A phone hunting for signal empties itself.	Slå på flymodus nå. En telefon som leter etter dekning, tømmer seg selv.
+At every full hour Garud buzzes: switch flight mode off for {0} minutes, look for signal, then on again.	Hver hele time vibrerer Garud: slå av flymodus i {0} minutter, se etter dekning, og slå den på igjen.
+Your contact is told to call at the full hour.	Kontakten din får beskjed om å ringe på hel time.
+No network at all? Call the emergency number anyway: the phone may use any network in reach, and some phones offer help by satellite then.	Ikke noe nett i det hele tatt? Ring nødnummeret likevel: telefonen kan bruke et hvilket som helst nett innen rekkevidde, og noen telefoner tilbyr da hjelp via satellitt.
+Keep the phone warm inside your jacket. Cold empties a battery fast.	Hold telefonen varm inni jakka. Kulde tømmer et batteri fort.
+Now lock the phone.	Lås telefonen nå.
+Stranded mode	Strandet-modus
+A buzz at every full hour while stranded mode runs	En vibrasjon hver hele time mens strandet-modus er på
+Full hour: phone on for {0} minutes	Hel time: telefonen på i {0} minutter
+Switch flight mode off, look for signal, then on again.	Slå av flymodus, se etter dekning, og slå den på igjen.
+Emergency services, {0}	Nødetatene, {0}
+Send my position	Send posisjonen min
+A text to {0}, ready to send	En melding til {0}, klar til å sendes
+To anyone, by any app	Til hvem som helst, med hvilken som helst app
+What do I do?	Hva gjør jeg?
+Tree, water, power line, hurt, helicopter, no signal	Tre, vann, kraftlinje, skadet, helikopter, ingen dekning
+Stranded: no signal, low battery	Strandet: ingen dekning, lite batteri
+Everything: numbers, nearest road and hut, signals	Alt: numre, nærmeste vei og hytte, signaler
+‹ Back to the three choices	‹ Tilbake til de tre valgene
+Stranded	Strandet
+GPS is off now	GPS er av nå
+Getting it exact. The GPS switches off once it is.	Gjør den nøyaktig. GPS slås av når den er det.
+Next full hour: {0}	Neste hele time: {0}
+Send "I need help, here"	Send «Jeg trenger hjelp, her»
+Text someone	Send melding til noen
+I have moved: take a new position	Jeg har flyttet meg: ta en ny posisjon
+Leave stranded mode	Gå ut av strandet-modus

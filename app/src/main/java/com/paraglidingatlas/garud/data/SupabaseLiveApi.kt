@@ -70,6 +70,11 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi, WebSh
             "p_email" to email, "p_contact" to contact, "p_lang" to lang, "p_tz_min" to tzMin, "p_sos" to sos,
             "p_lat" to lat, "p_lon" to lon)) { it }
 
+    override suspend fun sendHelp(id: String, token: String, lat: Double, lon: Double, alt: Double?, fixMs: Long, email: String?, contact: String,
+                                  lang: String, tzMin: Int, hourly: Boolean): LiveResult<String> =
+        call("send_help", LiveJson.args("p_id" to id, "p_token" to token, "p_lat" to lat, "p_lon" to lon, "p_alt" to alt, "p_fix_ms" to fixMs,
+            "p_email" to email, "p_contact" to contact, "p_lang" to lang, "p_tz_min" to tzMin, "p_hourly" to hourly)) { it }
+
     override suspend fun checkIn(id: String, token: String): LiveResult<String> =
         call("check_in", LiveJson.args("p_id" to id, "p_token" to token)) { it }
 

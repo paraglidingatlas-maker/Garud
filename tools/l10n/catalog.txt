@@ -294,11 +294,6 @@ The answer is three in a minute: someone has heard you.
 To a helicopter: both arms up means yes, one up and one down means no.
 today
 yesterday
-A flight is still being recorded, with the GPS once a second. Stop the recording to save more.
-Garud now asks for your position every two minutes only, and has stopped its light and sound.
-An app cannot close other apps or switch the phone's own battery saver on. The button above opens it: switch it on there.
-Switch off Wi-Fi and Bluetooth. Leave mobile data and the phone itself on: rescuers may call back, and can sometimes find the phone.
-Lock the screen between calls and keep the phone warm inside your jacket. Cold empties a battery fast.
 Unknown country
 Police
 Fire
@@ -735,6 +730,26 @@ SOS from Garud: I need help (paragliding).
 \nAltitude: 
 \nPosition: not known (no GPS fix).
 \nSent 
+Battery: not known
+Battery {0} %: lasts until about {1} at this rate
+Battery {0} %. How long it lasts shows after 20 minutes.
+I have landed out while paragliding and need help.
+Position at {0}: {1}
+Position: not known (no GPS fix).
+To save battery my phone is on only at every full hour, for {0} minutes. Call then.
+Call the emergency services and give them this position.
+your contact
+Nothing has been sent.
+Waiting for a position before it can go.
+"I need help, here" is waiting. It goes by itself the moment this phone has data.
+Sent at {0}: your link shows SOS, and {1} gets an e-mail with your position.
+Sent at {0}: your link shows SOS with your position. No e-mail went to {1}: text or call too.
+Switch on flight mode now. A phone hunting for signal empties itself.
+At every full hour Garud buzzes: switch flight mode off for {0} minutes, look for signal, then on again.
+Your contact is told to call at the full hour.
+No network at all? Call the emergency number anyway: the phone may use any network in reach, and some phones offer help by satellite then.
+Keep the phone warm inside your jacket. Cold empties a battery fast.
+Now lock the phone.
 Task
 Imported task
 Scanned task
@@ -1107,8 +1122,11 @@ The live service refused the alert. Trying again.
 TEST alert sent to your live link.
 Alert sent to your live link.
 Could not send the alert online.
+Stranded mode
+A buzz at every full hour while stranded mode runs
+Full hour: phone on for {0} minutes
+Switch flight mode off, look for signal, then on again.
 Down safe?
-your contact
 Back by {0}. {1} is told at {2} unless you check in.
 Back by {0}. Check in, or move the time.
 Back-by time
@@ -1772,6 +1790,16 @@ No position yet
 Go into the open and hold the phone still. It can take a minute.
 Garud is not allowed to use the phone's location.
 Allow location
+Call {0}
+Emergency services, {0}
+Send my position
+A text to {0}, ready to send
+To anyone, by any app
+What do I do?
+Tree, water, power line, hurt, helicopter, no signal
+Stranded: no signal, low battery
+Everything: numbers, nearest road and hut, signals
+‹ Back to the three choices
 Call for help
 Change country
 The red button at the bottom calls it.
@@ -1782,7 +1810,6 @@ Where you are: what you see around you.
 “I am at {0}, {1}.”
 What happened, and how many are hurt.
 Answer their questions. Let them end the call, and keep the phone free afterwards.
-Call {0}
 More numbers
 Garud has no checked numbers for this country. 112 works from mobile phones in most of the world and is passed to the local service.
 A tap opens the phone app with the number typed in. You press call.
@@ -1792,7 +1819,6 @@ Emergency contact: {0}
 Back by: set a time to be missed
 Phone battery
 Daylight
-Low power mode
 Be seen and heard
 Stop the light
 Flash the torch
@@ -1805,11 +1831,6 @@ Call
 A tap opens the place in your map app. Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.
 What to do
 Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first.
-Low power
-Battery {0} %
-Text {0}
-Open the phone's battery saver
-Back to the full page
 Yes, I need help
 No, I am fine
 Which country are you in?
@@ -2890,6 +2911,7 @@ Landed safely
 Copied
 The text
 Retrieve driver
+Text {0}
 Who picks you up? Saved for next time.
 e.g. Joseph
 Phone number
@@ -3252,6 +3274,16 @@ Airtime · {0} flight
 Airtime · {0} flights
 {0} flight · climbing {1} · gliding {2} · searching {3}
 {0} flights · climbing {1} · gliding {2} · searching {3}
+Stranded
+GPS is off now
+Getting it exact. The GPS switches off once it is.
+Next full hour: {0}
+Send "I need help, here"
+Text someone
+A flight is still being recorded, with the GPS once a second. Stop the recording to save more.
+Open the phone's battery saver
+I have moved: take a new position
+Leave stranded mode
 Garud needs Bluetooth permission to find a chest strap. Allow “Nearby devices” in the phone's app settings.
 Heart rate
 Invented pulse while demo mode is on

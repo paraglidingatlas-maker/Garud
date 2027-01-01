@@ -3778,3 +3778,43 @@ Setting, moving and checking in need signal. Without it the page says "not sent 
 An aid, not a rescue service. Tell people your plans as you always would.	Une aide, pas un service de secours. Dites vos plans à vos proches comme toujours.
 Back by: tell someone when to expect you	Retour pour : dites à quelqu'un quand vous attendre
 Back by: set a time to be missed	Retour pour : fixer l'heure à laquelle on s'inquiète
+Battery: not known	Batterie : inconnue
+Battery {0} %: lasts until about {1} at this rate	Batterie {0} % : tient jusqu'à {1} environ à ce rythme
+Battery {0} %. How long it lasts shows after 20 minutes.	Batterie {0} %. Son autonomie s'affiche après 20 minutes.
+I have landed out while paragliding and need help.	Je me suis posé loin de tout en parapente et j'ai besoin d'aide.
+Position at {0}: {1}	Position à {0} : {1}
+Position: not known (no GPS fix).	Position : inconnue (pas de point GPS).
+To save battery my phone is on only at every full hour, for {0} minutes. Call then.	Pour économiser la batterie, mon téléphone n'est allumé qu'à chaque heure pile, {0} minutes. Appelez à ce moment-là.
+Call the emergency services and give them this position.	Appelez les secours et donnez-leur cette position.
+Nothing has been sent.	Rien n'a été envoyé.
+Waiting for a position before it can go.	En attente d'une position avant l'envoi.
+"I need help, here" is waiting. It goes by itself the moment this phone has data.	« J'ai besoin d'aide, ici » est en attente. Il part tout seul dès que ce téléphone a des données.
+Sent at {0}: your link shows SOS, and {1} gets an e-mail with your position.	Envoyé à {0} : votre lien affiche SOS, et {1} reçoit un e-mail avec votre position.
+Sent at {0}: your link shows SOS with your position. No e-mail went to {1}: text or call too.	Envoyé à {0} : votre lien affiche SOS avec votre position. Aucun e-mail n'est parti vers {1} : envoyez aussi un SMS ou appelez.
+Switch on flight mode now. A phone hunting for signal empties itself.	Activez le mode avion maintenant. Un téléphone qui cherche du réseau se vide tout seul.
+At every full hour Garud buzzes: switch flight mode off for {0} minutes, look for signal, then on again.	À chaque heure pile, Garud vibre : coupez le mode avion {0} minutes, cherchez du réseau, puis remettez-le.
+Your contact is told to call at the full hour.	Votre contact est prévenu d'appeler à l'heure pile.
+No network at all? Call the emergency number anyway: the phone may use any network in reach, and some phones offer help by satellite then.	Aucun réseau ? Appelez quand même le numéro d'urgence : le téléphone peut utiliser tout réseau à portée, et certains proposent alors l'aide par satellite.
+Keep the phone warm inside your jacket. Cold empties a battery fast.	Gardez le téléphone au chaud dans votre veste. Le froid vide vite une batterie.
+Now lock the phone.	Maintenant, verrouillez le téléphone.
+Stranded mode	Mode isolé
+A buzz at every full hour while stranded mode runs	Une vibration à chaque heure pile tant que le mode isolé est actif
+Full hour: phone on for {0} minutes	Heure pile : téléphone allumé {0} minutes
+Switch flight mode off, look for signal, then on again.	Coupez le mode avion, cherchez du réseau, puis remettez-le.
+Emergency services, {0}	Secours, {0}
+Send my position	Envoyer ma position
+A text to {0}, ready to send	Un SMS à {0}, prêt à envoyer
+To anyone, by any app	À qui vous voulez, par n'importe quelle appli
+What do I do?	Que faire ?
+Tree, water, power line, hurt, helicopter, no signal	Arbre, eau, ligne électrique, blessé, hélicoptère, pas de réseau
+Stranded: no signal, low battery	Isolé : pas de réseau, peu de batterie
+Everything: numbers, nearest road and hut, signals	Tout : numéros, route et refuge les plus proches, signaux
+‹ Back to the three choices	‹ Retour aux trois choix
+Stranded	Isolé
+GPS is off now	Le GPS est éteint
+Getting it exact. The GPS switches off once it is.	Affinage en cours. Le GPS s'éteint dès que c'est précis.
+Next full hour: {0}	Prochaine heure pile : {0}
+Send "I need help, here"	Envoyer « J'ai besoin d'aide, ici »
+Text someone	Envoyer un SMS à quelqu'un
+I have moved: take a new position	J'ai bougé : prendre une nouvelle position
+Leave stranded mode	Quitter le mode isolé

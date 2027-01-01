@@ -2022,3 +2022,198 @@ begin
             'delete from cron.job_run_details where end_time < now() - interval ''2 days''') $cron$;
     end if;
 end $$;
+
+-- ===============================================================================================================
+-- Step 26: stranded mode. "I need help, here", sent by the phone the moment it has data again.
+--
+-- send_help raises an SOS alert on the track (the link page turns red) and, when e-mail is set up and the phone gave
+-- an address, mails the contact the position once. It shares the day's mail limits with the overdue alert.
+-- ===============================================================================================================
+
+alter table public.due_mail drop constraint if exists due_mail_kind_check;
+alter table public.due_mail add constraint due_mail_kind_check check (kind in ('overdue', 'clear', 'help'));
+
+-- {0} pilot, {1} contact, {2} time of the position, {3} position, {4} map link, {5} track link, {6} the hourly line.
+create or replace function public._garud_help_words(p_lang text, p_part text) returns text
+language sql immutable
+set search_path = public
+as $$
+select case p_part || '.' || (case when p_lang in ('de', 'fr', 'it', 'es', 'nb') then p_lang else 'en' end)
+when 'subject.en' then '{0} needs help'
+when 'subject.de' then '{0} braucht Hilfe'
+when 'subject.fr' then '{0} a besoin d''aide'
+when 'subject.it' then '{0} ha bisogno di aiuto'
+when 'subject.es' then '{0} necesita ayuda'
+when 'subject.nb' then '{0} trenger hjelp'
+when 'body.en' then 'Hello {1},
+
+{0} has landed out while paragliding and asks for help. This message was sent by {0}''s phone through Garud.
+
+Position at {2}:
+{3}
+Map: {4}
+Track: {5}
+{6}
+What to do now:
+1. Try to call {0}.
+2. Call the emergency services, say "a paraglider pilot needs help" and give them the position above.
+
+Times are on the pilot''s clock. Garud is an aid, not a rescue service.'
+when 'body.de' then 'Hallo {1},
+
+{0} ist beim Gleitschirmfliegen außengelandet und bittet um Hilfe. Diese Nachricht kam vom Handy von {0} über Garud.
+
+Position um {2}:
+{3}
+Karte: {4}
+Flugweg: {5}
+{6}
+Was jetzt zu tun ist:
+1. Versuchen, {0} anzurufen.
+2. Den Notruf wählen, sagen: „Ein Gleitschirmpilot braucht Hilfe“ und die Position oben durchgeben.
+
+Die Zeiten sind die auf der Uhr des Piloten. Garud ist eine Hilfe, kein Rettungsdienst.'
+when 'body.fr' then 'Bonjour {1},
+
+{0} s''est posé loin de tout en parapente et demande de l''aide. Ce message a été envoyé par le téléphone de {0} via Garud.
+
+Position à {2} :
+{3}
+Carte : {4}
+Trace : {5}
+{6}
+Que faire maintenant :
+1. Essayer d''appeler {0}.
+2. Appeler les secours, dire « un pilote de parapente a besoin d''aide » et donner la position ci-dessus.
+
+Les heures sont celles de la montre du pilote. Garud est une aide, pas un service de secours.'
+when 'body.it' then 'Ciao {1},
+
+{0} è atterrato fuori campo in parapendio e chiede aiuto. Questo messaggio è stato inviato dal telefono di {0} tramite Garud.
+
+Posizione alle {2}:
+{3}
+Mappa: {4}
+Traccia: {5}
+{6}
+Che cosa fare adesso:
+1. Prova a chiamare {0}.
+2. Chiama i soccorsi, di'' «un pilota di parapendio ha bisogno di aiuto» e comunica la posizione qui sopra.
+
+Gli orari sono quelli dell''orologio del pilota. Garud è un aiuto, non un servizio di soccorso.'
+when 'body.es' then 'Hola {1}:
+
+{0} ha aterrizado fuera de campo en parapente y pide ayuda. Este mensaje lo ha enviado el teléfono de {0} a través de Garud.
+
+Posición a las {2}:
+{3}
+Mapa: {4}
+Traza: {5}
+{6}
+Qué hacer ahora:
+1. Intenta llamar a {0}.
+2. Llama a emergencias, di «un piloto de parapente necesita ayuda» y dales la posición de arriba.
+
+Las horas son las del reloj del piloto. Garud es una ayuda, no un servicio de rescate.'
+when 'body.nb' then 'Hei {1},
+
+{0} har landet ute med paraglider og ber om hjelp. Denne meldingen ble sendt fra telefonen til {0} gjennom Garud.
+
+Posisjon kl. {2}:
+{3}
+Kart: {4}
+Spor: {5}
+{6}
+Dette gjør du nå:
+1. Prøv å ringe {0}.
+2. Ring nødetatene, si «en paragliderpilot trenger hjelp» og gi dem posisjonen over.
+
+Klokkeslettene er etter pilotens klokke. Garud er et hjelpemiddel, ikke en redningstjeneste.'
+when 'hourly.en' then '
+To save battery the phone is switched on only at every full hour, for a few minutes. Call then.
+'
+when 'hourly.de' then '
+Um Akku zu sparen, ist das Handy nur zu jeder vollen Stunde für ein paar Minuten an. Dann anrufen.
+'
+when 'hourly.fr' then '
+Pour économiser la batterie, le téléphone n''est allumé qu''à chaque heure pile, quelques minutes. Appelez à ce moment-là.
+'
+when 'hourly.it' then '
+Per risparmiare batteria il telefono è acceso solo a ogni ora in punto, per qualche minuto. Chiama allora.
+'
+when 'hourly.es' then '
+Para ahorrar batería, el teléfono solo está encendido a cada hora en punto, unos minutos. Llama entonces.
+'
+when 'hourly.nb' then '
+For å spare batteri er telefonen bare på hver hele time, i noen minutter. Ring da.
+'
+end
+$$;
+
+-- Phone: "I need help, here". Raises an SOS alert (a repeat within 10 minutes returns the same one) and mails the
+-- contact once for that alert. p_fix_ms is when the position was taken. Returns {alert, mail}: mail is the state of
+-- the e-mail (queued, off, limit, no_address, or repeat for an alert already mailed).
+create or replace function public.send_help(p_id text, p_token text, p_lat double precision, p_lon double precision,
+                                            p_alt double precision, p_fix_ms bigint, p_email text, p_contact text,
+                                            p_lang text, p_tz_min int, p_hourly boolean) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    r public.tracks;
+    a bigint;
+    fresh boolean := false;
+    mail text := nullif(btrim(coalesce(p_email, '')), '');
+    st text;
+    who text; la text; lo text; req bigint;
+begin
+    r := public._garud_track(p_id, p_token);
+    if p_lat is null or p_lon is null or p_lat < -90 or p_lat > 90 or p_lon < -180 or p_lon > 180 then perform public._garud_fail('bad_input'); end if;
+    if p_alt is not null and (p_alt < -1000 or p_alt > 15000) then perform public._garud_fail('bad_input'); end if;
+    if p_fix_ms is null or p_fix_ms < 0 or p_fix_ms > public._garud_ms(now() + interval '10 minutes') then perform public._garud_fail('bad_input'); end if;
+    if mail is not null and (length(mail) > 120 or mail !~ '^[^@[:space:],;<>"]+@[^@[:space:],;<>"]+\.[^@[:space:],;<>".]+$') then
+        perform public._garud_fail('bad_input');
+    end if;
+    if p_lang is null or p_lang !~ '^[a-z]{2}$' then perform public._garud_fail('bad_input'); end if;
+    if p_tz_min is null or p_tz_min < -840 or p_tz_min > 840 then perform public._garud_fail('bad_input'); end if;
+
+    select id into a from public.alerts
+    where track_id = p_id and kind = 'sos' and cancelled_at is null and t > now() - interval '10 minutes'
+    order by t desc limit 1;
+    if a is null then
+        insert into public.alerts (track_id, kind, lat, lon, alt, prev_state)
+        values (p_id, 'sos', p_lat, p_lon, p_alt, r.state) returning id into a;
+        update public.tracks set state = 'sos', last_at = now() where id = p_id;
+        fresh := true;
+    end if;
+
+    if not fresh then st := 'repeat';
+    elsif mail is null then st := 'no_address';
+    elsif not public._garud_mail_ready() then st := 'off';
+    elsif public._garud_mail_room(p_id, mail) <> 'ok' then st := 'limit';
+    else
+        who := coalesce(nullif(r.name, ''), 'The pilot');
+        la := to_char(p_lat, 'FM990.00000'); lo := to_char(p_lon, 'FM9990.00000');
+        req := public._garud_mail(mail,
+            public._garud_fill(public._garud_help_words(p_lang, 'subject'), who),
+            public._garud_fill(public._garud_help_words(p_lang, 'body'), who, public._garud_clean_name(p_contact),
+                public._garud_clock(public._garud_ts(p_fix_ms), p_tz_min),
+                la || ', ' || lo || case when p_alt is not null then ', ' || round(p_alt) || ' m' else '' end,
+                'https://maps.google.com/?q=' || la || ',' || lo,
+                'https://paraglidingatlas-maker.github.io/Garud/live/#' || p_id,
+                case when p_hourly then public._garud_help_words(p_lang, 'hourly') else '' end));
+        if req is null then st := 'off';
+        else
+            insert into public.due_mail (track_id, to_hash, kind) values (p_id, public._garud_hash(lower(mail)), 'help');
+            st := 'queued';
+        end if;
+    end if;
+    return jsonb_build_object('alert', a, 'mail', st);
+end $$;
+
+revoke all on function public._garud_help_words(text, text),
+    public.send_help(text, text, double precision, double precision, double precision, bigint, text, text, text, int, boolean)
+from public, anon, authenticated;
+grant execute on function
+    public.send_help(text, text, double precision, double precision, double precision, bigint, text, text, text, int, boolean)
+to anon;

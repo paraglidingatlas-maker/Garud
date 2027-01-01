@@ -37,7 +37,52 @@ object DueAlarm {
     /** Set when the reminder was tapped: the activity opens the page and clears it. */
     val openAsked = kotlinx.coroutines.flow.MutableStateFlow(false)
 
-    fun install() { DueBack.onChange = { c, p -> arm(c, p) } }
+    const val ACTION_HOUR = "com.paraglidingatlas.garud.STRANDED_HOUR"
+
+    fun install() {
+        DueBack.onChange = { c, p -> arm(c, p) }
+        com.paraglidingatlas.garud.data.Stranded.onChange = { c, s -> armHour(c, s != null) }
+    }
+
+    /** Step 26: the buzz at the next full hour while stranded mode runs. */
+    fun armHour(context: Context, on: Boolean) {
+        val ctx = context.applicationContext
+        try {
+            val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+            val pi = pending(ctx, ACTION_HOUR, 16)
+            am.cancel(pi)
+            if (on) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, com.paraglidingatlas.garud.data.StrandedLogic.nextHour(System.currentTimeMillis()), pi)
+            else ctx.getSystemService(NotificationManager::class.java)?.cancel(NOTE_ID + 1)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun hour(context: Context) {
+        val ctx = context.applicationContext
+        com.paraglidingatlas.garud.data.Stranded.load(ctx)
+        if (com.paraglidingatlas.garud.data.Stranded.state.value == null) return
+        armHour(ctx, true)
+        com.paraglidingatlas.garud.data.Stranded.push(ctx)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+            val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+            nm.createNotificationChannel(NotificationChannel("stranded", tr("Stranded mode"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("A buzz at every full hour while stranded mode runs")
+                enableVibration(true); vibrationPattern = longArrayOf(0, 600, 300, 600, 300, 600)
+            })
+            nm.notify(NOTE_ID + 1, NotificationCompat.Builder(ctx, "stranded")
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(tr("Full hour: phone on for {0} minutes", com.paraglidingatlas.garud.data.StrandedLogic.WINDOW_MIN))
+                .setContentText(tr("Switch flight mode off, look for signal, then on again."))
+                .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVibrate(longArrayOf(0, 600, 300, 600, 300, 600))
+                .setContentIntent(PendingIntent.getActivity(ctx, 17, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                .build())
+        } catch (_: Exception) {
+        }
+    }
 
     private fun pending(ctx: Context, action: String, code: Int): PendingIntent =
         PendingIntent.getBroadcast(ctx, code, Intent(ctx, DueAlarmReceiver::class.java).setAction(action),
@@ -126,7 +171,12 @@ class DueAlarmReceiver : BroadcastReceiver() {
                 val due = maxOf(p.dueMs, System.currentTimeMillis()) + 3_600_000L
                 DueBack.set(context, DueBackLogic.roundUp(due), null, null, null)
             }
-            Intent.ACTION_BOOT_COMPLETED -> DueAlarm.arm(context, p)
+            DueAlarm.ACTION_HOUR -> DueAlarm.hour(context)
+            Intent.ACTION_BOOT_COMPLETED -> {
+                DueAlarm.arm(context, p)
+                com.paraglidingatlas.garud.data.Stranded.load(context)
+                DueAlarm.armHour(context, com.paraglidingatlas.garud.data.Stranded.state.value != null)
+            }
         }
     }
 }

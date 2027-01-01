@@ -3788,3 +3788,43 @@ Setting, moving and checking in need signal. Without it the page says "not sent 
 An aid, not a rescue service. Tell people your plans as you always would.	Eine Hilfe, kein Rettungsdienst. Sag den Leuten deine Pläne wie sonst auch.
 Back by: tell someone when to expect you	Zurück bis: Sag jemandem, wann du zurück bist
 Back by: set a time to be missed	Zurück bis: eine Zeit setzen, ab der man dich vermisst
+Battery: not known	Akku: unbekannt
+Battery {0} %: lasts until about {1} at this rate	Akku {0} %: reicht bei diesem Verbrauch bis etwa {1}
+Battery {0} %. How long it lasts shows after 20 minutes.	Akku {0} %. Wie lange er reicht, zeigt sich nach 20 Minuten.
+I have landed out while paragliding and need help.	Ich bin beim Gleitschirmfliegen außengelandet und brauche Hilfe.
+Position at {0}: {1}	Position um {0}: {1}
+Position: not known (no GPS fix).	Position: unbekannt (kein GPS-Fix).
+To save battery my phone is on only at every full hour, for {0} minutes. Call then.	Um Akku zu sparen, ist mein Handy nur zu jeder vollen Stunde {0} Minuten an. Dann anrufen.
+Call the emergency services and give them this position.	Notruf wählen und diese Position durchgeben.
+Nothing has been sent.	Es wurde nichts gesendet.
+Waiting for a position before it can go.	Wartet auf eine Position, bevor es rausgehen kann.
+"I need help, here" is waiting. It goes by itself the moment this phone has data.	„Ich brauche Hilfe, hier“ wartet. Es geht von selbst raus, sobald dieses Handy Daten hat.
+Sent at {0}: your link shows SOS, and {1} gets an e-mail with your position.	Gesendet um {0}: Dein Link zeigt SOS, und {1} bekommt eine E-Mail mit deiner Position.
+Sent at {0}: your link shows SOS with your position. No e-mail went to {1}: text or call too.	Gesendet um {0}: Dein Link zeigt SOS mit deiner Position. An {1} ging keine E-Mail: zusätzlich schreiben oder anrufen.
+Switch on flight mode now. A phone hunting for signal empties itself.	Schalte jetzt den Flugmodus ein. Ein Handy, das Netz sucht, leert sich selbst.
+At every full hour Garud buzzes: switch flight mode off for {0} minutes, look for signal, then on again.	Zu jeder vollen Stunde vibriert Garud: Flugmodus für {0} Minuten aus, nach Netz schauen, dann wieder ein.
+Your contact is told to call at the full hour.	Dein Kontakt erfährt, dass er zur vollen Stunde anrufen soll.
+No network at all? Call the emergency number anyway: the phone may use any network in reach, and some phones offer help by satellite then.	Gar kein Netz? Wähle trotzdem den Notruf: Das Handy darf jedes erreichbare Netz nutzen, und manche Handys bieten dann Hilfe per Satellit an.
+Keep the phone warm inside your jacket. Cold empties a battery fast.	Halte das Handy in der Jacke warm. Kälte leert einen Akku schnell.
+Now lock the phone.	Jetzt das Handy sperren.
+Stranded mode	Gestrandet-Modus
+A buzz at every full hour while stranded mode runs	Vibration zu jeder vollen Stunde, solange der Gestrandet-Modus läuft
+Full hour: phone on for {0} minutes	Volle Stunde: Handy für {0} Minuten an
+Switch flight mode off, look for signal, then on again.	Flugmodus aus, nach Netz schauen, dann wieder ein.
+Emergency services, {0}	Notruf, {0}
+Send my position	Meine Position senden
+A text to {0}, ready to send	Eine Nachricht an {0}, fertig zum Senden
+To anyone, by any app	An jeden, mit jeder App
+What do I do?	Was tue ich?
+Tree, water, power line, hurt, helicopter, no signal	Baum, Wasser, Stromleitung, verletzt, Hubschrauber, kein Netz
+Stranded: no signal, low battery	Gestrandet: kein Netz, wenig Akku
+Everything: numbers, nearest road and hut, signals	Alles: Nummern, nächste Straße und Hütte, Signale
+‹ Back to the three choices	‹ Zurück zu den drei Möglichkeiten
+Stranded	Gestrandet
+GPS is off now	GPS ist jetzt aus
+Getting it exact. The GPS switches off once it is.	Wird genauer. Das GPS schaltet ab, sobald es passt.
+Next full hour: {0}	Nächste volle Stunde: {0}
+Send "I need help, here"	„Ich brauche Hilfe, hier“ senden
+Text someone	Jemandem schreiben
+I have moved: take a new position	Ich bin weitergegangen: neue Position nehmen
+Leave stranded mode	Gestrandet-Modus verlassen

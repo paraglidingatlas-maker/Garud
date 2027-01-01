@@ -119,7 +119,7 @@ declare
                         'share_flight', 'get_flight', 'delete_flight', -- Wave 8, 8.1
                         'group_share_flight', 'group_unshare_flight', 'group_set_ready', 'group_my', 'group_pilot',
                         'group_flight', 'group_add_note', 'group_delete_note', 'group_sign', 'group_unsign', -- 8.3
-                        'set_due', 'check_in']; -- step 25
+                        'set_due', 'check_in', 'send_help']; -- steps 25 and 26
     acct text[] := array['cloud_room', 'cloud_list', 'cloud_put', 'cloud_remove', 'claim_flight', 'my_flight_pages',
                          'delete_my_flight', 'delete_my_account']; -- Wave 8, 8.4: for a signed-in user only
     seen int := 0;
@@ -1142,9 +1142,44 @@ do $$ begin
     assert not exists (select 1 from public.due_back) and not exists (select 1 from public.due_mail), 'old plans and mail records removed';
     assert (public.get_track('duepilot0001', 0)->'due') = 'null'::jsonb, 'no plan on the link';
 end $$;
+-- Step 26: "I need help, here".
+delete from net.sent;
+set role anon;
+do $$
+declare r jsonb; ok boolean;
+begin
+    r := public.send_help('duepilot0001', repeat('d', 32), 0.51234, 35.5, 2210, pg_temp.ms('-5 minutes'), 'anna@example.org', 'Anna', 'nb', 180, true);
+    assert r->>'mail' = 'queued' and (r->>'alert') is not null, r::text;
+    assert public.send_help('duepilot0001', repeat('d', 32), 0.51234, 35.5, 2210, pg_temp.ms('-5 minutes'), 'anna@example.org', 'Anna', 'nb', 180, true)->>'mail' = 'repeat', 'a retry mails nobody twice';
+    assert public.get_track('duepilot0001', 0)->>'state' = 'sos' and (public.get_track('duepilot0001', 0)->'alert'->>'kind') = 'sos', 'the link shows the SOS';
+    ok := false;
+    begin perform public.send_help('duepilot0001', repeat('d', 32), null, 35.5, null, pg_temp.ms('0'), null, '', 'en', 0, false);
+    exception when others then ok := sqlerrm = 'bad_input'; end;
+    assert ok, 'a position is needed';
+    ok := false;
+    begin perform public.send_help('duepilot0001', repeat('x', 32), 0.5, 35.5, null, pg_temp.ms('0'), null, '', 'en', 0, false);
+    exception when others then ok := sqlerrm = 'bad_token'; end;
+    assert ok, 'the token is needed';
+end $$;
+reset role;
+do $$
+declare m jsonb; l text; k text; w text;
+begin
+    assert (select count(*) = 1 from net.sent), 'one mail';
+    select body into m from net.sent limit 1;
+    assert m->>'subject' = 'Paul trenger hjelp' and (m->>'text') like 'Hei Anna,%' and (m->>'text') like '%0.51234, 35.50000, 2210 m%'
+       and (m->>'text') like '%hver hele time%' and (m->>'text') not like '%{%', m->>'text';
+    foreach l in array array['en', 'de', 'fr', 'it', 'es', 'nb'] loop
+        foreach k in array array['subject', 'body', 'hourly'] loop
+            w := public._garud_help_words(l, k);
+            assert w is not null and public._garud_fill(w, 'a', 'b', 'c', 'd', 'e', 'f', 'g') !~ '\{[0-9]\}', 'help words ' || k || ' ' || l;
+        end loop;
+    end loop;
+end $$;
+delete from public.due_mail;
 delete from public.tracks where id = 'duepilot0001';
 delete from vault.decrypted_secrets;
-\echo 'overdue alert ok'
+\echo 'overdue alert and help message ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');

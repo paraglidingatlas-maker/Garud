@@ -58,6 +58,10 @@ interface LiveApi {
     suspend fun setDue(id: String, token: String, dueMs: Long, graceMin: Int, email: String?, contact: String, lang: String,
                        tzMin: Int, sos: String?, lat: Double?, lon: Double?): LiveResult<String> = LiveResult.Failed(LiveResult.NOT_SET_UP)
 
+    /** Step 26: "I need help, here": an SOS alert and one e-mail to the contact. Returns the answer as JSON ({alert, mail}). */
+    suspend fun sendHelp(id: String, token: String, lat: Double, lon: Double, alt: Double?, fixMs: Long, email: String?, contact: String,
+                         lang: String, tzMin: Int, hourly: Boolean): LiveResult<String> = LiveResult.Failed(LiveResult.NOT_SET_UP)
+
     /** Step 25: "I'm down safe". Returns the answer as JSON ({alerted: had the contact been told}). */
     suspend fun checkIn(id: String, token: String): LiveResult<String> = LiveResult.Failed(LiveResult.NOT_SET_UP)
 

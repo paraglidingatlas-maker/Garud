@@ -2040,7 +2040,20 @@ said "do all parts of both points and send me screenshots". Built in one go:
   the relief must go pale under the height bands in flight; the dark map is for the ground, not full sun; the poster
   look is for the debrief and the share picture. **He wants to talk about maps openly next, before step 26.** Do not
   build; think with him (rule in `CLAUDE.md`). Read `docs/research/maps.md` first.
-- **Next:** the maps talk; then step 26, stranded mode; then step 21.
+- **Step 26, stranded mode, built (2 Jan 2027; owner: "build the stranded mode and let's talk about the maps").**
+  `data/Stranded.kt` (state, `StrandedLogic`, send with a WorkManager retry), `ui/StrandedScreen.kt`, the hourly buzz
+  in `record/DueAlarm.kt` (`ACTION_HOUR`), server `send_help` (migration `garud_send_help`, live, equal to the file).
+  `EmergencyContent` has `startFull` (true for pictures and old callers) and opens on three choices from the app.
+  `EmergencySaverContent` and its advice are gone. `Step26Test` (6), 40 texts in five languages. Not tried on a phone.
+- **Maps talk, so far (nothing built).** Claude's view given: the engine is the problem (stretched hiking pictures);
+  his three pictures are all height data drawn on the device; MapLibre fits them better than mapsforge (soft shading,
+  glow, tilt) at the price of rewriting every map screen; prove it first on the debrief map only, in-flight last.
+  Moving around: in flight the map follows and zooms by itself, big buttons and volume keys, "look around" that snaps
+  back; on the ground fingers, tilt, tap for a card, a look and layers button, search, an hour slider for the glow
+  map. **Asked him, not answered:** what hurts most (blurry, cluttered, or shows nothing a pilot needs), and where he
+  looks at a map more (air or ground). A voice call runs beside this chat; its assistant told him the e-mails work:
+  corrected in chat (they wait for step J).
+- **Next:** go on with the maps talk (his two answers), then his pick; step 21 follows from it.
 
 ## 12. Open questions for him
 

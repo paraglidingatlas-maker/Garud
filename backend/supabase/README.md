@@ -96,6 +96,10 @@ verified at Resend). Without them nothing is sent, `mail_state` is `off` and `se
 Plans and mail records are removed three days after the time (and with the track). pg_cron's own log is trimmed to
 two days (job `garud-cron-log`).
 
+**Stranded mode (step 26):** `send_help(p_id, p_token, p_lat, p_lon, p_alt, p_fix_ms, p_email, p_contact, p_lang, p_tz_min, p_hourly)`
+raises an SOS alert (a repeat within 10 minutes returns the same one) and mails the contact once for it, within the
+same limits; returns `{alert, mail}`. Words in `_garud_help_words`. Migration `garud_send_help`.
+
 Migrations on the live project (1 Jan 2027): `garud_due_back_tables`, `garud_due_back_words`,
 `garud_due_back_functions`. `test.sql` has stand-ins for pg_net and the vault and follows a mail to the door.
 

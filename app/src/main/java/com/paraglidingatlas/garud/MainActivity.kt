@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
         Places.load(this)
         Sos.load(this)
         com.paraglidingatlas.garud.data.DueBack.load(this) // Step 25: the back-by plan and its reminders
+        com.paraglidingatlas.garud.data.Stranded.load(this) // Step 26: stranded mode keeps its buzz at the hour
+        if (com.paraglidingatlas.garud.data.Stranded.state.value != null) com.paraglidingatlas.garud.record.DueAlarm.armHour(this, true)
         com.paraglidingatlas.garud.data.DueBack.plan.value?.takeIf { it.open }?.let { com.paraglidingatlas.garud.record.DueAlarm.arm(this, it) }
         if (intent?.getBooleanExtra(com.paraglidingatlas.garud.record.DueAlarm.OPEN_EXTRA, false) == true) com.paraglidingatlas.garud.record.DueAlarm.openAsked.value = true
         Maps.init(this)

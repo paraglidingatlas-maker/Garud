@@ -3806,3 +3806,43 @@ Setting, moving and checking in need signal. Without it the page says "not sent 
 An aid, not a rescue service. Tell people your plans as you always would.	Una ayuda, no un servicio de rescate. Cuenta tus planes como harías siempre.
 Back by: tell someone when to expect you	Vuelta antes de: di a alguien cuándo esperarte
 Back by: set a time to be missed	Vuelta antes de: fija la hora a partir de la cual te echan en falta
+Battery: not known	Batería: desconocida
+Battery {0} %: lasts until about {1} at this rate	Batería {0} %: a este ritmo dura hasta las {1} aprox.
+Battery {0} %. How long it lasts shows after 20 minutes.	Batería {0} %. Cuánto dura se ve tras 20 minutos.
+I have landed out while paragliding and need help.	He aterrizado fuera de campo en parapente y necesito ayuda.
+Position at {0}: {1}	Posición a las {0}: {1}
+Position: not known (no GPS fix).	Posición: desconocida (sin señal GPS).
+To save battery my phone is on only at every full hour, for {0} minutes. Call then.	Para ahorrar batería, mi teléfono solo está encendido a cada hora en punto, {0} minutos. Llama entonces.
+Call the emergency services and give them this position.	Llama a emergencias y dales esta posición.
+Nothing has been sent.	No se ha enviado nada.
+Waiting for a position before it can go.	Esperando una posición para poder enviarlo.
+"I need help, here" is waiting. It goes by itself the moment this phone has data.	«Necesito ayuda, aquí» está en espera. Sale solo en cuanto este teléfono tenga datos.
+Sent at {0}: your link shows SOS, and {1} gets an e-mail with your position.	Enviado a las {0}: tu enlace muestra SOS y {1} recibe un correo con tu posición.
+Sent at {0}: your link shows SOS with your position. No e-mail went to {1}: text or call too.	Enviado a las {0}: tu enlace muestra SOS con tu posición. No se envió correo a {1}: escribe o llama también.
+Switch on flight mode now. A phone hunting for signal empties itself.	Activa ahora el modo avión. Un teléfono buscando cobertura se agota solo.
+At every full hour Garud buzzes: switch flight mode off for {0} minutes, look for signal, then on again.	A cada hora en punto Garud vibra: quita el modo avión {0} minutos, busca cobertura y vuelve a ponerlo.
+Your contact is told to call at the full hour.	A tu contacto se le dice que llame a la hora en punto.
+No network at all? Call the emergency number anyway: the phone may use any network in reach, and some phones offer help by satellite then.	¿Sin ninguna red? Llama igualmente al número de emergencias: el teléfono puede usar cualquier red a su alcance y algunos ofrecen entonces ayuda por satélite.
+Keep the phone warm inside your jacket. Cold empties a battery fast.	Mantén el teléfono caliente dentro de la chaqueta. El frío agota rápido una batería.
+Now lock the phone.	Ahora bloquea el teléfono.
+Stranded mode	Modo aislado
+A buzz at every full hour while stranded mode runs	Una vibración a cada hora en punto mientras el modo aislado está activo
+Full hour: phone on for {0} minutes	Hora en punto: teléfono encendido {0} minutos
+Switch flight mode off, look for signal, then on again.	Quita el modo avión, busca cobertura y vuelve a ponerlo.
+Emergency services, {0}	Emergencias, {0}
+Send my position	Enviar mi posición
+A text to {0}, ready to send	Un mensaje a {0}, listo para enviar
+To anyone, by any app	A cualquiera, con cualquier aplicación
+What do I do?	¿Qué hago?
+Tree, water, power line, hurt, helicopter, no signal	Árbol, agua, línea eléctrica, herido, helicóptero, sin cobertura
+Stranded: no signal, low battery	Aislado: sin cobertura, poca batería
+Everything: numbers, nearest road and hut, signals	Todo: números, carretera y refugio más cercanos, señales
+‹ Back to the three choices	‹ Volver a las tres opciones
+Stranded	Aislado
+GPS is off now	El GPS está apagado
+Getting it exact. The GPS switches off once it is.	Afinando. El GPS se apaga en cuanto sea exacta.
+Next full hour: {0}	Próxima hora en punto: {0}
+Send "I need help, here"	Enviar «Necesito ayuda, aquí»
+Text someone	Escribir a alguien
+I have moved: take a new position	Me he movido: tomar una nueva posición
+Leave stranded mode	Salir del modo aislado
