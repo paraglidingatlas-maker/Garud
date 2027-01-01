@@ -1398,6 +1398,51 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
      switches on once the identifier is there. Never send test positions to the real OGN network without his word.
   4. Update `docs/STRATEGY.md` (a new step 15, "Seen by others"; move FLARM and FANET out of "Left out on purpose"
      and out of "Decisions that stand"), refresh his page, send the build as a file, end with step done and next.
+**Chat 32, 1 Jan 2027 (started by chat 31, on the owner's "Go FLARM and OGN").**
+- **Checked first (sources read 1 Jan 2027, by a research agent; its copies were in the scratch folder, not kept):**
+  - *PureTrack to OGN: yes, on the pilot's own switch.* PureTrack dashboard, the map marker, tab "Forward data", OGN or
+    FFVL; the pilot picks a hex id (his FLARM or ICAO id, or one he registers at ddb.glidernet.org). Garud cannot
+    switch it on through the insert API. PureTrack is a listed OGN feeder (`OGNPUR`). Not found: whether it needs
+    PureTrack Pro.
+  - *PureTrack to SafeSky: no direct feed.* SafeSky reads OGN, so a pilot forwarded to OGN is seen there too.
+  - *Garud's PureTrack key is still not issued* (CI secret `PURETRACK_KEY` empty since Wave 6), so today Garud sends
+    nothing to PureTrack. This is the blocker for "seen on OGN": owner step I in the strategy.
+  - *OGN's rules for a feeder of our own* (`github.com/glidernet/ogn-aprs-protocol`, `Publishing_to_OGN.md`, rewritten
+    Dec 2026). What chat 31 told him from memory was wrong in part: there is no "request for an identifier". A feeder
+    writes its protocol document and adds its TOCALL by pull request, asks contact@glidernet.org for the login
+    password, runs "some days" of real flights on the test server (port 15580; test data never on 14580), then asks
+    OGN to validate. At most one position every 20 s in flight; only aircraft; a pilot with a FLARM or ICAO id uses it,
+    else a random id (type 0); a central server is needed above about 100 devices at once. Receivers must not show
+    no-track aircraft. **Not built, and not started:** it cannot go live before real flights, and PureTrack covers it.
+- **Step 15, build 0.1.142: traffic from a carried FLARM or FANET device.**
+  - `data/Traffic.kt` (pure): `FlarmNmea.parse` reads `$PFLAA` (one aircraft), `$PFLAU` (the device's state and its
+    most urgent alarm) and the device's `$..GGA` (its own position), against FLARM's data port specification FTD-012
+    (7.18; the document is marked NDA though public: fields are used, its text is not copied). Tolerant as the
+    specification asks: empty fields, identity type 3 and `HEX!CALLSIGN` (SoftRF), the later NoTrack, Source and
+    RSSI fields. AlarmType is hex (0x10 and above is an alert zone). `TrafficList` keeps each aircraft 30 s, turns
+    north and east metres into a place from the device's position (else the phone's fix while recording), drops
+    obstacles. `TrafficWarner`: said when the level rises, again every 8 s; only alarm types 2 and 3, never the
+    plain advisory (type 4) or an alert zone.
+  - `record/TrafficFeed.kt`: fed by `ExtVario.onBytes` with every line before the vario reader; nothing stored or sent
+    on (the specification forbids keeping no-track aircraft). Cleared when the link stops.
+  - Map: `MarksOverlay.drawTraffic`, an arrow along the track (a dot without one), red with an alarm, grey after
+    10 s, the height above or below beside it. Box `BoxValue.TRAFFIC` "Nearest aircraft". `SafetyFeed`: banner
+    (`Kind.TRAFFIC`) and speech from `$PFLAU`, not quiet on a landing approach, not in a simulated flight.
+    Settings, Airspace and terrain: "Aircraft nearby, from your FLARM or FANET device" and "Say the device's
+    collision alarm" (both on). Bluetooth vario screen: a "Traffic from this device" card (count, whether the device
+    transmits) and "Connected · traffic only" for a device with no vario data. PureTrack section: how to forward to OGN.
+  - `TrafficTest` (15 tests, with the specification's examples and SoftRF's). 1,028 pass, lint clean. 37 new texts in
+    the five languages. **Not seen as pictures, not on a phone, no real device**: the owner has none (MipFly? ask).
+  - Known limits: an aircraft without a position (transponder only) is in the box, not on the map; the Skytraxx
+    FANET modem's own `#FNF` lines are not read (only `$PFLAA`); XC Tracer Maxx must have BLE forwarding on.
+- **Owner checklist for 0.1.142, traffic:** (1) Settings, Airspace and terrain: the two new switches are there and
+  on; (2) Settings, Flight pages, a custom page, add a box: "Nearest aircraft" is in the list and reads "no FLARM or
+  FANET device"; (3) only with such a device: connect it under Bluetooth vario, the card "Traffic from this device"
+  appears and aircraft show on the map.
+- **Next:** his phone report; his answer whether he has or will borrow a FLARM or FANET device; the PureTrack key.
+  Open to build without him as before (four small boxes, a page for an OpenStreetMap site, tap a wind station,
+  Compose UI tests on the virtual phone, release build set-up), plus: read `#FNF`, an alert-zone notice.
+
 - **Also still open:** his phone report (0.1.140 holds everything since 0.1.136; five-point racing checklist above),
   Paragliding Earth, readiness in the cloud copy, the privacy blanks, chest strap, Play account, CIVL letter. Open
   to build without him: the four small boxes left, a page for an OpenStreetMap site, tap a wind station, Compose UI

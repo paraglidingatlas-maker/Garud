@@ -142,7 +142,7 @@ object ExtVario {
     fun looksLikeVario(name: String?): Boolean {
         val n = name?.lowercase() ?: return false
         return listOf(tr("xc tracer"), "xctracer", "xct", "bluefly", "bfv", "skytraxx", "flytec", "brauniger", "bräuniger",
-            "openvario", "vario", "lk8", "flymaster", "syride", "naviter", "oudie", "gps-bt").any { it in n }
+            "openvario", "vario", "lk8", "flymaster", "syride", "naviter", "oudie", "gps-bt", "softrf", "flarm", "fanet").any { it in n }
     }
 
     private val scanCallback = object : ScanCallback() {
@@ -229,6 +229,7 @@ object ExtVario {
         stopSearch()
         closeLink()
         lastReadingWall = 0L
+        TrafficFeed.clear()
         _state.value = VarioLinkState.Off
     }
 
@@ -341,6 +342,7 @@ object ExtVario {
     @Synchronized
     private fun onBytes(bytes: ByteArray, n: Int) {
         for (line in buffer.feed(bytes, n)) {
+            if (TrafficFeed.onLine(line)) continue // Step 15: a FLARM or FANET device's traffic sentences
             val r = NmeaVario.parse(line) ?: continue
             val alt = r.stdAltM ?: continue
             val now = System.currentTimeMillis()

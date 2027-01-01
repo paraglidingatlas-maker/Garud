@@ -3210,3 +3210,40 @@ Speed section flown	Sezione di velocità volata
 Task summary	Riepilogo della task
 WGS84	WGS84
 FAI sphere	Sfera FAI
+Aircraft	Aeromobile
+Glider	Aliante
+Tow plane	Aereo da traino
+Helicopter	Elicottero
+Skydiver	Paracadutista
+Drop plane	Aereo lancio paracadutisti
+Hang glider	Deltaplano
+Paraglider	Parapendio
+Plane	Aereo
+Jet	Jet
+Balloon	Mongolfiera
+Airship	Dirigibile
+Drone	Drone
+Obstacle	Ostacolo
+same height	stessa quota
+Traffic	Traffico
+{0}, {1} o'clock, {2}	{0}, a ore {1}, {2}
+{0}, {1} o'clock	{0}, a ore {1}
+Connected · traffic only, climb from the phone	Connesso · solo traffico, salita dal telefono
+Traffic from this device	Traffico da questo dispositivo
+Aircraft heard now: {0}	Aeromobili ricevuti ora: {0}
+The device has no GPS fix yet, so it is not transmitting your position	Il dispositivo non ha ancora una posizione GPS, quindi non trasmette la tua posizione
+The device is transmitting your position	Il dispositivo trasmette la tua posizione
+The device is not transmitting	Il dispositivo non trasmette
+Shown on the map and in the “Nearest aircraft” box. The device does the radio work, not the phone.	Mostrato sulla mappa e nel riquadro «Aeromobile più vicino». Il lavoro radio lo fa il dispositivo, non il telefono.
+A device with FLARM or FANET (Skytraxx, XC Tracer Maxx, SoftRF and others) also reports the aircraft it hears: Garud puts them on the map.	Un dispositivo con FLARM o FANET (Skytraxx, XC Tracer Maxx, SoftRF e altri) segnala anche gli aeromobili che riceve: Garud li mette sulla mappa.
+no FLARM or FANET device	nessun dispositivo FLARM o FANET
+nobody heard	nessuno ricevuto
+direction unknown	direzione sconosciuta
+{0} o'clock	a ore {0}
+Aircraft nearby, from your FLARM or FANET device	Aeromobili vicini, dal tuo dispositivo FLARM o FANET
+On the map and as the “Nearest aircraft” box, when the vario or tracker you connected over Bluetooth reports them	Sulla mappa e nel riquadro «Aeromobile più vicino», quando il vario o il tracker collegato via Bluetooth li segnala
+Say the device's collision alarm	Annuncia l’allarme di collisione del dispositivo
+“Traffic, 2 o'clock, above” when the device itself raises an alarm	«Traffico, a ore 2, sopra» quando è il dispositivo stesso a dare l’allarme
+The device does the radio work: it is what makes you visible to others and hears them. A phone cannot. Garud only shows what the device reports, so an aircraft without FLARM or FANET is not shown: keep looking.	Il lavoro radio lo fa il dispositivo: è lui che ti rende visibile agli altri e li riceve. Un telefono non può. Garud mostra solo ciò che il dispositivo segnala, quindi un aeromobile senza FLARM o FANET non compare: continua a guardare fuori.
+Nearest aircraft	Aeromobile più vicino
+To be seen on the Open Glider Network too, and in the apps that read it: in your PureTrack account open your map marker, then “Forward data”, and choose OGN.	Per essere visto anche sull’Open Glider Network e nelle app che lo leggono: nel tuo account PureTrack apri il tuo segnaposto sulla mappa, poi «Forward data», e scegli OGN.

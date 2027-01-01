@@ -87,6 +87,10 @@ data class Prefs(
     val dimOnGlide: Boolean = false,
     /** Step 6: cables and power lines drawn on the maps and warned about when one is ahead and close below. */
     val cables: Boolean = true,
+    /** Step 15: aircraft reported by a carried FLARM or FANET device: on the maps and as a box. */
+    val traffic: Boolean = true,
+    /** Step 15: the device's collision alarm said aloud. */
+    val trafficVoice: Boolean = true,
     /** Step 7: live wind stations (winds.mobi) on the maps. Needs signal. */
     val windStations: Boolean = true,
     /** Step 7: the nearest wind station read out in flight when its reading is fresh. */
@@ -192,7 +196,7 @@ data class Prefs(
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
         "set.contrast" to contrastInFlight,
         // Wave 6, 6.2 and 6.3 (Agent B)
-        "set.flightPages" to flightPages, "set.autoPage" to autoPage, "set.hotspots" to hotspots, "set.dimOnGlide" to dimOnGlide, "set.landings" to landingsOnMap, "set.cables" to cables, "set.osmSites" to osmSites, "set.watchedSites" to watchedSites, "set.windStations" to windStations, "set.windStationVoice" to windStationVoice, "set.rainRadar" to rainRadar, "set.faiHelper" to faiHelper, "set.sideways" to sideways, "set.colourSafe" to colourSafe, "set.savedSetups" to savedSetups, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp,
+        "set.flightPages" to flightPages, "set.autoPage" to autoPage, "set.hotspots" to hotspots, "set.dimOnGlide" to dimOnGlide, "set.landings" to landingsOnMap, "set.cables" to cables, "set.traffic" to traffic, "set.trafficVoice" to trafficVoice, "set.osmSites" to osmSites, "set.watchedSites" to watchedSites, "set.windStations" to windStations, "set.windStationVoice" to windStationVoice, "set.rainRadar" to rainRadar, "set.faiHelper" to faiHelper, "set.sideways" to sideways, "set.colourSafe" to colourSafe, "set.savedSetups" to savedSetups, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp,
         // Wave 7, 7.1 (Agent D)
         "set.lim.wind" to limWindKmh?.toString(), "set.lim.gust" to limGustKmh?.toString(),
         "set.lim.spread" to limSpreadKmh?.toString(), "set.lim.aloft" to limWindAloftKmh?.toString(),
@@ -289,7 +293,7 @@ data class Prefs(
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
                 contrastInFlight = b("set.contrast", d.contrastInFlight),
                 // Wave 6, 6.2 and 6.3 (Agent B)
-                flightPages = s("set.flightPages", d.flightPages), autoPage = b("set.autoPage", d.autoPage), hotspots = b("set.hotspots", d.hotspots), landingsOnMap = b("set.landings", d.landingsOnMap), cables = b("set.cables", d.cables), osmSites = b("set.osmSites", d.osmSites), watchedSites = s("set.watchedSites", d.watchedSites), windStations = b("set.windStations", d.windStations), windStationVoice = b("set.windStationVoice", d.windStationVoice), rainRadar = b("set.rainRadar", d.rainRadar), faiHelper = b("set.faiHelper", d.faiHelper), dimOnGlide = b("set.dimOnGlide", d.dimOnGlide),
+                flightPages = s("set.flightPages", d.flightPages), autoPage = b("set.autoPage", d.autoPage), hotspots = b("set.hotspots", d.hotspots), landingsOnMap = b("set.landings", d.landingsOnMap), cables = b("set.cables", d.cables), traffic = b("set.traffic", d.traffic), trafficVoice = b("set.trafficVoice", d.trafficVoice), osmSites = b("set.osmSites", d.osmSites), watchedSites = s("set.watchedSites", d.watchedSites), windStations = b("set.windStations", d.windStations), windStationVoice = b("set.windStationVoice", d.windStationVoice), rainRadar = b("set.rainRadar", d.rainRadar), faiHelper = b("set.faiHelper", d.faiHelper), dimOnGlide = b("set.dimOnGlide", d.dimOnGlide),
                 sideways = b("set.sideways", d.sideways), colourSafe = b("set.colourSafe", d.colourSafe), savedSetups = s("set.savedSetups", d.savedSetups),
                 thermalAssist = AssistMode.of(m["set.thAssist"] as? String).key,
                 thermalAssistNorthUp = b("set.thAssistNorth", d.thermalAssistNorthUp),

@@ -346,6 +346,12 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         Toggle(tr("Cables and power lines"), if (prefs.cables) tr("Drawn on the map, and \u201cCable ahead\u201d when one is in your way and close below. Saved with the map for an area")
             else tr("Off"), prefs.cables) { v -> onChange { it.copy(cables = v) } }
         if (prefs.cables) Note(tr("Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.") + " " + com.paraglidingatlas.garud.data.Cables.CREDIT + ".")
+        // Step 15: aircraft from a carried FLARM or FANET device.
+        Toggle(tr("Aircraft nearby, from your FLARM or FANET device"), if (prefs.traffic) tr("On the map and as the \u201cNearest aircraft\u201d box, when the vario or tracker you connected over Bluetooth reports them")
+            else tr("Off"), prefs.traffic) { v -> onChange { it.copy(traffic = v) } }
+        if (prefs.traffic) Toggle(tr("Say the device's collision alarm"), if (prefs.trafficVoice) tr("\u201cTraffic, 2 o'clock, above\u201d when the device itself raises an alarm")
+            else tr("Off"), prefs.trafficVoice) { v -> onChange { it.copy(trafficVoice = v) } }
+        if (prefs.traffic) Note(tr("The device does the radio work: it is what makes you visible to others and hears them. A phone cannot. Garud only shows what the device reports, so an aircraft without FLARM or FANET is not shown: keep looking."))
         // Step 12: sites everywhere.
         Toggle(tr("Take-offs and landings from OpenStreetMap"), if (prefs.osmSites) tr("On the map, in \u201cFlyable for you\u201d and as landing fields in reach. Saved for 100 km with the map for an area")
             else tr("Off"), prefs.osmSites) { v -> onChange { it.copy(osmSites = v) } }

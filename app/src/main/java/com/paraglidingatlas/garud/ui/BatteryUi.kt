@@ -201,6 +201,8 @@ fun PureTrackSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
             }
             Body(tr("Add this id in your PureTrack account (Add tracker) so your flights show under your name. ") +
                 tr("Positions go at your live-tracking interval and wait on the phone without signal."), c.mu, 12.sp)
+            // Step 15: PureTrack can pass the positions on to the Open Glider Network; only the pilot can switch that on.
+            Body(tr("To be seen on the Open Glider Network too, and in the apps that read it: in your PureTrack account open your map marker, then \u201cForward data\u201d, and choose OGN."), c.mu, 12.sp)
             if (prefs.puretrackOn) Body(status.text, if (status.kind == com.paraglidingatlas.garud.record.PureTrackStatus.Kind.REFUSED) c.orange else c.tx, 13.sp, FontWeight.SemiBold)
         } else {
             Body(tr("PureTrack is the live map retrieve teams and competitions watch. It needs a key for the app, which this build does not have yet."), c.mu, 12.sp)

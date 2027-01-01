@@ -1,6 +1,6 @@
 # Garud strategy overview
 
-Last updated: 1 January 2027, chat 31. This is the standing overview. Every chat reads it at the start and
+Last updated: 1 January 2027, chat 32. This is the standing overview. Every chat reads it at the start and
 updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 
 ## The aim
@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.140: racing. Tasks measured on WGS84 as competitions score, five racing boxes (early or late at the start, speed needed to the start, height at end of speed, speed section flown, task summary), height needed over the goal, a task loaded and shared by XContest's task code. 0.1.136: "Tell me when it turns good" for a site, wind against the take-off, Health Connect's stable version. 0.1.135: take-offs and landings from OpenStreetMap. 0.1.133: live wind stations, rain radar, a wider saved map. 0.1.132: cables and power lines on the map and "Cable ahead". 0.1.130: built for Android 16, no new features. 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.142: aircraft nearby from a carried FLARM or FANET device (on every map, a "Nearest aircraft" box, the device's collision alarm spoken). 0.1.140: racing. Tasks measured on WGS84 as competitions score, five racing boxes (early or late at the start, speed needed to the start, height at end of speed, speed section flown, task summary), height needed over the goal, a task loaded and shared by XContest's task code. 0.1.136: "Tell me when it turns good" for a site, wind against the take-off, Health Connect's stable version. 0.1.135: take-offs and landings from OpenStreetMap. 0.1.133: live wind stations, rain radar, a wider saved map. 0.1.132: cables and power lines on the map and "Cable ahead". 0.1.130: built for Android 16, no new features. 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | Recounted 1 January 2027 (chat 31): of the about 40 gaps, 17 are built (none checked on the phone), 3 are left to build (faster vario, about 8 small boxes, sites beyond OpenStreetMap), 10 wait on others or are large, about 10 are left out on purpose. List in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84. From 0.1.136 the build server starts every build on a virtual phone (Android 15) and checks that it opens and survives a screen rebuild: that catches a build that does not start, nothing more |
@@ -57,6 +57,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Built (0.1.124): a switch in Settings, Airspace and terrain; shown on every map with kk7's credit. Off until switched on. Not yet seen on the phone: check it first |
 | 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | Built from OpenStreetMap (0.1.135, 0.1.136), on the owner's word, as Paragliding Earth is down for maintenance. Take-offs (orange triangle) and landings (green square) on every map, saved for 100 km with the map for an area; the nearest take-offs join "Flyable for you"; landings join "landing fields in reach". "Tell me when it turns good" on each row of "Flyable for you" (up to 8 places): Garud looks at the forecast about every six hours and sends one notification when a place has a window of two hours or more inside the pilot's limits today or tomorrow, with the wind onto the take-off where its facing is known. A row also says when the wind is not onto the take-off. Good in the Alps, thin elsewhere; no rules or hazards, and the app says so. Not built: a page for an OpenStreetMap site; Paragliding Earth when it is back. Not yet seen on the phone |
 | 14 | **Racing** (added 1 January 2027) | Tasks measured as competitions score them, start timing, speed-section figures, a task by its code | Built (0.1.140): distances and cylinders on the WGS84 ellipsoid (FAI sphere as a choice in the task; an old task becomes WGS84); boxes "Start: early or late", "Speed needed to the start", "Height at end of speed", "Speed section flown", "Task summary"; "Height needed over the goal" (read from task files too) raises the final glide target; Task screen: "Load by code" and "Share by code" through XContest's open task service, and the task is written as an .xctsk file for it. The task-code service was tried from the build box with a sample task. Not yet seen on the phone; no task flown. Still missing for racers: the signed flight file (step F), other pilots on the map |
+| 15 | **Seen by others, and seeing them** (added 1 January 2027) | Other aircraft on the map from the FLARM or FANET device the pilot carries; the pilot's own position on the Open Glider Network | Part built (0.1.142). *Seeing:* Garud reads the traffic sentences a FLARM or FANET device sends over the Bluetooth link it already uses for a vario (Skytraxx, XC Tracer Maxx, SoftRF and others): each aircraft as an arrow on every map with its height above or below, a "Nearest aircraft" box (distance, kind, clock direction, height), and the device's own collision alarm spoken and shown ("Traffic, 2 o'clock, above"). Garud forecasts no collisions itself and the app says the device does the radio work. Two switches in Settings, Airspace and terrain; on from the start. Written against FLARM's data port specification, 15 tests. Not tried with a real device. *Being seen on OGN:* PureTrack, which Garud can feed, passes positions on to OGN when the pilot switches that on in his PureTrack account (map marker, "Forward data"); apps that read OGN, SafeSky among them, then see him. The PureTrack section in Settings now says so. This waits on the PureTrack key for Garud (owner step I). A feed of Garud's own to OGN is not built: OGN asks for a written protocol by pull request, a password by email, and some days of real flights on its test server first |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
 **Running beside the steps (release work):** build for Android 16 (done, 0.1.130, not yet run on a phone), privacy
@@ -67,25 +68,26 @@ phone with every change (started: a start-up test, workflow "Virtual phone"), re
 iPhone, watch app, an assistant you can ask.
 
 **Left out on purpose:** XCTrack's free-form layout, e-ink, smart glasses, USB and network connections, hang gliders
-and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 December 2026).
+and paramotors, a social feed, voice chat, SafeSky as a direct link (not decided).
 
 ## The owner's own steps
 
 | # | What | State |
 |---|---|---|
-| A | Install 0.1.140 and go through the ground checklist (seven points for 0.1.130 in the brief, the six for steps 6 and 7, and the five for racing, 0.1.140) | Open |
+| A | Install 0.1.142 and go through the ground checklist (seven points for 0.1.130 in the brief, the six for steps 6 and 7, the five for racing, and the three for traffic, 0.1.142) | Open |
 | B | Buy a chest strap (Polar H10 or H9) | Open |
 | C | A walk and a car drive with Garud recording, then the first real flight beside the MipFly | Open |
 | D | Choose the Play account: through the ENK or personal | Open |
 | E | Email templates and first sign-in for the account feature | Open |
 | F | Send the CIVL letter for the signed flight file | Open |
 | G | Data sources: answered 1 January 2027 (yes to all, he has the permissions). Still open: the readiness-in-the-cloud question and the three blanks of the privacy policy | Part done |
+| I | Ask PureTrack for the key that lets Garud send positions (it has been open since Wave 6). With it, PureTrack and through it OGN work | Open |
 | H | Ask Paragliding Earth when their data service is back, or for a full copy of the sites as a file (it would widen step 12 beyond OpenStreetMap) | Open |
 
 ## Decisions that stand
 
 - Everything stays free for now (31 December 2026).
-- FLARM, FANET, OGN and SafeSky are dropped (31 December 2026).
+- FLARM and FANET traffic from a carried device, and OGN, are in (1 January 2027, reversing 31 December). A phone cannot transmit either radio: the device does. SafeSky as a direct link is not decided.
 - Speedflying and paramotor are out.
 - One chat at a time, medium effort, no multi-agent runs unless the owner asks.
 - Builds are sent as a file in the chat.
@@ -118,3 +120,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 31 | Owner asked for the XCTrack comparison to be checked. Recount: 17 gaps built, 3 left to build, 10 waiting or large, about 10 left out. No step changed |
 | 1 Jan 2027 | 31 | Owner asked what racing pilots miss and said yes to building it. Step 14, racing, added and built (0.1.140). He also asked how FLARM, FANET, OGN and SafeSky could be switched on; answers given, nothing built, the decision to leave them out stands until he says go |
 | 1 Jan 2027 | 31 | Owner: "Go FLARM and OGN". The 31 December decision is reversed for FLARM / FANET traffic from a carried device and for OGN; SafeSky not decided. Chat 32 starts it; a step 15 will be added there |
+| 1 Jan 2027 | 32 | Step 15 added, "Seen by others, and seeing them". Traffic from a carried FLARM or FANET device built (0.1.142). Checked: PureTrack forwards to OGN on the pilot's own switch, and SafeSky reads OGN, so no feed of Garud's own to OGN is built for now. Owner step I added (the PureTrack key). FLARM and FANET taken out of "Left out on purpose" |

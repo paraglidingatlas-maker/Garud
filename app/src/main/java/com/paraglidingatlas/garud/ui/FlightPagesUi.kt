@@ -159,6 +159,8 @@ class BoxInputs(
     /** Glide over the ground needed to reach the next turnpoint's edge at its own height. */
     val tpNeeded: Double? = null,
     val side: com.paraglidingatlas.garud.data.SideView? = null,
+    /** Step 15: what a carried FLARM or FANET device reports; [TrafficNow.linked] false when none is heard. */
+    val traffic: com.paraglidingatlas.garud.data.TrafficNow = com.paraglidingatlas.garud.data.TrafficNow(),
     /** Height lost per metre forward over the last 30 s (1 / glide ratio); null when climbing or unknown. */
     val slope: Double? = null
 ) {
@@ -178,6 +180,9 @@ class BoxInputs(
             taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = tr("Sample airspace"), airspaceDistM = 3_400.0,
             trackDeg = 20.0, takeoffBrg = 200.0, goalBrg = 60.0, flying = true, stfKmh = 42.0,
             sunsetMs = 1_766_500_200_000 + 7_800_000,
+            traffic = com.paraglidingatlas.garud.data.TrafficNow(linked = true, items = listOf(com.paraglidingatlas.garud.data.TrafficItem("DD8F12",
+                com.paraglidingatlas.garud.data.FlarmTarget(0, 610.0, 560.0, 120.0, 2, "DD8F12", 180, 9.0, 1.4, com.paraglidingatlas.garud.data.AircraftKind.PARAGLIDER),
+                null, null, null, 0))),
             tally = com.paraglidingatlas.garud.data.TallyNow(
                 maxAltM = 2_610.0, inThermal = true, gainM = 340.0, lastGainM = 520.0,
                 winds = listOf(
@@ -316,6 +321,24 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
         BoxValue.SPEED_DONE -> BoxText(i.speedDone?.let { (it * 100).roundToInt().toString() } ?: NONE, "%",
             when { !i.hasTask -> tr("no task"); i.beforeStart && (i.speedDone ?: 0.0) <= 0.0 -> tr("after the start"); else -> tr("of the speed section") },
             if (i.speedDone == null || (i.beforeStart && i.speedDone <= 0.0)) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.TRAFFIC -> {
+            val near = i.traffic.nearest
+            val t = near?.target
+            when {
+                !i.traffic.linked -> BoxText(NONE, u.dist, tr("no FLARM or FANET device"), BoxTone.MUTED)
+                t == null -> BoxText(NONE, u.dist, tr("nobody heard"), BoxTone.MUTED)
+                else -> {
+                    val brg = t.bearingDeg
+                    val where = when {
+                        brg == null -> tr("direction unknown")
+                        i.trackDeg != null -> tr("{0} o'clock", com.paraglidingatlas.garud.data.Traffic.clock(brg - i.trackDeg))
+                        else -> String.format(Locale.US, "%03d°", brg.roundToInt() % 360)
+                    }
+                    BoxText(u.dist(t.distM), u.dist, listOf(t.kind.label, where, signed(t.aboveM)).joinToString(" · "),
+                        if (t.alarm > 0) BoxTone.WARN else BoxTone.NORMAL)
+                }
+            }
+        }
         BoxValue.TASK_SUMMARY -> if (i.taskName == null) BoxText(NONE, u.dist, tr("no task"), BoxTone.MUTED) else {
             val hm = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale)
             BoxText(i.taskDistM?.let { u.dist(it) } ?: NONE, u.dist, listOfNotNull(i.taskName,
@@ -451,7 +474,10 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     }
     val speed30 = t.speed30.takeIf { it.size >= 5 }?.average()
     val sink30 = t.avg30?.toDouble()
+    val trafficNow by com.paraglidingatlas.garud.record.TrafficFeed.now.collectAsStateWithLifecycle()
+    val trafficOn = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.traffic
     return BoxInputs(
+        traffic = if (trafficOn) trafficNow else com.paraglidingatlas.garud.data.TrafficNow(),
         sunsetMs = sunset, tally = live.tally,
         stdAltM = qnh?.let { com.paraglidingatlas.garud.data.Altimeter.stdAlt(com.paraglidingatlas.garud.data.Altimeter.pressure(live.altM, it)) },
         xcSpeedMs = xc?.best?.km?.takeIf { elapsedS >= 300 }?.let { it * 1000 / elapsedS },
@@ -800,6 +826,7 @@ internal object BoxSizing {
         BoxValue.ESS_ARRIVAL -> tr("ESS arr")
         BoxValue.SPEED_DONE -> tr("Speed %")
         BoxValue.TASK_SUMMARY -> tr("Task")
+        BoxValue.TRAFFIC -> tr("Traffic")
         else -> v.label
     }
 

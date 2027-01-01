@@ -83,7 +83,9 @@ enum class BoxValue(val id: String, val label: String) {
     START_SPEED("startspeed", tr("Speed needed to the start")),
     ESS_ARRIVAL("essarr", tr("Height at end of speed")),
     SPEED_DONE("ssdone", tr("Speed section flown")),
-    TASK_SUMMARY("tasksum", tr("Task summary"));
+    TASK_SUMMARY("tasksum", tr("Task summary")),
+    // Step 15: from a carried FLARM or FANET device.
+    TRAFFIC("traffic", tr("Nearest aircraft"));
 
     /** A drawn instrument, which wants room: added as a whole row, two rows high. */
     val drawn: Boolean get() = this == RING || this == SPEED_DIAL

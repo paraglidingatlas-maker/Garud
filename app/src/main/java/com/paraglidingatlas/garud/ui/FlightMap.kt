@@ -245,6 +245,47 @@ private class MarksOverlay : Overlay() {
         }
     }
 
+    /** Step 15: aircraft reported by a carried FLARM or FANET device. */
+    var traffic: List<com.paraglidingatlas.garud.data.TrafficItem> = emptyList()
+
+    /**
+     * Step 15: each aircraft as an arrow along its track (a dot when the track is unknown), dark, red while the device
+     * raises an alarm for it, grey once not heard for ten seconds. Beside it the height above or below the pilot.
+     */
+    private fun drawTraffic(c: android.graphics.Canvas, mv: MapView, d: Float) {
+        val box = mv.boundingBox
+        val pj = mv.projection
+        val now = System.currentTimeMillis()
+        val u = com.paraglidingatlas.garud.ui.Units(com.paraglidingatlas.garud.data.Settings.state.value)
+        text.textSize = 12 * d; text.textAlign = Paint.Align.LEFT
+        for (t in traffic) {
+            val la = t.lat ?: continue; val lo = t.lon ?: continue
+            if (la < box.latSouth || la > box.latNorth || lo < box.lonWest || lo > box.lonEast) continue
+            geo.setCoords(la, lo); pj.toPixels(geo, pt)
+            val x = pt.x.toFloat(); val y = pt.y.toFloat()
+            val stale = t.ageMs(now) > com.paraglidingatlas.garud.data.Traffic.STALE_MS
+            val col = when { stale -> 0xFF8A8F98.toInt(); t.target.alarm > 0 -> 0xFFD92D20.toInt(); else -> Ink.toArgb() }
+            line.pathEffect = null; line.color = android.graphics.Color.WHITE; line.strokeWidth = 3 * d
+            val track = t.target.trackDeg
+            if (track != null) {
+                c.save(); c.rotate(track + mv.mapOrientation, x, y)
+                arrow.rewind()
+                arrow.moveTo(x, y - 12 * d); arrow.lineTo(x + 8 * d, y + 9 * d); arrow.lineTo(x, y + 4 * d); arrow.lineTo(x - 8 * d, y + 9 * d); arrow.close()
+                c.drawPath(arrow, line); fill.color = col; c.drawPath(arrow, fill)
+                c.restore()
+            } else {
+                c.drawCircle(x, y, 7 * d, line); fill.color = col; c.drawCircle(x, y, 7 * d, fill)
+            }
+            val h = u.altOf(t.target.aboveM).roundToInt()
+            val label = (if (h >= 0) "+" else "\u2212") + kotlin.math.abs(h)
+            val w = text.measureText(label)
+            fill.color = android.graphics.Color.argb(225, 255, 255, 255)
+            c.drawRoundRect(x + 11 * d, y - 9 * d, x + 19 * d + w, y + 8 * d, 5 * d, 5 * d, fill)
+            text.color = col
+            c.drawText(label, x + 15 * d, y + 4 * d, text)
+        }
+    }
+
     /** Step 12: OpenStreetMap's take-offs and landings. */
     var osmSites: List<com.paraglidingatlas.garud.data.OsmSite> = emptyList()
 
@@ -541,6 +582,9 @@ private class MarksOverlay : Overlay() {
             text.color = Ink.toArgb(); text.textSize = 14 * d; c.drawText(g.name, x + 24 * d, y - 18 * d, text)
         }
 
+        // Step 15: other aircraft, over everything but the glider itself.
+        if (traffic.isNotEmpty()) drawTraffic(c, mv, d)
+
         // The glider: a blue dot with its direction of travel.
         me?.let { m ->
             val q = xy(m.latitude, m.longitude); val x = q.x.toFloat(); val y = q.y.toFloat()
@@ -685,6 +729,12 @@ fun FlightMap(
     // Step 12: OpenStreetMap's sites from the saved area.
     val osmNear by com.paraglidingatlas.garud.data.OsmSiteStore.near.collectAsStateWithLifecycle()
     val osmSites = if (mapPrefs.osmSites) osmNear?.items.orEmpty() else emptyList()
+    // Step 15: aircraft from a carried FLARM or FANET device. The list is aged once a second while a map is open.
+    val trafficNow by com.paraglidingatlas.garud.record.TrafficFeed.now.collectAsStateWithLifecycle()
+    val traffic = if (mapPrefs.traffic) trafficNow.items else emptyList()
+    androidx.compose.runtime.LaunchedEffect(trafficNow.linked) {
+        while (trafficNow.linked) { kotlinx.coroutines.delay(1_000); com.paraglidingatlas.garud.record.TrafficFeed.tick() }
+    }
     val lastRecentre = remember { intArrayOf(-1) }
     DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); radarLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
     Box(modifier) {
@@ -761,6 +811,7 @@ fun FlightMap(
                 overlay.airspaceOff = airOff
                 overlay.cables = cables
                 overlay.osmSites = osmSites
+                overlay.traffic = traffic
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre
                     (marks.me ?: centre)?.let { mv.controller.animateTo(it) }

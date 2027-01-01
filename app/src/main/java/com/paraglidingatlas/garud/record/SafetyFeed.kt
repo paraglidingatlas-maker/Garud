@@ -42,7 +42,7 @@ import com.paraglidingatlas.garud.l10n.tr
  */
 @SuppressLint("StaticFieldLeak") // holds only the application context
 object SafetyFeed {
-    enum class Kind { AIRSPACE, TERRAIN, INFO, CABLE }
+    enum class Kind { AIRSPACE, TERRAIN, INFO, CABLE, TRAFFIC }
 
     /**
      * A warning or note for the status row. [beta] is set on the first note and on the first warning of each
@@ -158,6 +158,8 @@ object SafetyFeed {
         // Step 6
         val cableWarner = com.paraglidingatlas.garud.data.CableWarner()
         var cablesAt: DoubleArray? = null
+        // Step 15
+        val trafficWarner = com.paraglidingatlas.garud.data.TrafficWarner()
 
         fun onEvent(e: FlightEvent) {
             when (e) {
@@ -251,6 +253,19 @@ object SafetyFeed {
                     }
                 }
             } else if (_cables.value != null) _cables.value = null
+
+            // Step 15: the collision alarm of a carried FLARM or FANET device, said and shown as the device gives it.
+            // Garud forecasts nothing itself here. Never quiet on a landing approach.
+            if (p.traffic && !s.demo) {
+                val now = System.currentTimeMillis()
+                TrafficFeed.tick(now)
+                val st = TrafficFeed.now.value.status
+                if (trafficWarner.shouldWarn(st, now) && st != null && flying) {
+                    val line = com.paraglidingatlas.garud.data.Traffic.spoken(st)
+                    if (p.trafficVoice) Speech.say(line, SpeechPriority.EVENT, Speech.SAFETY_KEY + "traffic")
+                    show(line, Kind.TRAFFIC, this)
+                }
+            }
 
             // Step 7: live wind stations. Asked for about every five minutes with signal (not in low-power mode, not in
             // a simulated flight); the nearest fresh one is read out at most every ten minutes when the pilot wants it.

@@ -70,9 +70,11 @@ fun ExtVarioScreen(onBack: () -> Unit) {
         if (ask.granted) action() else { pending = action; ask.ask() }
     }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(500) } }
+    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); com.paraglidingatlas.garud.record.TrafficFeed.tick(now); delay(500) } }
+    val traffic by com.paraglidingatlas.garud.record.TrafficFeed.now.collectAsStateWithLifecycle()
 
     ExtVarioContent(
+        traffic = if (prefs.traffic) traffic else com.paraglidingatlas.garud.data.TrafficNow(),
         prefs = prefs, state = state, found = found, live = live, fresh = live.atMs != 0L && now - live.atMs < ExtVario.FRESH_MS,
         notice = notice, onBack = onBack,
         onSearch = { withPermission { ExtVario.search(context) } },
@@ -100,6 +102,7 @@ fun ExtVarioContent(
     live: VarioLive,
     fresh: Boolean,
     notice: String? = null,
+    traffic: com.paraglidingatlas.garud.data.TrafficNow = com.paraglidingatlas.garud.data.TrafficNow(),
     onBack: () -> Unit = {},
     onSearch: () -> Unit = {},
     onStopSearch: () -> Unit = {},
@@ -121,7 +124,7 @@ fun ExtVarioContent(
 
         val (title, sub, dot) = when (state) {
             is VarioLinkState.Connected ->
-                Triple(state.name, if (fresh) tr("Connected · climb and pressure from the vario") else tr("Connected, waiting for data"), if (fresh) c.ok else c.warn)
+                Triple(state.name, if (fresh) tr("Connected · climb and pressure from the vario") else if (traffic.linked) tr("Connected · traffic only, climb from the phone") else tr("Connected, waiting for data"), if (fresh || traffic.linked) c.ok else c.warn)
             is VarioLinkState.Connecting -> Triple(state.name, tr("Connecting"), c.warn)
             is VarioLinkState.Searching -> Triple(tr("Looking for varios"), tr("Turn the vario on, in Bluetooth mode"), c.warn)
             is VarioLinkState.Problem -> Triple(tr("Not connected"), state.message, c.warn)
@@ -152,6 +155,23 @@ fun ExtVarioContent(
                             live.batteryPct?.let { Kicker(tr("Vario battery {0}%", it), grey) } // review fix: with the vario's readings, not under Climb
                         }
                     }
+                }
+            }
+        }
+
+        // Step 15: a FLARM or FANET device also reports the aircraft it hears.
+        if (traffic.linked) {
+            val st = traffic.status
+            BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Kicker(tr("Traffic from this device"))
+                    Body(tr("Aircraft heard now: {0}", traffic.items.size), c.tx, 15.sp, FontWeight.Bold)
+                    if (st != null) Body(when {
+                        st.gps == 0 -> tr("The device has no GPS fix yet, so it is not transmitting your position")
+                        st.tx -> tr("The device is transmitting your position")
+                        else -> tr("The device is not transmitting")
+                    }, if (st.tx && st.gps > 0) c.tx else c.orange, 13.sp, FontWeight.SemiBold)
+                    Body(tr("Shown on the map and in the \u201cNearest aircraft\u201d box. The device does the radio work, not the phone."), c.mu, 12.sp)
                 }
             }
         }
@@ -195,6 +215,7 @@ fun ExtVarioContent(
                 Body(tr("While the vario is connected, Garud takes its pressure and climb instead of the phone's barometer."), c.tx, 14.sp)
                 Body(tr("If it goes quiet for 3 s the phone takes over, and the flight screen says so."), c.tx, 14.sp)
                 Body(tr("Works with XC Tracer, BlueFly, Skytraxx, Flytec, Openvario and others that send LK8EX1, LXWP0, PRS, XCTRC, POV or PTAS1."), c.mu, 13.sp)
+                Body(tr("A device with FLARM or FANET (Skytraxx, XC Tracer Maxx, SoftRF and others) also reports the aircraft it hears: Garud puts them on the map."), c.mu, 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))

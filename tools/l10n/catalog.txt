@@ -530,6 +530,26 @@ In Garud, open Tour, then My tour report: your flights, your progress and your b
 and you can send me a few words on how it was.
 Kerio View
 Kerio Valley, sample tour
+Aircraft
+Glider
+Tow plane
+Helicopter
+Skydiver
+Drop plane
+Hang glider
+Paraglider
+Plane
+Jet
+Balloon
+Airship
+Drone
+Obstacle
+above
+below
+same height
+Traffic
+{0}, {1} o'clock, {2}
+{0}, {1} o'clock
 No thermals
 Weak
 Moderate
@@ -1115,6 +1135,7 @@ While a real flight is recorded
 Device id
 Add this id in your PureTrack account (Add tracker) so your flights show under your name. 
 Positions go at your live-tracking interval and wait on the phone without signal.
+To be seen on the Open Glider Network too, and in the apps that read it: in your PureTrack account open your map marker, then “Forward data”, and choose OGN.
 PureTrack is the live map retrieve teams and competitions watch. It needs a key for the app, which this build does not have yet.
 At your usual rate a full battery lasts about {0} ({1} flight).
 At your usual rate a full battery lasts about {0} ({1} flights).
@@ -1359,6 +1380,7 @@ Conditions, what went well, what to work on
 Save
 Garud needs Bluetooth permission to find a vario. Allow “Nearby devices” in the phone's app settings.
 Connected · climb and pressure from the vario
+Connected · traffic only, climb from the phone
 Connected, waiting for data
 Connecting
 Looking for varios
@@ -1369,6 +1391,12 @@ Climb
 Pressure
 Pressure altitude
 Vario battery {0}%
+Traffic from this device
+Aircraft heard now: {0}
+The device has no GPS fix yet, so it is not transmitting your position
+The device is transmitting your position
+The device is not transmitting
+Shown on the map and in the “Nearest aircraft” box. The device does the radio work, not the phone.
 Demo mode is on: a simulated flight uses its own invented climb, not the vario.
 Disconnect
 Stop searching
@@ -1385,6 +1413,7 @@ What it does
 While the vario is connected, Garud takes its pressure and climb instead of the phone's barometer.
 If it goes quiet for 3 s the phone takes over, and the flight screen says so.
 Works with XC Tracer, BlueFly, Skytraxx, Flytec, Openvario and others that send LK8EX1, LXWP0, PRS, XCTRC, POV or PTAS1.
+A device with FLARM or FANET (Skytraxx, XC Tracer Maxx, SoftRF and others) also reports the aircraft it hears: Garud puts them on the map.
 {0} connected
 Connecting to {0}
 Searching
@@ -1531,8 +1560,6 @@ It shows your last circles from above with the drift taken out, coloured by clim
 The climb number is never covered.
 estimate
 no strap
-above
-below
 no goal set
 no progress
 above goal
@@ -1575,6 +1602,10 @@ no estimate
 over end of speed
 short of end of speed
 of the speed section
+no FLARM or FANET device
+nobody heard
+direction unknown
+{0} o'clock
 start {0}
 until {0}
 from {0} at {1} {2}
@@ -2498,6 +2529,11 @@ Airspace and terrain
 Cables and power lines
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.
+Aircraft nearby, from your FLARM or FANET device
+On the map and as the “Nearest aircraft” box, when the vario or tracker you connected over Bluetooth reports them
+Say the device's collision alarm
+“Traffic, 2 o'clock, above” when the device itself raises an alarm
+The device does the radio work: it is what makes you visible to others and hears them. A phone cannot. Garud only shows what the device reports, so an aircraft without FLARM or FANET is not shown: keep looking.
 Take-offs and landings from OpenStreetMap
 On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area
 Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.
@@ -3187,6 +3223,7 @@ Speed needed to the start
 Height at end of speed
 Speed section flown
 Task summary
+Nearest aircraft
 My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n
 Faster
 Slower

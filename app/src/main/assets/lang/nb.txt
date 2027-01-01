@@ -3212,3 +3212,40 @@ Speed section flown	Fartsetappe fløyet
 Task summary	Oppgaveoversikt
 WGS84	WGS84
 FAI sphere	FAI-kule
+Aircraft	Luftfartøy
+Glider	Seilfly
+Tow plane	Slepefly
+Helicopter	Helikopter
+Skydiver	Fallskjermhopper
+Drop plane	Hoppfly
+Hang glider	Hangglider
+Paraglider	Paraglider
+Plane	Fly
+Jet	Jetfly
+Balloon	Ballong
+Airship	Luftskip
+Drone	Drone
+Obstacle	Hinder
+same height	samme høyde
+Traffic	Trafikk
+{0}, {1} o'clock, {2}	{0}, klokka {1}, {2}
+{0}, {1} o'clock	{0}, klokka {1}
+Connected · traffic only, climb from the phone	Tilkoblet · bare trafikk, stig fra telefonen
+Traffic from this device	Trafikk fra denne enheten
+Aircraft heard now: {0}	Luftfartøy som høres nå: {0}
+The device has no GPS fix yet, so it is not transmitting your position	Enheten har ingen GPS-posisjon ennå, så den sender ikke posisjonen din
+The device is transmitting your position	Enheten sender posisjonen din
+The device is not transmitting	Enheten sender ikke
+Shown on the map and in the “Nearest aircraft” box. The device does the radio work, not the phone.	Vises på kartet og i feltet «Nærmeste luftfartøy». Enheten gjør radiojobben, ikke telefonen.
+A device with FLARM or FANET (Skytraxx, XC Tracer Maxx, SoftRF and others) also reports the aircraft it hears: Garud puts them on the map.	En enhet med FLARM eller FANET (Skytraxx, XC Tracer Maxx, SoftRF og andre) melder også luftfartøyene den hører: Garud legger dem på kartet.
+no FLARM or FANET device	ingen FLARM- eller FANET-enhet
+nobody heard	ingen høres
+direction unknown	ukjent retning
+{0} o'clock	klokka {0}
+Aircraft nearby, from your FLARM or FANET device	Luftfartøy i nærheten, fra FLARM- eller FANET-enheten din
+On the map and as the “Nearest aircraft” box, when the vario or tracker you connected over Bluetooth reports them	På kartet og som feltet «Nærmeste luftfartøy», når varioen eller trackeren du har koblet til over Bluetooth melder dem
+Say the device's collision alarm	Si enhetens kollisjonsalarm
+“Traffic, 2 o'clock, above” when the device itself raises an alarm	«Trafikk, klokka 2, over» når enheten selv gir alarm
+The device does the radio work: it is what makes you visible to others and hears them. A phone cannot. Garud only shows what the device reports, so an aircraft without FLARM or FANET is not shown: keep looking.	Enheten gjør radiojobben: det er den som gjør deg synlig for andre og hører dem. En telefon kan ikke det. Garud viser bare det enheten melder, så et luftfartøy uten FLARM eller FANET vises ikke: fortsett å se deg rundt.
+Nearest aircraft	Nærmeste luftfartøy
+To be seen on the Open Glider Network too, and in the apps that read it: in your PureTrack account open your map marker, then “Forward data”, and choose OGN.	For å bli sett på Open Glider Network også, og i appene som leser det: åpne kartmarkøren din i PureTrack-kontoen, deretter «Forward data», og velg OGN.
