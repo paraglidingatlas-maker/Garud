@@ -29,11 +29,15 @@ object SampleSchool : SchoolApi {
 
     /** The sample pilots' readiness of today; the fourth has not done a check. */
     fun ready(pilotId: String, nowMs: Long): PilotReady? = when (pilotId.removePrefix(TourSample.ID_PREFIX)) {
-        "1" -> PilotReady(82, tr("All parts as usual. Fly your plan."), nowMs - 3 * 3_600_000L)
-        "2" -> PilotReady(58, tr("Sleep was short: keep the first flight simple."), nowMs - 2 * 3_600_000L)
-        "3" -> PilotReady(71, tr("Reactions a little slower than usual."), nowMs - 4 * 3_600_000L)
+        "1" -> PilotReady(82, tr("All parts as usual. Fly your plan."), earlierToday(nowMs, 3))
+        "2" -> PilotReady(58, tr("Sleep was short: keep the first flight simple."), earlierToday(nowMs, 2))
+        "3" -> PilotReady(71, tr("Reactions a little slower than usual."), earlierToday(nowMs, 4))
         else -> null
     }
+
+    /** [hours] ago, but never yesterday: just after midnight the sample pilots have still done today's check. */
+    private fun earlierToday(nowMs: Long, hours: Int): Long =
+        (nowMs - hours * 3_600_000L).takeIf { School.sameDay(it, nowMs) } ?: nowMs
 
     private fun seed() {
         if (seeded) return

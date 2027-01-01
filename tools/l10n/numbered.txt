@@ -3144,3 +3144,19 @@ flights
 Progress · {0} trophy
 Progress · {0} trophies
 points
+slow
+head
+tail
+from left
+from right
+track
+{0} ground
+Airspeed after a few turns
+SLOW · air {0} est.
+Fly {0} · air {1}
+Air {0} est.
+wind {0} {1} from {2}
+airspeed about {0}
+Ring
+Wind and direction ring
+Speed dial

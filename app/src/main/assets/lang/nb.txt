@@ -3022,3 +3022,16 @@ Add demo flights	Legg til demoflyturer
 Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.	Ekte flyturer av {0} ({1}), 2020 til 2026, med oppdiktet puls. Merket Eksempel i loggboken; de teller aldri for troféene dine og kopieres aldri til skyen. Omtrent 40 MB.
 The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.	Loggboken har allerede demoflyturer: ekte flyturer av {0} ({1}), merket Eksempel, med oppdiktet puls. Fjern dem i Innstillinger, Demo.
 Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.	Flyturer merket Eksempel er demoflyturer: ekte flyturer av {0} ({1}), og enhver simulert flytur du har tatt opp. Skjul dem med knappen over, eller fjern dem i Innstillinger, Demo.
+slow	sakte
+tail	medvind
+from left	fra venstre
+from right	fra høyre
+{0} ground	{0} over bakken
+Airspeed after a few turns	Luftfart etter noen svinger
+SLOW · air {0} est.	SAKTE · luft ca. {0}
+Fly {0} · air {1}	Fly {0} · luft {1}
+Air {0} est.	Luft ca. {0}
+wind {0} {1} from {2}	vind {0} {1} fra {2}
+airspeed about {0}	luftfart omtrent {0}
+Wind and direction ring	Vind- og retningsring
+Speed dial	Fartsskive

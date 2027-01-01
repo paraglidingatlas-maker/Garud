@@ -1041,6 +1041,40 @@ his page: https://claude.ai/artifact/KaKrdvksmm9HddcqPpRHTg (rebuild from the fi
   folder are imported and the debrief offered; pulse out if the link allows), tests, build, send the file, checklist.
   Tell him plainly if (b) is not possible. Then step 2. Chat 27 sits at the chain limit (depth 8 of 8): for chat 28
   give him the link and steps as `CLAUDE.md` says.
+**Chat 27, 31 Dec 2026 to 1 Jan 2027 (one chat, medium effort):**
+- **Step 1 as planned was built, then stopped by the owner.** XCTrack's manual (1.0.10) says: its Tracklogs folder is
+  offered to other apps through the phone's file picker (pick once, read for good); a "UDP server" sensor on port
+  10110 takes `$XCTOD,value` lines for its "External data display" box; it cannot start another app on landing.
+  Built on that: folder pick-up with the pulse joined to the flight, pulse out over UDP, a small companion service,
+  a "Fly with XCTrack" screen, five languages, 9 tests. **Parked on branch `claude/xctrack-link`, not on main.**
+- **Owner, 1 Jan 2027: "we're replacing XCTrack".** Not a copy and not a helper: the best and most useful features
+  of every app in one instrument. Long aim: Garud on dedicated hardware pilots can buy (like SeeYou Navigator on the
+  Oudie), with the free app beside it. So: nothing that shows Garud's data inside XCTrack. My advice, not yet
+  answered by him: keep only the flight pick-up from that branch as a "move over from XCTrack" tool (drop
+  `XctPulse`, `XctLinkService`, parts 2 and 3 of the screen). Ask once; do not merge the branch without his word.
+- **He pointed out that the compass existed already** in the design made from the Orca sailing display he sent
+  (chat 14). It had stayed a mockup and the gap list counted "compass" as missing. **Lesson: before listing a gap,
+  check `docs/design/` for his own designs.** Still only mockups: the six colour looks (he had not picked), the
+  sport-watch style, the smaller Orca ideas (trend line behind big numbers, start animation, instruments beside the
+  map sideways). Ideas A, B, D stay parked.
+- **Built, build 0.1.119: the wind and direction ring and the speed dial as boxes** for the custom flight pages
+  (`BoxValue.RING`, `BoxValue.SPEED_DIAL`; drawing in `ui/InstrumentBoxes.kt`, rules in `data/Instruments.kt`,
+  `InstrumentsTest`). His word: "keep them applicable to current design and apply the visual appeal accordingly", so
+  they use today's look (dark hero tile, Inter Tight, the app's green, orange, sky, pink; a soft glow on the disc in
+  lift and strong sink), not the six palettes. Ring: track up, N in pink, yellow wind marker with speed and
+  head / tail / from left / from right in the corner, track in degrees in the other corner, T take-off, G goal or next
+  turnpoint, climb and 30 s average in the middle. Dial: 20 blocks of ground speed to 70 km/h, airspeed estimate
+  pointer, wind arc between the two, trim tick and trim-to-full-bar band from the polar, speed-to-fly diamond,
+  "Fly N · air N"; the tile turns orange with "SLOW" when the airspeed estimate is under 24 km/h in the air (a cue
+  only, never on the ground, never from ground speed alone). Added as a whole row two rows high when the page has
+  room; they shrink to half a row. Checked as pictures in light and dark. **Not checked on a phone or in flight.**
+  Not done: the dial on the Glide page in place of the two tiles (the chat-14 proposal); say so when he asks.
+- Build tools this chat: SDK into `/opt/android`; the mirror init script must put the mirror **first**
+  (`r.remove(m); r.addFirst(m)`) or Maven Central answers 429.
+- **Next (chat 28, which the owner must start: chain limit):** his phone report on 0.1.119 and his answer on the
+  parked pick-up; then the plain boxes of step 3 (sunset, highest point, thermal gain, wind by height, height
+  graph, side view, turnpoint arrival), then step 2 sound.
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

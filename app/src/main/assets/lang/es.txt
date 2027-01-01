@@ -3041,3 +3041,17 @@ Add demo flights	Añadir vuelos de demostración
 Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.	Vuelos reales de {0} ({1}), de 2020 a 2026, con una frecuencia cardíaca inventada. Marcados como Ejemplo en el libro; nunca cuentan para tus trofeos y nunca se copian a la nube. Unos 40 MB.
 The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.	El libro ya tiene vuelos de demostración: vuelos reales de {0} ({1}), marcados como Ejemplo, con una frecuencia cardíaca inventada. Quítalos en Ajustes, Demo.
 Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.	Los vuelos marcados como Ejemplo son vuelos de demostración: vuelos reales de {0} ({1}) y cualquier vuelo simulado que hayas grabado. Ocúltalos con el botón de arriba, o quítalos en Ajustes, Demo.
+slow	lento
+tail	de cola
+from left	de la izquierda
+from right	de la derecha
+{0} ground	{0} suelo
+Airspeed after a few turns	Velocidad aire tras unos giros
+SLOW · air {0} est.	LENTO · aire aprox. {0}
+Fly {0} · air {1}	Vuela a {0} · aire {1}
+Air {0} est.	Aire aprox. {0}
+wind {0} {1} from {2}	viento {0} {1} del {2}
+airspeed about {0}	velocidad aire aprox. {0}
+Ring	Anillo
+Wind and direction ring	Anillo de viento y dirección
+Speed dial	Dial de velocidad

@@ -62,7 +62,13 @@ enum class BoxValue(val id: String, val label: String) {
     GOAL_GLIDE("goalglide", tr("Glide needed to goal")),
     TASK_SPEED("taskspeed", tr("Task speed")),
     LAST_THERMAL("lastclimb", tr("Last thermal")),
-    AIRSPACE("airspace", tr("Nearest airspace"));
+    AIRSPACE("airspace", tr("Nearest airspace")),
+    // The owner's two instruments (designs of chat 14): drawn, not a number. Best as a whole row, two rows high.
+    RING("ring", tr("Wind and direction ring")),
+    SPEED_DIAL("dial", tr("Speed dial"));
+
+    /** A drawn instrument, which wants room: added as a whole row, two rows high. */
+    val drawn: Boolean get() = this == RING || this == SPEED_DIAL
 
     companion object {
         fun ofId(id: String): BoxValue? = entries.firstOrNull { it.id == id }
@@ -277,7 +283,9 @@ object PageGrid {
     /** The box to add: the usual size when it fits, else the smallest that does, else null. */
     fun toAdd(boxes: List<PageBox>, value: BoxValue): PageBox? {
         val n = PageBox(value)
-        return listOf(n, n.sized(height = PageBox.SHORT), n.sized(span = 2, height = PageBox.SHORT)).firstOrNull { fits(boxes + it) }
+        // A drawn instrument takes the room it needs when the page has it: a whole row, two rows high.
+        val big = if (value.drawn) listOf(n.sized(span = 6, height = PageBox.TALL), n.sized(span = 6)) else emptyList()
+        return (big + listOf(n, n.sized(height = PageBox.SHORT), n.sized(span = 2, height = PageBox.SHORT))).firstOrNull { fits(boxes + it) }
     }
 }
 

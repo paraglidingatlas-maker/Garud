@@ -403,7 +403,7 @@ fun LiveContent(
                 PAGE_VARIO -> VarioPage(live, trends, glove)
                 else -> {
                     val p = com.paraglidingatlas.garud.data.FlightPage.ofCode(id) ?: com.paraglidingatlas.garud.data.FlightPage.CUSTOM1
-                    CustomPage(pagesSetup.boxesOf(p), rememberBoxInputs(live, trends, nav, task, elapsedS, trimSink), glove)
+                    CustomPage(pagesSetup.boxesOf(p), rememberBoxInputs(live, trends, nav, task, elapsedS, trimSink, stf), glove)
                 }
             }
         }

@@ -1,6 +1,6 @@
 # Garud strategy overview
 
-Last updated: 31 December 2026, chat 26. This is the standing overview. Every chat reads it at the start and
+Last updated: 1 January 2027, chat 27. This is the standing overview. Every chat reads it at the start and
 updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 
 ## The aim
@@ -8,11 +8,20 @@ updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://cla
 **One app a pilot can use for everything, so they do not need the others.** Before the flight: should I fly. In the
 air: a full instrument. After: the debrief, the logbook and progress. Free.
 
+**Not a copy of XCTrack** (owner, 1 January 2027). Garud takes the best and most useful features of every app on the
+market and joins them in one, so it is the only flight instrument worth downloading. A feature is built because
+pilots use it, not because a rival lists it.
+
+**The long aim: Garud on its own instrument** (owner, 1 January 2027). Like SeeYou Navigator on the Oudie: a
+dedicated device pilots can buy, with the free app for those who want it free. What this asks of the app from now
+on: it must work sideways, with buttons instead of touch, and be readable in full sun. Such devices run Android, so
+the same app can run on them.
+
 ## How we get there
 
 1. **New pilots first.** They have no habit yet. The simple "starter" Garud must be the easiest instrument there is.
-2. **Experienced pilots through the side door.** Garud works with XCTrack, so they keep it and still get Garud's
-   debrief and pulse. They try flying with Garud once they trust it.
+2. **Experienced pilots by being better.** They switch when Garud has what they use every flight, looks better and
+   gives them what no other app does (pulse, debrief, progress). Garud brings their old flights over for them.
 3. **Close the gaps in the order pilots feel them,** not in the order rivals list them.
 4. **Proof alongside, never after.** Each build is checked on the owner's phone; real flights as soon as weather
    allows. An untested feature counts as not done.
@@ -21,7 +30,7 @@ air: a full instrument. After: the debrief, the logbook and progress. Free.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.113 |
+| Latest build | 0.1.119: the wind and direction ring and the speed dial as boxes |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -35,9 +44,9 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 
 | # | Step | What the pilot gets | State |
 |---|---|---|---|
-| 1 | **Work with XCTrack** | Garud picks up XCTrack's flight after landing and opens the debrief. Garud's pulse shown as a box inside XCTrack, if XCTrack's link allows it | Next |
-| 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | To do |
-| 3 | **More boxes** | The 20 missing boxes: compass, sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | To do |
+| 1 | **Move over from XCTrack** | Garud brings in XCTrack's flights by itself, so a pilot's history comes along. (Pulse shown inside XCTrack is dropped: it helps pilots stay with XCTrack) | Parked: written and tested on a side branch, waits for the owner's word |
+| 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | To do, after the boxes |
+| 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Started: ring and dial built (0.1.119), not yet seen on the phone. Plain boxes next |
 | 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | To do |
 | 5 | **Airspace you can trust** | Switch one airspace off for today, load your own airspace file, notice before an airspace goes active (where the data exists) | To do |
 | 6 | **Cables and power lines** | A warning when one is ahead | To do; data source to find |
@@ -62,7 +71,7 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 
 | # | What | State |
 |---|---|---|
-| A | Install the latest build and go through the ground checklist | Open |
+| A | Install the latest build and go through the ground checklist (0.1.119: add the ring and the dial to a page) | Open |
 | B | Buy a chest strap (Polar H10 or H9) | Open |
 | C | A walk and a car drive with Garud recording, then the first real flight beside the MipFly | Open |
 | D | Choose the Play account: through the ENK or personal | Open |
@@ -76,9 +85,12 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 - Speedflying and paramotor are out.
 - One chat at a time, medium effort, no multi-agent runs unless the owner asks.
 - Builds are sent as a file in the chat.
+- Garud replaces XCTrack; it does not serve it. No pulse or other Garud data shown inside XCTrack (1 January 2027).
+- The owner's own designs (ring, speed dial, colour looks, sport-watch style: `docs/design/flight-mockup/`) come before plain copies of other apps' boxes.
 
 ## Change log
 
 | Date | Chat | Change |
 |---|---|---|
 | 31 Dec 2026 | 26 | Overview started. Aim set by the owner: one app that replaces the others. Review had advised a feature freeze; the owner chose to start closing the gaps, with phone checks alongside. Steps 1 to 13 set |
+| 1 Jan 2027 | 27 | Owner: the aim is to replace XCTrack with the best of every app, not to copy it or work beside it; long aim is Garud on its own device plus the free app. Step 1 changed to "move over from XCTrack" and parked (pulse inside XCTrack dropped). Step 3, boxes, moved to the front and started with his ring and speed dial, which had only been mockups since chat 14 |

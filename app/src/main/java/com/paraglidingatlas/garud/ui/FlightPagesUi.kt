@@ -48,6 +48,11 @@ import com.paraglidingatlas.garud.data.PageBox
 import com.paraglidingatlas.garud.data.PageGrid
 import com.paraglidingatlas.garud.data.Wind
 import com.paraglidingatlas.garud.data.compass
+import com.paraglidingatlas.garud.data.FlightPhase
+import com.paraglidingatlas.garud.data.Polar
+import com.paraglidingatlas.garud.data.RingMaths
+import com.paraglidingatlas.garud.data.StfMaths
+import com.paraglidingatlas.garud.data.WindEstimator
 import com.paraglidingatlas.garud.record.LiveState
 import com.paraglidingatlas.garud.record.TaskLive
 import com.paraglidingatlas.garud.record.XcWatch
@@ -113,7 +118,18 @@ class BoxInputs(
     val lastThermal: Double? = null,
     val airspaceName: String? = null,
     /** Metres to the nearest saved airspace's edge, 0 inside it (sideways only: height is not looked at). */
-    val airspaceDistM: Double? = null
+    val airspaceDistM: Double? = null,
+    // The ring and the speed dial.
+    /** The track over the ground, degrees; null before the glider has moved. */
+    val trackDeg: Double? = null,
+    val takeoffBrg: Double? = null,
+    /** Bearing to the next turnpoint of a task, else to the goal. */
+    val goalBrg: Double? = null,
+    val flying: Boolean = false,
+    /** Airspeed to fly now, km/h; null while circling or without a wind. */
+    val stfKmh: Double? = null,
+    val trimKmh: Double = Polar.GENERIC.trimKmh,
+    val fullBarKmh: Double = Polar.GENERIC.maxKmh
 ) {
     companion object {
         /** Sample numbers for the preview in the flight pages setup. */
@@ -125,7 +141,8 @@ class BoxInputs(
             battery = BatteryNow(64, false, 4.2), altimeter = tr("Auto"),
             backName = "take-off", backDistM = 2_400.0, backReach = Glide.Reach.EASY,
             hasTask = true, gateInMs = 0, sinceStartS = 2_715, essDistM = 14_200.0, taskLeftM = 18_700.0, goalNeeded = 9.6,
-            taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = tr("Sample airspace"), airspaceDistM = 3_400.0
+            taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = tr("Sample airspace"), airspaceDistM = 3_400.0,
+            trackDeg = 20.0, takeoffBrg = 200.0, goalBrg = 60.0, flying = true, stfKmh = 42.0
         )
     }
 }
@@ -198,6 +215,9 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             i.airspaceDistM <= 0.0 -> BoxText(tr("Inside"), "", listOfNotNull(i.airspaceName, tr("check height")).joinToString(" · "), BoxTone.WARN)
             else -> BoxText(u.dist(i.airspaceDistM), u.dist, i.airspaceName, if (i.airspaceDistM < 1_000) BoxTone.WARN else BoxTone.NORMAL)
         }
+        // The two drawn instruments: this is what a screen reader hears.
+        BoxValue.RING -> BoxText(u.climb(i.climb), u.climb, i.wind?.let { tr("wind {0} {1} from {2}", u.speed(it.speed), u.speed, compass(it.fromDeg)) }, toneOf(i.climb))
+        BoxValue.SPEED_DIAL -> BoxText(u.speed(i.speedMs.toDouble()), u.speed, i.airspeedMs?.let { tr("airspeed about {0}", u.speed(it)) })
         BoxValue.WAY_BACK -> {
             val to = i.backName ?: "take-off"
             val verdict = when (i.backReach) {
@@ -223,7 +243,7 @@ fun hoursLeft(h: Double): String {
 
 /** The box inputs from the live flight. */
 @Composable
-internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskLive?, elapsedS: Long, trimSink: Double): BoxInputs {
+internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskLive?, elapsedS: Long, trimSink: Double, stf: StfSetup = StfSetup()): BoxInputs {
     val battery by BatteryWatch.state.collectAsStateWithLifecycle()
     val xc by XcWatch.live.collectAsStateWithLifecycle()
     val agl = LocalSafety.current.aglM
@@ -263,7 +283,16 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         hasTask = status != null, gateInMs = status?.gateInMs, sinceStartS = sinceStart, inGoal = status?.madeGoal == true,
         essDistM = essDist, taskLeftM = status?.leftM?.takeIf { next != null }, goalNeeded = task?.glide?.needed,
         taskSpeedMs = taskSpeed, lastThermal = live.lastThermalClimb,
-        airspaceName = nearest?.first, airspaceDistM = nearest?.second
+        airspaceName = nearest?.first, airspaceDistM = nearest?.second,
+        trackDeg = RingMaths.lastTrack(t.track),
+        takeoffBrg = if (live.hasFix && live.takeoffLat != null && live.takeoffLon != null)
+            WindEstimator.bearing(live.lat, live.lon, live.takeoffLat, live.takeoffLon) else null,
+        goalBrg = if (!live.hasFix) null else (next?.let { status.task.points.getOrNull(it)?.place } ?: nav.goal)
+            ?.let { WindEstimator.bearing(live.lat, live.lon, it.lat, it.lon) },
+        flying = live.hasFix && live.phase != FlightPhase.ON_GROUND,
+        stfKmh = if (live.hasFix && live.phase == FlightPhase.GLIDING)
+            StfMaths.now(stf.polar, StfMaths.mcFor(stf.mcSetting, stf.lastThermalClimb), live.wind, t.speed, t.track, t.climb)?.targetKmh else null,
+        trimKmh = stf.polar.trimKmh, fullBarKmh = stf.polar.maxKmh
     )
 }
 
@@ -375,7 +404,8 @@ internal fun CustomPage(boxes: List<PageBox>, inputs: BoxInputs, glove: Boolean,
                     Row(Modifier.fillMaxWidth().weight(ru.toFloat()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         r.forEachIndexed { k, b ->
                             val i = rowIndex[ri][k]
-                            BoxTile(b, boxText(b.value, inputs, LocalUnits.current), glove, i == selected,
+                            if (b.value.drawn) InstrumentTile(b, inputs, i == selected, Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
+                            else BoxTile(b, boxText(b.value, inputs, LocalUnits.current), glove, i == selected,
                                 Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
                         }
                         val free = PageGrid.COLUMNS - r.sumOf { it.span }
@@ -557,6 +587,8 @@ internal object BoxSizing {
         BoxValue.TASK_SPEED -> tr("Task")
         BoxValue.LAST_THERMAL -> tr("Last")
         BoxValue.AIRSPACE -> tr("Airsp.")
+        BoxValue.RING -> tr("Ring")
+        BoxValue.SPEED_DIAL -> tr("Speed")
         else -> v.label
     }
 

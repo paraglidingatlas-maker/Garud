@@ -3024,3 +3024,16 @@ Add demo flights	Demoflüge hinzufügen
 Real flights by {0} ({1}), 2020 to 2026, with an invented heart rate. Marked Sample in the logbook; they never count for your trophies and are never copied to the cloud. About 40 MB.	Echte Flüge von {0} ({1}), 2020 bis 2026, mit erfundenem Puls. Im Flugbuch als Beispiel markiert; sie zählen nie für deine Trophäen und werden nie in die Cloud kopiert. Etwa 40 MB.
 The logbook already holds demo flights: real flights by {0} ({1}), marked Sample, with an invented heart rate. Remove them in Settings, Demo.	Im Flugbuch liegen schon Demoflüge: echte Flüge von {0} ({1}), als Beispiel markiert, mit erfundenem Puls. Entferne sie in Einstellungen, Demo.
 Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.	Als Beispiel markierte Flüge sind Demoflüge: echte Flüge von {0} ({1}) und jeder simulierte Flug, den du aufgezeichnet hast. Blende sie mit dem Chip oben aus oder entferne sie in Einstellungen, Demo.
+slow	langsam
+tail	Rückenwind
+from left	von links
+from right	von rechts
+{0} ground	{0} über Grund
+Airspeed after a few turns	Fahrt nach ein paar Kreisen
+SLOW · air {0} est.	LANGSAM · Fahrt ca. {0}
+Fly {0} · air {1}	Flieg {0} · Fahrt {1}
+Air {0} est.	Fahrt ca. {0}
+wind {0} {1} from {2}	Wind {0} {1} aus {2}
+airspeed about {0}	Fahrt etwa {0}
+Wind and direction ring	Wind- und Richtungsring
+Speed dial	Tachoscheibe
