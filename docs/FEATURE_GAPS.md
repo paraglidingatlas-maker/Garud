@@ -4,6 +4,26 @@
 lacks, with XCTrack weighed heavily. XCTrack was read from its own manual today (version 1.0.10 of 21 December
 2026; "XCTrack 1.0" came out on 15 December). Garud was read from its code. Sources are at the end.
 
+## Recount, 1 January 2027 (chat 31)
+
+The list below is as written on 31 December 2026. Since then (builds 0.1.119 to 0.1.136, none checked on a phone):
+
+- **Built (17):** airspace switch-off, own file and "goes active soon"; cables and power lines; kk7 hotspots; rain
+  radar; a wider saved map (60 km); 13 more boxes (40 now); automatic actions; vario sounds and the near-thermal
+  tone; last thermals on the map; FAI sectors and "close the triangle"; remote buttons; tandem flag; live wind
+  stations, also spoken; landing fields in reach; sites from OpenStreetMap with "flyable for you" and the alert;
+  "landed safe / need a ride"; photos on the track.
+- **Left to build (3):** the faster vario (needs real flights); about 8 small boxes (air pressure setting, triangle
+  potential, task summary, free text, camera and call buttons, speed needed to the start, speed section done); a
+  site database beyond OpenStreetMap (Paragliding Earth, when it is back).
+- **Waiting on others or large (10):** signed flight file, pilots nearby and messages, task extras (elevated goal,
+  cloud code), 3D replay and video, an assistant, compare with others, watch, hike and fly, iPhone, valley winds
+  and lee zones.
+- **Left out on purpose (about 10):** free-form layout, e-ink, more map styles and SkySight, tone editor, USB and
+  network connections, other aircraft, social feed, voice chat, FLARM and FANET, own hardware (now the long aim).
+- **Dropped:** the two XCTrack links (owner, 1 January 2027).
+- **Still the real gap:** maturity. XCTrack has ten years of flights; Garud has none.
+
 ## The short answer
 
 **You are right: there are still real gaps, about 40 of them.** Roughly a third are things a pilot coming from

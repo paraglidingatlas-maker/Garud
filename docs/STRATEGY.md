@@ -1,6 +1,6 @@
 # Garud strategy overview
 
-Last updated: 1 January 2027, chat 30. This is the standing overview. Every chat reads it at the start and
+Last updated: 1 January 2027, chat 31. This is the standing overview. Every chat reads it at the start and
 updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 
 ## The aim
@@ -31,7 +31,7 @@ the same app can run on them.
 | Area | State |
 |---|---|
 | Latest build | 0.1.136: "Tell me when it turns good" for a site, wind against the take-off, Health Connect's stable version. 0.1.135: take-offs and landings from OpenStreetMap. 0.1.133: live wind stations, rain radar, a wider saved map. 0.1.132: cables and power lines on the map and "Cable ahead". 0.1.130: built for Android 16, no new features. 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
-| Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
+| Features against XCTrack | Recounted 1 January 2027 (chat 31): of the about 40 gaps, 17 are built (none checked on the phone), 3 are left to build (faster vario, about 8 small boxes, sites beyond OpenStreetMap), 10 wait on others or are large, about 10 are left out on purpose. List in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84. From 0.1.136 the build server starts every build on a virtual phone (Android 15) and checks that it opens and survives a screen rebuild: that catches a build that does not start, nothing more |
 | Play Store readiness | About half: built for Android 16 (0.1.130); privacy policy and store page drafted in `docs/release/`. Still open: Play account, release key, screenshots, email sender, the forms (list in `docs/STRATEGY_REVIEW.md`) |
@@ -114,3 +114,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 30 | Step 12 not started: Paragliding Earth's site and data service are down for maintenance. Owner step H added |
 | 1 Jan 2027 | 30 | Owner: use OpenStreetMap now for step 12. Built in part (0.1.135): sites on the map, in "Flyable for you" and as landing fields. The saved-site alert is left for later |
 | 1 Jan 2027 | 30 | Owner: build the saved-site alert and whatever else needs no input. Built (0.1.136): the alert, wind against the take-off in "Flyable for you", Health Connect 1.1.0, and a start-up test on a virtual phone with every change |
+| 1 Jan 2027 | 31 | Owner asked for the XCTrack comparison to be checked. Recount: 17 gaps built, 3 left to build, 10 waiting or large, about 10 left out. No step changed |
