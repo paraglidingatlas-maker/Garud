@@ -30,11 +30,11 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.130: built for Android 16, no new features. 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
-| Play Store readiness | About a third (list in `docs/STRATEGY_REVIEW.md`) |
+| Play Store readiness | About half: built for Android 16 (0.1.130); privacy policy and store page drafted in `docs/release/`. Still open: Play account, release key, screenshots, email sender, the forms (list in `docs/STRATEGY_REVIEW.md`) |
 | Pilots using it | None |
 
 ## The steps
@@ -58,8 +58,9 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
-**Running beside the steps (release work):** build for Android 16, tests on a virtual phone with every change,
-privacy policy page, store page, release signing key.
+**Running beside the steps (release work):** build for Android 16 (done, 0.1.130, not yet run on a phone), privacy
+policy and store page (drafts in `docs/release/`, three blanks and one decision for the owner), tests on a virtual
+phone with every change (to do), release signing key (the owner's).
 
 **Later, bigger or not ours alone:** accepted (signed) flight file, pilots nearby and messages, 3D replay and video,
 iPhone, watch app, an assistant you can ask.
@@ -104,3 +105,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 29 | Step 8, landing fields in reach, built (0.1.127) |
 | 1 Jan 2027 | 29 | Step 9, FAI triangle helper, built (0.1.128) |
 | 1 Jan 2027 | 29 | Step 10, small things, built (0.1.129). The live status needed no Supabase change: the service already had the states from the tours |
+| 1 Jan 2027 | 29 | Release work: Garud is built for Android 16 (0.1.130); drafts of the privacy policy and the store page with the Play forms. One decision raised for the owner: whether readiness checks (with Health Connect values) may go into the cloud copy |

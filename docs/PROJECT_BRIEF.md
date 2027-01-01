@@ -1183,6 +1183,21 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
     the first fix and 10 min after the last. The time is the camera's, with its own offset when written, else
     the phone's present time zone. Photos are **not** in the backup zip or the cloud copy.
   - `Step10Test` (5 tests), 968 pass. **Nothing of step 10 has been on a phone.**
+- **Release work, build 0.1.130 (no new features):**
+  - *Android 16:* `compileSdk` and `targetSdk` 36, Android Gradle plugin 8.9.1 (was 8.7.3; Gradle 8.14 as before).
+    968 tests pass, `lintDebug` has no errors (the old `produceState` false alarm is gone with the newer lint).
+    The app was already edge to edge with `systemBarsPadding`, uses Compose back handling, and asks for no body
+    sensor permission, so nothing in the code changed. **Not run on a phone**: on his S26 check that the recording
+    notification, Bluetooth, the back gesture and the screen edges behave as before. On tablets Android 16 no
+    longer honours the portrait lock (phones are unaffected). Health Connect can now move to 1.1.0 stable (its
+    comment in `app/build.gradle.kts` said it waited for this); not done.
+  - *Drafts:* `docs/release/PRIVACY_POLICY.md` (as him, first person; three blanks: date, legal name and address,
+    contact email; data is in Supabase `eu-west-1`, Ireland, read from the project) and `docs/release/STORE_PAGE.md`
+    (name, short and full description, pictures needed, data safety answers, health and foreground-service
+    declarations, what is still needed before a closed test). Nothing submitted anywhere.
+  - **Raised for him, not changed:** with an account and "settings" on, `readiness.json` goes to the cloud; it holds
+    values read from Health Connect. Play's Health Connect rules are strict about that. Safe choice: leave readiness
+    out of the cloud copy. His decision.
 - Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
   files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
 

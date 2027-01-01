@@ -24,12 +24,12 @@ val puretrackKey: String = (findProperty("garud.puretrackKey") as String?)?.trim
 
 android {
     namespace = "com.paraglidingatlas.garud"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.paraglidingatlas.garud"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36 // Android 16 (release work, 1 Jan 2027)
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
         buildConfigField("String", "OPENAIP_API_KEY", "\"$openAipKey\"")
