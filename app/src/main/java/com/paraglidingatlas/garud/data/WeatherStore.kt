@@ -21,7 +21,11 @@ data class WeatherPlace(val name: String, val lat: Double, val lon: Double, val 
 }
 
 /** A forecast as saved: the place it was asked for and when it was downloaded. */
-data class WeatherSaved(val place: WeatherPlace, val fetchedMs: Long, val forecast: WeatherForecast) {
+data class WeatherSaved(
+    val place: WeatherPlace, val fetchedMs: Long, val forecast: WeatherForecast,
+    /** Pack A: the same days from several models, when the second download worked (else null). */
+    val models: ModelSet? = null
+) {
     /** Ground height to work from: the place's own height when known, else the forecast model's. */
     val groundM: Double get() = place.elevM.takeIf { !it.isNaN() } ?: forecast.elevationM
 }
@@ -50,9 +54,12 @@ object WeatherStore {
         val fresh = withContext(Dispatchers.IO) {
             try {
                 val body = download(Weather.url(place.lat, place.lon))
-                val f = Weather.parse(body)
-                val saved = WeatherSaved(place, System.currentTimeMillis(), f)
-                save(context, place, saved.fetchedMs, body)
+                // Pack A: a second, small request for the other models. Its failure never loses the forecast.
+                val modelsBody = try { download(DayAirs.modelsUrl(place.lat, place.lon)) } catch (e: Exception) { null }
+                val models = modelsBody?.let { runCatching { DayAirs.parseModels(it) }.getOrNull() }
+                val f = DayAirs.fill(Weather.parse(body), models)
+                val saved = WeatherSaved(place, System.currentTimeMillis(), f, models)
+                save(context, place, saved.fetchedMs, body, modelsBody.takeIf { models != null })
                 saved
             } catch (e: Exception) { null }
         }
@@ -71,12 +78,13 @@ object WeatherStore {
         } finally { c.disconnect() }
     }
 
-    private fun save(context: Context, place: WeatherPlace, fetchedMs: Long, body: String) {
+    private fun save(context: Context, place: WeatherPlace, fetchedMs: Long, body: String, modelsBody: String? = null) {
         val o = JSONObject()
             .put("fetchedMs", fetchedMs)
             .put("name", place.name).put("lat", place.lat).put("lon", place.lon)
             .put("elev", if (place.elevM.isNaN()) JSONObject.NULL else place.elevM)
             .put("response", body)
+        if (modelsBody != null) o.put("models", modelsBody)
         val f = File(dir(context), "${place.key}.json")
         val tmp = File(f.path + ".tmp")
         tmp.writeText(o.toString())
@@ -89,7 +97,8 @@ object WeatherStore {
         if (!f.exists()) return null
         return try {
             val o = JSONObject(f.readText())
-            WeatherSaved(place, o.getLong("fetchedMs"), Weather.parse(o.getString("response")))
+            val models = o.optString("models", "").takeIf { it.isNotEmpty() }?.let { runCatching { DayAirs.parseModels(it) }.getOrNull() }
+            WeatherSaved(place, o.getLong("fetchedMs"), DayAirs.fill(Weather.parse(o.getString("response")), models), models)
         } catch (e: Exception) { null }
     }
 }

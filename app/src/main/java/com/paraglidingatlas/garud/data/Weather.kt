@@ -21,7 +21,9 @@ data class WeatherHour(
     val boundaryLayerM: Double?,
     val cloudLowPct: Double?,
     val rainProbPct: Double?,
-    val rainMm: Double?
+    val rainMm: Double?,
+    /** Pack A: the lifted index, K (negative means unstable air). Null in older saved forecasts and some models. */
+    val liftedIndex: Double? = null
 ) {
     /** "2026-12-24". */
     val date: String get() = time.substringBefore('T')
@@ -58,8 +60,8 @@ enum class WeatherFlyable(val label: String) { FLYABLE(tr("Looks flyable")), WIN
  * so it runs in unit tests on a saved response.
  */
 object Weather {
-    /** Pressure levels asked for, low to high: about 800 m, 1500 m and 3000 m above sea level. */
-    val LEVELS = listOf(925, 850, 700)
+    /** Pressure levels asked for, low to high: about 800, 1000, 1500, 2000, 3000 and 4200 m above sea level. */
+    val LEVELS = listOf(925, 900, 850, 800, 700, 600)
 
     const val WIND_LIMIT_KMH = 20.0
     const val GUST_LIMIT_KMH = 25.0
@@ -73,7 +75,7 @@ object Weather {
     private val HOURLY = listOf(
         "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
         "temperature_2m", "dew_point_2m", "cape", "boundary_layer_height", "cloud_cover_low",
-        "precipitation_probability", "precipitation"
+        "precipitation_probability", "precipitation", "lifted_index"
     ) + LEVELS.flatMap { listOf("wind_speed_${it}hPa", "wind_direction_${it}hPa", "geopotential_height_${it}hPa") }
 
     /** The forecast request for a point: hourly values for three days, sunrise and sunset, local time, km/h. */
@@ -104,7 +106,7 @@ object Weather {
                 tempC = num(cols["temperature_2m"], i), dewPointC = num(cols["dew_point_2m"], i),
                 capeJkg = num(cols["cape"], i), boundaryLayerM = num(cols["boundary_layer_height"], i),
                 cloudLowPct = num(cols["cloud_cover_low"], i), rainProbPct = num(cols["precipitation_probability"], i),
-                rainMm = num(cols["precipitation"], i)
+                rainMm = num(cols["precipitation"], i), liftedIndex = num(cols["lifted_index"], i)
             )
         }
         val days = o.optJSONObject("daily")?.let { d ->

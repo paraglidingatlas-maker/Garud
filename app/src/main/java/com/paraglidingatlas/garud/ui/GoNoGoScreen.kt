@@ -207,6 +207,7 @@ fun GoNoGoContent(
                             Text(GoNoGo.dayLine(p, dayName(i).lowercase(Locale.UK)), color = Color.White, fontSize = if (i == 0) 20.sp else 16.sp,
                                 fontWeight = if (i == 0) FontWeight.ExtraBold else FontWeight.Bold, fontFamily = InterTight)
                         }
+                        BlockerLines(p, limits, prefs, isToday = i == 0) // Pack A
                     }
                     if (plans.isEmpty()) Body(if (pending) tr("Reading your logbook…") else tr("The saved forecast does not cover today."), Color.White, 15.sp)
                 }
@@ -225,6 +226,7 @@ fun GoNoGoContent(
             }
             Body(tr("Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or ") +
                 tr("currency to think about. Red: a limit broken."), c.mu, 12.sp)
+            AirSection(saved, plans, limits, prefs, demo) // Pack A: the day's air and the wind by height
         }
 
         // Readiness (today only) and currency.
