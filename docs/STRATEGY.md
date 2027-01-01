@@ -49,13 +49,13 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Built: ring and dial (0.1.119), eleven plain boxes (0.1.121). None seen on the phone yet. Left out: air pressure box, triangle potential, task summary, free text, camera and call buttons |
 | 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | Built (0.1.123): last eight thermals on the in-flight map, drifting; "Dim the screen on a glide"; taking the start opens the Task page. The low-battery warning existed already (spoken at set levels). Not yet seen on the phone |
 | 5 | **Airspace you can trust** | Switch one airspace off for today, load your own airspace file, notice before an airspace goes active (where the data exists) | Built (0.1.126): tap an airspace on the map, "Switch off for today" (dashed, no warning, back on by itself the next day); Settings, Airspace and terrain, "Load your own airspace file" (OpenAir); published hours shown when the data has them, and a notice 30 minutes before an airspace nearby goes active. Hours never silence a warning. Not yet seen on the phone |
-| 6 | **Cables and power lines** | A warning when one is ahead | To do; data source to find |
-| 7 | **The air around you** | Live wind stations (also spoken), rain radar, a larger saved map area | To do |
+| 6 | **Cables and power lines** | A warning when one is ahead | To do. Options in `docs/research/data-sources.md`: OpenStreetMap suggested as the start; waits for the owner's yes |
+| 7 | **The air around you** | Live wind stations (also spoken), rain radar, a larger saved map area | To do. Wind stations and rain radar need the providers' agreement (winds.mobi, Holfuy, RainViewer): emails to draft on the owner's word |
 | 8 | **Where can I land** | Landing fields in reach shown on the map | Built (0.1.127): on the in-flight map, saved places and the site guide's landing fields get a green "L" with the height to spare, amber when tight, a grey ring when out of reach or when saved terrain is in the glide line. Switch in Settings, Airspace and terrain; on from the start. Not yet seen on the phone |
 | 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | Built (0.1.128): once the longest stretch flown is 3 km or more, the two violet sectors show where a third turnpoint makes an FAI triangle; when a triangle is flown but not closed, it is drawn with the circle to fly into to close it and a smaller one for the closed bonus. From the live score, so it moves once a minute. Not while a task is flown. Switch in Settings. Not yet seen on the phone |
 | 10 | **Small things** | "Landed safe / need a ride" status, tandem flag, photos on the track, Bluetooth remote buttons | Built (0.1.129): with live tracking on, two buttons after landing put "Landed OK" or "Needs pickup" on the live link (no change to the live service was needed); "Tandem flight" in Edit flight, shown in the logbook and debrief; "Add photos" in the debrief places each photo on the track by its time; a remote that sends next and previous changes page like the volume keys. Not yet tried on the phone, and not with a real remote |
 | 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Built (0.1.124): a switch in Settings, Airspace and terrain; shown on every map with kk7's credit. Off until switched on. Not yet seen on the phone: check it first |
-| 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do |
+| 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do. Paragliding Earth suggested as the base; an email to them on the owner's word |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
 **Running beside the steps (release work):** build for Android 16 (done, 0.1.130, not yet run on a phone), privacy
@@ -72,12 +72,13 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 
 | # | What | State |
 |---|---|---|
-| A | Install the latest build and go through the ground checklist (0.1.121: add the ring, the dial and the new boxes to a page) | Open |
+| A | Install 0.1.130 and go through the ground checklist (seven points, in the chat-29 report and the brief) | Open |
 | B | Buy a chest strap (Polar H10 or H9) | Open |
 | C | A walk and a car drive with Garud recording, then the first real flight beside the MipFly | Open |
 | D | Choose the Play account: through the ENK or personal | Open |
 | E | Email templates and first sign-in for the account feature | Open |
 | F | Send the CIVL letter for the signed flight file | Open |
+| G | Answer the three data-source questions (`docs/research/data-sources.md`) and the readiness-in-the-cloud question; fill the three blanks of the privacy policy | Open |
 
 ## Decisions that stand
 
@@ -106,3 +107,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 29 | Step 9, FAI triangle helper, built (0.1.128) |
 | 1 Jan 2027 | 29 | Step 10, small things, built (0.1.129). The live status needed no Supabase change: the service already had the states from the tours |
 | 1 Jan 2027 | 29 | Release work: Garud is built for Android 16 (0.1.130); drafts of the privacy policy and the store page with the Play forms. One decision raised for the owner: whether readiness checks (with Health Connect values) may go into the cloud copy |
+| 1 Jan 2027 | 29 | Data-source options written for steps 6, 7 and 12. Owner step G added. Hand-over to chat 30 |

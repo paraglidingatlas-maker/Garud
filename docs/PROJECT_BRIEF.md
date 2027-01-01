@@ -1198,6 +1198,27 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   - **Raised for him, not changed:** with an account and "settings" on, `readiness.json` goes to the cloud; it holds
     values read from Health Connect. Play's Health Connect rules are strict about that. Safe choice: leave readiness
     out of the cloud copy. His decision.
+- **Data-source options for steps 6, 7 and 12:** `docs/research/data-sources.md` (a half-hour web look; each "to
+  check" is unconfirmed). Suggestions: step 6 OpenStreetMap power lines and aerialways (no permission, credit
+  only; Swiss official data later; Norway's NRL is restricted to aviation actors); step 7 winds.mobi first, Holfuy
+  second (both need an email), RainViewer for radar (free for small community use, zoom 7 at most since Jan 2026,
+  email advised); step 12 Paragliding Earth as the base (CC BY-SA 3.0, keep it marked apart from the Atlas guide).
+  Three questions for him at the end of that file.
+- Builds 0.1.126 to 0.1.130 were each sent to the owner as a file in chat 29. **0.1.130 is the one to install**
+  (0.1.131 is the hand-over notes push, same app).
+- **Owner checklist for 0.1.130 (given in the chat-29 reply):** (1) it installs and opens on Android 16, recording
+  notification and back gesture as before; (2) map: tap an airspace, "Switch off for today", it goes dashed;
+  (3) Settings, Airspace and terrain: the three new switches and "Load your own airspace file"; (4) a simulated
+  flight: green "L" marks with heights on the map, and after a few minutes the violet FAI sectors; (5) Edit
+  flight: "Tandem flight"; (6) debrief of a real flight: "Add photos"; (7) with live tracking on: the two
+  buttons after landing, then the live link shows "Landed OK".
+- **Next (chat 30, started by chat 29):** wait for the owner. First his phone report on 0.1.130 (fixes before
+  anything new) and his answers: the three data-source questions (`docs/research/data-sources.md`), readiness in
+  the cloud copy (`docs/release/PRIVACY_POLICY.md`, note 2), the three blanks of the privacy policy, and the older
+  three (feature freeze, chest strap, Play account). Work he could ask for next: step 6 from OpenStreetMap, the
+  emails for steps 7 and 12, a `web/privacy/` page from the draft, Health Connect 1.1.0, tests on a virtual phone
+  in CI, the release build set-up (he makes and keeps the key). Not to start without him: steps 6, 7, 12, 13,
+  the signing key, the Play forms.
 - Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
   files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
 
