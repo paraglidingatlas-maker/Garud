@@ -1771,6 +1771,15 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   position", "Call 112", crash alert on the live link. For a pilot the list would add: nearest road or landing
   field instead of only huts, "hanging in a tree" advice, and the national air rescue numbers. Emergency numbers
   per country and shelter data need a source checked before anything is shown (wrong numbers are worse than none).
+- **Owner, later the same evening: a screen video of a mountain app's map (a tilted 3D view: satellite picture laid
+  over real terrain, peak names with heights on small flags, a sky at the horizon; it looks like PeakVisor) and
+  "Can we have maps like this?"** Answer given: yes, for the ground (looking at a site, planning, playing a flight
+  back); in the air the reach map stays, since a satellite picture is hard to read in sun and heavy on battery and
+  data. It needs the same first job as step 21: a map drawn on the phone by a new map engine in place of osmdroid.
+  **Not checked, do first:** which engine draws 3D terrain on Android today (MapLibre Native's state is not known
+  to me; Mapbox does it but is paid past a free tier and not open), and a satellite picture source Garud may use
+  for free (Sentinel-2 cloudless by EOX is open at about 10 m a dot, so soft close up; sharper pictures cost
+  money or have terms to read). Peak names and heights come from OpenStreetMap. Noted under step 21, not started.
 - **Next (chat 37, started by the owner):** his phone reports on 0.1.149 and 0.1.154, then step 21, the reach map
   ("Height bands"), starting with one test build of a drawn map on the in-flight page. Build tools as before (this
   chat: cmdline-tools 11076708 into `/opt/android`, `platforms;android-36`, `build-tools;36.0.0`, the mirror init
