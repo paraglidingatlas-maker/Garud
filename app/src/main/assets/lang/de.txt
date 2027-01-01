@@ -3105,3 +3105,5 @@ To switch one airspace off for today, tap it on the map.	Um einen Luftraum für 
 {0} airspaces are off for today: switch them on again	{0} Lufträume sind heute aus: wieder einschalten
 Landing fields in reach on the map	Erreichbare Landeplätze auf der Karte
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Deine gespeicherten Orte und die Landeplätze des Geländeführers: grün mit Höhenreserve, gelb wenn knapp, grau außer Reichweite
+FAI triangle helper on the map	FAI-Dreieck-Helfer auf der Karte
+After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Nach ein paar Kilometern: wo du für ein FAI-Dreieck wenden musst, dann der Kreis, in den du fliegst, um es zu schließen

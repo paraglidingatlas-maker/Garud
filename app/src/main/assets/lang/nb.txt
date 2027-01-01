@@ -3103,3 +3103,5 @@ To switch one airspace off for today, tap it on the map.	For å slå av ett luft
 {0} airspaces are off for today: switch them on again	{0} luftrom er av i dag: slå dem på igjen
 Landing fields in reach on the map	Landinger innen rekkevidde på kartet
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Dine lagrede steder og landingene i stedsguiden: grønn med høyde til overs, gul når det er knapt, grå utenfor rekkevidde
+FAI triangle helper on the map	Hjelp til FAI-trekant på kartet
+After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Etter noen kilometer: hvor du må vende for en FAI-trekant, og så sirkelen du flyr inn i for å lukke den

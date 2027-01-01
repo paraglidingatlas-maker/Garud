@@ -945,7 +945,13 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
     val flightAir by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
     val savedAir by com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle()
     // Step 8: landing fields in reach, worked out again when the pilot has moved about 100 m or 20 m in height.
-    val landingsOn = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.landingsOnMap
+    val mapPrefs = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value
+    val landingsOn = mapPrefs.landingsOnMap
+    // Step 9: the FAI helper, from the live score (worked out once a minute). Not while a task is flown.
+    val xcLive by com.paraglidingatlas.garud.record.XcWatch.live.collectAsStateWithLifecycle()
+    val fai = remember(xcLive, mapPrefs.faiHelper, task?.status == null) {
+        if (!mapPrefs.faiHelper || task?.status != null) null else faiMarks(xcLive)
+    }
     val atlas by com.paraglidingatlas.garud.data.SiteStore.atlas.collectAsStateWithLifecycle()
     val fields = remember(nav.places, atlas, task?.status?.task) {
         com.paraglidingatlas.garud.data.LandingReach.fields(nav.places, atlas?.sites.orEmpty(), task?.status?.task?.points?.map { it.place }.orEmpty())
@@ -970,7 +976,7 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) {
         androidx.compose.runtime.CompositionLocalProvider(LocalCompactAirspaceLegend provides true) {
         FlightMap(
-            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places, landings = landings,
+            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places, landings = landings, fai = fai,
                 airspaces = flightAir.ifEmpty { savedAir?.items.orEmpty() },
                 thermals = com.paraglidingatlas.garud.data.ThermalSpots.shown(live.thermals, live.fixMs).map { s ->
                     val at = com.paraglidingatlas.garud.data.ThermalSpots.at(s, live.fixMs)

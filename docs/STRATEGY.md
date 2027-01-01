@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -52,7 +52,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 6 | **Cables and power lines** | A warning when one is ahead | To do; data source to find |
 | 7 | **The air around you** | Live wind stations (also spoken), rain radar, a larger saved map area | To do |
 | 8 | **Where can I land** | Landing fields in reach shown on the map | Built (0.1.127): on the in-flight map, saved places and the site guide's landing fields get a green "L" with the height to spare, amber when tight, a grey ring when out of reach or when saved terrain is in the glide line. Switch in Settings, Airspace and terrain; on from the start. Not yet seen on the phone |
-| 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | To do |
+| 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | Built (0.1.128): once the longest stretch flown is 3 km or more, the two violet sectors show where a third turnpoint makes an FAI triangle; when a triangle is flown but not closed, it is drawn with the circle to fly into to close it and a smaller one for the closed bonus. From the live score, so it moves once a minute. Not while a task is flown. Switch in Settings. Not yet seen on the phone |
 | 10 | **Small things** | "Landed safe / need a ride" status, tandem flag, photos on the track, Bluetooth remote buttons | To do |
 | 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Built (0.1.124): a switch in Settings, Airspace and terrain; shown on every map with kk7's credit. Off until switched on. Not yet seen on the phone: check it first |
 | 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do |
@@ -102,3 +102,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 28 | Step 11, kk7 hotspot layer, built (0.1.124) on the owner's word that he has kk7's permission |
 | 1 Jan 2027 | 29 | Step 5, airspace you can trust, built (0.1.126). Chat 29 works through the night on the owner's word: next 8, 9, 10, then release work |
 | 1 Jan 2027 | 29 | Step 8, landing fields in reach, built (0.1.127) |
+| 1 Jan 2027 | 29 | Step 9, FAI triangle helper, built (0.1.128) |

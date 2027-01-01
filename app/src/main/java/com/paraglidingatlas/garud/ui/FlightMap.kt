@@ -128,7 +128,19 @@ class MapMarks(
     /** Step 4: the last thermals, already moved with the wind. */
     val thermals: List<ThermalMark> = emptyList(),
     /** Step 8: landing fields with their reach from where the pilot is. */
-    val landings: List<LandingMark> = emptyList()
+    val landings: List<LandingMark> = emptyList(),
+    /** Step 9: the FAI triangle helper. */
+    val fai: FaiMarks? = null
+)
+
+/**
+ * Step 9: what the FAI helper draws. [sectors]: where a third turnpoint makes an FAI triangle of the longest stretch
+ * flown ([leg]). [triangle]: a triangle flown but not closed, with the circle to fly into to close it ([closeM]) and
+ * the smaller one that gives the closed factor ([bonusM]), both round [closeAt].
+ */
+class FaiMarks(
+    val sectors: List<List<DoubleArray>> = emptyList(), val leg: List<DoubleArray> = emptyList(),
+    val triangle: List<DoubleArray> = emptyList(), val closeAt: DoubleArray? = null, val closeM: Double = 0.0, val bonusM: Double = 0.0
 )
 
 /** Step 8: a landing field on the map. [reach] 2 height to spare, 1 tight, 0 out of reach or terrain in the way. */
@@ -227,6 +239,41 @@ private class MarksOverlay : Overlay() {
 
         // Wave 4, I4-task: task cylinders and the optimised line.
         marks.task?.let { drawTask(c, mv, it, d) }
+
+        // Step 9: the FAI helper, in violet, under the track.
+        marks.fai?.let { f ->
+            val violet = 0xFF7C3AED.toInt()
+            fun outline(ps: List<DoubleArray>, close: Boolean): android.graphics.Path {
+                val path = android.graphics.Path()
+                ps.forEachIndexed { i, p -> val q = xy(p[0], p[1]); if (i == 0) path.moveTo(q.x.toFloat(), q.y.toFloat()) else path.lineTo(q.x.toFloat(), q.y.toFloat()) }
+                if (close) path.close()
+                return path
+            }
+            for (s in f.sectors) {
+                val path = outline(s, true)
+                fill.color = (violet and 0x00FFFFFF) or (0x22 shl 24); c.drawPath(path, fill)
+                line.color = violet; line.strokeWidth = 2 * d; c.drawPath(path, line)
+            }
+            if (f.leg.size == 2) {
+                line.color = violet; line.strokeWidth = 2 * d
+                line.pathEffect = android.graphics.DashPathEffect(floatArrayOf(8 * d, 6 * d), 0f)
+                c.drawPath(outline(f.leg, false), line); line.pathEffect = null
+            }
+            if (f.triangle.size == 3) {
+                line.color = violet; line.strokeWidth = 3 * d; c.drawPath(outline(f.triangle, true), line)
+            }
+            f.closeAt?.let { at ->
+                val q = xy(at[0], at[1]); val x = q.x.toFloat(); val y = q.y.toFloat()
+                for ((i, r) in listOf(f.closeM, f.bonusM).withIndex()) {
+                    if (r <= 0) continue
+                    val e = com.paraglidingatlas.garud.data.TaskGeo.dest(at[0], at[1], 90.0, r)
+                    val q2 = xy(e[0], e[1])
+                    val px = kotlin.math.hypot((q2.x - x).toDouble(), (q2.y - y).toDouble()).toFloat()
+                    fill.color = (violet and 0x00FFFFFF) or ((if (i == 0) 0x1A else 0x33) shl 24); c.drawCircle(x, y, px, fill)
+                    line.color = violet; line.strokeWidth = (if (i == 0) 3f else 1.5f) * d; c.drawCircle(x, y, px, line)
+                }
+            }
+        }
 
         // G1, builder C: where you have flown, under the places.
         marks.flown?.let { drawFlown(c, it, d, ::xy) }

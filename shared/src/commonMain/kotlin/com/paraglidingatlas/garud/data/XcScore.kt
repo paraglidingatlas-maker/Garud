@@ -102,8 +102,20 @@ data class XcLive(
     val best: XcResult?,
     /** An FAI triangle not closed yet that would beat [best] once closed: its perimeter, and how far is left to close it. */
     val openFaiKm: Double? = null,
-    val closeKm: Double? = null
+    val closeKm: Double? = null,
+    /** Step 9: that open triangle, for the map: its corners and where to fly to close it. */
+    val open: XcOpen? = null,
+    /** Step 9: the longest stretch flown so far, which the FAI sectors are drawn for; null when too short. */
+    val leg: Pair<XcPoint, XcPoint>? = null
 )
+
+/**
+ * Step 9: an FAI triangle that is flown but not closed. [corners] are its three turnpoints (from the coarse search,
+ * so within a few hundred metres), [closeAt] the early point of the track nearest to the glider, and flying to
+ * within [closeM] of it closes the triangle (20% of the way round); within [bonusM] (5%) it counts as closed for the
+ * higher factor.
+ */
+data class XcOpen(val corners: List<XcPoint>, val closeAt: XcPoint, val closeM: Double, val bonusM: Double)
 
 /**
  * How much work the optimiser may do. [freeMax]: most points the free-flight programme runs over (more are sampled
@@ -128,15 +140,18 @@ object XcScorer {
     /** The live score: as [score] with [Budget.LIVE], plus an open FAI triangle from the last point (the glider now). */
     fun live(track: List<XcPoint>): XcLive {
         if (track.size < 2) return XcLive(null)
-        val (s, open) = Engine(track, Budget.LIVE).all(open = true)
+        val engine = Engine(track, Budget.LIVE)
+        val (s, open) = engine.all(open = true)
         val best = s.best
+        // Step 9: the sectors are for a pilot who has no triangle yet.
+        val leg = if (best == null || best.type == XcType.FREE) FaiSector.baseLeg(track) else null
         if (open != null) {
             val (perimM, closeM) = open
             // Only worth saying when closing it would beat what is already scored.
             val wouldBe = perimM * (1 - XcRules.MAX_CLOSING) * XcRules.FAI_FACTOR / 1000
-            if (closeM > 0 && wouldBe > (best?.points ?: 0.0)) return XcLive(best, perimM / 1000, closeM / 1000)
+            if (closeM > 0 && wouldBe > (best?.points ?: 0.0)) return XcLive(best, perimM / 1000, closeM / 1000, engine.openShape, leg)
         }
-        return XcLive(best)
+        return XcLive(best, leg = leg)
     }
 
     /** Points closer than [XcRules.THIN_M] to the last kept one dropped, time order kept. Indices into [track]. */
@@ -190,6 +205,9 @@ object XcScorer {
         fun ell(i: Int, j: Int): Double = if (i == j) 0.0 else XcRules.distM(pts[i].lat, pts[i].lon, pts[j].lat, pts[j].lon)
         /** Last raw index of thinned position p's block. */
         fun blockEnd(p: Int) = if (p + 1 < nt) th[p + 1] - 1 else n - 1
+
+        /** Step 9: the open triangle of the last [all] (open = true), for the map. */
+        var openShape: XcOpen? = null
 
         fun all(open: Boolean): Pair<XcScore, Pair<Double, Double>?> {
             val free = free()
@@ -305,14 +323,19 @@ object XcScorer {
                 }
             }
             // Open triangle (live): from the glider now, the nearest thinned start at or before each coarse point.
+            val startAt = IntArray(m) // Step 9: which thinned start that is
             val toStart = if (open) DoubleArray(m).also { d ->
-                var best = Double.POSITIVE_INFINITY; var s = 0
-                for (a in 0 until m) { while (s <= cpos[a]) { best = min(best, c2(n - 1, th[s])); s++ }; d[a] = arcOfC2(best) }
+                var best = Double.POSITIVE_INFINITY; var s = 0; var at = 0
+                for (a in 0 until m) {
+                    while (s <= cpos[a]) { val v = c2(n - 1, th[s]); if (v < best) { best = v; at = s }; s++ }
+                    d[a] = arcOfC2(best); startAt[a] = at
+                }
             } else null
 
             val sep = if (nt <= budget.coarse) 0 else 2
             val flatTop = TopK(budget.candidates, sep); val faiTop = TopK(budget.candidates, sep)
             var openBest = Double.NEGATIVE_INFINITY; var openP = 0.0; var openClose = 0.0
+            var oa = 0; var ob = 0; var oc = 0
             for (a in 0 until m - 2) {
                 for (c in a + 2 until m) {
                     val ac = arcs[a * m + c]
@@ -330,7 +353,7 @@ object XcScorer {
                         } else if (toStart != null && faiShape) {
                             val need = max(0.0, toStart[a] - XcRules.MAX_CLOSING * p)
                             val v = p - need
-                            if (v > openBest) { openBest = v; openP = p; openClose = need }
+                            if (v > openBest) { openBest = v; openP = p; openClose = need; oa = a; ob = b; oc = c }
                         }
                     }
                 }
@@ -346,6 +369,8 @@ object XcScorer {
             }
             val flat = bestOf(flatTop, XcType.FLAT)
             val fai = bestOf(faiTop, XcType.FAI)
+            openShape = if (openBest > 0) XcOpen(listOf(pts[craw[oa]], pts[craw[ob]], pts[craw[oc]]), pts[th[startAt[oa]]],
+                XcRules.MAX_CLOSING * openP, XcRules.CLOSED_GAP * openP) else null
             return Tri(flat, fai, if (openBest > 0) openP to openClose else null)
         }
 

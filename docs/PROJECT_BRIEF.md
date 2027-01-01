@@ -1153,6 +1153,17 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   **Never seen drawn** (no map in the picture tests). Known: the pilot's height is the one the app shows (GPS or
   the altimeter), compared with terrain above sea level, as the terrain warning does without the geoid step; no
   box or voice for it; not on the ground map or the replay.
+- **Step 9, FAI triangle helper, build 0.1.128:** `shared/.../data/FaiSector.kt`: `isFai`, `flat` (one sector of a
+  leg, traced along 60 rays from the tip of the equilateral triangle; each sector kept to its own side of the leg),
+  `sectors` (both, as lat/lon), `baseLeg` (the two track points furthest apart, 3 km or more). `XcLive` gained
+  `leg` (only while the best score is a free flight or nothing) and `open` (`XcOpen`: the corners of the open FAI
+  triangle the scorer already found, the early track point nearest the glider, and the 20% and 5% closing
+  distances); the scoring itself is unchanged (`XcScoreTest` and the library figures still pass). Map:
+  `MapMarks.fai` / `FaiMarks`, violet, under the track; `faiMarks()` in `XcUi.kt`. `Prefs.faiHelper` (on; Settings,
+  Airspace and terrain). `Step9Test` (6 tests), 963 pass, shared tests pass on JVM and Linux.
+  **Never seen drawn.** Known: updates once a minute with the live score; the open triangle's corners come from
+  the coarse search (a few hundred metres off); the sectors are for the longest stretch, which is not always the
+  leg a pilot has in mind; no sectors for a flat triangle; nothing on the replay.
 - Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
   files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
 

@@ -3101,3 +3101,5 @@ To switch one airspace off for today, tap it on the map.	Per spegnere uno spazio
 {0} airspaces are off for today: switch them on again	{0} spazi aerei spenti per oggi: riattivali
 Landing fields in reach on the map	Atterraggi raggiungibili sulla mappa
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	I tuoi luoghi salvati e gli atterraggi della guida ai siti: verde con quota di riserva, ambra se al limite, grigio fuori portata
+FAI triangle helper on the map	Aiuto per il triangolo FAI sulla mappa
+After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Dopo qualche chilometro: dove girare per un triangolo FAI, poi il cerchio in cui entrare per chiuderlo

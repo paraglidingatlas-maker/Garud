@@ -345,6 +345,9 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         // Step 8: landing fields in reach.
         Toggle(tr("Landing fields in reach on the map"), if (prefs.landingsOnMap) tr("Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach")
             else tr("Off"), prefs.landingsOnMap) { v -> onChange { it.copy(landingsOnMap = v) } }
+        // Step 9: the FAI triangle helper.
+        Toggle(tr("FAI triangle helper on the map"), if (prefs.faiHelper) tr("After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it")
+            else tr("Off"), prefs.faiHelper) { v -> onChange { it.copy(faiHelper = v) } }
         // Step 11: the kk7 hotspot layer.
         Toggle(tr("Thermal hotspots on the map"), if (prefs.hotspots) tr("Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown")
             else tr("Off"), prefs.hotspots) { v -> onChange { it.copy(hotspots = v) } }

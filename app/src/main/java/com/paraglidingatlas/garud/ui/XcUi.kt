@@ -86,6 +86,17 @@ fun xcChipText(l: XcLive?, u: Units): String? {
     return "XC ${u.dist(b.km * 1000)} ${u.dist} ${b.type.short}"
 }
 
+/** Step 9: what the map draws for the FAI helper: the open triangle and its closing circles when there is one, else the sectors. */
+fun faiMarks(l: XcLive?): FaiMarks? {
+    l ?: return null
+    val o = l.open
+    if (o != null) return FaiMarks(triangle = o.corners.map { doubleArrayOf(it.lat, it.lon) },
+        closeAt = doubleArrayOf(o.closeAt.lat, o.closeAt.lon), closeM = o.closeM, bonusM = o.bonusM)
+    val leg = l.leg ?: return null
+    val s = com.paraglidingatlas.garud.data.FaiSector.sectors(leg.first, leg.second)
+    return if (s.isEmpty()) null else FaiMarks(sectors = s, leg = listOf(doubleArrayOf(leg.first.lat, leg.first.lon), doubleArrayOf(leg.second.lat, leg.second.lon)))
+}
+
 private fun pts(v: Double) = String.format(Locale.US, "%.1f", v)
 
 /** The debrief tile: worked out (or read from xc.json) off the main thread when the debrief opens. */
