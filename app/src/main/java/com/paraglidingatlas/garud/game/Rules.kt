@@ -66,6 +66,8 @@ enum class Metric(val wire: String, val ground: Boolean = false) {
     SINGLE_FLIGHT_H("single_flight_h"),
     /** Journeys: one flight with at least this free distance in km (amber, a first, XC stage only). */
     FREE_DISTANCE_KM("free_distance_km"),
+    /** Journeys: one flight with a closed triangle (flat or FAI) of at least this many km (amber, a first, XC stage only). Pack C. */
+    TRIANGLE_KM("triangle_km"),
     /** Journeys: flights with a tour group (not the sample group). */
     TOUR_FLIGHTS("tour_flights"),
     /** Journeys: a year since Garud was installed. */

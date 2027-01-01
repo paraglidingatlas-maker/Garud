@@ -91,6 +91,8 @@ fun ProgressScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
                 Triple(tr("Confidence"), tr("How your flying feels over time"), Screen.Confidence),
                 Triple(tr("SIV log"), tr("Courses and manoeuvres"), Screen.SivLog),
                 Triple(tr("Licence"), tr("Skills signed and the logbook PDF"), Screen.Licence),
+                Triple(tr("Bests and sites"), tr("Your longest, furthest and highest, and every site you have flown"), Screen.Bests),
+                Triple(tr("Year in the Air"), tr("Your year as a timeline, with a picture to share"), Screen.Year(0)),
                 Triple(tr("Monthly stats"), tr("Flights and airtime by month"), Screen.Stats),
                 Triple(tr("Season score"), tr("Your XC season score and best flight, on the stats page"), Screen.Stats)
             )

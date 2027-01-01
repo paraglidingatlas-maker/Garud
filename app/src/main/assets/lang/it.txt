@@ -3317,3 +3317,82 @@ Air above	Aria sopra
 Keep it quiet	Lascia in silenzio
 Airspace above and below	Spazio aereo sopra e sotto
 This is about the thermals only. Your limits decide: see above.	Riguarda solo le termiche. Decidono i tuoi limiti: vedi sopra.
+# Pack C (chat 34): after the flight
+Your longest flight so far	Il tuo volo più lungo finora
+Your longest flight of {0}	Il tuo volo più lungo del {0}
+Your most distance in one flight so far	La tua distanza maggiore in un volo finora
+Your most distance in one flight of {0}	La tua distanza maggiore in un volo del {0}
+Your highest flight so far	Il tuo volo più alto finora
+Your highest flight of {0}	Il tuo volo più alto del {0}
+First flight	Primo volo
+5 flights	5 voli
+10 flights	10 voli
+25 flights	25 voli
+An hour here	Un'ora qui
+Three years running	Tre anni di fila
+Unnamed place	Luogo senza nome
+{0} min	{0} min
+{0} h {1} min	{0} h {1} min
+First flight of the year	Primo volo dell'anno
+New site: {0}	Nuovo sito: {0}
+Flight number {0} in your logbook	Volo numero {0} nel tuo libretto
+{0} hours in the air, all told	{0} ore in aria, in tutto
+Longest flight: {0}	Volo più lungo: {0}
+Furthest: {0} free distance	Più lontano: {0} di distanza libera
+Highest: {0}	Più in alto: {0}
+Most airtime in a month: {0}, {1}	Più tempo di volo in un mese: {0}, {1}
+{0} more than {1}	{0} in più rispetto al {1}
+{0} fewer than {1}	{0} in meno rispetto al {1}
+the same as {0}	come nel {0}
+{0} flying days	{0} giorni di volo
+One site I have never flown	Un sito dove non ho mai volato
+Two sites I have never flown	Due siti dove non ho mai volato
+Ground handling every month	Lavoro a terra ogni mese
+and {0} more new site	e {0} altro sito nuovo
+and {0} more new sites	e altri {0} siti nuovi
+The flight's track. Tap to share.	La traccia del volo. Tocca per condividere.
+Bests and sites	Record e siti
+Year in the Air	L'anno in aria
+No flights yet. Your longest, furthest and highest flights show here, and every site you fly.	Ancora nessun volo. Qui compaiono il tuo volo più lungo, il più lontano e il più alto, e ogni sito dove voli.
+All time	Di sempre
+Your own bests only: nothing here is compared with other pilots. Furthest is free distance. A best is never a reason to fly a day you would otherwise leave.	Solo i tuoi record: qui niente è confrontato con altri piloti. Il più lontano è la distanza libera. Un record non è mai un motivo per volare in un giorno che altrimenti lasceresti perdere.
+Sites you have flown	Siti dove hai volato
+First flown {0}	Primo volo il {0}
+Badges are for coming back and for time in the air, never for height, speed or distance. A flight with no site name is placed by where it started: name it with Edit on its debrief.	I badge sono per il tornare e per il tempo in aria, mai per quota, velocità o distanza. Un volo senza nome del sito viene collocato in base a dove è partito: dagli un nome con Modifica nel suo debriefing.
+See them on the map	Vedili sulla mappa
+My {0} in the air	Il mio {0} in aria
+Your year	Il tuo anno
+No flights in this year yet. Every flight you record or import adds to it.	Ancora nessun volo in quest'anno. Ogni volo che registri o importi si aggiunge.
+Hours in the air	Ore in aria
+Flying days	Giorni di volo
+Beside {0}	Accanto al {0}
+More is not better by itself: a year with fewer and calmer days can be the better year.	Di più non è meglio di per sé: un anno con meno giorni e più tranquilli può essere l'anno migliore.
+The year, in order	L'anno, in ordine
+One aim for {0}	Un obiettivo per il {0}
+In your own words	Con parole tue
+One is enough. It goes on the picture you share, and stays on this phone.	Uno basta. Va sull'immagine che condividi e resta su questo telefono.
+Share as a post	Condividi come post
+Share as a story	Condividi come storia
+Free, and made on this phone: nothing is sent anywhere until you share the picture.	Gratis, e fatto su questo telefono: niente viene inviato da nessuna parte finché non condividi l'immagine.
+Sample flights	Voli di esempio
+New sites	Siti nuovi
+My aim for {0}	Il mio obiettivo per il {0}
+A best today	Un record oggi
+{0} flying day	{0} giorno di volo
+{0} site	{0} sito
+{0} sites	{0} siti
+Your longest, furthest and highest, and every site you have flown	Il tuo volo più lungo, il più lontano e il più alto, e ogni sito dove hai volato
+Your year as a timeline, with a picture to share	Il tuo anno come linea del tempo, con un'immagine da condividere
+Card	Card
+Your photo	La tua foto
+Sticker	Sticker
+That picture could not be opened. Tap to choose another.	Non è stato possibile aprire quell'immagine. Tocca per sceglierne un'altra.
+Tap to choose a photo. The flight's figures and height line are drawn over it.	Tocca per scegliere una foto. I dati e la linea di quota del volo vengono disegnati sopra.
+Choose another photo	Scegli un'altra foto
+Choose a photo	Scegli una foto
+The photo stays on this phone until you share the picture.	La foto resta su questo telefono finché non condividi l'immagine.
+See-through: only the figures, the track and the height line, with nothing behind them. Share it into an app that lets you lay a picture over your own photo or video. The blue here is only the preview.	Trasparente: solo i dati, la traccia e la linea di quota, senza niente dietro. Condividilo in un'app che ti permette di mettere un'immagine sopra la tua foto o il tuo video. Il blu qui è solo l'anteprima.
+First 50 km	Primi 50 km
+50 km of free distance in one flight, inside your limits.	50 km di distanza libera in un volo, dentro i tuoi limiti.
+First triangle	Primo triangolo
+A closed triangle of 10 km or more in one flight, inside your limits.	Un triangolo chiuso di 10 km o più in un volo, dentro i tuoi limiti.

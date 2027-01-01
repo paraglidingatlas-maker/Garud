@@ -103,7 +103,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Backup -> BackupScreen(onBack = back)
         Screen.Account -> AccountScreen(onBack = back) // Wave 8, 8.4
         Screen.Logbook -> LogbookScreen(onBack = back, onOpen = { router.open(Screen.Debrief(it)) },
-            onEdit = { router.open(Screen.EditFlight(it)) }, onImport = { router.open(Screen.Import) })
+            onEdit = { router.open(Screen.EditFlight(it)) }, onImport = { router.open(Screen.Import) }, onScreen = open)
         is Screen.EditFlight -> key(screen.key) { EditFlightScreen(screen.id, onBack = back) }
         Screen.Feedback -> FeedbackScreen(onBack = back)
         // Wave 6
@@ -132,5 +132,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Features -> FeaturesScreen(onBack = back, onScreen = open)
         is Screen.GoodCall -> key(screen.key) { GoodCallScreen(screen.new, onBack = back, onScreen = open) }
         Screen.GroundLog -> GroundLogScreen(onBack = back, onScreen = open)
+        // Pack C (chat 34)
+        Screen.Bests -> BestsScreen(onBack = back, onScreen = open)
+        is Screen.Year -> key(screen.key) { YearScreen(screen.year, onBack = back, onScreen = { if (it is Screen.Year) router.replace(it) else open(it) }) }
     }
 }

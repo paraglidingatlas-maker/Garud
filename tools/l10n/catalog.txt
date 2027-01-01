@@ -331,6 +331,40 @@ Live tracking: {0}{1}
 Tandem
 d MMM yyyy
 d MMMM yyyy
+Furthest
+Highest
+Your longest flight so far
+Your longest flight of {0}
+Your most distance in one flight so far
+Your most distance in one flight of {0}
+Your highest flight so far
+Your highest flight of {0}
+First flight
+5 flights
+10 flights
+25 flights
+An hour here
+Three years running
+Unnamed place
+{0} min
+{0} h {1} min
+First flight of the year
+New site: {0}
+Flight number {0} in your logbook
+{0} hours in the air, all told
+Longest flight: {0}
+Furthest: {0} free distance
+Highest: {0}
+Most airtime in a month: {0}, {1}
+{0} more than {1}
+{0} fewer than {1}
+the same as {0}
+{0} flying days
+One site I have never flown
+Two sites I have never flown
+Ground handling every month
+and {0} more new site
+and {0} more new sites
 Wingover
 Asymmetric collapse
 Frontal collapse
@@ -771,12 +805,10 @@ Busy air
 Conditions at take-off not checked yet
 Conditions at take-off unknown
 Take-off {0}: {1}
-Furthest
 Pre-flight check
 Readiness check
 Rated how it felt
 {0} {1} {2} of {3} flights, up from {4} of {5} last season.
-{0} h {1} min
 {0}: {1} of {2} site
 {0}: {1} of {2} sites
 Atlas passport: {0} stamp
@@ -1286,7 +1318,6 @@ none saved near
 ▼ clear below
 circle once
 after take-off
-{0} min
 no terrain saved here
 Fear and confidence
 Loading…
@@ -1718,6 +1749,7 @@ Speed %
 Air above
 {0} point
 {0} points
+The flight's track. Tap to share.
 Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.
 You can watch {0} places. Take one out first.
 Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.
@@ -2251,7 +2283,44 @@ With pulse
 Samples shown
 Samples hidden
 Flights marked Sample are demo flights: real flights by {0} ({1}), and any simulated flight you recorded. Hide them with the chip above, or remove them in Settings, Demo.
+Bests and sites
+Year in the Air
 No flights match.
+Looking through your flights…
+No flights yet. Your longest, furthest and highest flights show here, and every site you fly.
+No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one.
+All time
+Your own bests only: nothing here is compared with other pilots. Furthest is free distance. A best is never a reason to fly a day you would otherwise leave.
+Sites you have flown
+First flown {0}
+Show fewer
+Show all {0}
+Badges are for coming back and for time in the air, never for height, speed or distance. A flight with no site name is placed by where it started: name it with Edit on its debrief.
+See them on the map
+My {0} in the air
+Share
+Your year
+No flights in this year yet. Every flight you record or import adds to it.
+Hours in the air
+Flying days
+Sites
+Beside {0}
+More is not better by itself: a year with fewer and calmer days can be the better year.
+The year, in order
+One aim for {0}
+In your own words
+One is enough. It goes on the picture you share, and stays on this phone.
+Share as a post
+Share as a story
+Free, and made on this phone: nothing is sent anywhere until you share the picture.
+Sample flights
+in the air
+New sites
+My aim for {0}
+A best today
+{0} flying day
+{0} site
+{0} sites
 Manoeuvres
 Sample flight. The motion, the collapse-like moments and the big ears are invented.
 g felt
@@ -2316,7 +2385,6 @@ Trophies are off. Turn on Show trophies in Settings to see your season.
 Working out your season…
 Sample flights are left out.
 Nothing this season yet. Your flights, stamps and Good Calls show here.
-Sites
 Atlas stamps
 Decided not to fly and logged why: {0}.
 Best moments
@@ -2327,7 +2395,6 @@ Share the season
 Season {0}
 Good Calls: {0}
 My season
-Share
 Where you have flown
 Your take-offs and stamps
 A flight keeps at most {0} photos.
@@ -2354,7 +2421,6 @@ Arm simulated flight: start at take-off
 Arm: start at take-off
 Armed, GPS and the barometer run and recording starts by itself at take-off, keeping the minute before.
 Home
-Looking through your flights…
 The trophy list could not be read. It comes back with the next update.
 Nothing in your cabinet yet.
 Ground handling, reserve practice, gear checks
@@ -2363,6 +2429,8 @@ SIV log
 Courses and manoeuvres
 Licence
 Skills signed and the logbook PDF
+Your longest, furthest and highest, and every site you have flown
+Your year as a timeline, with a picture to share
 Flights and airtime by month
 Season score
 Your XC season score and best flight, on the stats page
@@ -2371,8 +2439,6 @@ Skills you practise and courses you take.
 Decisions, routines and an honest log. Private, never compared.
 Places and milestones, noticed after they happen.
 {0} earned
-Show fewer
-Show all {0}
 Next · 
 Before launch
 Before launch · step {0} of 3
@@ -2498,7 +2564,6 @@ Flight review
 Open this from a pilot in the guide view of your group.
 Reading the flight…
 Sample flight: invented, so you can try the comments.
-Highest
 The track · green where it climbed
 Height · touch or drag to pick a moment
 pulse raised
@@ -2669,8 +2734,17 @@ Max altitude
 Average pulse {0} bpm
 ×100 ft/min
 My flight
+Card
+Your photo
+Sticker
+That picture could not be opened. Tap to choose another.
+Tap to choose a photo. The flight's figures and height line are drawn over it.
 Share card preview
 Drawing…
+Choose another photo
+Choose a photo
+The photo stays on this phone until you share the picture.
+See-through: only the figures, the track and the height line, with nothing behind them. Share it into an app that lets you lay a picture over your own photo or video. The blue here is only the preview.
 Average pulse line
 Adds "Average pulse {0} bpm" to the card
 Share image
@@ -2790,7 +2864,6 @@ Generic EN-B polar: enter your wing in Settings for better numbers.
 No wind measured on this flight, so ground speed stood in for airspeed.
 Last 12 months
 No flights in the last 12 months yet. Each flight you record adds to these bars.
-No real flights yet, so these are the sample flights. Real flights replace them here as soon as you have one.
 Airtime by month
 most {0}
 Airtime from take-off to landing. Searching: turning without gain, short turns and S-turns.
@@ -3044,7 +3117,6 @@ Your tour
 Tour {0}
 flight
 flights
-in the air
 Your best flight · 
 Your progress
 Stress from pulse on a scale of 1 (calm) to 5, one mark per flight, oldest first. It describes your pulse 
@@ -3396,6 +3468,10 @@ First hour
 One flight of an hour, inside your limits.
 First 10 km
 10 km of free distance in one flight, inside your limits.
+First 50 km
+50 km of free distance in one flight, inside your limits.
+First triangle
+A closed triangle of 10 km or more in one flight, inside your limits.
 {n} flying days
 Days with a flight not outside your limits.
 {n} hours in the air

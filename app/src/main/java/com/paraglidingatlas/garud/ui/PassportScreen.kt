@@ -441,6 +441,7 @@ fun SeasonStoryContent(
             }
         }
         WidePill(tr("Share the season"), { onShare(story) }, strong = true)
+        WidePill(tr("Year in the Air"), { onScreen(Screen.Year(0)) }) // Pack C, C3
         Spacer(Modifier.height(12.dp))
     }
 }

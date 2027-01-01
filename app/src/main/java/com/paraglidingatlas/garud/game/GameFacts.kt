@@ -55,7 +55,9 @@ data class FlightCore(
     val xcFreeKm: Double,
     val thermals: Int,
     val bestGainM: Double,
-    val taskGoalKm: Double? = null
+    val taskGoalKm: Double? = null,
+    /** Pack C: the perimeter of the best closed triangle (flat or FAI) over the flown segments, 0 when none. */
+    val xcTriKm: Double = 0.0
 ) {
     /** Segments that count for the game (review fix: the game's answer, not the logbook's). */
     val segmentsKept: Int get() = segments.count { it.countsForGame }
@@ -124,6 +126,8 @@ data class FlightFacts(
     // ---- G1 (lead pre-work) ----
     /** "Landed early by choice" on the debrief. */
     val landedByChoice: Boolean = false,
+    /** Pack C: the best closed triangle of the flight in km, 0 when none. */
+    val xcTriKm: Double = 0.0,
     /** The first flight at its Atlas site (history included) with the site guide opened before take-off. */
     val briefedFirst: Boolean = false,
     /** The first flight after 60 days or more without one, with a ground handling session in between. */
@@ -170,7 +174,7 @@ data class GroundFacts(
 
 object GameFacts {
     /** Review fix: 2, game airtime and segments from the game's answer. */
-    const val FACTS_VERSION = 2
+    const val FACTS_VERSION = 3
     /** Imported this long after it was flown or more: history (Open-Meteo's `past_days` reach). */
     const val FRESH_MS = 92 * 24 * 3_600_000L
     /** Take-offs within this of a cluster's first one share its site key. */
@@ -214,10 +218,12 @@ object GameFacts {
         if (samples.isEmpty()) return null
         val (fix, landing) = JudgeSync.takeoffOf(samples, events) ?: return null
         val flown = segments.filter { it.countsForGame }
-        val xc = flown.maxOfOrNull { seg ->
+        val scores = flown.mapNotNull { seg ->
             val pts = samples.filter { it.t in seg.fromMs..seg.toMs }.map { XcPoint(it.t, it.lat, it.lon) }
-            runCatching { XcScorer.score(pts, Budget.LIVE).free?.km }.getOrNull() ?: 0.0
-        } ?: 0.0
+            runCatching { XcScorer.score(pts, Budget.LIVE) }.getOrNull()
+        }
+        val xc = scores.maxOfOrNull { it.free?.km ?: 0.0 } ?: 0.0
+        val tri = scores.maxOfOrNull { maxOf(it.flat?.km ?: 0.0, it.fai?.km ?: 0.0) } ?: 0.0
         val inFlown = { t: Long -> flown.any { t in it.fromMs..it.toMs } }
         val left = events.filterIsInstance<FlightEvent.ThermalLeft>().filter { inFlown(it.t) }
         val goalKm = task?.let { t ->
@@ -230,7 +236,8 @@ object GameFacts {
         return FlightCore(
             id, fix.t, landing, fix.lat, fix.lon, Plausible.gameAirtimeS(segments), segments,
             baro = samples.any { it.baroAlt != null }, pulse = samples.count { it.hr != null } >= 10,
-            xcFreeKm = xc, thermals = left.size, bestGainM = left.maxOfOrNull { it.gainM } ?: 0.0, taskGoalKm = goalKm
+            xcFreeKm = xc, thermals = left.size, bestGainM = left.maxOfOrNull { it.gainM } ?: 0.0, taskGoalKm = goalKm,
+            xcTriKm = tri
         )
     }
 
@@ -282,7 +289,7 @@ object GameFacts {
                 id = c.id, takeoffMs = c.takeoffMs, landingMs = c.landingMs, airtimeS = c.airtimeS, trust = trust,
                 baro = c.baro, pulse = c.pulse, lat = c.lat, lon = c.lon,
                 siteKey = keys[c.id] ?: "", atlasSiteId = site?.id, atlasRegionId = site?.regionId,
-                xcFreeKm = c.xcFreeKm, thermals = c.thermals, bestGainM = c.bestGainM, rated = i.rated,
+                xcFreeKm = c.xcFreeKm, xcTriKm = c.xcTriKm, thermals = c.thermals, bestGainM = c.bestGainM, rated = i.rated,
                 judgeState = j?.state ?: JudgeState.PENDING, judgeSource = j?.source ?: JudgeSource.NONE,
                 verdict = j?.verdict, gameVerdict = j?.gameVerdict,
                 readinessBefore = ready, habitsBefore = habits, liveTracking = i.liveTracking, tour = i.tour,
@@ -302,6 +309,7 @@ object GameFacts {
         put("airtimeS", c.airtimeS); put("baro", c.baro); put("pulse", c.pulse); put("xcFreeKm", c.xcFreeKm)
         put("thermals", c.thermals); put("bestGainM", c.bestGainM)
         c.taskGoalKm?.let { put("taskGoalKm", it) }
+        put("xcTriKm", c.xcTriKm)
         put("segments", JSONArray().apply { c.segments.forEach { put(JSONArray().put(it.fromMs).put(it.toMs).put(it.check.name)) } })
     }
 
@@ -312,7 +320,7 @@ object GameFacts {
             o.getLong("airtimeS"),
             (0 until a.length()).map { i -> a.getJSONArray(i).let { FlightSegment(it.getLong(0), it.getLong(1), SegmentCheck.valueOf(it.getString(2))) } },
             o.optBoolean("baro"), o.optBoolean("pulse"), o.optDouble("xcFreeKm", 0.0), o.optInt("thermals"), o.optDouble("bestGainM", 0.0),
-            if (o.has("taskGoalKm")) o.optDouble("taskGoalKm") else null
+            if (o.has("taskGoalKm")) o.optDouble("taskGoalKm") else null, o.optDouble("xcTriKm", 0.0)
         )
     }.getOrNull()
 

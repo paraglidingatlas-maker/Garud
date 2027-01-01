@@ -87,6 +87,9 @@ sealed interface Screen {
     data object Features : Screen { override val key = "features" }
     data class GoodCall(val new: Boolean = false) : Screen { override val key = if (new) "goodcall/new" else "goodcall" }
     data object GroundLog : Screen { override val key = "groundlog" }
+    // Pack C (chat 34): the pilot's bests with the sites flown, and the Year in the Air.
+    data object Bests : Screen { override val key = "bests" }
+    data class Year(val year: Int) : Screen { override val key = "year/$year" }
 
     companion object {
         /** Reads a [key] back; null for anything unknown, e.g. a screen removed in a later version. */
@@ -170,6 +173,8 @@ sealed interface Screen {
                 "features" -> Features
                 "goodcall" -> GoodCall(parts.getOrNull(1) == "new")
                 "groundlog" -> GroundLog
+                "bests" -> Bests
+                "year" -> parts.getOrNull(1)?.toIntOrNull()?.let { Year(it) }
                 else -> null
             }
         }

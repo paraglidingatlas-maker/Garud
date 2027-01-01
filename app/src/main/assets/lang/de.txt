@@ -3321,3 +3321,82 @@ Air above	Luft oben
 Keep it quiet	Leise lassen
 Airspace above and below	Luftraum darüber und darunter
 This is about the thermals only. Your limits decide: see above.	Das betrifft nur die Thermik. Deine Limits entscheiden: siehe oben.
+# Pack C (chat 34): after the flight
+Your longest flight so far	Dein bisher längster Flug
+Your longest flight of {0}	Dein längster Flug {0}
+Your most distance in one flight so far	Deine bisher größte Strecke in einem Flug
+Your most distance in one flight of {0}	Deine größte Strecke in einem Flug {0}
+Your highest flight so far	Dein bisher höchster Flug
+Your highest flight of {0}	Dein höchster Flug {0}
+First flight	Erster Flug
+5 flights	5 Flüge
+10 flights	10 Flüge
+25 flights	25 Flüge
+An hour here	Eine Stunde hier
+Three years running	Drei Jahre in Folge
+Unnamed place	Ort ohne Namen
+{0} min	{0} min
+{0} h {1} min	{0} h {1} min
+First flight of the year	Erster Flug des Jahres
+New site: {0}	Neues Gelände: {0}
+Flight number {0} in your logbook	Flug Nummer {0} in deinem Flugbuch
+{0} hours in the air, all told	{0} Stunden in der Luft, alles zusammen
+Longest flight: {0}	Längster Flug: {0}
+Furthest: {0} free distance	Am weitesten: {0} freie Strecke
+Highest: {0}	Am höchsten: {0}
+Most airtime in a month: {0}, {1}	Meiste Flugzeit in einem Monat: {0}, {1}
+{0} more than {1}	{0} mehr als {1}
+{0} fewer than {1}	{0} weniger als {1}
+the same as {0}	gleich wie {0}
+{0} flying days	{0} Flugtage
+One site I have never flown	Ein Gelände, das ich noch nie geflogen bin
+Two sites I have never flown	Zwei Gelände, die ich noch nie geflogen bin
+Ground handling every month	Jeden Monat Groundhandling
+and {0} more new site	und {0} weiteres neues Gelände
+and {0} more new sites	und {0} weitere neue Gelände
+The flight's track. Tap to share.	Der Track des Flugs. Tippen zum Teilen.
+Bests and sites	Bestwerte und Gelände
+Year in the Air	Jahr in der Luft
+No flights yet. Your longest, furthest and highest flights show here, and every site you fly.	Noch keine Flüge. Hier erscheinen dein längster, weitester und höchster Flug und jedes Gelände, das du fliegst.
+All time	Gesamt
+Your own bests only: nothing here is compared with other pilots. Furthest is free distance. A best is never a reason to fly a day you would otherwise leave.	Nur deine eigenen Bestwerte: nichts hier wird mit anderen Piloten verglichen. Am weitesten ist die freie Strecke. Ein Bestwert ist nie ein Grund, an einem Tag zu fliegen, den du sonst auslassen würdest.
+Sites you have flown	Gelände, die du geflogen bist
+First flown {0}	Erstmals geflogen am {0}
+Badges are for coming back and for time in the air, never for height, speed or distance. A flight with no site name is placed by where it started: name it with Edit on its debrief.	Abzeichen gibt es fürs Wiederkommen und für Zeit in der Luft, nie für Höhe, Geschwindigkeit oder Strecke. Ein Flug ohne Geländenamen wird nach seinem Startort eingeordnet: Gib ihm mit Bearbeiten in der Nachbesprechung einen Namen.
+See them on the map	Auf der Karte ansehen
+My {0} in the air	Mein {0} in der Luft
+Your year	Dein Jahr
+No flights in this year yet. Every flight you record or import adds to it.	In diesem Jahr noch keine Flüge. Jeder Flug, den du aufzeichnest oder importierst, zählt dazu.
+Hours in the air	Stunden in der Luft
+Flying days	Flugtage
+Beside {0}	Neben {0}
+More is not better by itself: a year with fewer and calmer days can be the better year.	Mehr ist nicht von selbst besser: Ein Jahr mit weniger und ruhigeren Tagen kann das bessere Jahr sein.
+The year, in order	Das Jahr der Reihe nach
+One aim for {0}	Ein Ziel für {0}
+In your own words	In deinen eigenen Worten
+One is enough. It goes on the picture you share, and stays on this phone.	Eines genügt. Es kommt auf das Bild, das du teilst, und bleibt auf diesem Telefon.
+Share as a post	Als Beitrag teilen
+Share as a story	Als Story teilen
+Free, and made on this phone: nothing is sent anywhere until you share the picture.	Kostenlos und auf diesem Telefon erstellt: Nichts wird irgendwohin gesendet, bis du das Bild teilst.
+Sample flights	Beispielflüge
+New sites	Neue Gelände
+My aim for {0}	Mein Ziel für {0}
+A best today	Ein Bestwert heute
+{0} flying day	{0} Flugtag
+{0} site	{0} Gelände
+{0} sites	{0} Gelände
+Your longest, furthest and highest, and every site you have flown	Dein längster, weitester und höchster Flug und jedes Gelände, das du geflogen bist
+Your year as a timeline, with a picture to share	Dein Jahr als Zeitleiste, mit einem Bild zum Teilen
+Card	Karte
+Your photo	Dein Foto
+Sticker	Sticker
+That picture could not be opened. Tap to choose another.	Das Bild ließ sich nicht öffnen. Tippe, um ein anderes zu wählen.
+Tap to choose a photo. The flight's figures and height line are drawn over it.	Tippe, um ein Foto zu wählen. Die Werte und die Höhenlinie des Flugs werden darübergezeichnet.
+Choose another photo	Anderes Foto wählen
+Choose a photo	Foto wählen
+The photo stays on this phone until you share the picture.	Das Foto bleibt auf diesem Telefon, bis du das Bild teilst.
+See-through: only the figures, the track and the height line, with nothing behind them. Share it into an app that lets you lay a picture over your own photo or video. The blue here is only the preview.	Durchsichtig: nur die Werte, der Track und die Höhenlinie, ohne etwas dahinter. Teile es in eine App, in der du ein Bild über dein eigenes Foto oder Video legen kannst. Das Blau hier ist nur die Vorschau.
+First 50 km	Erste 50 km
+50 km of free distance in one flight, inside your limits.	50 km freie Strecke in einem Flug, innerhalb deiner Limits.
+First triangle	Erstes Dreieck
+A closed triangle of 10 km or more in one flight, inside your limits.	Ein geschlossenes Dreieck von 10 km oder mehr in einem Flug, innerhalb deiner Limits.

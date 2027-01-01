@@ -195,6 +195,7 @@ object Engine {
         Metric.THERMAL_GAIN_M -> first(r, flights) { it.bestGainM }
         Metric.SINGLE_FLIGHT_H -> first(r, flights) { it.airtimeS / 3600.0 }
         Metric.FREE_DISTANCE_KM -> first(r, flights) { it.xcFreeKm }
+        Metric.TRIANGLE_KM -> first(r, flights) { it.xcTriKm }
         else -> emptyList<Earned>() to null
     }
 

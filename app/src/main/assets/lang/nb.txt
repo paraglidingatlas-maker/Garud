@@ -3319,3 +3319,82 @@ Air above	Luft over
 Keep it quiet	La det være stille
 Airspace above and below	Luftrom over og under
 This is about the thermals only. Your limits decide: see above.	Dette gjelder bare termikken. Grensene dine avgjør: se over.
+# Pack C (chat 34): after the flight
+Your longest flight so far	Din lengste flytur så langt
+Your longest flight of {0}	Din lengste flytur i {0}
+Your most distance in one flight so far	Din lengste distanse på én flytur så langt
+Your most distance in one flight of {0}	Din lengste distanse på én flytur i {0}
+Your highest flight so far	Din høyeste flytur så langt
+Your highest flight of {0}	Din høyeste flytur i {0}
+First flight	Første flytur
+5 flights	5 flyturer
+10 flights	10 flyturer
+25 flights	25 flyturer
+An hour here	En time her
+Three years running	Tre år på rad
+Unnamed place	Sted uten navn
+{0} min	{0} min
+{0} h {1} min	{0} t {1} min
+First flight of the year	Årets første flytur
+New site: {0}	Nytt sted: {0}
+Flight number {0} in your logbook	Flytur nummer {0} i loggboken din
+{0} hours in the air, all told	{0} timer i lufta, alt i alt
+Longest flight: {0}	Lengste flytur: {0}
+Furthest: {0} free distance	Lengst: {0} fri distanse
+Highest: {0}	Høyest: {0}
+Most airtime in a month: {0}, {1}	Mest flytid på en måned: {0}, {1}
+{0} more than {1}	{0} mer enn {1}
+{0} fewer than {1}	{0} færre enn {1}
+the same as {0}	det samme som {0}
+{0} flying days	{0} flydager
+One site I have never flown	Ett sted jeg aldri har fløyet
+Two sites I have never flown	To steder jeg aldri har fløyet
+Ground handling every month	Bakkehåndtering hver måned
+and {0} more new site	og {0} nytt sted til
+and {0} more new sites	og {0} nye steder til
+The flight's track. Tap to share.	Sporet av flyturen. Trykk for å dele.
+Bests and sites	Bestenoteringer og steder
+Year in the Air	Året i lufta
+No flights yet. Your longest, furthest and highest flights show here, and every site you fly.	Ingen flyturer ennå. Her vises din lengste, fjerneste og høyeste flytur, og hvert sted du flyr.
+All time	Alle år
+Your own bests only: nothing here is compared with other pilots. Furthest is free distance. A best is never a reason to fly a day you would otherwise leave.	Bare dine egne bestenoteringer: ingenting her sammenlignes med andre piloter. Lengst er fri distanse. En bestenotering er aldri en grunn til å fly en dag du ellers ville latt være.
+Sites you have flown	Steder du har fløyet
+First flown {0}	Fløyet første gang {0}
+Badges are for coming back and for time in the air, never for height, speed or distance. A flight with no site name is placed by where it started: name it with Edit on its debrief.	Merkene er for å komme tilbake og for tid i lufta, aldri for høyde, fart eller distanse. En flytur uten stedsnavn plasseres etter hvor den startet: gi den navn med Rediger i gjennomgangen.
+See them on the map	Se dem på kartet
+My {0} in the air	Mitt {0} i lufta
+Your year	Året ditt
+No flights in this year yet. Every flight you record or import adds to it.	Ingen flyturer dette året ennå. Hver flytur du tar opp eller importerer, legges til.
+Hours in the air	Timer i lufta
+Flying days	Flydager
+Beside {0}	Ved siden av {0}
+More is not better by itself: a year with fewer and calmer days can be the better year.	Mer er ikke bedre i seg selv: et år med færre og roligere dager kan være det beste året.
+The year, in order	Året, i rekkefølge
+One aim for {0}	Ett mål for {0}
+In your own words	Med dine egne ord
+One is enough. It goes on the picture you share, and stays on this phone.	Ett er nok. Det kommer på bildet du deler, og blir på denne telefonen.
+Share as a post	Del som innlegg
+Share as a story	Del som story
+Free, and made on this phone: nothing is sent anywhere until you share the picture.	Gratis, og laget på denne telefonen: ingenting sendes noe sted før du deler bildet.
+Sample flights	Eksempelflyturer
+New sites	Nye steder
+My aim for {0}	Mitt mål for {0}
+A best today	En bestenotering i dag
+{0} flying day	{0} flydag
+{0} site	{0} sted
+{0} sites	{0} steder
+Your longest, furthest and highest, and every site you have flown	Din lengste, fjerneste og høyeste flytur, og hvert sted du har fløyet
+Your year as a timeline, with a picture to share	Året ditt som tidslinje, med et bilde å dele
+Card	Kort
+Your photo	Ditt bilde
+Sticker	Klistremerke
+That picture could not be opened. Tap to choose another.	Det bildet kunne ikke åpnes. Trykk for å velge et annet.
+Tap to choose a photo. The flight's figures and height line are drawn over it.	Trykk for å velge et bilde. Tallene og høydelinjen fra flyturen tegnes over det.
+Choose another photo	Velg et annet bilde
+Choose a photo	Velg et bilde
+The photo stays on this phone until you share the picture.	Bildet blir på denne telefonen til du deler det.
+See-through: only the figures, the track and the height line, with nothing behind them. Share it into an app that lets you lay a picture over your own photo or video. The blue here is only the preview.	Gjennomsiktig: bare tallene, sporet og høydelinjen, uten noe bak. Del det til en app som lar deg legge et bilde over ditt eget bilde eller video. Det blå her er bare forhåndsvisningen.
+First 50 km	Første 50 km
+50 km of free distance in one flight, inside your limits.	50 km fri distanse på én flytur, innenfor grensene dine.
+First triangle	Første trekant
+A closed triangle of 10 km or more in one flight, inside your limits.	En lukket trekant på 10 km eller mer på én flytur, innenfor grensene dine.

@@ -166,6 +166,8 @@ fun DebriefContent(
         var feelSettled by remember(f) { mutableStateOf(false) } // G1: the game tile waits for this
         if (!ratedAtOpen) FeelCard(f, body, onSettled = { feelSettled = true })
 
+        FlightPictureTile(f, onShareCard) // Pack C, C4: the page opens on a picture
+
         // The flight at a glance.
         BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
             Column {
@@ -183,6 +185,7 @@ fun DebriefContent(
                 }
             }
         }
+        BestTodayRow(f, onScreen) // Pack C, C2: "a best today"
         if (!sample) TakeoffVerdictRow(judgement) // G0, E1: a quiet row under the summary
         // docs/specs/demo.md: a flight from the demo library is a real track with an invented pulse.
         val library = com.paraglidingatlas.garud.data.DemoLibrary.isLibrary(f.meta)

@@ -119,17 +119,17 @@ object FlightPhotos {
         return Added(added, outside, noTime, full)
     }
 
-    /** The picture at most [LONG_SIDE] px on its long side, turned upright. */
-    private fun shrink(context: Context, uri: Uri, orientation: Int): Bitmap? {
+    /** The picture at most [longSide] px on its long side, turned upright. */
+    fun shrink(context: Context, uri: Uri, orientation: Int, longSide: Int = LONG_SIDE): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= LONG_SIDE) sample *= 2
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= longSide) sample *= 2
         val raw = context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
-        val scale = LONG_SIDE.toFloat() / max(raw.width, raw.height)
+        val scale = longSide.toFloat() / max(raw.width, raw.height)
         val m = Matrix()
         if (scale < 1f) m.postScale(scale, scale)
         when (orientation) { 3 -> m.postRotate(180f); 6 -> m.postRotate(90f); 8 -> m.postRotate(270f) }

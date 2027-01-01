@@ -56,7 +56,7 @@ class G1PreworkTest {
     @Test
     fun rulesV1LintCleanAndEveryRuleHasAShelf() {
         assertEquals(emptyList<String>(), Rules.lint(text))
-        assertEquals(2, rules.version)
+        assertEquals(3, rules.version)
         assertTrue(rules.rules.size >= 30)
         for (s in Shelf.entries) assertTrue(s.wire, rules.rules.any { it.shelf == s })
         assertTrue(Rules.lint(text.replace("\"shelf\": \"craft\", \"group\": \"ground-handling\"", "\"group\": \"ground-handling\"")).any { it.contains("no shelf") })

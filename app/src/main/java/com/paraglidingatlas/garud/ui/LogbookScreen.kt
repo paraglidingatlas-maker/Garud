@@ -48,20 +48,21 @@ import com.paraglidingatlas.garud.l10n.tr
  * is shown. The list is read once on IO; searching and filtering run in memory.
  */
 @Composable
-fun LogbookScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: (String) -> Unit, onImport: () -> Unit) {
+fun LogbookScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: (String) -> Unit, onImport: () -> Unit, onScreen: (Screen) -> Unit = {}) {
     val context = LocalContext.current
     // Read again when the logbook changes under the screen (the demo flights arrive in the background).
     val changes by com.paraglidingatlas.garud.data.FlightStore.changes.collectAsStateWithLifecycle()
     val entries by produceState<List<LogbookEntry>?>(null, changes) {
         value = withContext(Dispatchers.IO) { LogbookIndex.load(context) }
     }
-    LogbookContent(entries, onBack, onOpen, onEdit, onImport)
+    LogbookContent(entries, onBack, onOpen, onEdit, onImport, onScreen)
 }
 
 /** The logbook layout, apart from loading, so it can be checked without a phone. */
 @Composable
 fun LogbookContent(
-    entries: List<LogbookEntry>?, onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: (String) -> Unit, onImport: () -> Unit
+    entries: List<LogbookEntry>?, onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: (String) -> Unit, onImport: () -> Unit,
+    onScreen: (Screen) -> Unit = {} // Pack C
 ) {
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -127,6 +128,13 @@ fun LogbookContent(
                     TotalStat(tr("Airtime"), String.format(Locale.US, "%d:%02d", totals.airtimeS / 3600, (totals.airtimeS % 3600) / 60), "h", Modifier.weight(1f))
                     TotalStat(tr("Distance"), u.dist(totals.distanceKm * 1000), u.dist, Modifier.weight(1.2f))
                 }
+            }
+        }
+        // Pack C: the look back at the logbook.
+        item {
+            Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(tr("Bests and sites"), { onScreen(Screen.Bests) }, Modifier.weight(1f))
+                Pill(tr("Year in the Air"), { onScreen(Screen.Year(year ?: 0)) }, Modifier.weight(1f))
             }
         }
         if (shown.isEmpty()) item { Body(tr("No flights match."), c.mu) }

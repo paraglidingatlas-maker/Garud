@@ -1547,6 +1547,43 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   - Still open from him: the phone report on 0.1.145 (eight points above), and whether "The air" fills in on the phone.
 - Build tools this chat: as chat 27, with `platforms;android-36` and `build-tools;36.0.0`; about ten minutes.
 
+**Chat 34, 1 Jan 2027 (started by chat 33; the owner's word: "build C then B").**
+- **Pack C, build 0.1.147 (strategy step 18): after the flight.** Checked first what existed: the share card, the
+  season story with its picture, the Atlas stamps, "Where you have flown" on the ground map and the trophies were
+  there, so only the missing pieces were built.
+  - **C1, stickers.** Share card screen: a picker "Card / Your photo / Sticker". Your photo: the flight's own first
+    photo is offered, or the phone's photo picker; the site, date, airtime, distance, highest point, the small track
+    and the height line are drawn over it with a dark fade (`ui/StickerRender.kt`, layout in `data/Sticker.kt`).
+    Sticker: the same on nothing, a see-through PNG. Post and Story sizes.
+  - **C2, bests.** `data/LookBack.kt`, `Bests`: longest, furthest (free distance; worked out for as few flights as
+    possible, longest track first) and highest, of all time and by year. Screen "Bests and sites"
+    (`ui/LookBackScreen.kt`, `Screen.Bests`). Debrief: a tile "A best today" when the flight is a clear best of all
+    time or of its year, with three or more flights to compare. **No best climb on purpose** (the trophy rules keep
+    rates out, and the raw figure is noisy).
+  - **C3, Year in the Air** (`Screen.Year`): hours, flights, flying days, sites; last year beside them with "more is
+    not better by itself"; a timeline (first flight, new sites, flight number 10 / 25 / 50..., hours 10 / 25 / 50...,
+    the year's bests, the busiest month); one aim for next year (own words, or one of three offered, none of them a
+    height, speed or distance; kept on the phone, `year_aim_<year>`); a picture to share as a post or a story. Free,
+    and not behind "Show trophies". The season story stays as it is and links to it.
+  - **C4, flight page.** The debrief opens on a picture: the flight's first photo with the track in its corner, or
+    the track to scale (`ui/FlightPicture.kt`); a tap opens the share screen. No globe: the ground map's "Where you
+    have flown" layer is linked from "Bests and sites".
+  - **C5, site badges.** Every site flown as a card (first flown, flights, airtime) with badges for coming back and
+    for time in the air only: first flight, 5, 10, 25 flights, an hour here, three years running. Two new trophies in
+    rules version 3 (app and `web/game/rules.json`): "First 50 km" and "First triangle" (a closed triangle of 10 km,
+    new metric `triangle_km`, `FlightCore.xcTriKm`; `FACTS_VERSION` 3, so flights are read once again). An older
+    Garud rejects the web file for the unknown metric and keeps its own rules: intended.
+  - With no real flight the sample flights stand in on both screens, as on the stats page, and the screen says so.
+  - Entry points: Progress (two rows), Logbook (two pills), the season story, the debrief tile.
+  - `PackCTest` (13). 78 new texts in the five languages. Bests, Year in the Air, the year picture, the photo
+    sticker in both sizes and the share screen were looked at as pictures (Paparazzi, removed again).
+    **Not on a phone. The photo picker and the share sheet are not tried.**
+- **Owner checklist for 0.1.147:** (1) open a flight: a picture of the track is on top, tap it; (2) on the share
+  screen tap "Your photo", choose a photo: the figures and the height line are on it, "Share image" works;
+  (3) tap "Sticker": figures on blue, share it into Instagram or WhatsApp; (4) Home, Progress, "Bests and sites":
+  three bests, the year chips, the sites with badges; (5) "Year in the Air": the timeline, type an aim, "Share as a
+  post"; (6) the flight that is the longest shows "A best today" on its debrief.
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updated": "2026-12-25",
+  "version": 3,
+  "updated": "2027-01-01",
   "note": "Rules v1 (G1). Shelves: craft and judgement may show progress; journeys only once earned. Grades and safety rules: docs/specs/g1.md.",
   "groups": [
     {"id": "ground-handling", "shelf": "craft", "title": {"en": "Ground handling"}},
@@ -50,6 +50,8 @@
     {"id": "first-thermal-100", "rev": 1, "shelf": "journeys", "group": "firsts", "metric": "thermal_gain_m", "scope": "recorded", "grade": "amber", "atLeast": 100, "title": {"en": "First 100 m thermal"}, "text": {"en": "A thermal with 100 m of gain, inside your limits."}},
     {"id": "first-hour", "rev": 1, "shelf": "journeys", "group": "firsts", "metric": "single_flight_h", "scope": "recorded", "grade": "amber", "atLeast": 1, "title": {"en": "First hour"}, "text": {"en": "One flight of an hour, inside your limits."}},
     {"id": "first-10km", "rev": 1, "shelf": "journeys", "group": "firsts", "metric": "free_distance_km", "scope": "recorded", "grade": "amber", "atLeast": 10, "stages": ["xc", "comp"], "title": {"en": "First 10 km"}, "text": {"en": "10 km of free distance in one flight, inside your limits."}},
+    {"id": "first-50km", "rev": 1, "shelf": "journeys", "group": "firsts", "metric": "free_distance_km", "scope": "recorded", "grade": "amber", "atLeast": 50, "stages": ["xc", "comp"], "title": {"en": "First 50 km"}, "text": {"en": "50 km of free distance in one flight, inside your limits."}},
+    {"id": "first-triangle", "rev": 1, "shelf": "journeys", "group": "firsts", "metric": "triangle_km", "scope": "recorded", "grade": "amber", "atLeast": 10, "stages": ["xc", "comp"], "title": {"en": "First triangle"}, "text": {"en": "A closed triangle of 10 km or more in one flight, inside your limits."}},
     {"id": "flying-days", "rev": 1, "shelf": "journeys", "group": "time", "metric": "flying_days", "scope": "any", "grade": "green", "tiers": [10, 25, 50, 100, 250], "title": {"en": "{n} flying days"}, "text": {"en": "Days with a flight not outside your limits."}},
     {"id": "hours", "rev": 1, "shelf": "journeys", "group": "time", "metric": "airtime_h", "scope": "any", "grade": "green", "tiers": [10, 25, 50, 100, 250, 500], "title": {"en": "{n} hours in the air"}, "text": {"en": "Airtime of flights not outside your limits."}},
     {"id": "year-with-garud", "rev": 1, "shelf": "journeys", "group": "time", "metric": "year_with_garud", "grade": "green", "title": {"en": "A year with Garud"}, "text": {"en": "A year since you started with Garud."}},
