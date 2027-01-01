@@ -23,6 +23,32 @@ say enough, does it promise too much), an instructor or rescue professional for 
 - Emergency page, nearest help: "Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide."
 - Emergency page, foot: "Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first."
 
+## 2b. The overdue alert ("Back by", step 25)
+
+On its page, under "Good to know":
+
+- "Garud reminds you 15 minutes before the time and at the time. Checking in is one tap, also from the lock screen."
+- "Landing does not check you in: a phone cannot tell a good landing from a bad one."
+- "While the plan runs, Garud sends your position during the flight. The last position is only as fresh as the last signal."
+- "While Garud still sees you flying, the e-mail waits, three hours at most."
+- "Setting, moving and checking in need signal. Without it the page says 'not sent yet'."
+- "An aid, not a rescue service. Tell people your plans as you always would."
+
+When it cannot keep its promise the page says so in orange: "Not sent yet: no signal. Nobody is watching until it is
+sent.", "No e-mail address for Anna: Garud tells nobody by itself.", "Garud's e-mail is not switched on yet: nobody
+is told by e-mail."
+
+**The e-mail to the contact** (English; the German, French, Italian, Spanish and Norwegian are in
+`backend/supabase/schema.sql`, function `_garud_due_words`). A rescue professional should read the three steps:
+
+> Paul went paragliding and set a time to be back by: 18:00. It is now 18:30 and Paul has not checked in.
+> This does not have to mean an accident. Most often it is a landing in a place with no signal, or a flat battery.
+> Last known position, at 16:41 (1 h 49 min ago): 46.68512, 7.86320, 1840 m, with a map link and the track link.
+> What to do now: 1. Call Paul. 2. No answer? Call the people Paul flies with, if you know them. 3. If nobody can
+> reach Paul, call the emergency services. Say "a paraglider pilot is overdue" and give them the position above. The
+> emergency number where Paul is flying is 112. From another country, call your own emergency number and explain.
+> You will get a second e-mail as soon as Paul checks in. [...] Garud is an aid, not a rescue service.
+
 ## 3. The advice cards on the Emergency page
 
 **Hanging in a tree**

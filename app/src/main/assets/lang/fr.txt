@@ -3723,3 +3723,58 @@ Low power	Basse consommation
 Battery {0} %	Batterie {0} %
 Open the phone's battery saver	Ouvrir l'économiseur de batterie du téléphone
 Back to the full page	Retour à la page complète
+{0} is going paragliding and plans to be back by {1}.	{0} part voler en parapente et prévoit d'être de retour pour {1}.
+No word by {0}? Call. No answer: call the emergency services and give them the last position.	Pas de nouvelles à {0} ? Appelez. Pas de réponse : appelez les secours et donnez-leur la dernière position.
+The emergency number there is {0}.	Le numéro d'urgence sur place est le {0}.
+Last position: {0}	Dernière position : {0}
+Sent from Garud, the flight app.	Envoyé depuis Garud, l'application de vol.
+Down safe?	Bien posé ?
+your contact	votre contact
+Back by {0}. {1} is told at {2} unless you check in.	Retour pour {0}. {1} sera prévenu à {2} si vous ne donnez pas de nouvelles.
+Back by {0}. Check in, or move the time.	Retour pour {0}. Donnez des nouvelles ou décalez l'heure.
+Back-by time	Heure de retour
+Reminders to check in before your contact is told	Rappels pour donner des nouvelles avant que votre contact soit prévenu
+I'm down safe	Je suis posé, tout va bien
++1 hour	+1 heure
+15 minutes to your back-by time	15 minutes avant votre heure de retour
+Your back-by time is in 15 minutes.	Votre heure de retour est dans 15 minutes.
+It is {0}: your back-by time	Il est {0} : votre heure de retour
+Your back-by time has passed.	Votre heure de retour est passée.
+Checked in at {0}	Nouvelles données à {0}
+Back by {0}	Retour pour {0}
+Not sent yet: no signal. Garud keeps trying.	Pas encore envoyé : pas de réseau. Garud continue d'essayer.
+{0} had been told and now gets the all-clear.	{0} avait été prévenu et reçoit maintenant la fin d'alerte.
+Nobody was told. The watch is over.	Personne n'a été prévenu. La veille est terminée.
+This plan never reached Garud's server before its time passed. Nobody is watching it.	Ce plan n'a jamais atteint le serveur de Garud avant l'heure. Personne ne le surveille.
+Not sent yet: no signal. Nobody is watching until it is sent.	Pas encore envoyé : pas de réseau. Personne ne veille tant que ce n'est pas envoyé.
+No e-mail address for {0}: Garud tells nobody by itself. The link page shows you as overdue from {1}.	Pas d'adresse e-mail pour {0} : Garud ne prévient personne de lui-même. La page du lien vous indique en retard à partir de {1}.
+Garud's e-mail is not switched on yet: nobody is told by e-mail. The link page shows you as overdue from {0}.	L'e-mail de Garud n'est pas encore activé : personne n'est prévenu par e-mail. La page du lien vous indique en retard à partir de {0}.
+{0} is being told now, with your last position. Check in as soon as you can.	{0} est prévenu maintenant, avec votre dernière position. Donnez des nouvelles dès que possible.
+{0} gets an e-mail at {1} unless you check in.	{0} reçoit un e-mail à {1} si vous ne donnez pas de nouvelles.
+Sunset · {0}	Coucher du soleil · {0}
+In {0} h · {1}	Dans {0} h · {1}
+Back by	Retour pour
+Watch over	Veille terminée
+Past your time	Heure dépassée
+Garud is watching	Garud veille
+Hold: I'm down safe	Maintenir : je suis posé, tout va bien
++{0} min	+{0} min
++{0} h	+{0} h
+Send {0} the plan	Envoyer le plan à {0}
+Send someone the plan	Envoyer le plan à quelqu'un
+The message says when you are back, when to worry and what to do then, with your link. It works even if Garud's server never hears from this phone again.	Le message dit quand vous rentrez, quand s'inquiéter et quoi faire alors, avec votre lien. Il fonctionne même si le serveur de Garud n'a plus jamais de nouvelles de ce téléphone.
+Say when you will be back. If you have not checked in by then, Garud's server e-mails your contact half an hour later, with your last position. It works with a dead phone or no signal, because the server does it, not the phone.	Dites quand vous serez de retour. Sans nouvelles de vous à cette heure, le serveur de Garud envoie un e-mail à votre contact une demi-heure plus tard, avec votre dernière position. Cela marche avec un téléphone éteint ou sans réseau, car c'est le serveur qui le fait, pas le téléphone.
+Who is told	Qui est prévenu
+Their e-mail address	Son adresse e-mail
+Without an address Garud tells nobody by itself.	Sans adresse, Garud ne prévient personne de lui-même.
+Change the contact	Changer de contact
+A tap starts the watch. You can move the time later with one tap, also from the reminder.	Un appui lance la veille. Vous pourrez décaler l'heure d'un appui, aussi depuis le rappel.
+Good to know	Bon à savoir
+Garud reminds you 15 minutes before the time and at the time. Checking in is one tap, also from the lock screen.	Garud vous le rappelle 15 minutes avant l'heure et à l'heure. Donner des nouvelles, c'est un appui, aussi depuis l'écran verrouillé.
+Landing does not check you in: a phone cannot tell a good landing from a bad one.	L'atterrissage ne vaut pas nouvelles : un téléphone ne distingue pas un bon atterrissage d'un mauvais.
+While the plan runs, Garud sends your position during the flight. The last position is only as fresh as the last signal.	Tant que le plan court, Garud envoie votre position pendant le vol. La dernière position n'est pas plus récente que le dernier réseau.
+While Garud still sees you flying, the e-mail waits, three hours at most.	Tant que Garud vous voit encore voler, l'e-mail attend, trois heures au plus.
+Setting, moving and checking in need signal. Without it the page says "not sent yet".	Régler, décaler et donner des nouvelles demandent du réseau. Sans réseau, la page indique « pas encore envoyé ».
+An aid, not a rescue service. Tell people your plans as you always would.	Une aide, pas un service de secours. Dites vos plans à vos proches comme toujours.
+Back by: tell someone when to expect you	Retour pour : dites à quelqu'un quand vous attendre
+Back by: set a time to be missed	Retour pour : fixer l'heure à laquelle on s'inquiète

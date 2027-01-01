@@ -20,6 +20,8 @@ sealed interface Screen {
     data object Sos : Screen { override val key = "sos" }
     /** Step 24: the Emergency page (position to read out, numbers, nearest help, what to do). */
     data object Emergency : Screen { override val key = "emergency" }
+    /** Step 25: the overdue alert ("Back by"). */
+    data object DueBack : Screen { override val key = "dueback" }
     data object Settings : Screen { override val key = "settings" }
     /** One of the tensest moments of a flight, at epoch milliseconds [tMs]. */
     data class Moment(val id: String, val tMs: Long) : Screen { override val key = "moment/$tMs/$id" }
@@ -112,6 +114,7 @@ sealed interface Screen {
                 "map" -> Map
                 "sos" -> Sos
                 "emergency" -> Emergency
+                "dueback" -> DueBack
                 "settings" -> Settings
                 "moment" -> {
                     val t = parts.getOrNull(1)?.toLongOrNull()

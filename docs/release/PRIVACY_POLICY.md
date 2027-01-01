@@ -64,6 +64,14 @@ technical error text, the app version, the Android version and the phone model, 
 install. It holds no location, name or phone number. Feedback you write is sent the same way. Reports are deleted
 after 90 days.
 
+**Back by (only when you set a time).** If you set a time to be back by, Garud sends that time, your contact's
+name and e-mail address, the emergency number of the country you are in and where you set it to the live service,
+and sends your position during the flight as live tracking does. If you have not checked in half an hour after that
+time, the service sends your contact one e-mail with your name, the time and your last position, and a second one
+when you check in. The e-mail is sent through Resend (resend.com). The plan and the address are removed three days
+after the time; the service keeps no list of addresses, only a scrambled mark of each for three days to limit abuse.
+Anyone with your link can see the time and whether you have checked in.
+
 **PureTrack (off until you turn it on).** If you switch it on, your live position is also sent to PureTrack under
 their terms.
 
@@ -92,7 +100,8 @@ by GitHub Pages. Both act on my instructions and do not use the data for their o
 - **Bluetooth**, to connect a chest strap or an external vario.
 - **Microphone**, only when you record a voice note.
 - **Camera**, only when you scan a task QR code.
-- **Notifications**, for the recording notice and alarms.
+- **Notifications**, for the recording notice, alarms and the reminders of a back-by time.
+- **Start after the phone restarts**, only to set the reminders of a running back-by time again.
 - **Health Connect** (sleep, heart rate variability, resting heart rate), only if you connect it.
 - **Photos and videos**, only if you tap "Find them by themselves" on a flight. Garud then looks in your gallery for
   photos and videos taken during a flight (it reads when each was taken) and shows them with that flight. A photo

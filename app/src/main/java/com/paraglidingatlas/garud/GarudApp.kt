@@ -8,5 +8,6 @@ class GarudApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Lang.load(this)
+        com.paraglidingatlas.garud.record.DueAlarm.install() // Step 25
     }
 }

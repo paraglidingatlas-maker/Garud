@@ -126,7 +126,7 @@ object EmergencyCountry {
 }
 
 @Composable
-fun EmergencyScreen(onBack: () -> Unit, onContact: (() -> Unit)? = null, live: LiveState? = null) {
+fun EmergencyScreen(onBack: () -> Unit, onContact: (() -> Unit)? = null, live: LiveState? = null, onDueBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val contact by Sos.contact.collectAsStateWithLifecycle()
@@ -250,7 +250,7 @@ fun EmergencyScreen(onBack: () -> Unit, onContact: (() -> Unit)? = null, live: L
         onCall = call,
         onCountry = { picking = true },
         onText = text,
-        onContact = onContact,
+        onContact = onContact, onDueBack = onDueBack,
         onAllow = { ask.launch(Perms.flight().filter { it.contains("LOCATION") }.toTypedArray()) }
     )
     if (picking) CountryPicker(code, EmergencyCountry.detected(context), onPick = {
@@ -365,7 +365,7 @@ fun EmergencyContent(
     torchOn: Boolean = false, soundOn: Boolean = false,
     onBack: () -> Unit = {}, onCopy: () -> Unit = {}, onShare: () -> Unit = {}, onSpeak: () -> Unit = {},
     onCall: (String) -> Unit = {}, onCountry: () -> Unit = {}, onText: () -> Unit = {},
-    onContact: (() -> Unit)? = null, onAllow: () -> Unit = {}, onOpen: (HelpPlace) -> Unit = {},
+    onContact: (() -> Unit)? = null, onDueBack: (() -> Unit)? = null, onAllow: () -> Unit = {}, onOpen: (HelpPlace) -> Unit = {},
     onTorch: () -> Unit = {}, onSound: () -> Unit = {}, onSaver: () -> Unit = {}
 ) {
     val c = LocalBento.current
@@ -474,6 +474,7 @@ fun EmergencyContent(
                     Body(tr("No emergency contact saved."), c.orange, 15.sp, FontWeight.Bold)
                 }
                 if (onContact != null) WidePillOn(if (contact != null) tr("Emergency contact: {0}", contact.name) else tr("Set an emergency contact"), onContact)
+                if (onDueBack != null) WidePillOn(tr("Back by: set a time to be missed"), onDueBack) // Step 25
                 CancelAlertPart()
             }
         }

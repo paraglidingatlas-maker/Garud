@@ -3731,3 +3731,58 @@ Low power	Strømsparing
 Battery {0} %	Batteri {0} %
 Open the phone's battery saver	Åpne telefonens batterisparing
 Back to the full page	Tilbake til hele siden
+{0} is going paragliding and plans to be back by {1}.	{0} skal ut og fly paraglider og regner med å være tilbake innen {1}.
+No word by {0}? Call. No answer: call the emergency services and give them the last position.	Ikke hørt noe innen {0}? Ring. Ikke svar: ring nødetatene og gi dem siste posisjon.
+The emergency number there is {0}.	Nødnummeret der er {0}.
+Last position: {0}	Siste posisjon: {0}
+Sent from Garud, the flight app.	Sendt fra Garud, flyappen.
+Down safe?	Trygt nede?
+your contact	kontakten din
+Back by {0}. {1} is told at {2} unless you check in.	Tilbake innen {0}. {1} får beskjed {2} hvis du ikke melder deg.
+Back by {0}. Check in, or move the time.	Tilbake innen {0}. Meld deg, eller flytt tiden.
+Back-by time	Tilbake-tid
+Reminders to check in before your contact is told	Påminnelser om å melde deg før kontakten din får beskjed
+I'm down safe	Jeg er trygt nede
++1 hour	+1 time
+15 minutes to your back-by time	15 minutter til tilbake-tiden din
+Your back-by time is in 15 minutes.	Tilbake-tiden din er om 15 minutter.
+It is {0}: your back-by time	Klokka er {0}: tilbake-tiden din
+Your back-by time has passed.	Tilbake-tiden din har gått ut.
+Checked in at {0}	Meldt deg {0}
+Back by {0}	Tilbake innen {0}
+Not sent yet: no signal. Garud keeps trying.	Ikke sendt ennå: ingen dekning. Garud prøver videre.
+{0} had been told and now gets the all-clear.	{0} hadde fått beskjed og får nå vite at alt er i orden.
+Nobody was told. The watch is over.	Ingen fikk beskjed. Vakten er over.
+This plan never reached Garud's server before its time passed. Nobody is watching it.	Denne planen nådde aldri Garuds server før tiden gikk ut. Ingen følger med på den.
+Not sent yet: no signal. Nobody is watching until it is sent.	Ikke sendt ennå: ingen dekning. Ingen følger med før det er sendt.
+No e-mail address for {0}: Garud tells nobody by itself. The link page shows you as overdue from {1}.	Ingen e-postadresse for {0}: Garud varsler ingen av seg selv. Lenkesiden viser deg som savnet fra {1}.
+Garud's e-mail is not switched on yet: nobody is told by e-mail. The link page shows you as overdue from {0}.	Garuds e-post er ikke slått på ennå: ingen får e-post. Lenkesiden viser deg som savnet fra {0}.
+{0} is being told now, with your last position. Check in as soon as you can.	{0} får beskjed nå, med siste posisjon. Meld deg så snart du kan.
+{0} gets an e-mail at {1} unless you check in.	{0} får en e-post {1} hvis du ikke melder deg.
+Sunset · {0}	Solnedgang · {0}
+In {0} h · {1}	Om {0} t · {1}
+Back by	Tilbake innen
+Watch over	Vakten er over
+Past your time	Over tiden
+Garud is watching	Garud følger med
+Hold: I'm down safe	Hold: jeg er trygt nede
++{0} min	+{0} min
++{0} h	+{0} t
+Send {0} the plan	Send planen til {0}
+Send someone the plan	Send planen til noen
+The message says when you are back, when to worry and what to do then, with your link. It works even if Garud's server never hears from this phone again.	Meldingen sier når du er tilbake, når man bør bli urolig og hva man gjør da, med lenken din. Den virker selv om Garuds server aldri hører fra denne telefonen igjen.
+Say when you will be back. If you have not checked in by then, Garud's server e-mails your contact half an hour later, with your last position. It works with a dead phone or no signal, because the server does it, not the phone.	Si når du er tilbake. Har du ikke meldt deg innen da, sender Garuds server en e-post til kontakten din en halvtime senere, med siste posisjon. Det virker med død telefon eller uten dekning, fordi serveren gjør det, ikke telefonen.
+Who is told	Hvem får beskjed
+Their e-mail address	E-postadressen deres
+Without an address Garud tells nobody by itself.	Uten adresse varsler Garud ingen av seg selv.
+Change the contact	Endre kontakten
+A tap starts the watch. You can move the time later with one tap, also from the reminder.	Et trykk starter vakten. Du kan flytte tiden senere med ett trykk, også fra påminnelsen.
+Good to know	Greit å vite
+Garud reminds you 15 minutes before the time and at the time. Checking in is one tap, also from the lock screen.	Garud minner deg på det 15 minutter før tiden og når tiden er inne. Å melde seg er ett trykk, også fra låseskjermen.
+Landing does not check you in: a phone cannot tell a good landing from a bad one.	Landing melder deg ikke inn: en telefon kan ikke skille en god landing fra en dårlig.
+While the plan runs, Garud sends your position during the flight. The last position is only as fresh as the last signal.	Mens planen går, sender Garud posisjonen din under flyturen. Siste posisjon er bare så fersk som siste dekning.
+While Garud still sees you flying, the e-mail waits, three hours at most.	Så lenge Garud fortsatt ser at du flyr, venter e-posten, høyst tre timer.
+Setting, moving and checking in need signal. Without it the page says "not sent yet".	Å sette, flytte og melde seg krever dekning. Uten dekning sier siden «ikke sendt ennå».
+An aid, not a rescue service. Tell people your plans as you always would.	Et hjelpemiddel, ikke en redningstjeneste. Si fra om planene dine slik du ellers ville gjort.
+Back by: tell someone when to expect you	Tilbake innen: si fra når du ventes tilbake
+Back by: set a time to be missed	Tilbake innen: sett en tid for når du blir savnet

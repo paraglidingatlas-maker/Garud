@@ -189,7 +189,8 @@ object LiveFeed {
     private val wake = Channel<Unit>(Channel.CONFLATED)
 
     /** True when this recording should be tracked: the switch in settings, or a tour group. */
-    fun wanted(context: Context): Boolean = Settings.state.value.liveOn || try { forceOn(context) } catch (_: Exception) { false }
+    fun wanted(context: Context): Boolean = Settings.state.value.liveOn || try { forceOn(context) } catch (_: Exception) { false } ||
+        try { com.paraglidingatlas.garud.data.DueBack.watching(context) } catch (_: Exception) { false } // Step 25: a back-by plan needs the positions
 
     @Synchronized
     fun start(context: Context) {

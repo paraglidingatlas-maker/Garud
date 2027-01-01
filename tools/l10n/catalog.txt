@@ -216,6 +216,12 @@ Sample start
 Sample TP1
 Sample ESS
 Sample airspace
+{0} is going paragliding and plans to be back by {1}.
+Pilot
+No word by {0}? Call. No answer: call the emergency services and give them the last position.
+The emergency number there is {0}.
+Last position: {0}
+Sent from Garud, the flight app.
 point
 My position. Latitude {0} {1}. Longitude {2} {3}.
 north
@@ -754,7 +760,6 @@ Amani (sample)
 Wanjiru (sample)
 Tom (sample)
 Leila (sample)
-Pilot
 No group with that code. Check it with the guide.
 The service did not accept this phone. Leave and join again.
 Tour group
@@ -1102,6 +1107,18 @@ The live service refused the alert. Trying again.
 TEST alert sent to your live link.
 Alert sent to your live link.
 Could not send the alert online.
+Down safe?
+your contact
+Back by {0}. {1} is told at {2} unless you check in.
+Back by {0}. Check in, or move the time.
+Back-by time
+Reminders to check in before your contact is told
+I'm down safe
++1 hour
+15 minutes to your back-by time
+Your back-by time is in 15 minutes.
+It is {0}: your back-by time
+Your back-by time has passed.
 Vario lost, using phone
 Vario lost, climb from GPS
 Bluetooth is off
@@ -1688,6 +1705,47 @@ New for you
 Show me
 Later
 No thanks
+Checked in at {0}
+Back by {0}
+Not sent yet: no signal. Garud keeps trying.
+{0} had been told and now gets the all-clear.
+Nobody was told. The watch is over.
+This plan never reached Garud's server before its time passed. Nobody is watching it.
+Not sent yet: no signal. Nobody is watching until it is sent.
+No e-mail address for {0}: Garud tells nobody by itself. The link page shows you as overdue from {1}.
+Garud's e-mail is not switched on yet: nobody is told by e-mail. The link page shows you as overdue from {0}.
+{0} is being told now, with your last position. Check in as soon as you can.
+{0} gets an e-mail at {1} unless you check in.
+Sunset · {0}
+In {0} h · {1}
+Safety
+Back by
+Watch over
+Past your time
+Garud is watching
+Hold: I'm down safe
++{0} min
++{0} h
+Send {0} the plan
+Send someone the plan
+The message says when you are back, when to worry and what to do then, with your link. It works even if Garud's server never hears from this phone again.
+What it does
+Say when you will be back. If you have not checked in by then, Garud's server e-mails your contact half an hour later, with your last position. It works with a dead phone or no signal, because the server does it, not the phone.
+Who is told
+No emergency contact saved.
+Their e-mail address
+Without an address Garud tells nobody by itself.
+Change the contact
+Set an emergency contact
+A tap starts the watch. You can move the time later with one tap, also from the reminder.
+Good to know
+Garud reminds you 15 minutes before the time and at the time. Checking in is one tap, also from the lock screen.
+Landing does not check you in: a phone cannot tell a good landing from a bad one.
+While the plan runs, Garud sends your position during the flight. The last position is only as fresh as the last signal.
+While Garud still sees you flying, the e-mail waits, three hours at most.
+Setting, moving and checking in need signal. Without it the page says "not sent yet".
+An aid, not a rescue service. Tell people your plans as you always would.
+Back by: tell someone when to expect you
 Edit flight
 e.g. Kerio View
 Nearest
@@ -1703,7 +1761,6 @@ Looking for roads and huts near you…
 Roads and huts saved {0}.
 No roads or huts are saved for here, and there is no signal to look them up. Save the map for an area before you fly.
 Position copied
-Safety
 Emergency
 Your position · read these to the dispatcher
 Height {0} m
@@ -1731,9 +1788,8 @@ Garud has no checked numbers for this country. 112 works from mobile phones in m
 A tap opens the phone app with the number typed in. You press call.
 Tell someone
 Opens your messaging app with your position, a map link, height and time. You press send.
-No emergency contact saved.
 Emergency contact: {0}
-Set an emergency contact
+Back by: set a time to be missed
 Phone battery
 Daylight
 Low power mode
@@ -1790,7 +1846,6 @@ Bluetooth LE
  · vario
 Connect
 A vario on classic Bluetooth shows here once paired in the phone's Bluetooth settings.
-What it does
 While the vario is connected, Garud takes its pressure and climb instead of the phone's barometer.
 If it goes quiet for 3 s the phone takes over, and the flight screen says so.
 Works with XC Tracer, BlueFly, Skytraxx, Flytec, Openvario and others that send LK8EX1, LXWP0, PRS, XCTRC, POV or PTAS1.

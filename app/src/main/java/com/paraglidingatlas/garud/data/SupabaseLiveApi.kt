@@ -64,6 +64,15 @@ class SupabaseLiveApi(baseUrl: String, private val key: String) : LiveApi, WebSh
     override suspend fun removePilot(code: String, guideToken: String, pilotId: String): LiveResult<Unit> =
         call("remove_pilot", LiveJson.args("p_code" to code, "p_guide_token" to guideToken, "p_pilot" to pilotId)) { }
 
+    override suspend fun setDue(id: String, token: String, dueMs: Long, graceMin: Int, email: String?, contact: String, lang: String,
+                                tzMin: Int, sos: String?, lat: Double?, lon: Double?): LiveResult<String> =
+        call("set_due", LiveJson.args("p_id" to id, "p_token" to token, "p_due_ms" to dueMs, "p_grace_min" to graceMin,
+            "p_email" to email, "p_contact" to contact, "p_lang" to lang, "p_tz_min" to tzMin, "p_sos" to sos,
+            "p_lat" to lat, "p_lon" to lon)) { it }
+
+    override suspend fun checkIn(id: String, token: String): LiveResult<String> =
+        call("check_in", LiveJson.args("p_id" to id, "p_token" to token)) { it }
+
     /** Wave 5, R8: a crash report or feedback (not part of [LiveApi]: no live tracking involved). */
     suspend fun reportProblem(install: String, kind: String, app: String, os: String, device: String, text: String): LiveResult<Unit> =
         call("report_problem", LiveJson.args("p_install" to install, "p_kind" to kind, "p_app" to app, "p_os" to os,

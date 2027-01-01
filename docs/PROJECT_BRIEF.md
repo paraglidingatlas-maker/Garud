@@ -2006,6 +2006,42 @@ said "do all parts of both points and send me screenshots". Built in one go:
   one that comes and goes? It decides how much weight the hourly phone-on plan and satellite SOS get.
 - Step 21, the reach map, comes after these two.
 
+### Chat 38 (1 Jan 2027): step 25, the overdue alert "Back by"; the owner's three map looks
+
+- **0.1.158 sent** to the owner as a file at the start (Emergency page, second round).
+- **Step 25 built.** Server: `backend/supabase/schema.sql`, last section (tables `due_back`, `due_mail`; `set_due`,
+  `check_in`, `_garud_due_tick` every minute by pg_cron; e-mail through Resend with `pg_net`, key and sender read from
+  Supabase Vault: `garud_mail_key`, `garud_mail_from`; wording in six languages in `_garud_due_words`). Live as
+  migrations `garud_due_back_tables`, `_words`, `_functions`; pg_net switched on. The live functions are byte-equal
+  to the file (hash compared). `test.sql` covers it with stand-ins for pg_net and the vault; tried from outside with
+  curl. App: `data/DueBack.kt` (plan, logic, sync with a WorkManager retry), `record/DueAlarm.kt` (two inexact alarms,
+  the notification with "I'm down safe" and "+1 hour", boot receiver), `ui/DueBackScreen.kt` (page, home card,
+  `DueBackWords`), route `dueback`, `Sos.email`, `LiveFeed.wanted` also true while a plan runs, link page
+  `web/live/index.html` shows the plan. `Step25Test` (9). 55 texts in five languages.
+- **Claude's own design calls (tell him if he asks why):** landing never checks in by itself; the check-in is one
+  tap and Garud asks at the right moments (15 minutes before, at the time, when a recording ends). The server holds
+  the e-mail while it still sees the pilot moving faster than 4 m/s in the last 15 minutes, three hours at most. A
+  set time sends positions for that flight even with live tracking off. The page says in orange when nobody is
+  watching. The SMS plan ("Send Anna the plan") is the part that needs no server at all.
+- **Not switched on: the e-mail.** Owner step J: (1) account at https://resend.com/signup ; (2)
+  https://resend.com/domains , "Add domain", a subdomain of paraglidingatlas.com, add the DNS records it shows where
+  his domain is managed, "Verify"; (3) https://resend.com/api-keys , "Create API key", sending access; (4) Supabase,
+  project Garud, Integrations, Vault, "Add new secret": name `garud_mail_key`, value the key; a second one
+  `garud_mail_from`, value `Garud <alerts@the-verified-domain>`. Then set a plan ten minutes ahead with his own
+  address as the contact and wait. The same Resend account can be the SMTP sender for the account sign-in (step E).
+- **Not tried:** anything on a phone (alarms in Doze, the notification buttons, the boot receiver), a real e-mail,
+  pg_net's response table on the live project (the retry reads `net._http_response`).
+- **Ideas not built:** an e-mail to the contact when a crash alert runs out (the pipe is there now); SMS (costs
+  money, needs his word); the guide's tour list showing "overdue".
+- **Maps (owner, chat 38): "the biggest pain point in this build".** He sent three pictures, saved in
+  `docs/design/reach-map/owner-refs/`: `dark-glow.webp` (dark base, bright spots for thermal hotspots and skyways,
+  for dark mode), `light-relief.webp` (shaded relief with height tints, for light mode), `route-poster.webp` (one
+  route as a poster: muted relief, red line, peak names, height profile). Claude answered: one engine, three jobs;
+  the relief must go pale under the height bands in flight; the dark map is for the ground, not full sun; the poster
+  look is for the debrief and the share picture. **He wants to talk about maps openly next, before step 26.** Do not
+  build; think with him (rule in `CLAUDE.md`). Read `docs/research/maps.md` first.
+- **Next:** the maps talk; then step 26, stranded mode; then step 21.
+
 ## 12. Open questions for him
 
 - Which concept render is closest, and what to change.

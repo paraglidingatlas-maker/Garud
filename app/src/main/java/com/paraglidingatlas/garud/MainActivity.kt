@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
         com.paraglidingatlas.garud.record.CrashAlarm.restoreSavedVolume(this)
         Places.load(this)
         Sos.load(this)
+        com.paraglidingatlas.garud.data.DueBack.load(this) // Step 25: the back-by plan and its reminders
+        com.paraglidingatlas.garud.data.DueBack.plan.value?.takeIf { it.open }?.let { com.paraglidingatlas.garud.record.DueAlarm.arm(this, it) }
+        if (intent?.getBooleanExtra(com.paraglidingatlas.garud.record.DueAlarm.OPEN_EXTRA, false) == true) com.paraglidingatlas.garud.record.DueAlarm.openAsked.value = true
         Maps.init(this)
         com.paraglidingatlas.garud.ui.AirspaceRefresh.onAppOpen(this) // I2: airspace kept fresh in the background
         com.paraglidingatlas.garud.data.SupabaseLiveApi.install() // Wave 3, S2: live service, only when the build has its URL and key
@@ -109,6 +112,11 @@ class MainActivity : ComponentActivity() {
                     router.resetTo(Screen.Debrief(it))
                     FlightRecorder.lastSavedId.value = null
                 }
+            }
+            // Step 25: a tap on the back-by reminder opens its page.
+            val dueAsked by com.paraglidingatlas.garud.record.DueAlarm.openAsked.collectAsStateWithLifecycle()
+            LaunchedEffect(dueAsked) {
+                if (dueAsked) { if (!live.recording) router.open(Screen.DueBack); com.paraglidingatlas.garud.record.DueAlarm.openAsked.value = false }
             }
             // Wave 3, S3: when a crash countdown runs out, the SOS screen is opened underneath the crash screen.
             LaunchedEffect(crash.phase) {

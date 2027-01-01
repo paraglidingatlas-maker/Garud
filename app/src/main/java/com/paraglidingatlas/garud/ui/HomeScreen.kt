@@ -384,6 +384,7 @@ fun HomeScreen(
                         }
                     }
                 }
+                DueBackHomeCard { onScreen(Screen.DueBack) } // Step 25
                 SitesHomeTile(onSites, onSite) // Wave 4, P3
                 HomeGearRetrieveRow(latest?.id?.takeIf { moment == Moment.LANDED }, onGear, onRetrieve)
                 Pill(tr("Map"), onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))

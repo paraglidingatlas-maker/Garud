@@ -46,6 +46,12 @@
   .test { color: var(--sky); background: rgba(43,143,214,.16); }
   #alert { display: none; background: var(--red); color: #fff; border-radius: 22px; padding: 16px 18px; }
   #alert.on { display: block; }
+  #due { display: none; border-radius: 22px; padding: 14px 18px; background: #1d2733; color: #fff; }
+  #due.on, #due.late, #due.ok { display: block; }
+  #due.late { background: #c2410c; }
+  #due.ok { background: #166534; }
+  #due .big { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  #due p { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
   #alert .big { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
   #alert p { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
   #alert a { display: inline-block; margin-top: 12px; background: #fff; color: var(--red); font-weight: 800;
@@ -89,6 +95,12 @@
     <div class="big" id="alertTitle"></div>
     <p id="alertText"></p>
     <a id="alertMap" href="#" target="_blank" rel="noopener">Open position in Google Maps</a>
+  </section>
+
+  <!-- Step 25: the pilot's "back by" plan. Quiet while it runs, loud once the time has passed. -->
+  <section id="due" aria-live="polite">
+    <div class="big" id="dueTitle"></div>
+    <p id="dueText"></p>
   </section>
 
   <div id="msg" class="tile"></div>
@@ -213,6 +225,28 @@
     setVal("battery", t.battery === null || t.battery === undefined ? null : String(t.battery), "%", t.battery !== null && t.battery < 20 ? "down" : "");
     $("ago").textContent = ago(lastAt);
 
+    // Step 25: the back-by plan.
+    var d = t.due, dbox = $("due");
+    if (d && d.at && (Date.now() - d.at) < 3 * 86400000) {
+      if (d.checked) {
+        dbox.className = "ok";
+        $("dueTitle").textContent = "Checked in at " + clock(d.checked);
+        $("dueText").textContent = name + " has told Garud all is well." + (d.alerted ? " The earlier overdue notice no longer stands." : "");
+      } else if (d.alerted || Date.now() >= d.tell) {
+        dbox.className = "late";
+        $("dueTitle").textContent = "Overdue: was due back by " + clock(d.at);
+        $("dueText").textContent = name + " has not checked in. It does not have to mean an accident: often it is no signal or a flat battery. Call " + name
+          + ". If nobody can reach them, call the emergency services and give the last position shown here"
+          + (last ? " (" + last.lat.toFixed(5) + ", " + last.lon.toFixed(5) + " at " + clock(last.t) + ")." : ".");
+      } else {
+        dbox.className = "on";
+        $("dueTitle").textContent = "Due back by " + clock(d.at);
+        $("dueText").textContent = (Date.now() > d.at ? "Past that time, not yet checked in. " : "") + "If " + name + " has not checked in by " + clock(d.tell) + ", this page turns orange. Times are on your own clock.";
+      }
+    } else {
+      dbox.className = "";
+    }
+
     var a = t.alert;
     var box = $("alert");
     if (a) {
@@ -232,6 +266,7 @@
   // The link no longer works: take away the alert banner and everything the map and tiles still show.
   function clearTrack() {
     $("alert").className = "";
+    $("due").className = "";
     points = []; lastT = 0; lastAt = null; fitted = false;
     line.setLatLngs([]);
     if (marker) { map.removeLayer(marker); marker = null; }

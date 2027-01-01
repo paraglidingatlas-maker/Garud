@@ -52,6 +52,16 @@ interface LiveApi {
     suspend fun deleteGroup(code: String, guideToken: String): LiveResult<Unit>
 
     /**
+     * Step 25: sets or moves the "back by" time. The service tells [email] when the phone has not checked in by
+     * [dueMs] plus [graceMin]. Returns the service's answer as JSON ({mail: can it e-mail}).
+     */
+    suspend fun setDue(id: String, token: String, dueMs: Long, graceMin: Int, email: String?, contact: String, lang: String,
+                       tzMin: Int, sos: String?, lat: Double?, lon: Double?): LiveResult<String> = LiveResult.Failed(LiveResult.NOT_SET_UP)
+
+    /** Step 25: "I'm down safe". Returns the answer as JSON ({alerted: had the contact been told}). */
+    suspend fun checkIn(id: String, token: String): LiveResult<String> = LiveResult.Failed(LiveResult.NOT_SET_UP)
+
+    /**
      * Guide only: takes one pilot out of the group (review fix 12), e.g. someone who joined with the wrong code.
      * [pilotId] is the pilot's id from [getGroup] (a per-group handle, not their track id).
      */

@@ -3751,3 +3751,58 @@ Low power	Bajo consumo
 Battery {0} %	Batería {0} %
 Open the phone's battery saver	Abrir el ahorro de batería del teléfono
 Back to the full page	Volver a la página completa
+{0} is going paragliding and plans to be back by {1}.	{0} sale a volar en parapente y prevé volver antes de las {1}.
+No word by {0}? Call. No answer: call the emergency services and give them the last position.	¿Sin noticias a las {0}? Llama. Si no contesta: llama a emergencias y dales la última posición.
+The emergency number there is {0}.	El número de emergencias allí es el {0}.
+Last position: {0}	Última posición: {0}
+Sent from Garud, the flight app.	Enviado desde Garud, la aplicación de vuelo.
+Down safe?	¿En tierra y bien?
+your contact	tu contacto
+Back by {0}. {1} is told at {2} unless you check in.	Vuelta antes de las {0}. Se avisa a {1} a las {2} si no das señales.
+Back by {0}. Check in, or move the time.	Vuelta antes de las {0}. Da señales o cambia la hora.
+Back-by time	Hora de vuelta
+Reminders to check in before your contact is told	Recordatorios para dar señales antes de que se avise a tu contacto
+I'm down safe	Estoy en tierra y bien
++1 hour	+1 hora
+15 minutes to your back-by time	Faltan 15 minutos para tu hora de vuelta
+Your back-by time is in 15 minutes.	Tu hora de vuelta es dentro de 15 minutos.
+It is {0}: your back-by time	Son las {0}: tu hora de vuelta
+Your back-by time has passed.	Tu hora de vuelta ha pasado.
+Checked in at {0}	Señales dadas a las {0}
+Back by {0}	Vuelta antes de las {0}
+Not sent yet: no signal. Garud keeps trying.	Aún no enviado: sin cobertura. Garud sigue intentándolo.
+{0} had been told and now gets the all-clear.	Se había avisado a {0} y ahora recibe el aviso de que todo va bien.
+Nobody was told. The watch is over.	No se avisó a nadie. La vigilancia ha terminado.
+This plan never reached Garud's server before its time passed. Nobody is watching it.	Este plan no llegó al servidor de Garud antes de su hora. Nadie lo vigila.
+Not sent yet: no signal. Nobody is watching until it is sent.	Aún no enviado: sin cobertura. Nadie vigila hasta que se envíe.
+No e-mail address for {0}: Garud tells nobody by itself. The link page shows you as overdue from {1}.	No hay correo de {0}: Garud no avisa a nadie por sí solo. La página del enlace te muestra como retrasado desde las {1}.
+Garud's e-mail is not switched on yet: nobody is told by e-mail. The link page shows you as overdue from {0}.	El correo de Garud aún no está activado: no se avisa a nadie por correo. La página del enlace te muestra como retrasado desde las {0}.
+{0} is being told now, with your last position. Check in as soon as you can.	Se está avisando a {0} ahora, con tu última posición. Da señales en cuanto puedas.
+{0} gets an e-mail at {1} unless you check in.	{0} recibe un correo a las {1} si no das señales.
+Sunset · {0}	Puesta de sol · {0}
+In {0} h · {1}	En {0} h · {1}
+Back by	Vuelta antes de
+Watch over	Vigilancia terminada
+Past your time	Hora pasada
+Garud is watching	Garud vigila
+Hold: I'm down safe	Mantén pulsado: estoy en tierra y bien
++{0} min	+{0} min
++{0} h	+{0} h
+Send {0} the plan	Enviar el plan a {0}
+Send someone the plan	Enviar el plan a alguien
+The message says when you are back, when to worry and what to do then, with your link. It works even if Garud's server never hears from this phone again.	El mensaje dice cuándo vuelves, cuándo preocuparse y qué hacer entonces, con tu enlace. Funciona aunque el servidor de Garud no vuelva a saber de este teléfono.
+Say when you will be back. If you have not checked in by then, Garud's server e-mails your contact half an hour later, with your last position. It works with a dead phone or no signal, because the server does it, not the phone.	Di cuándo vas a volver. Si para entonces no has dado señales, el servidor de Garud envía un correo a tu contacto media hora después, con tu última posición. Funciona con el teléfono apagado o sin cobertura, porque lo hace el servidor, no el teléfono.
+Who is told	A quién se avisa
+Their e-mail address	Su correo electrónico
+Without an address Garud tells nobody by itself.	Sin dirección, Garud no avisa a nadie por sí solo.
+Change the contact	Cambiar el contacto
+A tap starts the watch. You can move the time later with one tap, also from the reminder.	Un toque inicia la vigilancia. Puedes cambiar la hora después con un toque, también desde el recordatorio.
+Good to know	Conviene saber
+Garud reminds you 15 minutes before the time and at the time. Checking in is one tap, also from the lock screen.	Garud te lo recuerda 15 minutos antes de la hora y a la hora. Dar señales es un toque, también desde la pantalla de bloqueo.
+Landing does not check you in: a phone cannot tell a good landing from a bad one.	Aterrizar no cuenta como dar señales: un teléfono no distingue un buen aterrizaje de uno malo.
+While the plan runs, Garud sends your position during the flight. The last position is only as fresh as the last signal.	Mientras el plan está activo, Garud envía tu posición durante el vuelo. La última posición es tan reciente como la última cobertura.
+While Garud still sees you flying, the e-mail waits, three hours at most.	Mientras Garud te siga viendo volar, el correo espera, tres horas como mucho.
+Setting, moving and checking in need signal. Without it the page says "not sent yet".	Fijar, cambiar y dar señales necesitan cobertura. Sin ella, la página dice «aún no enviado».
+An aid, not a rescue service. Tell people your plans as you always would.	Una ayuda, no un servicio de rescate. Cuenta tus planes como harías siempre.
+Back by: tell someone when to expect you	Vuelta antes de: di a alguien cuándo esperarte
+Back by: set a time to be missed	Vuelta antes de: fija la hora a partir de la cual te echan en falta

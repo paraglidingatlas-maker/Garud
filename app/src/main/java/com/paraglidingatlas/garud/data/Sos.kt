@@ -32,6 +32,11 @@ object Sos {
         }.apply()
     }
 
+    /** Step 25: the contact's e-mail address, for the overdue alert. "" when none. */
+    fun email(context: Context): String = prefs(context).getString("sosEmail", "") ?: ""
+
+    fun setEmail(context: Context, email: String) { prefs(context).edit().putString("sosEmail", email.trim()).apply() }
+
     /** Keeps the digits and a leading plus; null when too short to be a phone number. */
     fun cleanNumber(raw: String): String? {
         val t = raw.trim()

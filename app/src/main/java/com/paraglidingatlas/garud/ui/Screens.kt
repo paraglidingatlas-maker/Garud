@@ -55,7 +55,8 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) }, onTask = { router.open(Screen.Task) }) // Wave 4, I4-task: onTask
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
-        Screen.Emergency -> EmergencyScreen(onBack = back, onContact = { router.open(Screen.Sos) }, live = live.takeIf { it.hasFix }) // Step 24
+        Screen.Emergency -> EmergencyScreen(onBack = back, onContact = { router.open(Screen.Sos) }, live = live.takeIf { it.hasFix }, onDueBack = { router.open(Screen.DueBack) }) // Step 24
+        Screen.DueBack -> DueBackScreen(onBack = back, onContact = { router.open(Screen.Sos) }) // Step 25
         Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) },
             // Wave 5
             onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) },

@@ -99,6 +99,7 @@ object Speech {
         VoiceFeed.stop()
         SafetyFeed.stop()
         LiveFeed.stop() // Wave 3, S2
+        app?.let { runCatching { DueAlarm.onRecordingStop(it) } } // Step 25: down safe?
         CrashWatch.stop() // Wave 3, S3
         TourWatch.stop() // Wave 3, T1
         TaskWatch.stop() // Wave 4, I4-task

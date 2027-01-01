@@ -73,6 +73,32 @@ not overwrite `landed_ok`, `need_pickup` or `picked_up` (a push saying `flying`,
 Errors come back from the REST endpoint as HTTP 400 with JSON `{"code": "P0001", "message": "<code>"}`. Codes:
 `bad_input`, `bad_token`, `no_track`, `no_group`, `code_taken`, `not_in_group`, `no_alert`, `no_flight`, `busy`.
 
+## The overdue alert, "Back by" (step 25)
+
+| Function | Who | What |
+|---|---|---|
+| `set_due(p_id, p_token, p_due_ms, p_grace_min, p_email, p_contact, p_lang, p_tz_min, p_sos, p_lat, p_lon)` | phone | Sets or moves the time to be back by (2 minutes to 36 hours ahead; grace 15 to 120 minutes). Returns `{mail, at, tell}`: `mail` says whether the service can send e-mail at all. |
+| `check_in(p_id, p_token)` | phone | "I'm down safe". Returns `{alerted}`. Safe to repeat. |
+| `get_track` | anyone with the id | Now also returns `due`: `{at, tell, checked, alerted, mail}` or null. |
+
+Tables `due_back` (one plan a track: time, grace, the contact's name and e-mail, language, clock offset, emergency
+number, where it was set, checked / alerted times, state of the mail) and `due_mail` (one row a mail sent, the
+address only as its SHA-256; for the limits). Both closed like every other table.
+
+`_garud_due_tick()` runs every minute (pg_cron job `garud-due`). A plan is overdue at its time plus the grace, unless
+the newest position faster than 4 m/s is under 15 minutes old (still flying), and never later than 3 hours after.
+It then sets `alerted_at` and sends the e-mail; a check-in after that sends the all-clear.
+
+**E-mail** goes out through Resend with `pg_net`, and only when Supabase Vault holds two secrets: `garud_mail_key`
+(a Resend API key with sending access) and `garud_mail_from` (e.g. `Garud <alerts@paraglidingatlas.com>`, on a domain
+verified at Resend). Without them nothing is sent, `mail_state` is `off` and `set_due` answers `mail: false`. Limits:
+4 mails a day for one track, 4 a day to one address, 80 a day in all. A refused mail is tried three times.
+Plans and mail records are removed three days after the time (and with the track). pg_cron's own log is trimmed to
+two days (job `garud-cron-log`).
+
+Migrations on the live project (1 Jan 2027): `garud_due_back_tables`, `garud_due_back_words`,
+`garud_due_back_functions`. `test.sql` has stand-ins for pg_net and the vault and follows a mail to the door.
+
 ## Accounts and the logbook in the cloud (Wave 8, 8.4)
 
 Optional sign-in with an email code (Supabase Auth), and a second copy of a pilot's logbook. Spec: `docs/specs/8.4.md`.
