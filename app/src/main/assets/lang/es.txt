@@ -3091,3 +3091,5 @@ Circling opens Thermal, the glide goes back, the start opens Task	Girar abre Té
 Dim the screen on a glide	Atenuar la pantalla en planeo
 Half brightness after a minute of gliding, full again when you circle	Media luminosidad tras un minuto de planeo, completa otra vez cuando giras
 Off: the brightness stays as it is	Desactivado: la luminosidad se queda como está
+Thermal hotspots on the map	Puntos calientes térmicos en el mapa
+Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Donde otros pilotos ya han subido, de thermal.kk7.ch. Necesita cobertura la primera vez que se muestra una zona

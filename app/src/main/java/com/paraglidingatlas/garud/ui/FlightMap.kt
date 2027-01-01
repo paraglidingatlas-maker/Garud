@@ -41,6 +41,8 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Overlay
+import org.osmdroid.views.overlay.TilesOverlay
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import kotlin.math.cos
 import com.paraglidingatlas.garud.l10n.tr
@@ -145,8 +147,17 @@ private val Flown = Color(0xFFFF6A1A)
 private val Unflown = Color(0xFFFFC7A6)
 
 /** Draws the track, take-off, places, goal and the glider on the osmdroid map. */
+/** Step 11: the kk7 hotspot tiles as an osmdroid tile source (see data/Hotspots). */
+private val HotspotSource = object : org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase(
+    "kk7-thermals", 0, com.paraglidingatlas.garud.data.Hotspots.MAX_ZOOM, 256, ".png", arrayOf(com.paraglidingatlas.garud.data.Hotspots.BASE)) {
+    override fun getTileURLString(i: Long): String = com.paraglidingatlas.garud.data.Hotspots.url(
+        org.osmdroid.util.MapTileIndex.getZoom(i), org.osmdroid.util.MapTileIndex.getX(i), org.osmdroid.util.MapTileIndex.getY(i))
+}
+
 private class MarksOverlay : Overlay() {
     var marks = MapMarks()
+    /** Step 11: the hotspot layer is on, so its credit is written in the corner. */
+    var hotspotCredit = false
     private val pt = android.graphics.Point()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -212,6 +223,18 @@ private class MarksOverlay : Overlay() {
 
         // G1, builder C: where you have flown, under the places.
         marks.flown?.let { drawFlown(c, it, d, ::xy) }
+
+        if (hotspotCredit) {
+            // In screen coordinates: bottom left, small, on a light plate so it reads on any map.
+            pj.save(c, false, false)
+            text.textSize = 10 * d; text.textAlign = Paint.Align.LEFT
+            val label = com.paraglidingatlas.garud.data.Hotspots.CREDIT
+            val w = text.measureText(label)
+            fill.color = android.graphics.Color.argb(190, 255, 255, 255)
+            c.drawRect(6 * d, mv.height - 22 * d, 14 * d + w, mv.height - 6 * d, fill)
+            text.color = Ink.toArgb(); c.drawText(label, 10 * d, mv.height - 10.5f * d, text)
+            pj.restore(c, false)
+        }
 
         // Step 4: the last thermals, a ring with the climb in it, fainter with age.
         for (tm in marks.thermals) {
@@ -397,8 +420,10 @@ fun FlightMap(
     var tapped by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.Airspace>>(emptyList()) }
     val marksNow = rememberUpdatedState(marks)
     val holder = remember { arrayOfNulls<MapView>(1) }
+    val hotLayer = remember { arrayOfNulls<TilesOverlay>(1) } // Step 11
+    val hotspots = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.hotspots
     val lastRecentre = remember { intArrayOf(-1) }
-    DisposableEffect(Unit) { onDispose { holder[0]?.onDetach() } }
+    DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
     Box(modifier) {
         AndroidView(
             factory = { ctx ->
@@ -431,6 +456,21 @@ fun FlightMap(
                 // Wave 6, 6.5: in low-power mode the map uses only tiles already on the phone while recording.
                 mv.setUseDataConnection(!(com.paraglidingatlas.garud.data.Settings.state.value.lowPower &&
                     com.paraglidingatlas.garud.record.FlightRecorder.state.value.recording))
+                // Step 11: the hotspot layer goes under the marks, over the map.
+                val online = !(com.paraglidingatlas.garud.data.Settings.state.value.lowPower && com.paraglidingatlas.garud.record.FlightRecorder.state.value.recording)
+                if (hotspots && hotLayer[0] == null) try {
+                    val provider = org.osmdroid.tileprovider.MapTileProviderBasic(mv.context.applicationContext, HotspotSource)
+                    // The map draws again when one of these tiles arrives.
+                    provider.tileRequestCompleteHandlers.add(mv.tileRequestCompleteHandler)
+                    hotLayer[0] = TilesOverlay(provider, mv.context).apply {
+                        loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+                        loadingLineColor = android.graphics.Color.TRANSPARENT
+                    }
+                    mv.overlays.add(0, hotLayer[0])
+                } catch (_: Exception) { hotLayer[0] = null }
+                if (!hotspots && hotLayer[0] != null) { mv.overlays.remove(hotLayer[0]); hotLayer[0]?.onDetach(mv); hotLayer[0] = null }
+                hotLayer[0]?.setUseDataConnection(online)
+                overlay.hotspotCredit = hotLayer[0] != null
                 overlay.marks = marks
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre

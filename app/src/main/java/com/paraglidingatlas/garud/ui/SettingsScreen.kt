@@ -315,6 +315,9 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
     val builtIn = com.paraglidingatlas.garud.BuildConfig.OPENAIP_API_KEY.isNotEmpty()
     val hasKey = prefs.openAipKey.isNotBlank() || builtIn
     Section(tr("Airspace and terrain")) {
+        // Step 11: the kk7 hotspot layer.
+        Toggle(tr("Thermal hotspots on the map"), if (prefs.hotspots) tr("Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown")
+            else tr("Off"), prefs.hotspots) { v -> onChange { it.copy(hotspots = v) } }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Badge("BETA", LocalBento.current.orange)
             Spacer(Modifier.width(8.dp))

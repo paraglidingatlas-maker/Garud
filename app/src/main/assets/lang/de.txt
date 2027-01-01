@@ -3073,3 +3073,5 @@ Circling opens Thermal, the glide goes back, the start opens Task	Kreisen öffne
 Dim the screen on a glide	Bildschirm im Gleiten dimmen
 Half brightness after a minute of gliding, full again when you circle	Halbe Helligkeit nach einer Minute Gleiten, wieder voll, wenn du kreist
 Off: the brightness stays as it is	Aus: die Helligkeit bleibt, wie sie ist
+Thermal hotspots on the map	Thermik-Hotspots auf der Karte
+Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Wo Piloten schon gestiegen sind, von thermal.kk7.ch. Braucht Empfang, wenn ein Gebiet zum ersten Mal gezeigt wird

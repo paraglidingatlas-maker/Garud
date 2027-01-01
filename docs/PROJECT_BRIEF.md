@@ -1103,6 +1103,13 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   of gliding through the low-power dimmer, full again when circling). "Switch pages by itself" now also opens the
   Task page at the moment the start is taken (`AutoPage.onStart`). Low-battery warnings existed (BatteryPlan.ALERTS).
   `Step4Test`. **Not on a phone.** Thermals are not rebuilt after a resume, and not shown in the replay.
+- **Step 11, kk7 hotspots, build 0.1.124:** `data/Hotspots.kt` (tiles `thermal.kk7.ch/tiles/thermals_all_all/z/x/y.png?src=garud`,
+  rows counted from the south, zoom 0 to 12; checked against the live service from the cloud box), an osmdroid
+  `TilesOverlay` under the marks in `FlightMap` (so every map), `Prefs.hotspots` (off by default; Settings, Airspace
+  and terrain, "Thermal hotspots on the map"), credit "Thermals © thermal.kk7.ch" drawn bottom left, no download in
+  low-power mode while recording. Tiles seen once stay in the map cache. **The layer has never been seen drawn**
+  (no map in the picture tests): on the phone check that it shows, that it still shows closer in than zoom 12, and
+  where the credit sits. kk7 also has a "skyways" layer (`skyways_all_all`) and month/hour variants: not added.
 - Known: `gradle lintDebug` reports one error in `LogbookScreen.kt` (`produceState`, a false alarm from older work);
   CI does not run lint. A flight resumed after Android killed the app starts its tally afresh.
 - Build tools: as chat 27 (`/opt/android`, mirror first). Paparazzi needs `LocalBento provides bentoColors(dark)` only.

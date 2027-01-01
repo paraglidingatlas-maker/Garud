@@ -3063,3 +3063,5 @@ Circling opens Thermal, the glide goes back, the start opens Task	Enrouler ouvre
 Dim the screen on a glide	Atténuer l'écran en transition
 Half brightness after a minute of gliding, full again when you circle	Demi-luminosité après une minute de transition, pleine à nouveau quand tu enroules
 Off: the brightness stays as it is	Désactivé : la luminosité reste telle quelle
+Thermal hotspots on the map	Points chauds thermiques sur la carte
+Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Là où des pilotes ont déjà monté, d'après thermal.kk7.ch. Réseau nécessaire la première fois qu'une zone s'affiche

@@ -3071,3 +3071,5 @@ Circling opens Thermal, the glide goes back, the start opens Task	Sirkling åpne
 Dim the screen on a glide	Demp skjermen i glid
 Half brightness after a minute of gliding, full again when you circle	Halv lysstyrke etter ett minutts glid, full igjen når du sirkler
 Off: the brightness stays as it is	Av: lysstyrken blir som den er
+Thermal hotspots on the map	Termikk-hotspots på kartet
+Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Der piloter har steget før, fra thermal.kk7.ch. Trenger dekning første gang et område vises

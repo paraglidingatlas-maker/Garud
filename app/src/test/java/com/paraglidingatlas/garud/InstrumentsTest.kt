@@ -223,3 +223,13 @@ class Step4Test {
         assertTrue(Prefs.fromMap(Prefs(dimOnGlide = true).toMap()).dimOnGlide); assertFalse(Prefs().dimOnGlide)
     }
 }
+
+// Step 11: the kk7 hotspot layer.
+class HotspotsTest {
+    @Test fun rowsAreCountedFromTheSouth() {
+        // Checked against the live service on 1 Jan 2027: this is the tile over central Switzerland.
+        assertEquals("https://thermal.kk7.ch/tiles/thermals_all_all/10/536/663.png?src=garud", com.paraglidingatlas.garud.data.Hotspots.url(10, 536, 360))
+        assertEquals("https://thermal.kk7.ch/tiles/thermals_all_all/0/0/0.png?src=garud", com.paraglidingatlas.garud.data.Hotspots.url(0, 0, 0))
+        assertTrue(Prefs.fromMap(Prefs(hotspots = true).toMap()).hotspots); assertFalse(Prefs().hotspots)
+    }
+}

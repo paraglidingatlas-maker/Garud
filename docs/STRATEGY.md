@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -54,7 +54,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 8 | **Where can I land** | Landing fields in reach shown on the map | To do |
 | 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | To do |
 | 10 | **Small things** | "Landed safe / need a ride" status, tandem flag, photos on the track, Bluetooth remote buttons | To do |
-| 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | To do: the owner has kk7's permission (1 January 2027) |
+| 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Built (0.1.124): a switch in Settings, Airspace and terrain; shown on every map with kk7's credit. Off until switched on. Not yet seen on the phone: check it first |
 | 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
@@ -99,3 +99,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 28 | Step 3: eleven plain boxes built (0.1.121). Owner: he has kk7's permission, so step 11 is open to build; Supabase changes that only add have his go-ahead. He asked for work through the night without waiting: order is boxes, sound (2), thermals and automatic actions (4), hotspots (11) |
 | 1 Jan 2027 | 28 | Step 2, sound, built (0.1.122) |
 | 1 Jan 2027 | 28 | Step 4 built (0.1.123) |
+| 1 Jan 2027 | 28 | Step 11, kk7 hotspot layer, built (0.1.124) on the owner's word that he has kk7's permission |
