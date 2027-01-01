@@ -87,6 +87,9 @@ fun AirSection(saved: WeatherSaved, plans: List<DayPlan>, limits: Limits, prefs:
     }
     // Good air is not a go: said when the day's verdict is not green.
     DayAirTile(air, agreement, dayName(i), prefs, notGo = plans[i].verdict != Verdict.GO)
+    // A6: the possible distance of the day for this pilot.
+    val own = rememberOwnPace()
+    remember(saved.fetchedMs, saved.place.key, plans[i], limits, own, demo) { reachOf(saved, plans[i], limits, prefs, own, demo) }?.let { ReachTile(it, dayName(i)) }
     WindByHeightTile(rows, prefs)
 }
 

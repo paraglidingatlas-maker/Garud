@@ -3485,3 +3485,67 @@ Go or no-go	Go eller no-go
 Not flying today: log a Good Call	Flyr ikke i dag: loggfør en god avgjørelse
 You open this yourself: Garud never sends it as a notification. The weather answer and your flight form are shown side by side, and neither changes the other.	Du åpner denne selv: Garud sender den aldri som varsel. Værsvaret og flyformen din vises side om side, og ingen av dem endrer den andre.
 Nothing off today	Ingenting avviker i dag
+Against the forecast Garud had that morning.	Sammenlignet med varselet Garud hadde den morgenen.
+Against the forecast of that day, as Open-Meteo keeps it.	Sammenlignet med varselet for den dagen, slik Open-Meteo har tatt vare på det.
+Against the weather record worked out afterwards, not the forecast of the day: none is kept for that year.	Sammenlignet med værdata regnet ut i ettertid, ikke varselet for dagen: det er ikke tatt vare på noe for det året.
+This flight could not test the forecast	Denne turen kunne ikke teste varselet
+The day was about as forecast	Dagen ble omtrent som varslet
+You found less than forecast	Du fant mindre enn varslet
+You found more than forecast	Du fant mer enn varslet
+Partly as forecast	Delvis som varslet
+As forecast	Som varslet
+Not tested	Ikke testet
+You stayed lower	Du holdt deg lavere
+Less wind	Mindre vind
+Weaker climbs	Svakere stig
+Higher than forecast	Høyere enn varslet
+More wind	Mer vind
+Stronger climbs	Sterkere stig
+No top of lift is kept for that day.	Det er ikke tatt vare på noen topp for løftet den dagen.
+A short flight near the hill does not test how high the lift went.	En kort tur ved fjellsiden tester ikke hvor høyt løftet gikk.
+The lift may have been lower, or you left the climbs before the top. Only you know which.	Løftet kan ha vært lavere, eller du forlot stigene før toppen. Det vet bare du.
+Garud measures the wind from your circles: too few on this flight.	Garud måler vinden fra sirklene dine: for få på denne turen.
+Only the wind near the ground is kept for that day, so it is shown but not compared.	Bare vinden nær bakken er tatt vare på for den dagen, så den vises, men sammenlignes ikke.
+Fewer than two thermals: too few to compare.	Færre enn to termikkbobler: for få til å sammenligne.
+Height: on your {0} days you topped out about {1} under the forecast.	Høyde: på dine {0} dager toppet du ut omtrent {1} under varselet.
+Height: on your {0} days you got about {1} over the forecast.	Høyde: på dine {0} dager kom du omtrent {1} over varselet.
+Height: on your {0} days the forecast was about right.	Høyde: på dine {0} dager stemte varselet omtrent.
+Wind: on your {0} days it was about {1} less than forecast.	Vind: på dine {0} dager var den omtrent {1} mindre enn varslet.
+Wind: on your {0} days it was about {1} more than forecast.	Vind: på dine {0} dager var den omtrent {1} mer enn varslet.
+Wind: on your {0} days the forecast was about right.	Vind: på dine {0} dager stemte varselet omtrent.
+Climbs: weaker than forecast on {0} of your {1} days.	Stig: svakere enn varslet på {0} av dine {1} dager.
+Climbs: stronger than forecast on {0} of your {1} days.	Stig: sterkere enn varslet på {0} av dine {1} dager.
+Climbs: as forecast on {0} of your {1} days.	Stig: som varslet på {0} av dine {1} dager.
+Not a day for distance	Ingen dag for distanse
+A day for flying near the hill	En dag for å fly nær fjellsiden
+About {0}	Omtrent {0}
+For you: from the pace of your own {0} flights of 45 minutes or more.	For deg: fra tempoet på dine egne {0} turer på 45 minutter eller mer.
+For you: a starting guess for {0} wings, until Garud has five of your flights of 45 minutes or more.	For deg: et første anslag for {0}-vinger, til Garud har fem av turene dine på 45 minutter eller mer.
+No signal, or the weather service did not answer. Try again later.	Ingen dekning, eller værtjenesten svarte ikke. Prøv igjen senere.
+This flight is too short to compare.	Denne turen er for kort til å sammenligne.
+from {0}	fra {0}
+not known	ikke kjent
+not measured	ikke målt
+Top of the lift	Toppen av løftet
+Wind near {0}	Vind rundt {0}
+Wind near the ground	Vind nær bakken
+Climbs	Stig
+Forecast against your flight	Varselet mot turen din
+See what the forecast said about this day beside what you found in the air.	Se hva varselet sa om denne dagen ved siden av det du fant i lufta.
+Asking the weather service…	Spør værtjenesten…
+Compare with the forecast	Sammenlign med varselet
+Needs signal once. Sends the take-off place and the date to Open-Meteo, as the forecast does.	Trenger dekning én gang. Sender startstedet og datoen til Open-Meteo, slik varselet gjør.
+the day was called {0}	dagen ble kalt {0}
+You found	Du fant
+Your own days so far	Dine egne dager så langt
+The top of the lift is from the weather record: the kept forecast has none.	Toppen av løftet er fra værdataene: det lagrede varselet har ingen.
+A forecast is for a wide area and your flight is one line through it: a guide for reading the next forecast, not a mark for you.	Et varsel gjelder et stort område, og turen din er én linje gjennom det: en hjelp til å lese neste varsel, ikke en karakter til deg.
+Possible distance: {0}	Mulig distanse: {0}
+Possible distance · {0}	Mulig distanse · {0}
+Under two hours in a row with enough lift inside your limits.	Under to timer på rad med nok løft innenfor grensene dine.
+A practised cross-country pilot on your wing: about {0}.	En øvd distansepilot på din vinge: omtrent {0}.
+Usable hours: {0} to {1}, of which {2} flying for you.	Brukbare timer: {0} til {1}, hvorav {2} flyging for deg.
+Climbs of about {0}, wind higher up {1}.	Stig på omtrent {0}, vind høyere oppe {1}.
+Your pace across country on such a day: about {0}.	Tempoet ditt på distanse en slik dag: omtrent {0}.
+Tap to see how this was worked out.	Trykk for å se hvordan dette ble regnet ut.
+A rough guide from the forecast with the wind behind you. It knows nothing of airspace, terrain or the way back. Not an aim: your limits decide.	En grov rettesnor fra varselet, med vinden i ryggen. Den vet ingenting om luftrom, terreng eller veien tilbake. Ikke et mål: grensene dine bestemmer.

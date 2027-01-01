@@ -78,7 +78,14 @@ fun MorningScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
         shown?.let { GoNoGo.days(it.forecast, if (demo) 0.0 else it.groundM, limits, now, count = 1) }?.firstOrNull()
     }
     var aim by remember { mutableStateOf(MorningStore.aim(context, now)) }
+    // A6: the possible distance of today, as one line under the weather answer.
+    val own = rememberOwnPace()
+    val units = LocalUnits.current
+    val reach = remember(shown?.fetchedMs, shown?.place?.key, plan, limits, own) {
+        if (shown != null && plan != null) reachOf(shown, plan, limits, prefs, own, demo)?.let { reachLine(it, units) } else null
+    }
     MorningContent(
+        reach = reach,
         form = form, sharp = sharp, placeName = shown?.place?.name ?: place?.name, plan = plan,
         weatherNote = when { shown != null -> null; place == null -> tr("No place to judge yet. Set a goal or allow location."); weather.loading -> tr("Loading the forecast…"); else -> weather.problem ?: tr("No forecast yet.") },
         limits = limits, prefs = prefs, nowMs = now, aim = aim,
@@ -92,7 +99,7 @@ fun MorningScreen(onBack: () -> Unit, onScreen: (Screen) -> Unit) {
 @Composable
 fun MorningContent(
     form: FormToday?, sharp: Sharpness?, placeName: String?, plan: DayPlan?, weatherNote: String?, limits: Limits, prefs: Prefs,
-    nowMs: Long, aim: String, onAim: (String) -> Unit, onBack: () -> Unit, onScreen: (Screen) -> Unit
+    nowMs: Long, aim: String, onAim: (String) -> Unit, onBack: () -> Unit, onScreen: (Screen) -> Unit, reach: String? = null
 ) {
     val c = LocalBento.current
     BackHandler(onBack = onBack)
@@ -114,6 +121,7 @@ fun MorningContent(
                         Text(DayAirs.blockerHead(b, plan, true), color = verdictColour(b.reason.verdict), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
                         Text(tr("In the way: {0}", GoNoGo.text(b.reason, prefs.speed, prefs.alt)), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                     }
+                    if (reach != null) Text(reach, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterTight)
                 }
                 Kicker(tr("The weather against your limits · tap for go or no-go"), Color(0xFF9BA3AF))
             }

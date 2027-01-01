@@ -67,7 +67,8 @@ object WeatherStore {
             else WeatherState(cached, problem = if (cached != null) tr("No signal: showing the last forecast") else tr("No forecast yet: it needs signal once"))
     }
 
-    private fun download(url: String): String {
+    /** One GET, as text. Throws on anything but 200 (the code is in the message: "HTTP 400"). */
+    internal fun download(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
@@ -89,16 +90,48 @@ object WeatherStore {
         val tmp = File(f.path + ".tmp")
         tmp.writeText(o.toString())
         tmp.renameTo(f)
+        runCatching { keepDay(context, place, o.toString(), body) }
     }
+
+    // ---------- A5: the forecast of each day, kept for the debrief ----------
+
+    private fun daysDir(context: Context) = File(dir(context), "days").apply { mkdirs() }
+
+    /**
+     * Keeps this download as "the forecast of today" for the place: the last one from before 10:00 local time, or
+     * the first of the day when there was none that early. Files older than [KEEP_DAYS] days are removed.
+     */
+    private fun keepDay(context: Context, place: WeatherPlace, saved: String, body: String) {
+        val o = JSONObject(body)
+        val now = System.currentTimeMillis()
+        val local = DayChecks.localStamp(now, o.optInt("utc_offset_seconds", 0))
+        val date = local.substringBefore('T')
+        val f = File(daysDir(context), "${date}_${place.key}.json")
+        if (!f.exists() || (local.substringAfter('T').toIntOrNull() ?: 12) < DayChecks.KEPT_BEFORE_HOUR) f.writeText(saved)
+        val oldest = DayChecks.localStamp(now - KEEP_DAYS * 86_400_000L, 0).substringBefore('T')
+        daysDir(context).listFiles()?.filter { it.name.substringBefore('_') < oldest }?.forEach { it.delete() }
+    }
+
+    private const val KEEP_DAYS = 21
+
+    /** The kept forecast of [date] asked for nearest to a point, within [DayChecks.NEAR_KM]. Reads files: call on IO. */
+    fun keptDay(context: Context, date: String, lat: Double, lon: Double): WeatherSaved? =
+        daysDir(context).listFiles()?.filter { it.name.startsWith("${date}_") }?.mapNotNull { read(it, null) }
+            ?.map { it to Stats.haversine(lat, lon, it.place.lat, it.place.lon) / 1000.0 }
+            ?.filter { it.second <= DayChecks.NEAR_KM }?.minByOrNull { it.second }?.first
 
     /** The saved forecast for [place]'s cache key, or null. Reads a file: not on the main thread. */
     fun load(context: Context, place: WeatherPlace): WeatherSaved? {
         val f = File(dir(context), "${place.key}.json")
         if (!f.exists()) return null
-        return try {
-            val o = JSONObject(f.readText())
-            val models = o.optString("models", "").takeIf { it.isNotEmpty() }?.let { runCatching { DayAirs.parseModels(it) }.getOrNull() }
-            WeatherSaved(place, o.getLong("fetchedMs"), DayAirs.fill(Weather.parse(o.getString("response")), models), models)
-        } catch (e: Exception) { null }
+        return read(f, place)
     }
+
+    /** Reads a saved forecast file; [place] null: the place written in the file. */
+    private fun read(f: File, place: WeatherPlace?): WeatherSaved? = try {
+        val o = JSONObject(f.readText())
+        val models = o.optString("models", "").takeIf { it.isNotEmpty() }?.let { runCatching { DayAirs.parseModels(it) }.getOrNull() }
+        val p = place ?: WeatherPlace(o.optString("name"), o.getDouble("lat"), o.getDouble("lon"), if (o.isNull("elev")) Double.NaN else o.optDouble("elev"))
+        WeatherSaved(p, o.getLong("fetchedMs"), DayAirs.fill(Weather.parse(o.getString("response")), models), models)
+    } catch (e: Exception) { null }
 }

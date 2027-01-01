@@ -3505,3 +3505,67 @@ Go or no-go	Go o no-go
 Not flying today: log a Good Call	Hoy no vuelo: anotar una buena decisión
 You open this yourself: Garud never sends it as a notification. The weather answer and your flight form are shown side by side, and neither changes the other.	Lo abres tú: Garud nunca lo envía como notificación. La respuesta del tiempo y tu forma de vuelo se muestran lado a lado, y ninguna cambia a la otra.
 Nothing off today	Hoy nada se desvía
+Against the forecast Garud had that morning.	Comparado con la previsión que Garud tenía esa mañana.
+Against the forecast of that day, as Open-Meteo keeps it.	Comparado con la previsión de ese día, tal como la guarda Open-Meteo.
+Against the weather record worked out afterwards, not the forecast of the day: none is kept for that year.	Comparado con los datos meteorológicos calculados después, no con la previsión del día: de ese año no se guarda ninguna.
+This flight could not test the forecast	Este vuelo no pudo comprobar la previsión
+The day was about as forecast	El día fue más o menos como estaba previsto
+You found less than forecast	Encontraste menos de lo previsto
+You found more than forecast	Encontraste más de lo previsto
+Partly as forecast	En parte como estaba previsto
+As forecast	Como estaba previsto
+Not tested	Sin comprobar
+You stayed lower	Te quedaste más bajo
+Less wind	Menos viento
+Weaker climbs	Ascensos más suaves
+Higher than forecast	Más alto de lo previsto
+More wind	Más viento
+Stronger climbs	Ascensos más fuertes
+No top of lift is kept for that day.	De ese día no se guarda el techo de la ascendencia.
+A short flight near the hill does not test how high the lift went.	Un vuelo corto junto a la ladera no comprueba hasta dónde llegaba la ascendencia.
+The lift may have been lower, or you left the climbs before the top. Only you know which.	La ascendencia pudo ser más baja, o dejaste los ascensos antes del techo. Solo tú lo sabes.
+Garud measures the wind from your circles: too few on this flight.	Garud mide el viento a partir de tus giros: demasiado pocos en este vuelo.
+Only the wind near the ground is kept for that day, so it is shown but not compared.	De ese día solo se guarda el viento cerca del suelo, así que se muestra pero no se compara.
+Fewer than two thermals: too few to compare.	Menos de dos térmicas: demasiado pocas para comparar.
+Height: on your {0} days you topped out about {1} under the forecast.	Altura: en tus {0} días llegaste unos {1} por debajo de la previsión.
+Height: on your {0} days you got about {1} over the forecast.	Altura: en tus {0} días llegaste unos {1} por encima de la previsión.
+Height: on your {0} days the forecast was about right.	Altura: en tus {0} días la previsión acertó más o menos.
+Wind: on your {0} days it was about {1} less than forecast.	Viento: en tus {0} días fue unos {1} menos de lo previsto.
+Wind: on your {0} days it was about {1} more than forecast.	Viento: en tus {0} días fue unos {1} más de lo previsto.
+Wind: on your {0} days the forecast was about right.	Viento: en tus {0} días la previsión acertó más o menos.
+Climbs: weaker than forecast on {0} of your {1} days.	Ascensos: más suaves de lo previsto en {0} de tus {1} días.
+Climbs: stronger than forecast on {0} of your {1} days.	Ascensos: más fuertes de lo previsto en {0} de tus {1} días.
+Climbs: as forecast on {0} of your {1} days.	Ascensos: como estaba previsto en {0} de tus {1} días.
+Not a day for distance	No es un día para distancia
+A day for flying near the hill	Un día para volar cerca de la ladera
+About {0}	Unos {0}
+For you: from the pace of your own {0} flights of 45 minutes or more.	Para ti: a partir del ritmo de tus {0} vuelos de 45 minutos o más.
+For you: a starting guess for {0} wings, until Garud has five of your flights of 45 minutes or more.	Para ti: una primera estimación para velas {0}, hasta que Garud tenga cinco de tus vuelos de 45 minutos o más.
+No signal, or the weather service did not answer. Try again later.	Sin señal, o el servicio meteorológico no respondió. Inténtalo más tarde.
+This flight is too short to compare.	Este vuelo es demasiado corto para comparar.
+from {0}	del {0}
+not known	no se sabe
+not measured	sin medir
+Top of the lift	Techo de la ascendencia
+Wind near {0}	Viento cerca de {0}
+Wind near the ground	Viento cerca del suelo
+Climbs	Ascensos
+Forecast against your flight	La previsión frente a tu vuelo
+See what the forecast said about this day beside what you found in the air.	Mira lo que decía la previsión de este día junto a lo que encontraste en el aire.
+Asking the weather service…	Consultando el servicio meteorológico…
+Compare with the forecast	Comparar con la previsión
+Needs signal once. Sends the take-off place and the date to Open-Meteo, as the forecast does.	Necesita señal una vez. Envía el lugar de despegue y la fecha a Open-Meteo, igual que la previsión.
+the day was called {0}	el día se anunciaba {0}
+You found	Encontraste
+Your own days so far	Tus propios días hasta ahora
+The top of the lift is from the weather record: the kept forecast has none.	El techo de la ascendencia viene de los datos meteorológicos: la previsión guardada no lo tiene.
+A forecast is for a wide area and your flight is one line through it: a guide for reading the next forecast, not a mark for you.	Una previsión vale para una zona amplia y tu vuelo es una línea que la cruza: una guía para leer la próxima previsión, no una nota para ti.
+Possible distance: {0}	Distancia posible: {0}
+Possible distance · {0}	Distancia posible · {0}
+Under two hours in a row with enough lift inside your limits.	Menos de dos horas seguidas con suficiente ascendencia dentro de tus límites.
+A practised cross-country pilot on your wing: about {0}.	Un piloto de cross con práctica con tu vela: unos {0}.
+Usable hours: {0} to {1}, of which {2} flying for you.	Horas aprovechables: de {0} a {1}, de las cuales {2} de vuelo para ti.
+Climbs of about {0}, wind higher up {1}.	Ascensos de unos {0}, viento más arriba {1}.
+Your pace across country on such a day: about {0}.	Tu ritmo de cross en un día así: unos {0}.
+Tap to see how this was worked out.	Toca para ver cómo se calculó.
+A rough guide from the forecast with the wind behind you. It knows nothing of airspace, terrain or the way back. Not an aim: your limits decide.	Una guía aproximada a partir de la previsión, con el viento de cola. No sabe nada de espacios aéreos, terreno ni del camino de vuelta. No es un objetivo: deciden tus límites.

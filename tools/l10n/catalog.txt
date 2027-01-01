@@ -173,6 +173,42 @@ Good height for going somewhere
 Enough height to stay up
 Low: short flights near the hill
 Hardly any lift
+Against the forecast Garud had that morning.
+Against the forecast of that day, as Open-Meteo keeps it.
+Against the weather record worked out afterwards, not the forecast of the day: none is kept for that year.
+This flight could not test the forecast
+The day was about as forecast
+You found less than forecast
+You found more than forecast
+Partly as forecast
+As forecast
+Not tested
+You stayed lower
+Less wind
+Weaker climbs
+Higher than forecast
+More wind
+Stronger climbs
+No top of lift is kept for that day.
+A short flight near the hill does not test how high the lift went.
+The lift may have been lower, or you left the climbs before the top. Only you know which.
+Garud measures the wind from your circles: too few on this flight.
+Only the wind near the ground is kept for that day, so it is shown but not compared.
+Fewer than two thermals: too few to compare.
+Height: on your {0} days you topped out about {1} under the forecast.
+Height: on your {0} days you got about {1} over the forecast.
+Height: on your {0} days the forecast was about right.
+Wind: on your {0} days it was about {1} less than forecast.
+Wind: on your {0} days it was about {1} more than forecast.
+Wind: on your {0} days the forecast was about right.
+Climbs: weaker than forecast on {0} of your {1} days.
+Climbs: stronger than forecast on {0} of your {1} days.
+Climbs: as forecast on {0} of your {1} days.
+Not a day for distance
+A day for flying near the hill
+About {0}
+For you: from the pace of your own {0} flights of 45 minutes or more.
+For you: a starting guess for {0} wings, until Garud has five of your flights of 45 minutes or more.
 Sample goal
 Sample task
 Sample launch
@@ -1476,6 +1512,35 @@ speed
 {0} o'clock, no forecast
 {0} o'clock, {1} {2}
 Green: inside your wind limits. Yellow: close. Red: over. Heights are above sea level. Tap for direction.
+No signal, or the weather service did not answer. Try again later.
+This flight is too short to compare.
+from {0}
+not known
+not measured
+Top of the lift
+Wind near {0}
+Wind near the ground
+Climbs
+Forecast against your flight
+See what the forecast said about this day beside what you found in the air.
+Asking the weather service…
+Compare with the forecast
+Needs signal once. Sends the take-off place and the date to Open-Meteo, as the forecast does.
+the day was called {0}
+Forecast
+You found
+Your own days so far
+The top of the lift is from the weather record: the kept forecast has none.
+A forecast is for a wide area and your flight is one line through it: a guide for reading the next forecast, not a mark for you.
+Possible distance: {0}
+Possible distance · {0}
+Under two hours in a row with enough lift inside your limits.
+A practised cross-country pilot on your wing: about {0}.
+Usable hours: {0} to {1}, of which {2} flying for you.
+Climbs of about {0}, wind higher up {1}.
+Your pace across country on such a day: about {0}.
+Tap to see how this was worked out.
+A rough guide from the forecast with the wind behind you. It knows nothing of airspace, terrain or the way back. Not an aim: your limits decide.
 Garud flight {0}.igc
 Garud flight {0}.csv
 Delete this flight?
@@ -3287,7 +3352,6 @@ Progress · {0} trophies
 Keep it quiet
 Where you are
 Last take-off
-Forecast
 No place for a forecast yet. Set a goal, or allow location, and come back.
 Now · {0}
 Updated {0}

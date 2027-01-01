@@ -203,6 +203,7 @@ fun DebriefContent(
         if (ratedAtOpen) FeelCard(f, body, onSettled = { feelSettled = true })
         ScareLine(f, onScarePlan) // Wave 7, 7.3: "I had a scare", in ui/ConfidenceScreen.kt
         if (!sample) JournalTile(f) // Pack B, B5: yes or no tags for the day
+        if (!sample || library) ForecastCheckTile(f) // Pack A, A5: the forecast against what was flown
 
         // Findings, numbered to match the marks on the charts.
         val findings = remember(f) { Findings.of(f) }

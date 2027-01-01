@@ -1621,11 +1621,57 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
 - **Left from the study:** A5 (forecast against what was flown), A6 (possible distance for the day), pack E (needs
   pilots). Not built in C and B, on purpose: best climb as a best, a globe, the forecast of each saved site in the
   morning report.
-- **Next (chat 35): wait for the owner.** His phone reports first (0.1.148 holds everything since 0.1.136: the
-  checklists above for 0.1.145, 0.1.147 and 0.1.148). Then his pick. Open to build without him: A5 and A6, the four
-  small boxes left, a page for an OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up.
-  For a picture check: the two snapshot tests of this chat are not in the repo; write new ones as the brief's
-  section 7 says (Paparazzi 1.3.5, `compileSdk = 35`, `-x checkDebugAarMetadata`).
+**Chat 35, 1 Jan 2027 (started by chat 34; the owner's word: "GO" on A5 then A6).**
+- **A5 and A6, build 0.1.149 (strategy step 20).** Pack A of the study is now complete.
+  - **A5, forecast against what was flown.** `data/DayCheck.kt` (pure): `DayChecks.flown` (the flight in local time:
+    take-off, highest and middle height, the wind from the in-flight log or from the circles of an imported track,
+    the average climb in thermals of 50 m and 30 s or more; a thermal averaging over 6 m/s is a height fault and is
+    left out), `of` (three lines over the hours of the flight and the hour before: HEIGHT = take-off + the deepest
+    usable lift, as forecast within 250 m or 15%; WIND = the pressure level nearest the flight's middle height, as
+    forecast within 8 km/h or 30%, shown but not judged when only the 10 m wind is there; CLIMB = the thermal word
+    against bands 0.5 / 1.2 / 2.5 m/s), `habit` and `habitText` (from three tested days: the middle difference),
+    JSON for the kept result. A flight under 30 min, 300 m of gain and two thermals does not test the lift.
+    **The climb bands and tolerances are starting values of mine.**
+  - `data/DayCheckStore.kt`: results in `files/daycheck/<flight id>.json` (not in the flight folder, so not in the
+    cloud copy or the backup: they can be made again). `fromKept` uses the forecast of the morning; `download` asks
+    Open-Meteo. `WeatherStore` now also writes each download to `files/weather/days/<date>_<place key>.json`: the
+    last one before 10:00 local time, or the first of the day; kept 21 days; matched to a flight within 30 km.
+  - **What Open-Meteo gives for a past day (tried live, 1 Jan 2027):** `historical-forecast-api.open-meteo.com`
+    (from 2022) has wind, gusts, CAPE, pressure levels, but **no boundary layer height in any model**;
+    `archive-api.open-meteo.com` (the ERA5 record) has the boundary layer height for any year, no CAPE. So a past
+    check is the kept forecast with the top of lift filled from the record (`DayChecks.fillLift`, said on the
+    screen), and before 2022 the record alone (said on the screen). Whether the record takes pressure-level winds
+    was not found out (the box hit the daily limit after three calls): the code asks with them and, on HTTP 400,
+    again without. **The download path is untested end to end: first thing to check on the phone.**
+  - `ui/DayCheckUi.kt`: `ForecastCheckTile` in the debrief, under the journal (real flights and the demo library
+    flights, not the invented samples). With a kept forecast it fills in by itself; else a button "Compare with the
+    forecast" (sends the take-off place and date to Open-Meteo, as the forecast does; said under the button).
+  - **A6, possible distance.** `data/DayReach.kt` (pure): usable hours = the longest run of hours that are not a
+    no-go for this pilot, in daylight, with 600 m of usable lift; climb = 0.6 + 0.8 per km of lift (max 3.5 m/s);
+    pace = 0.6 x the MacCready pace of his polar + half the wind aloft (max 25 km/h); one hour lost; then his
+    share: own pace (the 75th percentile of free distance over airtime of his flights of 45 min or more, from five
+    flights) over 20 km/h, and hours capped at 1.25 x his longest flight; with no flights EN-A 0.3 and 2 h, EN-B
+    0.5 and 4 h, EN-C 0.75 and 6 h, EN-D / CCC 0.9 and 8 h. Rounded to 5 km; under 10 km "A day for flying near
+    the hill"; under two usable hours "Not a day for distance". `ReachTile` under "The air" in Go or no-go (tap for
+    the sum), one line in the morning report. **Every constant is a starting value of mine.** Set against the
+    owner's demo library in `PackA56Test`: 211 flights of 45 min or more, pace 17.5 km/h (middle 10.8), longest
+    6.7 h; wind measured on 210 of them, climbs on 186. **Not tuned against real forecasts of those days** (that
+    needs a few hundred calls to Open-Meteo from a box that is not over the limit).
+  - `PackA56Test` (14). 1,091 pass, lint clean. 64 new texts in the five languages. The check tile in three states
+    and the distance tile in three states were looked at as pictures (Paparazzi, removed again). **Not on a phone.**
+- **Owner checklist for 0.1.149:** (1) open a real flight, scroll to "Forecast against your flight", tap "Compare
+  with the forecast": three lines appear, each with "Forecast" and "You found"; (2) do the same on two more flights:
+  "Your own days so far" appears; (3) Home, Go or no-go: under "The air" a tile "Possible distance", tap it: the sum;
+  (4) Morning report: a line "Possible distance" under the weather answer.
+- **Owner, same day: "for maps is there a better alternative, I don't like the clarity we get from OpenStreetMap".**
+  Found: every map is OpenTopoMap picture tiles (256 px) drawn by osmdroid with `isTilesScaledToDpi = true`, so on
+  his phone each map dot is stretched about three times: that is the blur. Told him the choices (sharp drawn maps
+  with MapLibre, a satellite layer, or double-size tiles from a paid-tier service) and that it is a large change
+  touching every map screen and the saved maps. **Waiting for his pick; not started.**
+- **Next (chat 36 or this chat): wait for the owner.** His phone reports (0.1.149 holds everything since 0.1.136),
+  his pick on the map, then his pick of work. Open to build without him: the four small boxes left, a page for an
+  OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up, tuning A6 against the forecasts
+  of his flight days. Build tools as chat 34 (`/opt/android`, mirror first; `platforms;android-35` for Paparazzi).
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
