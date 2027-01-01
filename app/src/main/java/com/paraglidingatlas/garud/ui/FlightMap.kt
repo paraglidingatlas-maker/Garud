@@ -245,6 +245,36 @@ private class MarksOverlay : Overlay() {
         }
     }
 
+    /** Step 12: OpenStreetMap's take-offs and landings. */
+    var osmSites: List<com.paraglidingatlas.garud.data.OsmSite> = emptyList()
+
+    /** Step 12: a take-off as a small orange triangle, a landing as a green square, names from zoom 12. */
+    private fun drawOsmSites(c: android.graphics.Canvas, mv: MapView, d: Float) {
+        val z = mv.zoomLevelDouble
+        if (z < 9.5) return
+        val box = mv.boundingBox
+        val pj = mv.projection
+        text.textSize = 11 * d; text.textAlign = Paint.Align.LEFT
+        line.pathEffect = null
+        for (s in osmSites) {
+            if (s.lat < box.latSouth || s.lat > box.latNorth || s.lon < box.lonWest || s.lon > box.lonEast) continue
+            geo.setCoords(s.lat, s.lon); pj.toPixels(geo, pt)
+            val x = pt.x.toFloat(); val y = pt.y.toFloat()
+            arrow.rewind()
+            if (s.takeoff) { arrow.moveTo(x, y - 7 * d); arrow.lineTo(x + 6.5f * d, y + 5 * d); arrow.lineTo(x - 6.5f * d, y + 5 * d); arrow.close() }
+            else arrow.addRect(x - 5 * d, y - 5 * d, x + 5 * d, y + 5 * d, android.graphics.Path.Direction.CW)
+            line.color = android.graphics.Color.WHITE; line.strokeWidth = 3 * d; c.drawPath(arrow, line)
+            fill.color = if (s.takeoff) Track.toArgb() else Goal.toArgb(); c.drawPath(arrow, fill)
+            if (z >= 12.0) {
+                val label = if (s.takeoff && s.facing.isNotEmpty()) s.name + " " + s.facing.joinToString("/") else s.name
+                val w = text.measureText(label)
+                fill.color = android.graphics.Color.argb(200, 255, 255, 255)
+                c.drawRoundRect(x + 9 * d, y - 8 * d, x + 15 * d + w, y + 7 * d, 4 * d, 4 * d, fill)
+                text.color = Ink.toArgb(); c.drawText(label, x + 12 * d, y + 3.5f * d, text)
+            }
+        }
+    }
+
     /** Step 6: cables and power lines of the saved area. */
     var cables: List<com.paraglidingatlas.garud.data.Cable> = emptyList()
     private val cablePath = android.graphics.Path()
@@ -441,6 +471,9 @@ private class MarksOverlay : Overlay() {
                 c.drawText(f.label, x, y + 26 * d, text); text.textAlign = Paint.Align.LEFT
             }
         }
+
+        // Step 12: OpenStreetMap's take-offs and landings.
+        if (osmSites.isNotEmpty()) drawOsmSites(c, mv, d)
 
         // Step 7: live wind stations, under the track.
         if (stations.isNotEmpty()) drawStations(c, mv, d)
@@ -649,6 +682,9 @@ fun FlightMap(
             kotlinx.coroutines.delay(if (at == null) 1_000 else 60_000)
         }
     }
+    // Step 12: OpenStreetMap's sites from the saved area.
+    val osmNear by com.paraglidingatlas.garud.data.OsmSiteStore.near.collectAsStateWithLifecycle()
+    val osmSites = if (mapPrefs.osmSites) osmNear?.items.orEmpty() else emptyList()
     val lastRecentre = remember { intArrayOf(-1) }
     DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); radarLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
     Box(modifier) {
@@ -724,6 +760,7 @@ fun FlightMap(
                 overlay.marks = marks
                 overlay.airspaceOff = airOff
                 overlay.cables = cables
+                overlay.osmSites = osmSites
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre
                     (marks.me ?: centre)?.let { mv.controller.animateTo(it) }

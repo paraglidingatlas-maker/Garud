@@ -7,7 +7,7 @@ import java.util.TimeZone
 import com.paraglidingatlas.garud.l10n.tr
 
 /** Wave 7, 7.7: where a place in the "flyable for you" list comes from. */
-enum class FlyKind(val label: String) { SITE(tr("Atlas site")), SAVED(tr("Saved place")), LOGBOOK(tr("From your logbook")) }
+enum class FlyKind(val label: String) { SITE(tr("Atlas site")), SAVED(tr("Saved place")), LOGBOOK(tr("From your logbook")), OSM(tr("OpenStreetMap site")) }
 
 /** The pilot's record at a place, from the logbook (sample flights left out). */
 data class FlyRecord(val flights: Int, val bestS: Long, val lastMs: Long)
@@ -20,7 +20,9 @@ data class FlyPlace(
     val elevM: Double,
     val kind: FlyKind,
     val siteId: String? = null,
-    val record: FlyRecord? = null
+    val record: FlyRecord? = null,
+    /** Step 12: a short extra for the row, e.g. "faces S, SE". */
+    val note: String? = null
 ) {
     /** Cache key: the point to about 10 m. */
     val key: String get() = String.format(Locale.US, "%.4f_%.4f", lat, lon)
@@ -104,6 +106,15 @@ object Flyable {
     )
 
     /** The places to ask the forecast for: the nearest [MAX_PLACES] (all of them when the pilot's position is unknown, in order). */
+    /**
+     * Step 12: the pilot's own places with OpenStreetMap's take-offs nearby added. The own places come first in
+     * the count, so a long list of strangers never pushes a home site out of the forecast request.
+     */
+    fun withOsm(own: List<FlyPlace>, osm: List<OsmSite>, here: Pair<Double, Double>?): List<FlyPlace> {
+        val mine = forRequest(own, here).take(MAX_PLACES - 10)
+        return mine + OsmSites.forFlyable(osm, own, here, max = MAX_PLACES - mine.size)
+    }
+
     fun forRequest(places: List<FlyPlace>, here: Pair<Double, Double>?): List<FlyPlace> =
         (if (here == null) places else places.sortedBy { Stats.haversine(here.first, here.second, it.lat, it.lon) }).take(MAX_PLACES)
 

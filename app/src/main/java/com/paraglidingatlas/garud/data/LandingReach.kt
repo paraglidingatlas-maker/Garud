@@ -36,9 +36,14 @@ object LandingReach {
      * The fields to look at: every landing of the site guide, and the saved places that are not turnpoints of the
      * task being flown (a waypoint file brings hundreds of those, and a turnpoint is not a landing field).
      */
-    fun fields(places: List<Place>, sites: List<Site>, taskPoints: List<Place> = emptyList()): List<LandingField> {
+    fun fields(places: List<Place>, sites: List<Site>, taskPoints: List<Place> = emptyList(), osm: List<OsmSite> = emptyList()): List<LandingField> {
         val out = ArrayList<LandingField>()
         for (s in sites) for (l in s.landings) out += LandingField(if (l.name.isBlank()) s.name else l.name, l.lat, l.lon, l.alt, true)
+        // Step 12: OpenStreetMap's landing fields; one the guide already has is not added twice.
+        for (o in osm) {
+            if (o.takeoff || out.any { Stats.haversine(it.lat, it.lon, o.lat, o.lon) < SAME_M }) continue
+            out += LandingField(o.name, o.lat, o.lon, o.altM, false)
+        }
         for (p in places) {
             if (taskPoints.any { it.lat == p.lat && it.lon == p.lon }) continue
             if (out.any { Stats.haversine(it.lat, it.lon, p.lat, p.lon) < SAME_M }) continue

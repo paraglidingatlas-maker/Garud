@@ -346,6 +346,10 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         Toggle(tr("Cables and power lines"), if (prefs.cables) tr("Drawn on the map, and \u201cCable ahead\u201d when one is in your way and close below. Saved with the map for an area")
             else tr("Off"), prefs.cables) { v -> onChange { it.copy(cables = v) } }
         if (prefs.cables) Note(tr("Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.") + " " + com.paraglidingatlas.garud.data.Cables.CREDIT + ".")
+        // Step 12: sites everywhere.
+        Toggle(tr("Take-offs and landings from OpenStreetMap"), if (prefs.osmSites) tr("On the map, in \u201cFlyable for you\u201d and as landing fields in reach. Saved for 100 km with the map for an area")
+            else tr("Off"), prefs.osmSites) { v -> onChange { it.copy(osmSites = v) } }
+        if (prefs.osmSites) Note(tr("Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.") + " " + com.paraglidingatlas.garud.data.OsmSites.CREDIT + ".")
         // Step 7: the air around you.
         Toggle(tr("Live wind stations on the map"), if (prefs.windStations) tr("An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour")
             else tr("Off"), prefs.windStations) { v -> onChange { it.copy(windStations = v) } }

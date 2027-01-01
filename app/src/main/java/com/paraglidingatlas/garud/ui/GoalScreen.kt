@@ -333,6 +333,7 @@ fun MapScreen(onBack: () -> Unit) {
         withContext(Dispatchers.IO) {
             com.paraglidingatlas.garud.data.AirspaceStore.loadNear(context, la, lo)
             com.paraglidingatlas.garud.data.CableStore.loadNear(context, la, lo) // Step 6
+            com.paraglidingatlas.garud.data.OsmSiteStore.loadNear(context, la, lo) // Step 12
         }
     }
     Box(Modifier.fillMaxSize().background(c.bg)) {

@@ -75,12 +75,18 @@ fun FlyableScreen(onBack: () -> Unit, onSite: (String) -> Unit, onLimits: () -> 
     val demo = prefs.demo
     LaunchedEffect(Unit) { com.paraglidingatlas.garud.game.ActivityStore.log(context, com.paraglidingatlas.garud.game.ActivityKind.FLYABLE_OPENED, sample = demo) } // G0, E3
     var inputs by remember { mutableStateOf<FlyInputs?>(null) }
-    LaunchedEffect(saved) {
+    LaunchedEffect(saved, prefs.osmSites) {
         inputs = withContext(Dispatchers.IO) {
             val sites = runCatching { SiteStore.load(context)?.sites }.getOrNull().orEmpty()
             val entries = runCatching { LogbookIndex.load(context) }.getOrDefault(emptyList())
             val here = Here.lastKnown(context)?.let { it.latitude to it.longitude }
-            FlyInputs(Flyable.forRequest(Flyable.places(sites, saved, entries), here), here)
+            // Step 12: OpenStreetMap's take-offs round the pilot, read from the saved area (downloaded when missing or a month old).
+            val osm = if (!prefs.osmSites || here == null) emptyList() else runCatching {
+                if (com.paraglidingatlas.garud.data.OsmSiteStore.needsRefresh(context, here.first, here.second) && !demo)
+                    runCatching { com.paraglidingatlas.garud.data.OsmSiteStore.download(context, here.first, here.second) }
+                com.paraglidingatlas.garud.data.OsmSiteStore.loadNear(context, here.first, here.second)?.items
+            }.getOrNull().orEmpty()
+            FlyInputs(Flyable.withOsm(Flyable.places(sites, saved, entries), osm, here), here)
         }
     }
     val state by FlyableStore.state.collectAsStateWithLifecycle()
@@ -154,6 +160,8 @@ fun FlyableContent(
         Pill(tr("Your limits"), onLimits, Modifier.fillMaxWidth(), strong = true)
         Body(tr("Beta. Best window and verdict per day from your limits ({0}); readiness counts for today only. ", limitsLine) +
             tr("A forecast is a model: a guide, you decide."), c.mu, 12.sp)
+        if (rows?.any { it.place.kind == FlyKind.OSM } == true)
+            Body(tr("OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or landing advice come with them. Ask locally before you fly a site you do not know.") + " " + com.paraglidingatlas.garud.data.OsmSites.CREDIT + ".", c.mu, 12.sp)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -172,7 +180,7 @@ private fun PlaceRow(r: FlyRow, nowMs: Long, onSite: (String) -> Unit) {
                 r.distanceM?.let { Kicker(SiteGeo.distanceText(it)) }
                 if (p.siteId != null) Text(" ›", color = c.mu, fontSize = 18.sp)
             }
-            Kicker(p.kind.label + " · " + Flyable.recordLine(p.record, nowMs), if (p.kind == FlyKind.LOGBOOK || p.record != null) c.tx else c.mu)
+            Kicker(p.kind.label + (p.note?.let { " · $it" } ?: "") + " · " + Flyable.recordLine(p.record, nowMs), if (p.kind == FlyKind.LOGBOOK || p.record != null) c.tx else c.mu)
             if (r.days.isEmpty()) Kicker(tr("No forecast for this place yet"))
             else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 r.days.forEachIndexed { i, d -> DayChip(i, d, Modifier.weight(1f)) }

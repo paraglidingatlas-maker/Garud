@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.133: live wind stations, rain radar, a wider saved map. 0.1.132: cables and power lines on the map and "Cable ahead". 0.1.130: built for Android 16, no new features. 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.135: take-offs and landings from OpenStreetMap. 0.1.133: live wind stations, rain radar, a wider saved map. 0.1.132: cables and power lines on the map and "Cable ahead". 0.1.130: built for Android 16, no new features. 0.1.129: tandem flag, "landed safe / need a ride" on the live link, photos on the track, remote buttons. 0.1.128: FAI triangle helper on the map. 0.1.127: landing fields in reach on the map. 0.1.126: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -55,7 +55,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | Built (0.1.128): once the longest stretch flown is 3 km or more, the two violet sectors show where a third turnpoint makes an FAI triangle; when a triangle is flown but not closed, it is drawn with the circle to fly into to close it and a smaller one for the closed bonus. From the live score, so it moves once a minute. Not while a task is flown. Switch in Settings. Not yet seen on the phone |
 | 10 | **Small things** | "Landed safe / need a ride" status, tandem flag, photos on the track, Bluetooth remote buttons | Built (0.1.129): with live tracking on, two buttons after landing put "Landed OK" or "Needs pickup" on the live link (no change to the live service was needed); "Tandem flight" in Edit flight, shown in the logbook and debrief; "Add photos" in the debrief places each photo on the track by its time; a remote that sends next and previous changes page like the volume keys. Not yet tried on the phone, and not with a real remote |
 | 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Built (0.1.124): a switch in Settings, Airspace and terrain; shown on every map with kk7's credit. Off until switched on. Not yet seen on the phone: check it first |
-| 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | Waiting. The owner has Paragliding Earth's permission (1 January 2027), but their site and data service show "Site en maintenance" (checked 1 January 2027), so nothing can be read or tested. Needs from him: a word from them on when it is back, or a full copy of the sites as a file |
+| 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | Part built (0.1.135), from OpenStreetMap on the owner's word, as Paragliding Earth is down for maintenance: take-offs and landings mapped in OpenStreetMap, saved for 100 km with the map for an area. Take-offs (orange triangle) and landings (green square) on every map; the nearest take-offs join "Flyable for you" with a verdict for three days; landings join "landing fields in reach". Good in the Alps, thin elsewhere; no rules or hazards, and the app says so. Not built: the alert when a saved site turns good (needs background work and notifications, a piece of its own), a page for such a site, Paragliding Earth when it is back. Not yet seen on the phone |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
 **Running beside the steps (release work):** build for Android 16 (done, 0.1.130, not yet run on a phone), privacy
@@ -79,7 +79,7 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | E | Email templates and first sign-in for the account feature | Open |
 | F | Send the CIVL letter for the signed flight file | Open |
 | G | Data sources: answered 1 January 2027 (yes to all, he has the permissions). Still open: the readiness-in-the-cloud question and the three blanks of the privacy policy | Part done |
-| H | Ask Paragliding Earth when their data service is back, or for a full copy of the sites as a file (step 12 waits for it) | Open |
+| H | Ask Paragliding Earth when their data service is back, or for a full copy of the sites as a file (it would widen step 12 beyond OpenStreetMap) | Open |
 
 ## Decisions that stand
 
@@ -112,3 +112,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 30 | Owner: yes to steps 6, 7 and 12; he has the permission of the data providers, credit to be shown. Step 6, cables and power lines, built (0.1.132) |
 | 1 Jan 2027 | 30 | Step 7, the air around you, built (0.1.133): wind stations, spoken station, rain radar, wider saved map |
 | 1 Jan 2027 | 30 | Step 12 not started: Paragliding Earth's site and data service are down for maintenance. Owner step H added |
+| 1 Jan 2027 | 30 | Owner: use OpenStreetMap now for step 12. Built in part (0.1.135): sites on the map, in "Flyable for you" and as landing fields. The saved-site alert is left for later |

@@ -1274,6 +1274,24 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   thin filler. Plan once data is there: a `SiteSource` beside the Atlas guide, kept marked apart (share-alike),
   sites within a radius saved per area, then "flyable for you" and the saved-site alert from the weather code
   that exists (`FlyableStore`, `GoNoGo`).
+- **Step 12 from OpenStreetMap, build 0.1.135** (owner, 1 Jan 2027: "Use OpenStreetMap now for step 12"; 0.1.134
+  was the notes push):
+  - `data/OsmSites.kt`: `OsmSites.fromOverpass` (`nwr["sport"~"free_flying"]`, `out center tags`; kept when
+    `free_flying:site` is takeoff or landing, or `free_flying:takeoff` / `:landing` is yes; left out: no name,
+    `free_flying:paragliding=no`, a take-off with hang gliding yes and no paragliding tag, status closed, access no
+    or private; facing from `free_flying:site_orientation`, else `direction:ideal`, else `direction`; height from
+    `ele`). Round Interlaken 40 km gave 55 take-offs and 21 landings. `Overpass.ask` (now shared with the cables),
+    `OsmSiteStore` (100 km, `files/osmsites/`, a month), saved with "Save map for this area", at app open, and by
+    the Flyable screen when the pilot's area has none.
+  - Uses: `MarksOverlay.drawOsmSites` on every map from zoom 9.5 (names and facing from 12);
+    `Flyable.withOsm` (the pilot's own places first, at most 30, then the nearest OpenStreetMap take-offs within
+    60 km that are not within 1 km of an own place, 40 in all; `FlyKind.OSM`, `FlyPlace.note` "faces S");
+    `LandingReach.fields(..., osm)` adds the landings. `Prefs.osmSites` (on; Settings, Airspace and terrain).
+  - **Not built:** the alert when a saved site turns good (the app has no background job or notification for it:
+    WorkManager, the notification permission and a "watch this site" choice are a piece of its own); a page for an
+    OpenStreetMap site (a row in Flyable does not open anything); the site's facing is not yet weighed against
+    the forecast wind (the verdict is the pilot's limits only, as for every place).
+  - `Step12Test` (7 tests, real Overpass answer in `test/resources`). 994 pass, lint clean. **Never on a phone.**
 - **Owner checklist for 0.1.133, steps 6 and 7 (given in the chat-30 reply):** (1) Goal screen, "Save map for this
   area": a line "Cables saved: N known to OpenStreetMap"; (2) the map zoomed in: magenta power lines, black dashed
   cableways; (3) the map with signal: wind arrows with two numbers, "Wind stations: winds.mobi" bottom left;

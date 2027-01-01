@@ -3149,3 +3149,11 @@ Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: abou
 Wind at {0}: calm	Vento a {0}: calmo
 Wind at {0}: {1} from {2}, gusts {3}	Vento a {0}: {1} da {2}, raffiche {3}
 Wind at {0}: {1} from {2}	Vento a {0}: {1} da {2}
+OpenStreetMap site	Sito OpenStreetMap
+faces {0}	esposto a {0}
+The OpenStreetMap server answered HTTP {0}. Try again later	Il server OpenStreetMap ha risposto HTTP {0}. Riprova più tardi
+The OpenStreetMap server is busy. Try again later	Il server OpenStreetMap è occupato. Riprova più tardi
+OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or landing advice come with them. Ask locally before you fly a site you do not know.	I siti OpenStreetMap sono decolli mappati da altri: senza regole, pericoli o consigli per l’atterraggio. Chiedi sul posto prima di volare in un sito che non conosci.
+Take-offs and landings from OpenStreetMap	Decolli e atterraggi da OpenStreetMap
+On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area	Sulla mappa, in «Volabile per te» e come atterraggi raggiungibili. Salvati per 100 km con la mappa di una zona
+Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.	Mappati da volontari: buoni nelle Alpi, scarsi altrove, e senza regole o pericoli. La guida ai siti Atlas resta la fonte verificata.

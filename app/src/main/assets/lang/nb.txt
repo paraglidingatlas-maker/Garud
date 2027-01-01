@@ -3151,3 +3151,11 @@ Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: abou
 Wind at {0}: calm	Vind ved {0}: stille
 Wind at {0}: {1} from {2}, gusts {3}	Vind ved {0}: {1} fra {2}, kast {3}
 Wind at {0}: {1} from {2}	Vind ved {0}: {1} fra {2}
+OpenStreetMap site	OpenStreetMap-sted
+faces {0}	vendt mot {0}
+The OpenStreetMap server answered HTTP {0}. Try again later	OpenStreetMap-serveren svarte HTTP {0}. Prøv igjen senere
+The OpenStreetMap server is busy. Try again later	OpenStreetMap-serveren er opptatt. Prøv igjen senere
+OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or landing advice come with them. Ask locally before you fly a site you do not know.	OpenStreetMap-steder er starter andre har kartlagt: uten regler, farer eller råd om landing. Spør lokalt før du flyr et sted du ikke kjenner.
+Take-offs and landings from OpenStreetMap	Starter og landinger fra OpenStreetMap
+On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area	På kartet, i «Flybart for deg» og som landinger innen rekkevidde. Lagres for 100 km sammen med kartet for et område
+Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.	Kartlagt av frivillige: bra i Alpene, tynt andre steder, og uten regler eller farer. Atlas-stedsguiden er fortsatt den kontrollerte kilden.

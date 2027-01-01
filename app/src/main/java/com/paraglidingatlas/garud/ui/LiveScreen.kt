@@ -953,8 +953,10 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
         if (!mapPrefs.faiHelper || task?.status != null) null else faiMarks(xcLive)
     }
     val atlas by com.paraglidingatlas.garud.data.SiteStore.atlas.collectAsStateWithLifecycle()
-    val fields = remember(nav.places, atlas, task?.status?.task) {
-        com.paraglidingatlas.garud.data.LandingReach.fields(nav.places, atlas?.sites.orEmpty(), task?.status?.task?.points?.map { it.place }.orEmpty())
+    val osmSites by com.paraglidingatlas.garud.data.OsmSiteStore.near.collectAsStateWithLifecycle() // Step 12
+    val fields = remember(nav.places, atlas, task?.status?.task, osmSites, mapPrefs.osmSites) {
+        com.paraglidingatlas.garud.data.LandingReach.fields(nav.places, atlas?.sites.orEmpty(), task?.status?.task?.points?.map { it.place }.orEmpty(),
+            if (mapPrefs.osmSites) osmSites?.items.orEmpty() else emptyList())
     }
     val landings by androidx.compose.runtime.produceState(emptyList<LandingMark>(), landingsOn, fields, live.hasFix,
         (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), (live.altM / 20).roundToInt(), live.wind) {

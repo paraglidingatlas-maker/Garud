@@ -1,17 +1,12 @@
 package com.paraglidingatlas.garud.data
 
 import android.content.Context
-import com.paraglidingatlas.garud.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 import java.util.Locale
-import com.paraglidingatlas.garud.l10n.tr
 
 /**
  * Step 6: cables and power lines on the phone, files/cables/area_<lat>_<lon>.json, one file per saved area like
@@ -24,13 +19,6 @@ object CableStore {
     const val AREA_RADIUS_M = 60_000
     const val MINOR_RADIUS_M = 30_000
     const val REFRESH_DAYS = 30
-
-    /** Public Overpass servers, tried in turn. A busy one answers 429 or 504 and the next is asked. */
-    private val SERVERS = listOf(
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.private.coffee/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter"
-    )
 
     class Loaded(val index: CableIndex, val savedMs: Long, val lat: Double, val lon: Double) {
         val items: List<Cable> get() = index.items
@@ -75,34 +63,7 @@ object CableStore {
         return all.size
     }
 
-    private fun ask(query: String): String {
-        var last: Exception? = null
-        for (s in SERVERS) {
-            try { return post(s, query) } catch (e: Exception) { last = e }
-        }
-        throw java.io.IOException(last?.message ?: tr("no signal"))
-    }
-
-    private fun post(server: String, query: String): String {
-        val conn = URL(server).openConnection() as HttpURLConnection
-        try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 100_000
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-            conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "Garud/" + BuildConfig.VERSION_NAME + " (Android)")
-            conn.outputStream.use { it.write(("data=" + URLEncoder.encode(query, "UTF-8")).toByteArray()) }
-            val code = conn.responseCode
-            if (code !in 200..299) throw java.io.IOException(tr("The cable server answered HTTP {0}. Try again later", code))
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            if (!body.trimStart().startsWith("{")) throw java.io.IOException(tr("The cable server is busy. Try again later"))
-            return body
-        } finally {
-            conn.disconnect()
-        }
-    }
+    private fun ask(query: String): String = Overpass.ask(query)
 
     private fun header(f: File): Triple<Double, Double, Long>? = try {
         // The header keys come first in the file; only the start is read.

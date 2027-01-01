@@ -153,6 +153,13 @@ object AirspaceRefresh {
                     try { AirspaceStore.download(app, lat, lon, AirspaceStore.key(p)) } catch (_: Exception) {}
                 }
             }
+            // Step 12: OpenStreetMap's flying sites for the same place, asked again after a month.
+            if (p.osmSites) {
+                com.paraglidingatlas.garud.data.OsmSiteStore.loadNear(app, lat, lon)
+                if (com.paraglidingatlas.garud.data.OsmSiteStore.needsRefresh(app, lat, lon)) {
+                    try { com.paraglidingatlas.garud.data.OsmSiteStore.download(app, lat, lon) } catch (_: Exception) {}
+                }
+            }
             // Step 6: cables for the same place, asked again after a month.
             if (p.cables) {
                 com.paraglidingatlas.garud.data.CableStore.loadNear(app, lat, lon)
@@ -184,6 +191,10 @@ fun saveAirspaceFor(context: Context, lat: Double, lon: Double, place: String, o
 /** Step 6: download cables and power lines for the area in the background; [onState] gets lines to show. */
 fun saveCablesFor(context: Context, lat: Double, lon: Double, onState: (String) -> Unit) {
     val app = context.applicationContext
+    // Step 12: OpenStreetMap's flying sites for the same area, quietly: the cable line below reports for both servers.
+    if (Settings.state.value.osmSites) CoroutineScope(Dispatchers.IO).launch {
+        try { com.paraglidingatlas.garud.data.OsmSiteStore.download(app, lat, lon) } catch (_: Exception) {}
+    }
     if (!Settings.state.value.cables) return
     onState(tr("Saving cables and power lines…"))
     CoroutineScope(Dispatchers.IO).launch {

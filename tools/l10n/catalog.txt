@@ -92,9 +92,6 @@ Gear log on this phone kept.
 Battery {0}%
 , about {0} left
 Battery may run out in {0}. Low-power mode?
-no signal
-The cable server answered HTTP {0}. Try again later
-The cable server is busy. Try again later
 {0} copied up
 {0} brought down
 {0} removed from the cloud
@@ -182,6 +179,7 @@ Could not save it: phone storage full?
 Atlas site
 Saved place
 From your logbook
+OpenStreetMap site
 take off
 Take-off at {0}
 No flights here yet
@@ -329,6 +327,12 @@ sink up to {0} m/s
 pulse {0} to {1}
 , back within 10 bpm after {0} s
 , not back within 10 bpm in the data
+Take-off
+Landing
+faces {0}
+no signal
+The OpenStreetMap server answered HTTP {0}. Try again later
+The OpenStreetMap server is busy. Try again later
 Location
 Not allowed: Garud cannot record
 Switched off: turn it on in quick settings
@@ -397,8 +401,6 @@ Building your baseline ({0} of {1})
 {0} ms, {1} lapses
 , {0} false start
 , {0} false starts
-Take-off
-Landing
 Thermal {0}
 Garud crash report\n
 Time: 
@@ -1603,6 +1605,7 @@ No places yet. Fly once, save a take-off, or open the site guide.
 Your limits
 Beta. Best window and verdict per day from your limits ({0}); readiness counts for today only. 
 A forecast is a model: a guide, you decide.
+OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or landing advice come with them. Ask locally before you fly a site you do not know.
 No forecast for this place yet
 Give the place a name.
 Those coordinates could not be read. Try 0.6705, 35.5160
@@ -2465,6 +2468,9 @@ Airspace and terrain
 Cables and power lines
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.
+Take-offs and landings from OpenStreetMap
+On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area
+Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.
 Live wind stations on the map
 An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour
 Say the nearest wind station
