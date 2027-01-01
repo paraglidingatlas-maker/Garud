@@ -1167,6 +1167,11 @@ Well done
 Pulse {0} → {1} bpm
 in · hold · out
 Pulse at start {0} bpm
+Choose
+circle once
+after take-off
+{0} min
+no terrain saved here
 Fear and confidence
 Loading…
 Over your flights
@@ -1475,7 +1480,6 @@ Off: the Thermal page keeps its vario ring.
 It shows your last circles from above with the drift taken out, coloured by climb, and where the lift was strongest. 
 The climb number is never covered.
 estimate
-circle once
 no strap
 above
 below
@@ -1504,13 +1508,23 @@ average
 none saved near
 Inside
 check height
+in {0}
+the sun is down
+this flight
+this thermal
+last thermal
+needs a pressure setting
+since take-off
+from {0} at {1} {2}
+highest {0}
+lowest over the ground ahead
+wind {0} {1} from {2}
+airspeed about {0}
 within glide
 tight
-{0} min
 Sink
 30 s average
 No boxes on this page yet. Choose them in Settings, Flight pages.
-Choose
 Alt
 Avg
 Spd
@@ -1524,6 +1538,15 @@ To go
 Need
 Last
 Airsp.
+Ring
+Max
+Gain
+XC spd
+TP arr
+TP need
+Winds
+Side
+Speed
 Beta · a guide, you decide
 Flyable for you
 Refresh
@@ -1869,7 +1892,6 @@ Each hour today against your own limits: green inside, yellow close, red outside
 {0} flight
 garud-{0}.igc
 Count {0} for {1}?
-this flight
 these flights
 One imported flight names another glider, or none. 
 {0} imported flights name another glider, or none. 
@@ -1904,6 +1926,19 @@ Not readable
 Import more files
 Import a folder
 and {0} more
+slow
+Climbing
+Strong sink
+head
+tail
+from left
+from right
+track
+{0} ground
+Airspeed after a few turns
+SLOW · air {0} est.
+Fly {0} · air {1}
+Air {0} est.
 The PDF could not be made. Try again.
 Pilot logbook
 Share logbook PDF
@@ -1960,8 +1995,6 @@ Simulated flight.
 Climb 
 Sink 
 , 30 second average 
-Climbing
-Strong sink
 30 s average  
 Climb from GPS
 high · breathe out
@@ -2321,7 +2354,6 @@ Highest pulse, bpm
 Pulse values are optional. They help compare a flight with your own body.
 Units
 ft/min ×100
-Speed
 Sound and voice
 Vario sound
 Beeps in lift, low tone in strong sink
@@ -2997,6 +3029,18 @@ Glide needed to goal
 Task speed
 Last thermal
 Nearest airspace
+Wind and direction ring
+Speed dial
+Sunset
+Highest point
+Gain in this thermal
+Flight level
+Average XC speed
+Turnpoint arrival
+Glide needed to turnpoint
+Wind by height
+Height graph
+Side view
 My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n
 Faster
 Slower

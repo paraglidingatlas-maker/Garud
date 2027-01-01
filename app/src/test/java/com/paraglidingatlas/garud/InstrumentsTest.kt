@@ -77,3 +77,80 @@ class InstrumentsTest {
         assertNull(boxText(BoxValue.SPEED_DIAL, BoxInputs(), u).note)
     }
 }
+
+// Step 3: the plain boxes.
+class PlainBoxesTest {
+    private val u = Units()
+    private fun wind(east: Double, north: Double, at: Long) = com.paraglidingatlas.garud.data.Wind(east, north, at)
+
+    @Test fun theTallyKeepsTheHighestPointAndTheThermalGain() {
+        val t = com.paraglidingatlas.garud.data.FlightTally()
+        val glide = com.paraglidingatlas.garud.data.FlightPhase.GLIDING
+        val climb = com.paraglidingatlas.garud.data.FlightPhase.CLIMBING
+        var now = t.onFix(0, 1000.0, glide, null)
+        assertNull(now.gainM); assertNull(now.lastGainM)
+        for (k in 1..10) now = t.onFix(k * 1000L, 1000.0 - k, glide, null)          // sinks to 990
+        for (k in 1..60) now = t.onFix((10 + k) * 1000L, 990.0 + k * 2, climb, null) // circling up to 1110
+        assertTrue(now.inThermal)
+        // Entered at the lowest of the last seconds, not where circling was noticed.
+        assertEquals(120.0, now.gainM!!, 3.0)
+        now = t.onFix(71_000, 1105.0, glide, null)
+        assertNull(now.gainM)
+        assertEquals(115.0, now.lastGainM!!, 3.0)
+        assertEquals(1110.0, now.maxAltM!!, 0.01)
+        // One height every five seconds.
+        assertEquals(15, now.heights.size)
+        t.reset()
+        assertEquals(1, t.onFix(0, 500.0, glide, null).heights.size)
+    }
+
+    @Test fun windIsKeptByHeightHighestFirst() {
+        val t = com.paraglidingatlas.garud.data.FlightTally()
+        val c = com.paraglidingatlas.garud.data.FlightPhase.CLIMBING
+        t.onFix(0, 1250.0, c, wind(3.0, 0.0, 1))       // blows east, so from the west
+        t.onFix(1000, 1260.0, c, wind(3.0, 0.0, 1))    // the same measurement: not counted twice
+        val now = t.onFix(2000, 1650.0, c, wind(0.0, -5.0, 2)) // blows south, so from the north
+        assertEquals(listOf(1600, 1200), now.winds.map { it.floorM })
+        assertEquals(5.0, now.winds[0].speed, 0.01); assertEquals(0.0, now.winds[0].fromDeg % 360.0, 0.01)
+        assertEquals(270.0, now.winds[1].fromDeg, 0.01)
+        assertEquals(u.speed(5.0), boxText(BoxValue.WIND_HEIGHT, BoxInputs(tally = now), u).value)
+    }
+
+    @Test fun theNewBoxesSayWhatTheyCannotShow() {
+        val none = BoxInputs()
+        for (v in listOf(BoxValue.SUNSET, BoxValue.MAX_ALT, BoxValue.THERMAL_GAIN, BoxValue.FLIGHT_LEVEL, BoxValue.TRACK, BoxValue.XC_SPEED,
+            BoxValue.TP_ARRIVAL, BoxValue.TP_GLIDE, BoxValue.WIND_HEIGHT, BoxValue.ALT_GRAPH, BoxValue.SIDE_VIEW)) {
+            assertEquals(v.name, "—", boxText(v, none, u).value)
+            assertTrue(v.name, boxText(v, BoxInputs.SAMPLE, u).value != "—")
+        }
+        assertEquals("FL079", boxText(BoxValue.FLIGHT_LEVEL, BoxInputs.SAMPLE, u).value)
+        assertEquals("020°", boxText(BoxValue.TRACK, BoxInputs.SAMPLE, u).value)
+        assertEquals("+340", boxText(BoxValue.THERMAL_GAIN, BoxInputs.SAMPLE, u).value)
+        assertEquals("in 2 h 10", boxText(BoxValue.SUNSET, BoxInputs.SAMPLE, u).note)
+    }
+
+    @Test fun sunsetWarnsInTheLastHalfHour() {
+        val now = 1_766_500_000_000
+        assertEquals(com.paraglidingatlas.garud.ui.BoxTone.WARN, boxText(BoxValue.SUNSET, BoxInputs(clockMs = now, sunsetMs = now + 20 * 60_000), u).tone)
+        assertEquals(com.paraglidingatlas.garud.ui.BoxTone.NORMAL, boxText(BoxValue.SUNSET, BoxInputs(clockMs = now, sunsetMs = now + 90 * 60_000), u).tone)
+    }
+
+    @Test fun theSideViewFindsWhereTheGlideMeetsTheGround() {
+        val flat = com.paraglidingatlas.garud.data.SideView(5000.0, List(26) { 1000.0 })
+        // 500 m over flat ground at 10 : 1 for 5 km: 500 m lost, so the line just reaches the ground at the far end.
+        val i = BoxInputs(hasFix = true, altM = 1500.0, side = flat, slope = 0.1)
+        assertEquals(0.0, com.paraglidingatlas.garud.ui.SideMaths.clearanceM(i)!!, 0.01)
+        // Not sinking: the line is level.
+        assertEquals(500.0, com.paraglidingatlas.garud.ui.SideMaths.clearanceM(BoxInputs(hasFix = true, altM = 1500.0, side = flat))!!, 0.01)
+        assertNull(com.paraglidingatlas.garud.ui.SideMaths.clearanceM(BoxInputs(hasFix = true, altM = 1500.0)))
+        val p = com.paraglidingatlas.garud.data.SideView.ahead(60.0, 10.0, 90.0, 5000.0)
+        assertEquals(60.0, p[0], 1e-6); assertEquals(10.0 + 5000.0 / (111_320.0 * Math.cos(Math.toRadians(60.0))), p[1], 1e-6)
+    }
+
+    @Test fun aChartBoxIsAddedAsAWholeRow() {
+        assertEquals(PageBox(BoxValue.ALT_GRAPH, wide = true), PageGrid.toAdd(emptyList(), BoxValue.ALT_GRAPH))
+        assertTrue(BoxValue.SIDE_VIEW.chart && !BoxValue.SIDE_VIEW.drawn && !BoxValue.SUNSET.chart)
+        // Every box has its own id, so a saved page never reads as another box.
+        assertEquals(BoxValue.entries.size, BoxValue.entries.map { it.id }.toSet().size)
+    }
+}

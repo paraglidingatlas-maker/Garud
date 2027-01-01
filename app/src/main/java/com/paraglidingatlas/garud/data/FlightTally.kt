@@ -1,0 +1,136 @@
+package com.paraglidingatlas.garud.data
+
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.sin
+
+// Step 3 (1 Jan 2027): what the plain boxes need that one fix alone cannot tell: the highest point, the height gained
+// in this thermal, the wind at each height and the height over the last minutes. Plain Kotlin, fed once per fix.
+
+/** The wind measured in one band of height. [floorM] is the band's lower edge; speed in m/s. */
+data class WindBand(val floorM: Int, val speed: Double, val fromDeg: Double)
+
+/** The tally so far, as the boxes read it. Metres. */
+data class TallyNow(
+    val maxAltM: Double? = null,
+    /** True while circling. */
+    val inThermal: Boolean = false,
+    /** Height gained since this thermal was entered (can be negative); null when not circling. */
+    val gainM: Double? = null,
+    /** The gain of the last thermal left; null before the first. */
+    val lastGainM: Double? = null,
+    /** Highest band first. */
+    val winds: List<WindBand> = emptyList(),
+    /** Height every [FlightTally.STEP_MS], oldest first, at most [FlightTally.KEEP] entries. */
+    val heights: List<Float> = emptyList()
+) {
+    companion object { val NONE = TallyNow() }
+}
+
+class FlightTally {
+    private var maxAlt: Double? = null
+    private var entryAlt: Double? = null
+    private var lastGain: Double? = null
+    private var lastWindAt = Long.MIN_VALUE
+    private var lastStepT = Long.MIN_VALUE
+    private val heights = ArrayDeque<Float>()
+    /** The last few heights, for the height a thermal was entered at: circling is noticed some seconds in. */
+    private val recent = ArrayDeque<Double>()
+    /** Band floor to the wind's east and north parts, m/s. */
+    private val bands = HashMap<Int, DoubleArray>()
+
+    fun reset() {
+        maxAlt = null; entryAlt = null; lastGain = null; lastWindAt = Long.MIN_VALUE; lastStepT = Long.MIN_VALUE
+        heights.clear(); recent.clear(); bands.clear()
+    }
+
+    fun onFix(tMs: Long, altM: Double, phase: FlightPhase, wind: Wind?): TallyNow {
+        maxAlt = maxOf(maxAlt ?: altM, altM)
+        if (lastStepT == Long.MIN_VALUE || tMs - lastStepT >= STEP_MS || tMs < lastStepT) {
+            lastStepT = tMs
+            heights.addLast(altM.toFloat())
+            while (heights.size > KEEP) heights.removeFirst()
+        }
+        val circling = phase == FlightPhase.CLIMBING
+        if (circling && entryAlt == null) entryAlt = minOf(recent.minOrNull() ?: altM, altM)
+        if (!circling && entryAlt != null) { lastGain = altM - entryAlt!!; entryAlt = null }
+        recent.addLast(altM)
+        while (recent.size > ENTRY_LOOKBACK) recent.removeFirst()
+        if (wind != null && wind.atMs != lastWindAt) {
+            lastWindAt = wind.atMs
+            val floorM = (floor(altM / BAND_M) * BAND_M).toInt()
+            val old = bands[floorM]
+            // A new measurement counts for half: steadier than the last circle alone, still quick to follow a change.
+            bands[floorM] = if (old == null) doubleArrayOf(wind.east, wind.north)
+            else doubleArrayOf((old[0] + wind.east) / 2, (old[1] + wind.north) / 2)
+        }
+        return TallyNow(
+            maxAltM = maxAlt, inThermal = circling, gainM = entryAlt?.let { altM - it }, lastGainM = lastGain,
+            winds = bands.entries.sortedByDescending { it.key }.map { (f, w) ->
+                WindBand(f, hypot(w[0], w[1]), (Math.toDegrees(atan2(w[0], w[1])) + 180.0 + 360.0) % 360.0)
+            },
+            heights = heights.toList()
+        )
+    }
+
+    companion object {
+        const val STEP_MS = 5_000L
+        /** 15 minutes of heights. */
+        const val KEEP = 180
+        const val BAND_M = 200.0
+        const val ENTRY_LOOKBACK = 20
+    }
+}
+
+/** The ground and the air ahead along the track, for the side view box. Heights above sea level, metres. */
+class SideView(
+    val lengthM: Double,
+    /** Ground height at even steps from the glider to [lengthM]; null where no terrain is saved. */
+    val ground: List<Double?>,
+    /** Airspace ahead: from and to as parts of the length (0 to 1), floor and top in metres. */
+    val airspaces: List<Slab> = emptyList()
+) {
+    class Slab(val from: Float, val to: Float, val lowerM: Double, val upperM: Double, val name: String)
+
+    companion object {
+        const val LENGTH_M = 5_000.0
+        const val POINTS = 26
+
+        /** The point [distM] from [lat], [lon] on bearing [brgDeg]. Flat maths: fine over a few km. */
+        fun ahead(lat: Double, lon: Double, brgDeg: Double, distM: Double): DoubleArray {
+            val b = Math.toRadians(brgDeg)
+            val dLat = distM * cos(b) / 111_320.0
+            val dLon = distM * sin(b) / (111_320.0 * cos(Math.toRadians(lat)).coerceAtLeast(0.01))
+            return doubleArrayOf(lat + dLat, lon + dLon)
+        }
+
+        /** The side view along [brgDeg] from the glider. [groundAt] and [spacesAt] are the saved terrain and airspace. */
+        fun along(lat: Double, lon: Double, brgDeg: Double, spaces: List<Airspace>, qnhHpa: Double?, groundAt: (Double, Double) -> Double?): SideView {
+            val pts = List(POINTS) { k -> ahead(lat, lon, brgDeg, LENGTH_M * k / (POINTS - 1)) }
+            val ground = pts.map { groundAt(it[0], it[1]) }
+            val slabs = ArrayList<Slab>()
+            val end = pts.last()
+            val south = minOf(lat, end[0]); val north = maxOf(lat, end[0]); val west = minOf(lon, end[1]); val east = maxOf(lon, end[1])
+            for (a in spaces) {
+                if (a.polygon.size < 3 || a.north < south || a.south > north || a.east < west || a.west > east) continue
+                var from = -1
+                for (k in 0..POINTS) {
+                    val inside = k < POINTS && AirspaceGeo.inside(pts[k][0], pts[k][1], a.polygon)
+                    if (inside && from < 0) from = k
+                    if (!inside && from >= 0) {
+                        val g = ground.subList(from, k).filterNotNull().minOrNull()
+                        val lo = a.lower.mslM(g, qnhHpa)?.takeIf { it.isFinite() } ?: (g ?: 0.0)
+                        val up = a.upper.mslM(g, qnhHpa)
+                        if (up != null && up.isFinite() && up > lo) slabs += Slab(
+                            (from - 0.5f).coerceAtLeast(0f) / (POINTS - 1), (k - 0.5f).coerceAtMost(POINTS - 1f) / (POINTS - 1), lo, up, a.name)
+                        from = -1
+                    }
+                }
+                if (slabs.size >= 4) break
+            }
+            return SideView(LENGTH_M, ground, slabs)
+        }
+    }
+}

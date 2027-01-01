@@ -1,6 +1,6 @@
 # Garud strategy overview
 
-Last updated: 1 January 2027, chat 27. This is the standing overview. Every chat reads it at the start and
+Last updated: 1 January 2027, chat 28. This is the standing overview. Every chat reads it at the start and
 updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 
 ## The aim
@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.119 (0.1.120 is the same app): the wind and direction ring and the speed dial as boxes |
+| Latest build | 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -45,8 +45,8 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | # | Step | What the pilot gets | State |
 |---|---|---|---|
 | 1 | ~~Work with XCTrack~~ | Dropped as a step (owner, 1 January 2027). Flights from XCTrack or any other app or vario come in through "Import flights", which already takes files or a whole folder. No tool for one app only | Dropped |
-| 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | To do, after the boxes |
-| 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Started: ring and dial built (0.1.119), not yet seen on the phone. Plain boxes next |
+| 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | Next |
+| 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Built: ring and dial (0.1.119), eleven plain boxes (0.1.121). None seen on the phone yet. Left out: air pressure box, triangle potential, task summary, free text, camera and call buttons |
 | 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | To do |
 | 5 | **Airspace you can trust** | Switch one airspace off for today, load your own airspace file, notice before an airspace goes active (where the data exists) | To do |
 | 6 | **Cables and power lines** | A warning when one is ahead | To do; data source to find |
@@ -54,7 +54,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 8 | **Where can I land** | Landing fields in reach shown on the map | To do |
 | 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | To do |
 | 10 | **Small things** | "Landed safe / need a ride" status, tandem flag, photos on the track, Bluetooth remote buttons | To do |
-| 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Needs kk7's yes (draft the email for the owner) |
+| 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | To do: the owner has kk7's permission (1 January 2027) |
 | 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
@@ -71,7 +71,7 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 
 | # | What | State |
 |---|---|---|
-| A | Install the latest build and go through the ground checklist (0.1.119: add the ring and the dial to a page) | Open |
+| A | Install the latest build and go through the ground checklist (0.1.121: add the ring, the dial and the new boxes to a page) | Open |
 | B | Buy a chest strap (Polar H10 or H9) | Open |
 | C | A walk and a car drive with Garud recording, then the first real flight beside the MipFly | Open |
 | D | Choose the Play account: through the ENK or personal | Open |
@@ -86,6 +86,7 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 - One chat at a time, medium effort, no multi-agent runs unless the owner asks.
 - Builds are sent as a file in the chat.
 - Garud replaces XCTrack; it does not serve it. No pulse or other Garud data shown inside XCTrack (1 January 2027).
+- Supabase: the owner's go-ahead for changes that only add (1 January 2027); the connector may still ask him to confirm, then that piece waits for him.
 - The owner's own designs (ring, speed dial, colour looks, sport-watch style: `docs/design/flight-mockup/`) come before plain copies of other apps' boxes.
 
 ## Change log
@@ -95,3 +96,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 31 Dec 2026 | 26 | Overview started. Aim set by the owner: one app that replaces the others. Review had advised a feature freeze; the owner chose to start closing the gaps, with phone checks alongside. Steps 1 to 13 set |
 | 1 Jan 2027 | 27 | Owner: the aim is to replace XCTrack with the best of every app, not to copy it or work beside it; long aim is Garud on its own device plus the free app. Step 1 changed to "move over from XCTrack" and parked (pulse inside XCTrack dropped). Step 3, boxes, moved to the front and started with his ring and speed dial, which had only been mockups since chat 14 |
 | 1 Jan 2027 | 27 | Owner: no tool for XCTrack alone; bringing flights in stays a general option in "Import flights" for every app and vario. Step 1 dropped |
+| 1 Jan 2027 | 28 | Step 3: eleven plain boxes built (0.1.121). Owner: he has kk7's permission, so step 11 is open to build; Supabase changes that only add have his go-ahead. He asked for work through the night without waiting: order is boxes, sound (2), thermals and automatic actions (4), hotspots (11) |

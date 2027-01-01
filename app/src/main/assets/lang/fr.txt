@@ -3027,3 +3027,29 @@ airspeed about {0}	vitesse air environ {0}
 Ring	Anneau
 Wind and direction ring	Anneau vent et direction
 Speed dial	Cadran de vitesse
+after take-off	après le décollage
+no terrain saved here	pas de relief enregistré ici
+the sun is down	le soleil est couché
+this thermal	ce thermique
+last thermal	dernier thermique
+needs a pressure setting	réglage de pression requis
+since take-off	depuis le décollage
+from {0} at {1} {2}	de {0} à {1} {2}
+highest {0}	point haut {0}
+lowest over the ground ahead	hauteur minimale sur le relief devant
+Gain	Gain
+XC spd	Vit. XC
+TP arr	Arr. bal.
+TP need	Fin. bal.
+Winds	Vents
+Side	Profil
+Sunset	Coucher du soleil
+Highest point	Point le plus haut
+Gain in this thermal	Gain dans ce thermique
+Flight level	Niveau de vol
+Average XC speed	Vitesse moyenne de cross
+Turnpoint arrival	Arrivée à la balise
+Glide needed to turnpoint	Finesse requise vers la balise
+Wind by height	Vent par altitude
+Height graph	Courbe d'altitude
+Side view	Vue de profil

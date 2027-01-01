@@ -3055,3 +3055,29 @@ airspeed about {0}	velocidad aire aprox. {0}
 Ring	Anillo
 Wind and direction ring	Anillo de viento y dirección
 Speed dial	Dial de velocidad
+after take-off	tras el despegue
+no terrain saved here	sin terreno guardado aquí
+the sun is down	el sol se ha puesto
+this thermal	esta térmica
+last thermal	última térmica
+needs a pressure setting	necesita un ajuste de presión
+since take-off	desde el despegue
+from {0} at {1} {2}	del {0} a {1} {2}
+highest {0}	máximo {0}
+lowest over the ground ahead	mínimo sobre el terreno por delante
+Gain	Ganan.
+XC spd	Vel. XC
+TP arr	Lleg. bal.
+TP need	Plan. bal.
+Winds	Vientos
+Side	Perfil
+Sunset	Puesta de sol
+Highest point	Punto más alto
+Gain in this thermal	Ganancia en esta térmica
+Flight level	Nivel de vuelo
+Average XC speed	Velocidad media de cross
+Turnpoint arrival	Llegada a la baliza
+Glide needed to turnpoint	Planeo necesario a la baliza
+Wind by height	Viento por altura
+Height graph	Gráfica de altura
+Side view	Vista lateral

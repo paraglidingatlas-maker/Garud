@@ -3033,3 +3033,29 @@ airspeed about {0}	velocità all'aria circa {0}
 Ring	Anello
 Wind and direction ring	Anello vento e direzione
 Speed dial	Quadrante della velocità
+after take-off	dopo il decollo
+no terrain saved here	nessun terreno salvato qui
+the sun is down	il sole è tramontato
+this thermal	questa termica
+last thermal	ultima termica
+needs a pressure setting	serve un'impostazione di pressione
+since take-off	dal decollo
+from {0} at {1} {2}	da {0} a {1} {2}
+highest {0}	massimo {0}
+lowest over the ground ahead	minimo sopra il terreno davanti
+Gain	Guad.
+XC spd	Vel. XC
+TP arr	Arr. boa
+TP need	Eff. boa
+Winds	Venti
+Side	Profilo
+Sunset	Tramonto
+Highest point	Punto più alto
+Gain in this thermal	Guadagno in questa termica
+Flight level	Livello di volo
+Average XC speed	Velocità media di cross
+Turnpoint arrival	Arrivo alla boa
+Glide needed to turnpoint	Efficienza necessaria alla boa
+Wind by height	Vento per quota
+Height graph	Grafico della quota
+Side view	Vista laterale

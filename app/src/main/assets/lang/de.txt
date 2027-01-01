@@ -3037,3 +3037,29 @@ wind {0} {1} from {2}	Wind {0} {1} aus {2}
 airspeed about {0}	Fahrt etwa {0}
 Wind and direction ring	Wind- und Richtungsring
 Speed dial	Tachoscheibe
+after take-off	nach dem Start
+no terrain saved here	hier kein Gelände gespeichert
+the sun is down	die Sonne ist unten
+this thermal	dieser Bart
+last thermal	letzter Bart
+needs a pressure setting	braucht eine Druckeinstellung
+since take-off	seit dem Start
+from {0} at {1} {2}	aus {0} auf {1} {2}
+highest {0}	höchster Punkt {0}
+lowest over the ground ahead	geringste Höhe über dem Gelände voraus
+Gain	Gewinn
+XC spd	XC km/h
+TP arr	WP Ank.
+TP need	WP nötig
+Winds	Winde
+Side	Profil
+Sunset	Sonnenuntergang
+Highest point	Höchster Punkt
+Gain in this thermal	Gewinn in diesem Bart
+Flight level	Flugfläche
+Average XC speed	Mittlere Streckengeschwindigkeit
+Turnpoint arrival	Ankunft am Wendepunkt
+Glide needed to turnpoint	Nötige Gleitzahl zum Wendepunkt
+Wind by height	Wind nach Höhe
+Height graph	Höhenverlauf
+Side view	Seitenansicht

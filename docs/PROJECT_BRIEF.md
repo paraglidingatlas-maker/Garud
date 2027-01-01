@@ -1079,6 +1079,23 @@ his page: https://claude.ai/artifact/KaKrdvksmm9HddcqPpRHTg (rebuild from the fi
 - **Next (chat 28, which the owner must start: chain limit):** his phone report on 0.1.119; then the plain boxes of step 3 (sunset, highest point, thermal gain, wind by height, height
   graph, side view, turnpoint arrival), then step 2 sound.
 
+**Chat 28, 1 Jan 2027 (started by the owner; one chat, medium effort). His word: work through the night without
+waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase changes that only add are approved
+(the connector may still ask him to confirm: then leave that piece and carry on).**
+- **Step 3, the plain boxes, build 0.1.121:** eleven new `BoxValue`s. Numbers: Sunset (time, "in 2 h 10", warns in
+  the last half hour), Highest point, Gain in this thermal (else the last thermal's), Flight level (needs a pressure
+  setting), Track, Average XC speed, Turnpoint arrival (height over the point and clock time), Glide needed to
+  turnpoint. Small drawings (`BoxValue.chart`, added as a whole row; `ui/ChartBoxes.kt`): Wind by height (200 m bands,
+  arrow, bar, speed), Height graph (15 min, rising parts green), Side view (5 km ahead along the track: saved terrain,
+  the glide line, airspace in the way, least height over the ground). New `data/FlightTally.kt` (fed per fix by the
+  recorder, `LiveState.tally`; nothing while armed) and `SideView`. `PlainBoxesTest` (6 tests); checked as pictures,
+  light and dark. Translations added in all five languages. **Not on a phone.** Left out: air pressure setting box,
+  triangle potential, task summary, free text, camera and call buttons.
+- Known: `gradle lintDebug` reports one error in `LogbookScreen.kt` (`produceState`, a false alarm from older work);
+  CI does not run lint. A flight resumed after Android killed the app starts its tally afresh.
+- Build tools: as chat 27 (`/opt/android`, mirror first). Paparazzi needs `LocalBento provides bentoColors(dark)` only.
+- **Next in this chat or the next:** step 2 sound, step 4, step 11 (kk7 layer), then 5, 8, 9, 10.
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

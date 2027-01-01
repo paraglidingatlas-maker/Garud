@@ -73,7 +73,9 @@ data class LiveState(
     /** [altM] is above mean sea level (true), or still in GPS's ellipsoid frame (false: add no geoid correction twice). */
     val altMsl: Boolean = false,
     /** The QNH the height amounts to, hPa, for flight levels; null without a barometer. */
-    val qnhHpa: Double? = null
+    val qnhHpa: Double? = null,
+    /** Step 3: the highest point, this thermal's gain, the wind by height and the recent heights, for the boxes. */
+    val tally: com.paraglidingatlas.garud.data.TallyNow = com.paraglidingatlas.garud.data.TallyNow.NONE
 ) {
     /** Wave 5, R4: recording proper (not armed): what voice, sound and the in-flight helpers key off. */
     val active: Boolean get() = recording && !armed
@@ -171,6 +173,7 @@ object FlightRecorder {
     /** Wave 6, 6.4: a sample's height with the altimeter as set now (the take-off point). */
     private fun heightOf(s: Sample?): Double? = s?.let { altimeter.heightOf(it.gpsAlt, it.baroAlt, AltimeterFeed.geoid(it.lat, it.lon)) }
     private val windEstimator = WindEstimator()
+    private val tally = com.paraglidingatlas.garud.data.FlightTally()
     private val path = ArrayList<DoubleArray>()
     private var lastTrack: Double? = null
 
@@ -202,6 +205,7 @@ object FlightRecorder {
         latestVario = 0f
         gpsVario.reset()
         windEstimator.reset()
+        tally.reset()
         path.clear()
         lastTrack = null
         altimeter.reset(altSetupNow()); baroJoin.reset(); ExtVario.onRecordingStart() // Wave 6, 6.1 and 6.4
@@ -313,8 +317,11 @@ object FlightRecorder {
             detector.phase == FlightPhase.ON_GROUND, altSetupNow())
         val height = alt?.heightM ?: gpsAlt
         val toAlt = heightOf(samples.firstOrNull())
+        // Step 3: nothing is tallied while armed, so a wait on launch leaves no "highest point".
+        val tallyNow = if (_state.value.armed) com.paraglidingatlas.garud.data.TallyNow.NONE else tally.onFix(tMs, height, detector.phase, wind)
         _state.update {
             it.copy(
+                tally = tallyNow,
                 hasFix = true,
                 lat = lat,
                 lon = lon,
@@ -420,13 +427,14 @@ object FlightRecorder {
      * armed buffer, and the 4 h count from arming goes on.
      */
     private fun rearm(t: Long) {
+        tally.reset()
         trimArmed(t - Armed.KEEP_ARMED_MS)
         flightEvents.clear()
         val now = System.currentTimeMillis()
         _state.update {
             it.copy(
                 armed = true, autoStop = true, startMs = now, takeoffLat = null, takeoffLon = null, takeoffAlt = null,
-                samples = samples.size, lastThermalClimb = null
+                samples = samples.size, lastThermalClimb = null, tally = com.paraglidingatlas.garud.data.TallyNow.NONE
             )
         }
         val j = journal

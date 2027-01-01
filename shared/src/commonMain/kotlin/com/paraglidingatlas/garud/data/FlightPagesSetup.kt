@@ -65,10 +65,25 @@ enum class BoxValue(val id: String, val label: String) {
     AIRSPACE("airspace", tr("Nearest airspace")),
     // The owner's two instruments (designs of chat 14): drawn, not a number. Best as a whole row, two rows high.
     RING("ring", tr("Wind and direction ring")),
-    SPEED_DIAL("dial", tr("Speed dial"));
+    SPEED_DIAL("dial", tr("Speed dial")),
+    // Step 3 (1 Jan 2027): the plain boxes.
+    SUNSET("sunset", tr("Sunset")),
+    MAX_ALT("maxalt", tr("Highest point")),
+    THERMAL_GAIN("gain", tr("Gain in this thermal")),
+    FLIGHT_LEVEL("fl", tr("Flight level")),
+    TRACK("track", tr("Track")),
+    XC_SPEED("xcspeed", tr("Average XC speed")),
+    TP_ARRIVAL("tparr", tr("Turnpoint arrival")),
+    TP_GLIDE("tpglide", tr("Glide needed to turnpoint")),
+    WIND_HEIGHT("windalt", tr("Wind by height")),
+    ALT_GRAPH("altgraph", tr("Height graph")),
+    SIDE_VIEW("side", tr("Side view"));
 
     /** A drawn instrument, which wants room: added as a whole row, two rows high. */
     val drawn: Boolean get() = this == RING || this == SPEED_DIAL
+
+    /** A small drawing (a graph, a list of winds): added as a whole row of the usual height. */
+    val chart: Boolean get() = this == WIND_HEIGHT || this == ALT_GRAPH || this == SIDE_VIEW
 
     companion object {
         fun ofId(id: String): BoxValue? = entries.firstOrNull { it.id == id }
@@ -284,7 +299,11 @@ object PageGrid {
     fun toAdd(boxes: List<PageBox>, value: BoxValue): PageBox? {
         val n = PageBox(value)
         // A drawn instrument takes the room it needs when the page has it: a whole row, two rows high.
-        val big = if (value.drawn) listOf(n.sized(span = 6, height = PageBox.TALL), n.sized(span = 6)) else emptyList()
+        val big = when {
+            value.drawn -> listOf(n.sized(span = 6, height = PageBox.TALL), n.sized(span = 6))
+            value.chart -> listOf(n.sized(span = 6))
+            else -> emptyList()
+        }
         return (big + listOf(n, n.sized(height = PageBox.SHORT), n.sized(span = 2, height = PageBox.SHORT))).firstOrNull { fits(boxes + it) }
     }
 }

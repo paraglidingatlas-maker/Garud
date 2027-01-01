@@ -129,7 +129,23 @@ class BoxInputs(
     /** Airspeed to fly now, km/h; null while circling or without a wind. */
     val stfKmh: Double? = null,
     val trimKmh: Double = Polar.GENERIC.trimKmh,
-    val fullBarKmh: Double = Polar.GENERIC.maxKmh
+    val fullBarKmh: Double = Polar.GENERIC.maxKmh,
+    // Step 3: the plain boxes.
+    val sunsetMs: Long? = null,
+    val tally: com.paraglidingatlas.garud.data.TallyNow = com.paraglidingatlas.garud.data.TallyNow.NONE,
+    /** Pressure altitude on the standard setting, m; null without a pressure setting to work it out from. */
+    val stdAltM: Double? = null,
+    /** Cross-country distance so far over the time flown, m/s. */
+    val xcSpeedMs: Double? = null,
+    /** Height left over the next turnpoint on arrival, m; null without a task, a height for the point or progress. */
+    val tpArrivalM: Double? = null,
+    /** When the next turnpoint's edge is reached at the speed expected on the way, epoch ms. */
+    val tpArrivalMs: Long? = null,
+    /** Glide over the ground needed to reach the next turnpoint's edge at its own height. */
+    val tpNeeded: Double? = null,
+    val side: com.paraglidingatlas.garud.data.SideView? = null,
+    /** Height lost per metre forward over the last 30 s (1 / glide ratio); null when climbing or unknown. */
+    val slope: Double? = null
 ) {
     companion object {
         /** Sample numbers for the preview in the flight pages setup. */
@@ -142,7 +158,19 @@ class BoxInputs(
             backName = "take-off", backDistM = 2_400.0, backReach = Glide.Reach.EASY,
             hasTask = true, gateInMs = 0, sinceStartS = 2_715, essDistM = 14_200.0, taskLeftM = 18_700.0, goalNeeded = 9.6,
             taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = tr("Sample airspace"), airspaceDistM = 3_400.0,
-            trackDeg = 20.0, takeoffBrg = 200.0, goalBrg = 60.0, flying = true, stfKmh = 42.0
+            trackDeg = 20.0, takeoffBrg = 200.0, goalBrg = 60.0, flying = true, stfKmh = 42.0,
+            sunsetMs = 1_766_500_200_000 + 7_800_000,
+            tally = com.paraglidingatlas.garud.data.TallyNow(
+                maxAltM = 2_610.0, inThermal = true, gainM = 340.0, lastGainM = 520.0,
+                winds = listOf(
+                    com.paraglidingatlas.garud.data.WindBand(2400, 5.6, 250.0), com.paraglidingatlas.garud.data.WindBand(2200, 4.7, 240.0),
+                    com.paraglidingatlas.garud.data.WindBand(2000, 3.9, 230.0), com.paraglidingatlas.garud.data.WindBand(1800, 2.8, 215.0)),
+                heights = List(120) { k -> (1900 + 450 * kotlin.math.sin(k / 19.0) + k * 2.2).toFloat() }),
+            stdAltM = 2_410.0, xcSpeedMs = 5.7, tpArrivalM = 310.0, tpArrivalMs = 1_766_500_200_000 + 540_000, tpNeeded = 6.8,
+            side = com.paraglidingatlas.garud.data.SideView(5_000.0,
+                List(26) { k -> 1_450.0 + 260 * kotlin.math.sin(k / 4.0) + (if (k > 17) (k - 17) * 25.0 else 0.0) },
+                listOf(com.paraglidingatlas.garud.data.SideView.Slab(0.55f, 1f, 2_900.0, 4_000.0, "TMA"))),
+            slope = 1 / 8.4
         )
     }
 }
@@ -215,6 +243,48 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
             i.airspaceDistM <= 0.0 -> BoxText(tr("Inside"), "", listOfNotNull(i.airspaceName, tr("check height")).joinToString(" · "), BoxTone.WARN)
             else -> BoxText(u.dist(i.airspaceDistM), u.dist, i.airspaceName, if (i.airspaceDistM < 1_000) BoxTone.WARN else BoxTone.NORMAL)
         }
+        // Step 3: the plain boxes.
+        BoxValue.SUNSET -> i.sunsetMs?.let { at ->
+            val left = at - i.clockMs
+            BoxText(SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(at)), "",
+                if (left > 0) tr("in {0}", hoursLeft(left / 3_600_000.0)) else tr("the sun is down"),
+                if (left < 30 * 60_000L) BoxTone.WARN else BoxTone.NORMAL)
+        } ?: BoxText(NONE, "", null, BoxTone.MUTED)
+        BoxValue.MAX_ALT -> BoxText(i.tally.maxAltM?.let { u.alt(it) } ?: NONE, u.alt, tr("this flight"))
+        BoxValue.THERMAL_GAIN -> {
+            val t = i.tally
+            when {
+                t.gainM != null -> BoxText(signed(t.gainM), u.alt, tr("this thermal"), if (t.gainM >= 0) BoxTone.LIFT else BoxTone.NORMAL)
+                t.lastGainM != null -> BoxText(signed(t.lastGainM), u.alt, tr("last thermal"), BoxTone.MUTED)
+                else -> BoxText(NONE, u.alt, tr("none yet"), BoxTone.MUTED)
+            }
+        }
+        BoxValue.FLIGHT_LEVEL -> BoxText(i.stdAltM?.takeIf { i.hasFix }?.let { "FL" + String.format(Locale.US, "%03d", (it / 30.48).roundToInt().coerceAtLeast(0)) } ?: NONE, "",
+            if (i.stdAltM == null) tr("needs a pressure setting") else null, if (i.stdAltM == null) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.TRACK -> BoxText(i.trackDeg?.let { String.format(Locale.US, "%03d°", ((it.roundToInt() % 360) + 360) % 360) } ?: NONE, "",
+            i.trackDeg?.let { compass(it) })
+        BoxValue.XC_SPEED -> BoxText(i.xcSpeedMs?.let { u.speed(it) } ?: NONE, u.speed, tr("since take-off"))
+        BoxValue.TP_ARRIVAL -> BoxText(i.tpArrivalM?.let { signed(it) } ?: NONE, u.alt,
+            when {
+                i.nextTpName == null -> tr("no task")
+                i.tpArrivalM == null -> i.nextTpName
+                else -> listOfNotNull(i.nextTpName, i.tpArrivalMs?.let { SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale).format(Date(it)) }).joinToString(" · ")
+            },
+            when { i.tpArrivalM == null -> BoxTone.MUTED; i.tpArrivalM < 0 -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        BoxValue.TP_GLIDE -> BoxText(i.tpNeeded?.let { String.format(Locale.US, "%.1f", it) } ?: NONE, ": 1",
+            when { i.nextTpName == null -> tr("no task"); i.tpNeeded == null -> tr("no height to use"); i.tpNeeded > Glide.BEST -> tr("out of glide"); else -> i.nextTpName },
+            when { i.tpNeeded == null -> BoxTone.MUTED; i.tpNeeded > Glide.BEST -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        // The small drawings: this is what a screen reader hears.
+        BoxValue.WIND_HEIGHT -> i.tally.winds.firstOrNull()?.let {
+            BoxText(u.speed(it.speed), u.speed, tr("from {0} at {1} {2}", compass(it.fromDeg), u.alt(it.floorM.toDouble()), u.alt))
+        } ?: BoxText(NONE, u.speed, tr("circle once"), BoxTone.MUTED)
+        BoxValue.ALT_GRAPH -> BoxText(if (i.hasFix) u.alt(i.altM) else NONE, u.alt, i.tally.maxAltM?.let { tr("highest {0}", u.alt(it)) })
+        BoxValue.SIDE_VIEW -> {
+            val clear = SideMaths.clearanceM(i)
+            BoxText(clear?.let { u.alt(it) } ?: NONE, u.alt,
+                when { i.side == null || clear == null -> tr("no terrain saved here"); else -> tr("lowest over the ground ahead") },
+                when { clear == null -> BoxTone.MUTED; clear < 100 -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        }
         // The two drawn instruments: this is what a screen reader hears.
         BoxValue.RING -> BoxText(u.climb(i.climb), u.climb, i.wind?.let { tr("wind {0} {1} from {2}", u.speed(it.speed), u.speed, compass(it.fromDeg)) }, toneOf(i.climb))
         BoxValue.SPEED_DIAL -> BoxText(u.speed(i.speedMs.toDouble()), u.speed, i.airspeedMs?.let { tr("airspeed about {0}", u.speed(it)) })
@@ -234,6 +304,19 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
 }
 
 private fun toneOf(climb: Float): BoxTone = when (airOf(climb)) { Air.LIFT -> BoxTone.LIFT; Air.SINK -> BoxTone.SINK; Air.NEUTRAL -> BoxTone.NORMAL }
+
+/** Step 3, the side view: the glide line over the ground ahead. Plain Kotlin so it can be tested. */
+object SideMaths {
+    /** Height of the glide line [part] (0 to 1) of the way along the view, m above sea level: flat when not sinking. */
+    fun lineAt(i: BoxInputs, part: Double): Double = i.altM - (i.slope ?: 0.0) * (i.side?.lengthM ?: 0.0) * part
+
+    /** The least height of the glide line over the ground ahead; negative where the line meets the ground. Null without terrain. */
+    fun clearanceM(i: BoxInputs): Double? {
+        val g = i.side?.ground ?: return null
+        if (!i.hasFix || g.size < 2) return null
+        return g.mapIndexedNotNull { k, h -> h?.let { lineAt(i, k.toDouble() / (g.size - 1)) - it } }.minOrNull()
+    }
+}
 
 /** "4 h 10" or "50 min". */
 fun hoursLeft(h: Double): String {
@@ -266,7 +349,40 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     val nearest = remember(spaces, (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), live.hasFix) {
         if (!live.hasFix) null else nearestAirspace(live.lat, live.lon, spaces)
     }
+    // Step 3: the plain boxes.
+    val sunset = remember((live.lat * 10).roundToInt(), (live.lon * 10).roundToInt(), live.hasFix, System.currentTimeMillis() / 3_600_000) {
+        if (live.hasFix) com.paraglidingatlas.garud.data.BatteryPlan.sunsetMs(live.lat, live.lon, System.currentTimeMillis()) else null
+    }
+    val tp = next?.let { status.task.points.getOrNull(it)?.place }
+    val edge = status?.toEdgeM
+    val tpLeg = if (tp != null && live.hasFix) {
+        val (sink, _) = Glide.planningSink(t.climb30, trimSink)
+        Glide.leg(live.lat, live.lon, live.altM, tp.lat, tp.lon, tp.alt, Glide.airspeed(t.speed30, t.track30, live.wind), sink, live.wind)
+    } else null
+    // To the cylinder's edge, not its centre: the leg's glide over the distance still to fly.
+    val tpHeight = tpLeg?.heightM?.takeIf { it.isFinite() }
+    val tpArrival = if (tpLeg?.glide != null && tpHeight != null && edge != null) tpHeight - edge / tpLeg.glide!! else null
+    val tpAt = if (tpLeg != null && edge != null && tpLeg.groundSpeed > 1.0) System.currentTimeMillis() + (edge / tpLeg.groundSpeed * 1000).toLong() else null
+    val track = RingMaths.lastTrack(t.track)
+    val qnh = live.qnhHpa
+    val side by androidx.compose.runtime.produceState<com.paraglidingatlas.garud.data.SideView?>(null,
+        (live.lat * 2000).roundToInt(), (live.lon * 2000).roundToInt(), track?.let { (it / 10).roundToInt() }, spaces.size, live.hasFix) {
+        value = if (!live.hasFix || track == null) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            try {
+                com.paraglidingatlas.garud.data.SideView.along(live.lat, live.lon, track, spaces, qnh) { la, lo -> com.paraglidingatlas.garud.data.TerrainStore.heightAt(la, lo) }
+                    .takeIf { v -> v.ground.any { it != null } }
+            } catch (_: Exception) { null }
+        }
+    }
+    val speed30 = t.speed30.takeIf { it.size >= 5 }?.average()
+    val sink30 = t.avg30?.toDouble()
     return BoxInputs(
+        sunsetMs = sunset, tally = live.tally,
+        stdAltM = qnh?.let { com.paraglidingatlas.garud.data.Altimeter.stdAlt(com.paraglidingatlas.garud.data.Altimeter.pressure(live.altM, it)) },
+        xcSpeedMs = xc?.best?.km?.takeIf { elapsedS >= 300 }?.let { it * 1000 / elapsedS },
+        tpArrivalM = tpArrival, tpArrivalMs = tpAt,
+        tpNeeded = if (tpHeight != null && edge != null && tpHeight > 0) edge / tpHeight else null,
+        side = side, slope = if (speed30 != null && sink30 != null && sink30 < -0.1 && speed30 > 2.0) -sink30 / speed30 else null,
         hasFix = live.hasFix, altM = live.altM, aglM = agl, climb = live.vario,
         avg30 = t.avg30,
         speedMs = live.speedMs,
@@ -284,7 +400,7 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         essDistM = essDist, taskLeftM = status?.leftM?.takeIf { next != null }, goalNeeded = task?.glide?.needed,
         taskSpeedMs = taskSpeed, lastThermal = live.lastThermalClimb,
         airspaceName = nearest?.first, airspaceDistM = nearest?.second,
-        trackDeg = RingMaths.lastTrack(t.track),
+        trackDeg = track,
         takeoffBrg = if (live.hasFix && live.takeoffLat != null && live.takeoffLon != null)
             WindEstimator.bearing(live.lat, live.lon, live.takeoffLat, live.takeoffLon) else null,
         goalBrg = if (!live.hasFix) null else (next?.let { status.task.points.getOrNull(it)?.place } ?: nav.goal)
@@ -404,7 +520,8 @@ internal fun CustomPage(boxes: List<PageBox>, inputs: BoxInputs, glove: Boolean,
                     Row(Modifier.fillMaxWidth().weight(ru.toFloat()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         r.forEachIndexed { k, b ->
                             val i = rowIndex[ri][k]
-                            if (b.value.drawn) InstrumentTile(b, inputs, i == selected, Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
+                            if (b.value.chart) ChartTile(b, inputs, i == selected, Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
+                            else if (b.value.drawn) InstrumentTile(b, inputs, i == selected, Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
                             else BoxTile(b, boxText(b.value, inputs, LocalUnits.current), glove, i == selected,
                                 Modifier.weight(b.span.toFloat()).fillMaxSize(), onBox?.let { { it(i) } })
                         }
@@ -588,6 +705,15 @@ internal object BoxSizing {
         BoxValue.LAST_THERMAL -> tr("Last")
         BoxValue.AIRSPACE -> tr("Airsp.")
         BoxValue.RING -> tr("Ring")
+        BoxValue.MAX_ALT -> tr("Max")
+        BoxValue.THERMAL_GAIN -> tr("Gain")
+        BoxValue.FLIGHT_LEVEL -> "FL"
+        BoxValue.XC_SPEED -> tr("XC spd")
+        BoxValue.TP_ARRIVAL -> tr("TP arr")
+        BoxValue.TP_GLIDE -> tr("TP need")
+        BoxValue.WIND_HEIGHT -> tr("Winds")
+        BoxValue.ALT_GRAPH -> tr("Height")
+        BoxValue.SIDE_VIEW -> tr("Side")
         BoxValue.SPEED_DIAL -> tr("Speed")
         else -> v.label
     }

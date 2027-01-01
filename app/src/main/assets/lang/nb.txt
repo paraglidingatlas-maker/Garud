@@ -3035,3 +3035,29 @@ wind {0} {1} from {2}	vind {0} {1} fra {2}
 airspeed about {0}	luftfart omtrent {0}
 Wind and direction ring	Vind- og retningsring
 Speed dial	Fartsskive
+after take-off	etter start
+no terrain saved here	ingen terreng lagret her
+the sun is down	sola har gått ned
+this thermal	denne termikken
+last thermal	forrige termikk
+needs a pressure setting	trenger en trykkinnstilling
+since take-off	siden start
+from {0} at {1} {2}	fra {0} på {1} {2}
+highest {0}	høyest {0}
+lowest over the ground ahead	lavest over terrenget foran
+Gain	Gevinst
+XC spd	XC-fart
+TP arr	VP ank.
+TP need	VP behov
+Winds	Vinder
+Side	Profil
+Sunset	Solnedgang
+Highest point	Høyeste punkt
+Gain in this thermal	Høydevinning i denne termikken
+Flight level	Flygenivå
+Average XC speed	Snittfart på distanse
+Turnpoint arrival	Ankomst til vendepunkt
+Glide needed to turnpoint	Glidetall som trengs til vendepunkt
+Wind by height	Vind etter høyde
+Height graph	Høydegraf
+Side view	Sidevisning
