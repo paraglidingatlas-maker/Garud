@@ -1683,11 +1683,30 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   way (XCSoar and XCTrack draw a glide-range line). He found it "too loud": a calmer version was sent (grey veil,
   fine pale edge, soft amber glow, slim dark cards), then, on his word "gimme some alternatives", three more looks
   on one sheet: Night, Paper, Height bands. Scripts and how to run them: `docs/design/reach-map/`.
-  **Waiting for his pick of look; nothing is in the app.**
-- **Next (chat 36 or this chat): wait for the owner.** His phone reports (0.1.149 holds everything since 0.1.136),
-  his pick on the map, then his pick of work. Open to build without him: the four small boxes left, a page for an
-  OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up, tuning A6 against the forecasts
-  of his flight days. Build tools as chat 34 (`/opt/android`, mirror first; `platforms;android-35` for Paparazzi).
+  **His pick (1 Jan 2027, evening): "Height bands but keep Paper as backup, maybe it can be used somewhere as
+  well."** Strategy step 21. Nothing of it is in the app. Building it needs the map drawn on the phone first.
+- **Owner, same message: "add a functionality that photos or videos, if taken during the flight even by the phone's
+  native camera outside the flight app, are automatically added to the flight's media gallery."** Strategy step 22,
+  **for chat 36 to build.** What is there: `data/FlightPhotos.kt` and `ui/PhotosUi.kt` (step 10): "Add photos" in
+  the debrief opens Android's photo picker and places each photo on the track by its time; no videos; nothing
+  automatic. What it needs: read the phone's media store for pictures and videos whose time taken lies between
+  take-off and landing (`READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, and on Android 14 and later the "selected photos
+  only" answer must be handled), show them in a gallery on the debrief and on the track, and keep links, not
+  copies, unless he wants copies in the backup. **Settle before building and tell him plainly:** Google Play's
+  photo and video permission rule lets an app hold wide access only when that is core to the app; others must use
+  the picker. Look the rule up as it stands now (do not go by memory), then choose: ask for the access and declare
+  it, or a one-tap "Add this flight's photos" that opens the picker. On the test builds he installs as a file the
+  access works either way. Also decide with him: do photos go to the cloud copy and the web flight page (privacy).
+- **Next (chat 36, started by chat 35): build step 22,** photos and videos that join the flight by themselves,
+  then send the build as a file with a short checklist. After it: his phone report on 0.1.149 (checklist above),
+  then step 21, the reach map, starting with one test build of a drawn map on the in-flight page. Still open to
+  build without him: the four small boxes left, a page for an OpenStreetMap site, Compose UI tests on the virtual
+  phone, release build set-up, tuning A6 against the forecasts of his flight days. **He was frustrated in chat 35
+  by option lists and a bland sketch: give him one thing with one picture, in a few short lines.**
+  Build tools as chat 35: SDK into `/opt/android` with `sdkmanager` (`platforms;android-36`, `build-tools;36.0.0`;
+  `platforms;android-35` for Paparazzi), `~/.gradle/init.d/mirror.gradle` with the mirror first, `gradle` 8.14 is
+  in the box. Open-Meteo's daily limit is used up from the box most days: its past-weather calls stay untested.
+  **Chat 36 is at the chain limit (depth 8 of 8): chat 37 must be started by the owner.**
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
