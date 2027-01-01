@@ -1527,7 +1527,24 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   volume down: a red card at the top, "Turn it up" works; (6) Settings, Flight pages, a custom page, add a box:
   "Airspace above and below" is in the list; (7) Settings, Sound: switching "Near a thermal" on plays two quiet
   ticks a second; (8) the Wind box after a circle in the simulated flight shows "from W".
-- **Next:** his phone report on 0.1.145; his pick of the next pack (C after the flight, B flight form, E later).
+- **Owner (1 Jan 2027, after 0.1.145): "build C then B".** No phone report yet. Chat 33 hands over to chat 34 here.
+- **Next (chat 34): build pack C, then pack B, without waiting for him**, each as its own build sent as a file with a
+  short checklist. Read `docs/research/top-apps/README.md` (packs C and B) and, for detail, the two sports source files
+  in `docs/research/top-apps/sources/`. First check what exists, so nothing is built twice: the share card
+  (`ShareCard.kt`, `ShareCardScreen.kt`), trophies and weeks (`game/`, `TrophyScreen.kt`, `ProgressScreen.kt`),
+  stats and season score (`StatsScreen.kt`), readiness with its baseline (`Readiness.kt`, `ReadinessScreen.kt`),
+  currency (`Currency.kt`), Health Connect (`HealthLink.kt`), the home tiles.
+  - C: C1 stickers (see-through figures and the height line over his own photo), C2 bests by year and "a best today"
+    on the debrief, C3 Year in the Air, free, C4 the flight page order and a map of places flown, C5 site badges.
+  - B: B1 three words and a colour with the number on a tap and the two or three things that moved it, B2 "learning
+    you: morning 3 of 7", B3 a flag only when two signs agree, B4 currency from airtime (6-week against 1-week) in
+    plain words, B5 journal tags with a pattern only after 5 yes and 5 no days, B6 a morning flying report. The rules
+    stand: the score only ever adds caution, beside the weather verdict and never inside it, can be hidden, is never a
+    notification, no medical wording, and carries a version number.
+  - Build tools as this chat: SDK into `/opt/android` (`platforms;android-36`, `build-tools;36.0.0`, and
+    `platforms;android-35` for a Paparazzi run), the mirror init script first. New texts: `wrap.py catalog`, then add
+    the lines to the five files in `app/src/main/assets/lang/` and run `LanguageTest`.
+  - Still open from him: the phone report on 0.1.145 (eight points above), and whether "The air" fills in on the phone.
 - Build tools this chat: as chat 27, with `platforms;android-36` and `build-tools;36.0.0`; about ten minutes.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,

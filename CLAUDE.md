@@ -75,3 +75,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 31 | Garud Flight Companion 31 | 1 Jan 2027 (takes over from chat 30 after steps 6, 7 and 12 with the saved-site alert, build 0.1.136, and the first tests on a virtual phone; waits for the owner: his phone report) |
 | 32 | Garud Flight Companion 32 | 1 Jan 2027 (takes over from chat 31 after the XCTrack recount and step 14, racing, build 0.1.140; starts FLARM / FANET traffic from a carried device and OGN, on the owner's word "Go FLARM and OGN") |
 | 33 | Garud Flight Companion 33 | 1 Jan 2027 (takes over from chat 32 after step 15, traffic from a FLARM / FANET device, build 0.1.142; runs the study of the top sports and paragliding apps the owner asked for) |
+| 34 | Garud Flight Companion 34 | 1 Jan 2027 (takes over from chat 33 after the study of the top apps and its packs A and D, build 0.1.145; builds pack C, then pack B, on the owner's word) |
