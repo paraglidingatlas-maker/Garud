@@ -1970,7 +1970,7 @@ said "do all parts of both points and send me screenshots". Built in one go:
 - **Wording for review:** `docs/release/SAFETY_WORDING_FOR_REVIEW.md` holds the notice, the cautions and the advice
   cards. Nobody outside has read it. The owner should give parts 1 and 2 to a lawyer and part 3 to an instructor or a
   rescue professional before a public release.
-- **Checks:** 1,118 unit tests pass (11 new, `Step24Test`, with real Overpass answers for Beatenberg in the test
+- **Checks:** 1,107 unit tests pass (11 new, `Step24Test`, with real Overpass answers for Beatenberg in the test
   resources), lint clean, 134 new texts in the five languages, pictures of every new screen with Paparazzi (removed
   again) sent to the owner. **Not checked:** on a phone (Read aloud, the country found from the network, the silent
   look-up, the page over a running flight); the privacy policy draft does not yet mention that the page asks
@@ -1978,6 +1978,33 @@ said "do all parts of both points and send me screenshots". Built in one go:
 - **Owner's checklist for 0.1.157:** open "Emergency" on the home page; is the position right and does Read aloud
   speak it; is the country right; do road, landing field and hut make sense where he stands; in a simulated flight,
   SOS, then the new button.
+
+### Chat 37, second part (1 Jan 2027): Emergency page second round, build 0.1.158; the owner's new rule; steps 25 and 26
+
+- **The owner's rule (now in `CLAUDE.md`):** he wants Claude's own thinking, not plain execution. He said the chat
+  was "just doing what I'm asking without applying your own intelligence". When he floats an idea, come back with a
+  better one and a recommendation, briefly; once he says go, carry on by own judgement.
+- **Built, 0.1.158:** Call bar fixed at the bottom; "What to say" block; two direct lines, then "More numbers"; tap a
+  place to open it in the map app (`geo:` link); "Be seen and heard" (`DistressSignal` in `EmergencyScreen.kt`: torch
+  through CameraManager, a 3 kHz tone on the alarm channel at full volume, the pilot's volume restored on leaving);
+  "Low power mode" (`EmergencySaverContent`: black, window brightness 0.03, GPS every two minutes, a button to the
+  phone's battery saver). 1,108 tests, lint clean, 26 more texts in five languages. **Not tried on a phone: the torch,
+  the tone, the dimming.**
+- **Claude's own view, which the owner approved ("yes proceed according to your own intelligent brain"):**
+  monochrome saves nothing (black pixels and a locked screen do); an app cannot close other apps; with no coverage the
+  radio hunting for signal is the big drain; and a remote pilot is saved by someone knowing he is overdue, not by a
+  longer-lasting phone. Hence:
+  1. **Step 25, overdue alert, next to build.** "Back by 18:00" set before take-off; no check-in by then, and the
+     contact gets the last known position from the live service. Design points to settle while building: the contact
+     must need no app (e-mail through a Supabase function is free; SMS costs and needs his word); a grace time and one
+     reminder to the pilot before the contact is told; landing with signal checks in by itself; the time can be pushed
+     back in one tap; honest wording that it needs live tracking on and that the last position is only as fresh as the
+     last signal. Supabase changes that only add are approved; the connector may ask him to confirm.
+  2. **Step 26, stranded mode**, replacing the first low-power page: see `docs/STRATEGY.md`. With it, the Emergency
+     page's first screen is cut to three big choices.
+- **Asked, not answered:** in Kenya or the Himalaya, when he lands out, is there usually no signal at all, or a weak
+  one that comes and goes? It decides how much weight the hourly phone-on plan and satellite SOS get.
+- Step 21, the reach map, comes after these two.
 
 ## 12. Open questions for him
 

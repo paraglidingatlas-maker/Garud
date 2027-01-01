@@ -15,6 +15,14 @@ and republish that file to the artifact with slug `5189fdc5-5319-48d7-82b0-46266
 version, then `publish_files` with `slug` and `base_version`). Link: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 End each report to him with the step just done and the step that is next.
 
+## Think with the owner, do not just carry out his words (owner, 1 Jan 2027)
+
+"I tell you, you come back with improved and bettered suggestions. That's how this build will get somewhere." When he
+floats an idea or asks how something could look, answer first with your own view: what is weak or wrong in it, what
+would serve the pilot better, what you would build and in what order. Say where you disagree. Keep it short (a few
+plain points, one recommendation, at most one question he alone can answer). Once he says go, carry on by your own
+judgement without asking again at each step. A plain "do X" is still simply done.
+
 ## Switch to a new chat before a chat gets long (owner, 2 Dec 2026)
 
 Hand over to a fresh chat as soon as any of these is true: the chat has been summarised or compacted once;
@@ -79,3 +87,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 35 | Garud Flight Companion 35 | 1 Jan 2027 (takes over from chat 34 after pack C, build 0.1.147, and pack B, build 0.1.148; waits for the owner: his phone reports, then his pick) |
 | 36 | Garud Flight Companion 36 | 1 Jan 2027 (takes over from chat 35 after A5 and A6, build 0.1.149, the map research and the owner's pick of the reach map in the "Height bands" look; built step 22, photos and videos that join a flight by themselves, and step 23, the safety notice, build 0.1.154. Chat 36 is at the chain limit: chat 37 must be started by the owner; next is his phone report, then step 21, the reach map) |
 | 37 | Garud Flight Companion 37 | 1 Jan 2027 (started by the owner, chat 36 being at the chain limit; new chain; built step 24, the Emergency page, and the second part of step 23, build 0.1.157; next is his phone report, then step 21, the reach map) |
+| 38 | Garud Flight Companion 38 | 1 Jan 2027 (takes over from chat 37 after the Emergency page and its second round, build 0.1.158; builds step 25, the overdue alert, then step 26, stranded mode, on the owner's word "proceed according to your own brain") |
