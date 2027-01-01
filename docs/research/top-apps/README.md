@@ -14,6 +14,8 @@ readers; their full notes, with a link for every claim, are in `sources/`:
 The list below was checked against Garud's code, so it holds only what Garud does not have yet, or has in a weaker
 form. Sizes: small = days, medium = one to two weeks, large = needs many users or a service.
 
+**State, 1 January 2027, evening:** the owner picked A and D. Built in 0.1.145: A1 to A4 and D1 to D6. Left: A5, A6, and packs B, C, E.
+
 ## What makes the leaders desirable, in five lines
 
 1. **One thing said plainly.** Whoop and Oura open on one dial and one sentence; Apple uses five words, not a number.

@@ -3249,3 +3249,73 @@ Say the device's collision alarm	Si enhetens kollisjonsalarm
 The device does the radio work: it is what makes you visible to others and hears them. A phone cannot. Garud only shows what the device reports, so an aircraft without FLARM or FANET is not shown: keep looking.	Enheten gjør radiojobben: det er den som gjør deg synlig for andre og hører dem. En telefon kan ikke det. Garud viser bare det enheten melder, så et luftfartøy uten FLARM eller FANET vises ikke: fortsett å se deg rundt.
 Nearest aircraft	Nærmeste luftfartøy
 To be seen on the Open Glider Network too, and in the apps that read it: in your PureTrack account open your map marker, then “Forward data”, and choose OGN.	For å bli sett på Open Glider Network også, og i appene som leser det: åpne kartmarkøren din i PureTrack-kontoen, deretter «Forward data», og velg OGN.
+Fair	Middels
+Good	God
+Low	Lav
+Medium	Middels
+High	Høy
+{0} of {1} forecasts agree	{0} av {1} varsler er enige
+high risk of overdevelopment	høy fare for overutvikling
+strong wind higher up	sterk vind høyere opp
+rain likely	regn sannsynlig
+Wait until {0}	Vent til {0}
+Not today	Ikke i dag
+Not on this day	Ikke denne dagen
+A limit you set yourself.	En grense du har satt selv.
+A starting limit for {0} wings. Set your own under Your limits.	En startgrense for {0}-vinger. Sett din egen under Dine grenser.
+{0} from {1}	{0} fra {1}
+Good height for going somewhere	God høyde for å dra på tur
+Enough height to stay up	Nok høyde til å holde seg oppe
+Low: short flights near the hill	Lavt: korte turer nær bakken
+Hardly any lift	Nesten ikke løft
+Vario sound is off	Variolyden er av
+Phone volume is at zero	Telefonvolumet står på null
+Vario sound is low	Variolyden er lav
+You would not hear lift. Switch it on, or fly silent on purpose.	Du ville ikke høre løft. Slå den på, eller fly stille med vilje.
+The vario plays on the media volume. You would hear nothing.	Varioen spiller på medievolumet. Du ville ikke høre noe.
+Media volume is at {0}%. You may not hear lift in the wind.	Medievolumet står på {0} %. I vinden hører du kanskje ikke løft.
+Switch it on	Slå på
+Turn it up	Skru opp
+On and loud enough	På og høy nok
+strong	sterk
+over trim speed	over trimfart
+Android stopped Garud because the phone ran low on memory.	Android stoppet Garud fordi telefonen hadde lite minne.
+Android stopped Garud to save battery.	Android stoppet Garud for å spare batteri.
+Garud was closed from the phone's app list or settings.	Garud ble lukket fra telefonens appliste eller innstillinger.
+Garud itself stopped working. That is a fault in Garud: please send feedback.	Garud selv sluttet å virke. Det er en feil i Garud: send gjerne tilbakemelding.
+Open Settings, Battery guide, so it does not happen again.	Åpne Innstillinger, Batteriveiledning, så det ikke skjer igjen.
+feet	fot
+metres	meter
+stay below {0}	hold deg under {0}
+you are above it, stay above {0}	du er over det, hold deg over {0}
+descend below {0} to pass under	gå ned under {0} for å passere under
+turn away	sving unna
+Inside {0}	Inne i {0}
+{0} starts {1} above you	{0} starter {1} over deg
+{0} ends {1} below you	{0} slutter {1} under deg
+Nothing above or below you	Ingenting over eller under deg
+▲ clear above	▲ fritt over
+▼ clear below	▼ fritt under
+In the way: {0}	I veien: {0}
+The air · {0}	Lufta · {0}
+Not known	Ikke kjent
+thermal day	termikkdag
+Marked down for: {0}	Satt ned for: {0}
+: trust it less	: stol mindre på det
+Lift to	Løft til
+{0} above take-off	{0} over start
+ · best around {0}	 · best rundt {0}
+The lift stops below cloud base: few or no clouds to mark it.	Løftet stopper under skybasen: få eller ingen skyer som viser det.
+Showers or storms are likely. Be on the ground early.	Byger eller torden er sannsynlig. Vær tidlig nede.
+Worked out from forecast models. A rough guide: look at the sky.	Regnet ut fra varslingsmodeller. En grov rettesnor: se på himmelen.
+Wind by height · {0}	Vind etter høyde · {0}
+direction	retning
+speed	styrke
+{0} o'clock, no forecast	Klokka {0}, ikke noe varsel
+{0} o'clock, {1} {2}	Klokka {0}, {1} {2}
+Green: inside your wind limits. Yellow: close. Red: over. Heights are above sea level. Tap for direction.	Grønt: innenfor vindgrensene dine. Gult: nær. Rødt: over. Høyder er over havet. Trykk for retning.
+Clear	Fritt
+Air above	Luft over
+Keep it quiet	La det være stille
+Airspace above and below	Luftrom over og under
+This is about the thermals only. Your limits decide: see above.	Dette gjelder bare termikken. Grensene dine avgjør: se over.

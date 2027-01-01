@@ -399,6 +399,7 @@ fun LiveContent(
             }
         }
         live.problem?.let { ProblemLine(it) } // Wave 5, R3: what is wrong with the recording, in orange
+        if (live.takeoffLat == null) SoundGuardCard() // Pack D: before take-off, a vario that cannot be heard
         // Wave 3, S2: the live tracking chip on its own line, so it stays readable next to SOS, Sim and Sound.
         // Shows nothing (and takes no room) when tracking is off; it is fixed for the whole recording.
         LiveChip()
@@ -640,7 +641,14 @@ private fun WindLine(wind: Wind?) {
     val c = LocalBento.current
     val u = LocalUnits.current
     if (wind == null) Kicker(tr("Wind: circle once"), c.mu)
-    else Kicker(tr("Wind {0} {1} from {2}", u.speed(wind.speed), u.speed, compass(wind.fromDeg)), c.sky)
+    else {
+        // Pack D: orange from 8 m/s, red when the wind is over the wing's trim speed.
+        val trim = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.wing.trimKmh
+        val level = com.paraglidingatlas.garud.data.WindTrust.level(wind.speed, trim)
+        val word = com.paraglidingatlas.garud.data.WindTrust.word(level)
+        Kicker(tr("Wind {0} {1} from {2}", u.speed(wind.speed), u.speed, compass(wind.fromDeg)) + (word?.let { " · $it" } ?: ""),
+            when (level) { com.paraglidingatlas.garud.data.WindLevel.FINE -> c.sky; com.paraglidingatlas.garud.data.WindLevel.STRONG -> c.orange; else -> c.pulse })
+    }
 }
 
 /** The numbers both the Glide and Map pages use: legs to the goal and to take-off, with the wind. */

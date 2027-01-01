@@ -85,13 +85,15 @@ enum class BoxValue(val id: String, val label: String) {
     SPEED_DONE("ssdone", tr("Speed section flown")),
     TASK_SUMMARY("tasksum", tr("Task summary")),
     // Step 15: from a carried FLARM or FANET device.
-    TRAFFIC("traffic", tr("Nearest aircraft"));
+    TRAFFIC("traffic", tr("Nearest aircraft")),
+    // Pack D (chat 33): the airspace straight above and below, as a strip.
+    AIR_STRIP("airstrip", tr("Airspace above and below"));
 
     /** A drawn instrument, which wants room: added as a whole row, two rows high. */
     val drawn: Boolean get() = this == RING || this == SPEED_DIAL
 
     /** A small drawing (a graph, a list of winds): added as a whole row of the usual height. */
-    val chart: Boolean get() = this == WIND_HEIGHT || this == ALT_GRAPH || this == SIDE_VIEW
+    val chart: Boolean get() = this == WIND_HEIGHT || this == ALT_GRAPH || this == SIDE_VIEW || this == AIR_STRIP
 
     companion object {
         fun ofId(id: String): BoxValue? = entries.firstOrNull { it.id == id }

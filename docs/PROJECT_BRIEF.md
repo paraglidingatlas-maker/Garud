@@ -1482,7 +1482,52 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   kk7 are non-commercial; not to copy: always-on machine comments, paywalls on free things, daily streaks, rankings.
 - **Gaps:** Reddit and whoop.com could not be read; XC Pro and XC Therm prices not confirmed; EU and Indian rules on
   wellness claims not read.
-- **Next:** his pick of a pack (advice: A, then D), then build it. The other open items above stand.
+- **Owner (1 Jan 2027, evening): asked for A to E in simple words, then "go for A and D, do not stop until complete".**
+- **Pack A, build 0.1.145 (strategy step 16): a forecast a new pilot can read.**
+  - `data/DayAir.kt` (pure): `DayAirs.of` (the day's air: deepest boundary layer 10:00 to 17:00 is the top of the lift,
+    cloud base at that hour, the usable height is the lower; the word Poor to Very good from it at 400, 1000, 1500 and
+    2000 m, one step down each for a high overdevelopment risk, wind of 30 km/h or more near 1500 m, rain chance of 60%
+    or more), `odRisk` (CAPE 400 / 1000 J/kg or lifted index -2 / -4), `blocker` (the one thing in the way: the reason
+    kind that comes up most at the worst verdict in the hours before the best window, or in all hours left),
+    `whose` (his own limit or the starting value for the wing class), `windRows` (up to five pressure levels above
+    the ground and the take-off, each cell judged against the wind-aloft or wind limit), `parseModels`, `fill`,
+    `agreement` (each model asked: is there a window of two hours inside the wind and gust limits without rain).
+  - `Weather.kt`: six pressure levels (925, 900, 850, 800, 700, 600 hPa) and `lifted_index` in the request;
+    `WeatherHour.liftedIndex`. `WeatherStore`: a second small request (`models=icon_seamless,gfs_seamless,ecmwf_ifs`),
+    kept in the same saved file under "models"; its failure never loses the forecast. The boundary layer, CAPE and
+    lifted index missing from the main forecast are filled from the first model that has them.
+  - `ui/DayAirUi.kt`: `BlockerLines` in the answer tile of Go or no-go, `AirSection` (Today / Tomorrow switch, "The air"
+    tile, "Wind by height" tile; tap it for direction). When the air is Fair or better but the day is not green it says
+    "This is about the thermals only. Your limits decide".
+  - **Not tried against the live Open-Meteo service**: the build box's address had used up the daily limit. The
+    several-model answer is read as `name_model` columns, as Open-Meteo documents; `ecmwf_ifs` is the name the research
+    reader's live call used. If "The air" says "Not known" on the phone, look here first.
+  - Left for later from pack A: forecast against what was flown (A5), possible distance for the day (A6).
+- **Pack D, same build (strategy step 17): trust in the air.**
+  - `data/Trust.kt` (pure): `SoundGuard` (Garud's sound off, media volume zero, or under half), `WindTrust` (strong from
+    8 m/s, too strong at the wing's trim speed), `ExitWhy` (Android's own exit reason in a sentence), `AirColumn`
+    (airspaces whose outline holds the pilot's position, and `advice`: "descend below X to pass under" when the base is
+    within 300 m below and at least 300 m above the ground, else "turn away").
+  - `ui/TrustUi.kt`: `SoundGuardCard` on the flight screen before take-off and a "Vario sound" row in the pre-flight
+    check, each with one tap to put it right (do-not-disturb can refuse the volume change). `LiveScreen.WindLine` and
+    the Wind box colour the wind (new `BoxTone.ALARM`). `MainActivity.lastExitReason` (Android 11 and later).
+  - `Armed.isDrive`: 60 fixes or more, ground height known for 80% of them, never 50 m above it, 30 s or more faster
+    than 60 km/h: the armed recording is dropped and armed again. Nothing is said without saved terrain. A low, fast
+    dune flight in strong wind could be taken for a drive: watch for reports.
+  - New box `BoxValue.AIR_STRIP` "Airspace above and below" (`ChartBoxes.airStrip`). `FlightTally.climbs`: the climb
+    found circling in each 200 m band, shown in the "Wind by height" box. `AirspaceWarner`: the advice is added only
+    for an airspace ahead at the pilot's own height. `VarioSound.previewNear`: switching "Near a thermal" on plays it.
+  - `PackATest` (14) and `PackDTest` (7); 1,051 pass, lint clean. 70 new texts in the five languages. Go or no-go, the
+    two new tiles and the two boxes were looked at as pictures (Paparazzi with compileSdk 35, removed again).
+    **Not on a phone, not heard, not flown.**
+- **Owner checklist for 0.1.145:** (1) Go or no-go: under today's line it says what is in the way and whose limit;
+  (2) below the hour strips a tile "The air" with a word, "n of 3 forecasts agree", lift, cloud base and
+  overdevelopment; (3) a tile "Wind by height" with coloured cells, tap it for arrows; (4) turn the media volume down,
+  open Fly, Pre-flight check: the row "Vario sound" is amber with "Turn it up"; (5) start a simulated flight with the
+  volume down: a red card at the top, "Turn it up" works; (6) Settings, Flight pages, a custom page, add a box:
+  "Airspace above and below" is in the list; (7) Settings, Sound: switching "Near a thermal" on plays two quiet
+  ticks a second; (8) the Wind box after a circle in the simulated flight shows "from W".
+- **Next:** his phone report on 0.1.145; his pick of the next pack (C after the flight, B flight form, E later).
 - Build tools this chat: as chat 27, with `platforms;android-36` and `build-tools;36.0.0`; about ten minutes.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,

@@ -96,7 +96,7 @@ class Step5Test {
         val a = box("x", hours(Triple(0, "08:00", "16:00")))
         val cold = AirspaceWarner().onFix(0, 45.995, 7.05, 1000.0, 500.0, listOf(a), AirspaceOptions(nowUtcMs = at(0, 18)))
         assertEquals(1, cold.size)
-        assertTrue(cold[0].text, cold[0].text.endsWith("not active now by its hours"))
+        assertTrue(cold[0].text, cold[0].text.endsWith("not active now by its hours, turn away"))
         val hot = AirspaceWarner().onFix(0, 45.995, 7.05, 1000.0, 500.0, listOf(a), AirspaceOptions(nowUtcMs = at(0, 10)))
         assertFalse(hot[0].text.contains("not active"))
     }

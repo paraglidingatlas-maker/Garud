@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                 if (resume) com.paraglidingatlas.garud.record.RecordingService.resume(ctx)
                 val id = withContext(Dispatchers.IO) { FlightJournal.recover(ctx, FlightRecorder.state.value.recording || resume) }
                 if (id != null) {
-                    Toast.makeText(ctx, tr("Recovered a flight that was cut short"), Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, com.paraglidingatlas.garud.data.ExitWhy.message(false, lastExitReason(ctx)), Toast.LENGTH_LONG).show() // Pack D: with the reason
                     router.resetTo(Screen.Debrief(id))
                 }
             }
@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
             val resumedNote by FlightRecorder.resumed.collectAsStateWithLifecycle()
             LaunchedEffect(resumedNote) {
                 if (resumedNote) {
-                    Toast.makeText(this@MainActivity, tr("Recording resumed after Android stopped it"), Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, com.paraglidingatlas.garud.data.ExitWhy.message(true, lastExitReason(this@MainActivity)), Toast.LENGTH_LONG).show() // Pack D
                     FlightRecorder.resumed.value = false
                 }
             }
@@ -153,4 +153,13 @@ class MainActivity : ComponentActivity() {
     private companion object {
         val RouterSaver = Saver<Router, String>(save = { it.save() }, restore = { Router.restore(it) })
     }
+}
+
+/** Pack D: why this app's process ended last time, as Android recorded it (Android 11 and later); null when unknown. */
+fun lastExitReason(context: android.content.Context): Int? {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return null
+    return runCatching {
+        val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()?.reason
+    }.getOrNull()
 }

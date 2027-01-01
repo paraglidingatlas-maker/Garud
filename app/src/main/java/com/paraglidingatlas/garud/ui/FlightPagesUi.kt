@@ -148,6 +148,8 @@ class BoxInputs(
     // Step 3: the plain boxes.
     val sunsetMs: Long? = null,
     val tally: com.paraglidingatlas.garud.data.TallyNow = com.paraglidingatlas.garud.data.TallyNow.NONE,
+    /** Pack D: the airspace straight above, around and below; null without a fix or saved airspace. */
+    val airBands: List<com.paraglidingatlas.garud.data.AirBand>? = null,
     /** Pressure altitude on the standard setting, m; null without a pressure setting to work it out from. */
     val stdAltM: Double? = null,
     /** Cross-country distance so far over the time flown, m/s. */
@@ -178,6 +180,7 @@ class BoxInputs(
             taskName = tr("Sample task"), taskDistM = 62_300.0, taskPoints = 4, taskStartMs = 1_766_500_200_000 - 2_715_000,
             taskDeadlineMs = 1_766_500_200_000 + 14_400_000,
             taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = tr("Sample airspace"), airspaceDistM = 3_400.0,
+            airBands = listOf(com.paraglidingatlas.garud.data.AirBand(tr("Sample airspace"), "TMA", 2_900.0, 4_000.0, com.paraglidingatlas.garud.data.AirspaceVertical.BELOW)),
             trackDeg = 20.0, takeoffBrg = 200.0, goalBrg = 60.0, flying = true, stfKmh = 42.0,
             sunsetMs = 1_766_500_200_000 + 7_800_000,
             traffic = com.paraglidingatlas.garud.data.TrafficNow(linked = true, items = listOf(com.paraglidingatlas.garud.data.TrafficItem("DD8F12",
@@ -198,7 +201,7 @@ class BoxInputs(
     }
 }
 
-enum class BoxTone { NORMAL, LIFT, SINK, WARN, MUTED }
+enum class BoxTone { NORMAL, LIFT, SINK, WARN, MUTED, /** Pack D: red, for a wind over trim speed. */ ALARM }
 
 /** What a box shows: the big value, its unit, and a short line under it. */
 data class BoxText(val value: String, val unit: String, val note: String? = null, val tone: BoxTone = BoxTone.NORMAL)
@@ -216,7 +219,12 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
         BoxValue.GROUND_SPEED -> BoxText(if (i.hasFix) u.speed(i.speedMs.toDouble()) else NONE, u.speed)
         BoxValue.AIRSPEED -> BoxText(i.airspeedMs?.takeIf { i.hasFix }?.let { u.speed(it) } ?: NONE, u.speed, tr("estimate"))
         BoxValue.GLIDE -> BoxText(i.glide?.let { String.format(Locale.US, "%.1f", it) } ?: NONE, ": 1")
-        BoxValue.WIND -> i.wind?.let { BoxText(u.speed(it.speed), u.speed, "from ${compass(it.fromDeg)}") }
+        // Pack D: the wind says when it is strong (8 m/s) and when it is over the wing's trim speed.
+        BoxValue.WIND -> i.wind?.let {
+            val level = com.paraglidingatlas.garud.data.WindTrust.level(it.speed, i.trimKmh)
+            BoxText(u.speed(it.speed), u.speed, listOfNotNull("from ${compass(it.fromDeg)}", com.paraglidingatlas.garud.data.WindTrust.word(level)).joinToString(" · "),
+                when (level) { com.paraglidingatlas.garud.data.WindLevel.FINE -> BoxTone.NORMAL; com.paraglidingatlas.garud.data.WindLevel.STRONG -> BoxTone.SINK; else -> BoxTone.ALARM })
+        }
             ?: BoxText(NONE, u.speed, tr("circle once"), BoxTone.MUTED)
         BoxValue.PULSE -> BoxText(i.hr?.toString() ?: NONE, "bpm", if (i.hr == null) tr("no strap") else null, if (i.hr == null) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.FLIGHT_TIME -> BoxText(formatDuration(i.elapsedS), "")
@@ -321,6 +329,19 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
         BoxValue.SPEED_DONE -> BoxText(i.speedDone?.let { (it * 100).roundToInt().toString() } ?: NONE, "%",
             when { !i.hasTask -> tr("no task"); i.beforeStart && (i.speedDone ?: 0.0) <= 0.0 -> tr("after the start"); else -> tr("of the speed section") },
             if (i.speedDone == null || (i.beforeStart && i.speedDone <= 0.0)) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.AIR_STRIP -> {
+            val bands = i.airBands
+            val ac = com.paraglidingatlas.garud.data.AirColumn
+            when {
+                bands == null -> BoxText(NONE, u.alt, tr("none saved near"), BoxTone.MUTED)
+                ac.inside(bands) != null -> BoxText(tr("Inside"), "", ac.note(bands, i.altM) { u.alt(it) + " " + u.alt }, BoxTone.WARN)
+                else -> {
+                    val up = ac.above(bands)
+                    BoxText(up?.let { u.alt(it.floorM - i.altM) } ?: tr("Clear"), if (up == null) "" else u.alt, ac.note(bands, i.altM) { u.alt(it) + " " + u.alt },
+                        if (up != null && up.floorM - i.altM < 150) BoxTone.WARN else BoxTone.NORMAL)
+                }
+            }
+        }
         BoxValue.TRAFFIC -> {
             val near = i.traffic.nearest
             val t = near?.target
@@ -447,6 +468,11 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     val nearest = remember(spaces, (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), live.hasFix) {
         if (!live.hasFix) null else nearestAirspace(live.lat, live.lon, spaces)
     }
+    // Pack D: the airspace straight above and below, every 100 m or so and every 20 m of height.
+    val airBands = remember(spaces, (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), live.hasFix, (live.altM / 20).roundToInt()) {
+        if (!live.hasFix || spaces.isEmpty()) null
+        else com.paraglidingatlas.garud.data.AirColumn.at(live.lat, live.lon, live.altM, agl?.let { live.altM - it }, spaces, com.paraglidingatlas.garud.data.AirspaceOptions())
+    }
     // Step 3: the plain boxes.
     val sunset = remember((live.lat * 10).roundToInt(), (live.lon * 10).roundToInt(), live.hasFix, System.currentTimeMillis() / 3_600_000) {
         if (live.hasFix) com.paraglidingatlas.garud.data.BatteryPlan.sunsetMs(live.lat, live.lon, System.currentTimeMillis()) else null
@@ -506,6 +532,7 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         essDistM = essDist, taskLeftM = status?.leftM?.takeIf { next != null }, goalNeeded = task?.glide?.needed,
         taskSpeedMs = taskSpeed, lastThermal = live.lastThermalClimb,
         airspaceName = nearest?.first, airspaceDistM = nearest?.second,
+        airBands = airBands,
         trackDeg = track,
         takeoffBrg = if (live.hasFix && live.takeoffLat != null && live.takeoffLon != null)
             WindEstimator.bearing(live.lat, live.lon, live.takeoffLat, live.takeoffLon) else null,
@@ -686,6 +713,7 @@ private fun BoxTile(b: PageBox, t: BoxText, glove: Boolean, selected: Boolean, m
         BoxTone.LIFT -> if (contrast) ContrastLift else SafeColours.pick(c.ok, SafeColours.Lift)
         BoxTone.SINK -> if (contrast) ContrastSink else SafeColours.pick(c.orange, SafeColours.Sink)
         BoxTone.WARN -> c.warn
+        BoxTone.ALARM -> c.pulse
         BoxTone.MUTED -> c.mu
         BoxTone.NORMAL -> c.tx
     }
@@ -827,6 +855,7 @@ internal object BoxSizing {
         BoxValue.SPEED_DONE -> tr("Speed %")
         BoxValue.TASK_SUMMARY -> tr("Task")
         BoxValue.TRAFFIC -> tr("Traffic")
+        BoxValue.AIR_STRIP -> tr("Air above")
         else -> v.label
     }
 

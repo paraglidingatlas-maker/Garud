@@ -3241,3 +3241,73 @@ Say the device's collision alarm	Annoncer l’alarme de collision de l’apparei
 The device does the radio work: it is what makes you visible to others and hears them. A phone cannot. Garud only shows what the device reports, so an aircraft without FLARM or FANET is not shown: keep looking.	C’est l’appareil qui fait le travail radio : c’est lui qui te rend visible aux autres et qui les reçoit. Un téléphone ne le peut pas. Garud ne montre que ce que l’appareil signale, donc un aéronef sans FLARM ni FANET n’apparaît pas : continue de regarder dehors.
 Nearest aircraft	Aéronef le plus proche
 To be seen on the Open Glider Network too, and in the apps that read it: in your PureTrack account open your map marker, then “Forward data”, and choose OGN.	Pour être vu aussi sur l’Open Glider Network et dans les applis qui le lisent : dans ton compte PureTrack, ouvre ton marqueur de carte, puis « Forward data », et choisis OGN.
+Fair	Moyen
+Good	Bon
+Low	Faible
+Medium	Moyen
+High	Élevé
+{0} of {1} forecasts agree	{0} prévisions sur {1} sont d'accord
+high risk of overdevelopment	fort risque de surdéveloppement
+strong wind higher up	vent fort en altitude
+rain likely	pluie probable
+Wait until {0}	Attends jusqu'à {0}
+Not today	Pas aujourd'hui
+Not on this day	Pas ce jour-là
+A limit you set yourself.	Une limite que tu as fixée toi-même.
+A starting limit for {0} wings. Set your own under Your limits.	Une limite de départ pour les ailes {0}. Fixe la tienne dans Tes limites.
+{0} from {1}	{0} à partir de {1}
+Good height for going somewhere	Bonne hauteur pour partir en balade
+Enough height to stay up	Assez de hauteur pour tenir en l'air
+Low: short flights near the hill	Bas : vols courts près du relief
+Hardly any lift	Presque pas d'ascendance
+Vario sound is off	Le son du vario est coupé
+Phone volume is at zero	Le volume du téléphone est à zéro
+Vario sound is low	Le son du vario est faible
+You would not hear lift. Switch it on, or fly silent on purpose.	Tu n'entendrais pas les ascendances. Active-le, ou vole en silence exprès.
+The vario plays on the media volume. You would hear nothing.	Le vario joue sur le volume multimédia. Tu n'entendrais rien.
+Media volume is at {0}%. You may not hear lift in the wind.	Le volume multimédia est à {0} %. Dans le vent, tu risques de ne pas entendre les ascendances.
+Switch it on	Activer
+Turn it up	Monter le son
+On and loud enough	Activé et assez fort
+strong	fort
+over trim speed	au-dessus de la vitesse bras hauts
+Android stopped Garud because the phone ran low on memory.	Android a arrêté Garud parce que le téléphone manquait de mémoire.
+Android stopped Garud to save battery.	Android a arrêté Garud pour économiser la batterie.
+Garud was closed from the phone's app list or settings.	Garud a été fermé depuis la liste des applis ou les réglages du téléphone.
+Garud itself stopped working. That is a fault in Garud: please send feedback.	Garud lui-même a cessé de fonctionner. C'est un défaut de Garud : envoie un retour, s'il te plaît.
+Open Settings, Battery guide, so it does not happen again.	Ouvre Réglages, Guide batterie, pour que ça ne se reproduise pas.
+feet	pieds
+metres	mètres
+stay below {0}	reste sous {0}
+you are above it, stay above {0}	tu es au-dessus, reste au-dessus de {0}
+descend below {0} to pass under	descends sous {0} pour passer dessous
+turn away	écarte-toi
+Inside {0}	Dans {0}
+{0} starts {1} above you	{0} commence {1} au-dessus de toi
+{0} ends {1} below you	{0} finit {1} au-dessous de toi
+Nothing above or below you	Rien au-dessus ni au-dessous de toi
+▲ clear above	▲ libre au-dessus
+▼ clear below	▼ libre au-dessous
+In the way: {0}	Ce qui bloque : {0}
+The air · {0}	L'air · {0}
+Not known	Inconnu
+thermal day	journée thermique
+Marked down for: {0}	Abaissé pour : {0}
+: trust it less	: fie-toi moins à elle
+Lift to	Ascendance jusqu'à
+{0} above take-off	{0} au-dessus du décollage
+ · best around {0}	 · meilleur vers {0}
+The lift stops below cloud base: few or no clouds to mark it.	L'ascendance s'arrête sous la base des nuages : peu ou pas de nuages pour la marquer.
+Showers or storms are likely. Be on the ground early.	Averses ou orages probables. Sois au sol tôt.
+Worked out from forecast models. A rough guide: look at the sky.	Calculé à partir de modèles de prévision. Un repère approximatif : regarde le ciel.
+Wind by height · {0}	Vent par altitude · {0}
+direction	direction
+speed	vitesse
+{0} o'clock, no forecast	{0} h, pas de prévision
+{0} o'clock, {1} {2}	{0} h, {1} {2}
+Green: inside your wind limits. Yellow: close. Red: over. Heights are above sea level. Tap for direction.	Vert : dans tes limites de vent. Jaune : proche. Rouge : au-dessus. Altitudes au-dessus de la mer. Touche pour la direction.
+Clear	Libre
+Air above	Air dessus
+Keep it quiet	Garder le silence
+Airspace above and below	Espace aérien au-dessus et au-dessous
+This is about the thermals only. Your limits decide: see above.	Cela ne concerne que les thermiques. Tes limites décident : voir ci-dessus.

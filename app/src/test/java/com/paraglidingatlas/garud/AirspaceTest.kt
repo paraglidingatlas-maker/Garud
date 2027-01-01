@@ -138,7 +138,7 @@ class AirspaceTest {
         val said = fly(w, listOf(square()), 10_000.0, -2_000.0, 800.0)
         val ahead = said.filter { it.second.startsWith("Airspace ahead") }
         assertEquals("once per approach", 1, ahead.size)
-        assertEquals("Airspace ahead: Test sq, 1.9 kilometres, at your height", ahead[0].second)
+        assertEquals("Airspace ahead: Test sq, 1.9 kilometres, at your height, turn away", ahead[0].second)
         val inside = said.filter { it.second.startsWith("Inside airspace") }
         // Inside for 70 s (from 4.9 km east to 2 km west at 100 m/s): at entry and 60 s later.
         assertEquals(2, inside.size)

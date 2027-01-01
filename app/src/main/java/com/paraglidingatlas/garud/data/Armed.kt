@@ -40,7 +40,7 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
     private var landingT: Long? = null
 
     /** Feeds one fix with the events the detector found on it. */
-    fun onFix(s: Sample, events: List<FlightEvent>): ArmStep {
+    fun onFix(s: Sample, events: List<FlightEvent>, aglM: Double? = null): ArmStep {
         when (phase) {
             ArmPhase.ARMED -> {
                 recent.addLast(s)
@@ -53,7 +53,7 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
                 return ArmStep.BEGIN
             }
             ArmPhase.FLYING -> {
-                track?.add(s)
+                track?.add(s, aglM)
                 val landing = events.firstOrNull { it is FlightEvent.Landing }
                 if (!autoStop || landing == null) return ArmStep.NONE
                 phase = ArmPhase.LANDED_WAIT
@@ -62,7 +62,7 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
                 return ground(s)
             }
             ArmPhase.LANDED_WAIT -> {
-                track?.add(s)
+                track?.add(s, aglM)
                 if (events.any { it is FlightEvent.TakeOff }) {
                     phase = ArmPhase.FLYING
                     groundSince = null
@@ -97,6 +97,7 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
         val tr = track ?: return true
         val start = takeOffT ?: return true
         val end = landingT ?: tr.lastT
+        if (isDrive(tr.fixes, tr.aglFixes, tr.maxAglM, tr.fastMs)) return false // Pack D: a drive to launch
         return isFlight(end - start, tr.maxAwayM, tr.pathM, tr.riseM, tr.maxDipM)
     }
 
@@ -129,8 +130,16 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
         var maxAwayM = 0.0
         var maxDipM = 0.0
         var riseM = 0.0
+        // Pack D: for telling a drive. Fixes in all, those with a known height above ground, the most of it, time driven fast.
+        var fixes = 0
+        var aglFixes = 0
+        var maxAglM = 0.0
+        var fastMs = 0L
 
-        fun add(s: Sample) {
+        fun add(s: Sample, aglM: Double? = null) {
+            fixes++
+            if (aglM != null) { aglFixes++; maxAglM = maxOf(maxAglM, aglM) }
+            if (lastT != Long.MIN_VALUE && s.speed >= DRIVE_SPEED && s.t - lastT in 1..5_000) fastMs += s.t - lastT
             val baro = useBaro ?: (s.baroAlt != null).also { useBaro = it; startAlt = s.baroAlt ?: s.gpsAlt; high = startAlt; lat = s.lat; lon = s.lon }
             if (lastT != Long.MIN_VALUE) pathM += Stats.haversine(lat, lon, s.lat, s.lon)
             lat = s.lat; lon = s.lon; lastT = s.t
@@ -194,6 +203,17 @@ class Armed(val armedAtMs: Long, val autoStop: Boolean, phase: ArmPhase = ArmPha
             if (riseM >= RIDE_UP_M && maxDipM < RIDE_DIP_M) return false
             return true
         }
+        // Pack D: a drive to launch. Only said when the ground height is known for nearly the whole track, the pilot
+        // was never more than [DRIVE_AGL_M] above it, and went faster than [DRIVE_SPEED] for [DRIVE_FAST_MS] in all.
+        // Without saved terrain nothing is said: a real flight is never thrown away on a guess.
+        const val DRIVE_AGL_M = 50.0
+        const val DRIVE_SPEED = 60f / 3.6f
+        const val DRIVE_FAST_MS = 30_000L
+
+        /** Whether a track with [fixes] fixes, [aglFixes] of them with a known height above ground, was a drive. */
+        fun isDrive(fixes: Int, aglFixes: Int, maxAglM: Double, fastMs: Long): Boolean =
+            fixes >= 60 && aglFixes >= fixes * 0.8 && maxAglM < DRIVE_AGL_M && fastMs >= DRIVE_FAST_MS
+
         const val GROUND_SPEED = 2f
         const val NO_CLIMB = 0.5f
 

@@ -477,9 +477,14 @@ class AirspaceWarner(
             val dist = if (inPoly) null else distanceWords(hDist, o.dist)
             // Step 5: the published hours never silence a warning; they only add a word to it.
             val cold = if (o.nowUtcMs != null && a.hours?.activeAt(o.nowUtcMs) == false) tr("not active now by its hours") else null
+            // Pack D: what to do about it, for an airspace ahead whose heights are known.
+            // Only at its height: under or over it, the base or top just said is the advice.
+            val ahead = !inPoly && v == AirspaceVertical.INSIDE
+            val todo = if (ahead) AirColumn.advice(a, altMsl, groundM, o) else null
+            val todoSpoken = if (ahead) AirColumn.advice(a, altMsl, groundM, o, spoken = true) else null
             out += AirspaceAlert(a, false, hDist,
-                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.first, height, cold).joinToString(", "),
-                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.second, height, cold).joinToString(", "))
+                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.first, height, cold, todo).joinToString(", "),
+                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.second, height, cold, todoSpoken).joinToString(", "))
         }
         return out.sortedWith(compareBy<AirspaceAlert>({ !it.inside }, { it.distM }))
     }

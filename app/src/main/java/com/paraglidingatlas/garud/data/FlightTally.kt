@@ -23,6 +23,8 @@ data class TallyNow(
     val lastGainM: Double? = null,
     /** Highest band first. */
     val winds: List<WindBand> = emptyList(),
+    /** Pack D: the average climb while circling in each band of height (its lower edge), m/s. */
+    val climbs: Map<Int, Double> = emptyMap(),
     /** Height every [FlightTally.STEP_MS], oldest first, at most [FlightTally.KEEP] entries. */
     val heights: List<Float> = emptyList()
 ) {
@@ -40,10 +42,14 @@ class FlightTally {
     private val recent = ArrayDeque<Double>()
     /** Band floor to the wind's east and north parts, m/s. */
     private val bands = HashMap<Int, DoubleArray>()
+    /** Pack D: band floor to the height gained and the seconds spent circling in it. */
+    private val climbBands = HashMap<Int, DoubleArray>()
+    private var prevT = Long.MIN_VALUE
+    private var prevAlt = 0.0
 
     fun reset() {
         maxAlt = null; entryAlt = null; lastGain = null; lastWindAt = Long.MIN_VALUE; lastStepT = Long.MIN_VALUE
-        heights.clear(); recent.clear(); bands.clear()
+        heights.clear(); recent.clear(); bands.clear(); climbBands.clear(); prevT = Long.MIN_VALUE
     }
 
     fun onFix(tMs: Long, altM: Double, phase: FlightPhase, wind: Wind?): TallyNow {
@@ -54,6 +60,11 @@ class FlightTally {
             while (heights.size > KEEP) heights.removeFirst()
         }
         val circling = phase == FlightPhase.CLIMBING
+        if (circling && prevT != Long.MIN_VALUE && tMs - prevT in 1..5_000) {
+            val b = climbBands.getOrPut((floor(altM / BAND_M) * BAND_M).toInt()) { DoubleArray(2) }
+            b[0] += altM - prevAlt; b[1] += (tMs - prevT) / 1000.0
+        }
+        prevT = tMs; prevAlt = altM
         if (circling && entryAlt == null) entryAlt = minOf(recent.minOrNull() ?: altM, altM)
         if (!circling && entryAlt != null) { lastGain = altM - entryAlt!!; entryAlt = null }
         recent.addLast(altM)
@@ -71,7 +82,8 @@ class FlightTally {
             winds = bands.entries.sortedByDescending { it.key }.map { (f, w) ->
                 WindBand(f, hypot(w[0], w[1]), (Math.toDegrees(atan2(w[0], w[1])) + 180.0 + 360.0) % 360.0)
             },
-            heights = heights.toList()
+            heights = heights.toList(),
+            climbs = climbBands.filterValues { it[1] >= MIN_CLIMB_S }.mapValues { it.value[0] / it.value[1] }
         )
     }
 
@@ -81,6 +93,8 @@ class FlightTally {
         const val KEEP = 180
         const val BAND_M = 200.0
         const val ENTRY_LOOKBACK = 20
+        /** A band's climb is shown after this many seconds of circling in it. */
+        const val MIN_CLIMB_S = 10.0
     }
 }
 

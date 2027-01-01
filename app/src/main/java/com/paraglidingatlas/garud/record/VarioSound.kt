@@ -104,6 +104,16 @@ object VarioSound {
         if (thread?.isAlive != true) thread = Thread({ play() }, "garud-vario").apply { isDaemon = true; start() }
     }
 
+    /** Pack D: a few seconds of the "near a thermal" ticks, so the pilot knows the sound before flying. Not during a recording. */
+    @Volatile private var nearStart = 0L
+    @Synchronized
+    fun previewNear() {
+        if (FlightRecorder.state.value.recording) return
+        nearStart = System.currentTimeMillis()
+        if (thread?.isAlive != true) thread = Thread({ play() }, "garud-vario").apply { isDaemon = true; start() }
+    }
+    private fun previewingNear(): Boolean = nearStart > 0 && System.currentTimeMillis() - nearStart in 0 until PREVIEW_MS
+
     /** The climb the sample plays now, m/s; null when no sample is playing. */
     private fun previewVario(): Float? {
         val t = System.currentTimeMillis() - previewStart
@@ -144,7 +154,7 @@ object VarioSound {
         val envStep = 1.0 / (0.006 * RATE)   // 6 ms fades, no clicks
         val k = 1 - exp(-0.02 / 0.25)        // vario smoothed over a quarter second
         try {
-            while (running || previewVario() != null) {
+            while (running || previewVario() != null || previewingNear()) {
                 val st = FlightRecorder.state.value
                 val p = Settings.state.value
                 val style = VarioTone.Style.of(p.varioStyle)
@@ -152,6 +162,7 @@ object VarioSound {
                 smooth += (st.vario - smooth) * k
                 val tone = when {
                     sample != null && !st.recording -> VarioTone.of(sample, style)
+                    previewingNear() && !st.recording -> VarioTone.near((VarioTone.NEAR_FROM + VarioTone.CLIMB_FROM) / 2, true) // Pack D
                     _on.value && st.recording && !st.armed -> VarioTone.of(smooth.toFloat(), style)
                         ?: if (p.nearThermal) VarioTone.near(smooth.toFloat(), st.phase == com.paraglidingatlas.garud.data.FlightPhase.GLIDING) else null
                     else -> null

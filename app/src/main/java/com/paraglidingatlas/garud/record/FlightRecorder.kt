@@ -307,7 +307,9 @@ object FlightRecorder {
             else trimArmed(tMs - Armed.KEEP_ARMED_MS)
         } else {
             for (e in found) mark(e)
-            when (a?.onFix(s, found)) {
+            // Pack D: the height above the saved terrain, so a drive to launch is not kept as a flight.
+            val agl = if (a != null) runCatching { com.paraglidingatlas.garud.data.TerrainStore.heightAt(lat, lon) }.getOrNull()?.let { gpsAlt - it } else null
+            when (a?.onFix(s, found, agl)) {
                 ArmStep.STOP -> { arm = null; signal(ArmSignal.AutoStop) }
                 ArmStep.REARM -> rearm(tMs) // Wave 5 fix: a ride up, not a flight
                 else -> {}

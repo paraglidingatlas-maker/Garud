@@ -227,7 +227,11 @@ fun PreflightContent(
     onLowPower: () -> Unit = {} // Wave 6, 6.5
 ) {
     val c = LocalBento.current
-    val rows = facts.rows() + varioAltimeterRows(facts.hasBarometer) // Wave 6, 6.1 and 6.4
+    // Pack D: a vario that cannot be heard is a row of the check, with one tap to put it right.
+    val (soundIssue, vol, volMax) = rememberSoundIssue()
+    val soundContext = androidx.compose.ui.platform.LocalContext.current
+    val soundRow = com.paraglidingatlas.garud.data.SoundGuard.row(soundIssue, vol, volMax)
+    val rows = facts.rows() + varioAltimeterRows(facts.hasBarometer) + soundRow // Wave 6, 6.1 and 6.4
     Column(
         Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -243,7 +247,7 @@ fun PreflightContent(
                 "Battery saving" -> if (!facts.ignoringBatteryOptimisation) tr("Fix") to onBattery else null
                 "Battery plan" -> (if (facts.lowPower) tr("Normal power") else tr("Use low power")) to onLowPower // Wave 6, 6.5
                 "Notifications" -> if (!facts.notificationsAllowed) (if (refusedForGood) tr("Open phone settings") else tr("Allow")) to onAllow else null
-                else -> null
+                else -> if (row === soundRow && soundIssue != null) com.paraglidingatlas.garud.data.SoundGuard.action(soundIssue) to { fixSound(soundContext, soundIssue) } else null
             }
             CheckLine(row, action)
         }

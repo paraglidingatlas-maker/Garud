@@ -218,7 +218,7 @@ fun SettingsContent(
                     onChange { it.copy(varioStyle = styles[i].id) }
                     com.paraglidingatlas.garud.record.VarioSound.preview()
                 }
-                Toggle(tr("Near a thermal"), tr("Two quiet ticks a second when you glide through rising air"), prefs.nearThermal) { v -> onChange { it.copy(nearThermal = v) } }
+                Toggle(tr("Near a thermal"), tr("Two quiet ticks a second when you glide through rising air"), prefs.nearThermal) { v -> onChange { it.copy(nearThermal = v) }; if (v) com.paraglidingatlas.garud.record.VarioSound.previewNear() } // Pack D: hear it when switched on
             }
             Toggle(tr("Voice"), if (prefs.voice) tr("On. Take-off and landing for now") else tr("Off. Nothing is spoken in flight"), prefs.voice) { v -> onChange { it.copy(voice = v) } }
             if (prefs.voice) {

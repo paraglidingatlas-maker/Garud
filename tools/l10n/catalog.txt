@@ -1,5 +1,3 @@
-Recovered a flight that was cut short
-Recording resumed after Android stopped it
 Accounts are not set up in this build.
 No signal. Try again when the phone is online.
 Too many codes were asked for just now. Wait a few minutes and try again.
@@ -152,6 +150,29 @@ First time at this site: get the site briefing
 {0} days ago
 Last flight {0} · {1} flight, 
 Last flight {0} · {1} flights, 
+Poor
+Weak
+Fair
+Good
+Very good
+Low
+Medium
+High
+{0} of {1} forecasts agree
+high risk of overdevelopment
+strong wind higher up
+rain likely
+Wait until {0}
+Not today
+Not on this day
+Take care
+A limit you set yourself.
+A starting limit for {0} wings. Set your own under Your limits.
+{0} from {1}
+Good height for going somewhere
+Enough height to stay up
+Low: short flights near the hill
+Hardly any lift
 Sample goal
 Sample task
 Sample launch
@@ -467,7 +488,6 @@ Cloud suck
 Wildlife
 Restricted area
 Crops
-Take care
 version must be positive
 no regions
 region ids repeat
@@ -550,8 +570,36 @@ same height
 Traffic
 {0}, {1} o'clock, {2}
 {0}, {1} o'clock
+Vario sound is off
+Phone volume is at zero
+Vario sound is low
+You would not hear lift. Switch it on, or fly silent on purpose.
+The vario plays on the media volume. You would hear nothing.
+Media volume is at {0}%. You may not hear lift in the wind.
+Switch it on
+Turn it up
+Vario sound
+On and loud enough
+strong
+over trim speed
+Android stopped Garud because the phone ran low on memory.
+Android stopped Garud to save battery.
+Garud was closed from the phone's app list or settings.
+Garud itself stopped working. That is a fault in Garud: please send feedback.
+Recording resumed after Android stopped it
+Recovered a flight that was cut short
+Open Settings, Battery guide, so it does not happen again.
+feet
+metres
+stay below {0}
+you are above it, stay above {0}
+descend below {0} to pass under
+turn away
+Inside {0}
+{0} starts {1} above you
+{0} ends {1} below you
+Nothing above or below you
 No thermals
-Weak
 Moderate
 Strong
 Looks flyable
@@ -1233,6 +1281,9 @@ Pulse {0} → {1} bpm
 in · hold · out
 Pulse at start {0} bpm
 Choose
+none saved near
+▲ clear above
+▼ clear below
 circle once
 after take-off
 {0} min
@@ -1322,6 +1373,26 @@ Cut at {0}?
 Everything after {0} is left out of the logbook, gear hours and the cross-country score. You can undo it here.
 Cut the recording
 Keep it all
+In the way: {0}
+The air · {0}
+Not known
+thermal day
+This is about the thermals only. Your limits decide: see above.
+Marked down for: {0}
+: trust it less
+Lift to
+{0} above take-off
+no forecast
+ · best around {0}
+The lift stops below cloud base: few or no clouds to mark it.
+Showers or storms are likely. Be on the ground early.
+Worked out from forecast models. A rough guide: look at the sky.
+Wind by height · {0}
+direction
+speed
+{0} o'clock, no forecast
+{0} o'clock, {1} {2}
+Green: inside your wind limits. Yellow: close. Red: over. Heights are above sea level. Tap for direction.
 Garud flight {0}.igc
 Garud flight {0}.csv
 Delete this flight?
@@ -1582,7 +1653,6 @@ needed to goal
 after the start
 none yet
 average
-none saved near
 Inside
 check height
 in {0}
@@ -1602,6 +1672,7 @@ no estimate
 over end of speed
 short of end of speed
 of the speed section
+Clear
 no FLARM or FANET device
 nobody heard
 direction unknown
@@ -1644,6 +1715,7 @@ Start ±
 Start spd
 ESS arr
 Speed %
+Air above
 {0} point
 {0} points
 Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.
@@ -1814,7 +1886,6 @@ Beta. A forecast is a model, not the air on the hill: a guide, you decide. {0}.
 Tomorrow
 Day after
 Inside all your limits.
-no forecast
  · limit 
 Landed 
  · sample
@@ -2309,8 +2380,6 @@ Sleep last night
 Hours of sleep
 How well did you sleep?
 Sleep quality {0} of 5
-Poor
-Very good
 Next
 Skip sleep
 Move the slider if the hours are not right.
@@ -2478,7 +2547,6 @@ Pulse values are optional. They help compare a flight with your own body.
 Units
 ft/min ×100
 Sound and voice
-Vario sound
 Beeps in lift, low tone in strong sink
 Vario tone
 Classic
@@ -3062,6 +3130,7 @@ Earned on this flight
 Region · 
 Progress · {0} trophy
 Progress · {0} trophies
+Keep it quiet
 Where you are
 Last take-off
 Forecast
@@ -3224,6 +3293,7 @@ Height at end of speed
 Speed section flown
 Task summary
 Nearest aircraft
+Airspace above and below
 My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n
 Faster
 Slower

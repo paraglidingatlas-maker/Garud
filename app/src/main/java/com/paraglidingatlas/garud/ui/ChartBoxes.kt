@@ -67,7 +67,7 @@ internal fun ChartTile(b: PageBox, i: BoxInputs, selected: Boolean, modifier: Mo
                 Text(if (b.span <= 2) BoxSizing.shortLabel(b.value) else b.value.label, color = c.mu, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     fontFamily = InterTight, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
                 val head = when (b.value) {
-                    BoxValue.WIND_HEIGHT -> ""
+                    BoxValue.WIND_HEIGHT, BoxValue.AIR_STRIP -> ""
                     BoxValue.SIDE_VIEW -> if (i.side == null) "" else u.dist(i.side.lengthM) + " " + u.dist
                     else -> t.value + (if (t.unit.isEmpty()) "" else " " + t.unit)
                 }
@@ -80,11 +80,44 @@ internal fun ChartTile(b: PageBox, i: BoxInputs, selected: Boolean, modifier: Mo
                 when (b.value) {
                     BoxValue.WIND_HEIGHT -> winds(m, i, u, c.tx, c.mu, c.orange)
                     BoxValue.ALT_GRAPH -> heights(m, i, u, c.tx, c.mu, lift)
+                    BoxValue.AIR_STRIP -> airStrip(m, i, u, c.tx, c.mu, c.pulse, c.ln)
                     else -> side(m, i, u, c.tx, c.mu, c.orange, c.warn)
                 }
             }
         }
     }
+}
+
+/**
+ * Pack D: the airspace straight above and below as a strip. Left: a column from 600 m under the glider to 600 m over
+ * it, each airspace a red band, the glider a line across the middle. Right: what starts above and what ends below.
+ */
+private fun DrawScope.airStrip(m: TextMeasurer, i: BoxInputs, u: Units, tx: Color, mu: Color, red: Color, line: Color) {
+    val bands = i.airBands
+    val font = 13.dp.toPx().coerceAtMost(size.height * 0.3f)
+    if (bands == null) { text(m, tr("none saved near"), Offset(0f, size.height / 2), font, mu); return }
+    val span = 600.0
+    val colW = (size.width * 0.16f).coerceIn(18.dp.toPx(), 44.dp.toPx())
+    fun y(altM: Double) = (size.height * (0.5 - (altM - i.altM) / (2 * span))).toFloat().coerceIn(0f, size.height)
+    drawRoundRect(line, Offset(0f, 0f), Size(colW, size.height), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+    for (b in bands) {
+        val top = y(b.topM); val bottom = y(b.floorM)
+        if (bottom - top > 0.5f) drawRect(red.copy(alpha = 0.75f), Offset(0f, top), Size(colW, bottom - top))
+    }
+    drawLine(tx, Offset(0f, size.height / 2), Offset(colW + 6.dp.toPx(), size.height / 2), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+    val ac = com.paraglidingatlas.garud.data.AirColumn
+    val x = colW + 12.dp.toPx()
+    val inside = ac.inside(bands)
+    val up = ac.above(bands)
+    val down = ac.below(bands)
+    if (inside != null) {
+        text(m, tr("Inside {0}", inside.name), Offset(x, size.height * 0.3f), font, red)
+        text(m, u.alt(inside.floorM) + " – " + u.alt(inside.topM) + " " + u.alt, Offset(x, size.height * 0.7f), font, tx)
+        return
+    }
+    if (up == null && down == null) { text(m, tr("Nothing above or below you"), Offset(x, size.height / 2), font, mu); return }
+    text(m, up?.let { "▲ " + it.name + " · " + u.alt(it.floorM - i.altM) + " " + u.alt } ?: tr("▲ clear above"), Offset(x, size.height * 0.28f), font, if (up != null && up.floorM - i.altM < 150) red else tx)
+    text(m, down?.let { "▼ " + it.name + " · " + u.alt(i.altM - it.topM) + " " + u.alt } ?: tr("▼ clear below"), Offset(x, size.height * 0.72f), font, if (down == null) mu else tx)
 }
 
 /** One line per band of height, highest first: the height, an arrow the way the wind blows (north up) and the speed. */
@@ -100,7 +133,7 @@ private fun DrawScope.winds(m: TextMeasurer, i: BoxInputs, u: Units, tx: Color, 
     val fontPx = (rowH * 0.62f).coerceAtMost(15.dp.toPx())
     val maxSpeed = rows.maxOf { it.speed }.coerceAtLeast(3.0)
     val labelW = fontPx * 3.4f
-    val speedW = fontPx * 4.6f
+    val speedW = fontPx * (if (i.tally.climbs.isEmpty()) 4.6f else 7.6f) // Pack D: room for the climb
     val barFrom = labelW + rowH * 1.3f
     val barRoom = (size.width - barFrom - speedW).coerceAtLeast(0f)
     rows.forEachIndexed { k, w ->
@@ -121,7 +154,9 @@ private fun DrawScope.winds(m: TextMeasurer, i: BoxInputs, u: Units, tx: Color, 
         }
         if (barRoom > 8f) drawRoundRect(col.copy(alpha = if (here) 0.9f else 0.35f), Offset(barFrom, y - rowH * 0.16f),
             Size((barRoom * (w.speed / maxSpeed)).toFloat().coerceAtLeast(3f), rowH * 0.32f), androidx.compose.ui.geometry.CornerRadius(rowH * 0.16f))
-        text(m, u.speed(w.speed) + " " + compass(w.fromDeg), Offset(size.width, y), fontPx, col, end = true)
+        // Pack D: the average climb found circling in this band, before the wind.
+        val climb = i.tally.climbs[w.floorM]?.let { u.climb(it.toFloat()) + "  " } ?: ""
+        text(m, climb + u.speed(w.speed) + " " + compass(w.fromDeg), Offset(size.width, y), fontPx, col, end = true)
     }
 }
 

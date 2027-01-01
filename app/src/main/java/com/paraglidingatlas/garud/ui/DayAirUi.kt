@@ -85,7 +85,8 @@ fun AirSection(saved: WeatherSaved, plans: List<DayPlan>, limits: Limits, prefs:
             Pill(dayName(k), { dayIndex = k }, if (k == i) Modifier else Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)), strong = k == i)
         }
     }
-    DayAirTile(air, agreement, dayName(i), prefs)
+    // Good air is not a go: said when the day's verdict is not green.
+    DayAirTile(air, agreement, dayName(i), prefs, notGo = plans[i].verdict != Verdict.GO)
     WindByHeightTile(rows, prefs)
 }
 
@@ -108,7 +109,7 @@ private fun riskColour(r: OdRisk?): Color {
 
 /** The day in one word with how far to trust it, then lift, cloud base and the risk of overdevelopment. */
 @Composable
-fun DayAirTile(air: DayAir, agreement: Agreement?, day: String, prefs: Prefs) {
+fun DayAirTile(air: DayAir, agreement: Agreement?, day: String, prefs: Prefs, notGo: Boolean = false) {
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,6 +119,7 @@ fun DayAirTile(air: DayAir, agreement: Agreement?, day: String, prefs: Prefs) {
                 Spacer(Modifier.width(10.dp))
                 Body(tr("thermal day"), c.mu, 14.sp, FontWeight.SemiBold)
             }
+            if (notGo && air.word != null && air.word >= DayWord.FAIR) Body(tr("This is about the thermals only. Your limits decide: see above."), c.tx, 13.sp, FontWeight.SemiBold)
             if (air.downs.isNotEmpty()) Body(tr("Marked down for: {0}", air.downs.joinToString(", ")), c.tx, 13.sp)
             if (agreement != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (agreement.weak) c.warn else c.ok))
