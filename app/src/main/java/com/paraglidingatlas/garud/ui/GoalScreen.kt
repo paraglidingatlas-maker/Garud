@@ -176,6 +176,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         terrainState = listOfNotNull(terrainState, cableState).joinToString("\n").ifEmpty { null },
         airspaceState = airState,
         airspaceAge = airAge,
+        savedLines = rememberSavedLines(goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }, listOf(airState, cableState, terrainState)),
+        savedWhere = goal?.name ?: tr("where you are"),
         onSaveAirspace = ::saveAirspace,
         weatherLine = goalWeather?.let { weatherLine(it, units) },
         onTask = onTask // Wave 4, I4-task
@@ -211,6 +213,9 @@ fun GoalContent(
     terrainState: String? = null,
     airspaceState: String? = null,
     airspaceAge: String? = null,
+    /** Step 23: how old each kind of saved data is for the goal. */
+    savedLines: List<SavedLine> = emptyList(),
+    savedWhere: String = "",
     onSaveAirspace: () -> Unit = {},
     /** A short forecast line for the goal, or null. */
     weatherLine: String? = null,
@@ -291,6 +296,7 @@ fun GoalContent(
             }
         }
         AirspaceTile(goal != null, airspaceState, airspaceAge, onSaveAirspace)
+        SavedDataTile(savedLines, savedWhere)
         Spacer(Modifier.height(16.dp))
     }
 }

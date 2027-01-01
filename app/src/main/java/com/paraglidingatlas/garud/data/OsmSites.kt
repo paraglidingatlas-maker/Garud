@@ -172,6 +172,11 @@ object OsmSiteStore {
         return nowMs - saved >= REFRESH_DAYS * 86_400_000L
     }
 
+    /** When the newest save covering the point was downloaded, or null when none covers it. */
+    fun savedMsNear(c: Context, lat: Double, lon: Double): Long? =
+        files(c).filter { Stats.haversine(it.second.getDouble("lat"), it.second.getDouble("lon"), lat, lon) < AREA_RADIUS_M - 40_000 }
+            .maxOfOrNull { it.second.optLong("savedMs") }
+
     /** Every saved area whose circle reaches the point, a site known twice kept once. Reads files: off the main thread. */
     fun loadNear(c: Context, lat: Double, lon: Double, publish: Boolean = true): Loaded? {
         val byId = LinkedHashMap<Long, OsmSite>()

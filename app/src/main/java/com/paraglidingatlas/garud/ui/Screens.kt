@@ -17,7 +17,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
             onOpen = { router.open(Screen.Debrief(it)) },
             onStrap = { router.open(Screen.Strap) },
             onGoal = { router.open(Screen.Goal) },
-            onSos = { router.open(Screen.Sos) },
+            onSos = { router.open(Screen.Emergency) },
             onMap = { router.open(Screen.Map) },
             onSettings = { router.open(Screen.Settings) },
             onReadiness = { router.open(Screen.Readiness) },
@@ -55,6 +55,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.Goal -> GoalScreen(onBack = back, onMap = { router.open(Screen.Map) }, onTask = { router.open(Screen.Task) }) // Wave 4, I4-task: onTask
         Screen.Map -> MapScreen(onBack = back)
         Screen.Sos -> SosScreen(onBack = back)
+        Screen.Emergency -> EmergencyScreen(onBack = back, onContact = { router.open(Screen.Sos) }, live = live.takeIf { it.hasFix }) // Step 24
         Screen.Settings -> SettingsScreen(onBack = back, onGear = { router.open(Screen.Gear) },
             // Wave 5
             onBattery = { router.open(Screen.BatteryGuide) }, onImport = { router.open(Screen.Import) },

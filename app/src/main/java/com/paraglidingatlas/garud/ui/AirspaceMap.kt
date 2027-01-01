@@ -160,6 +160,12 @@ fun AirspaceLegend(tapped: List<Airspace>, onClose: () -> Unit, modifier: Modifi
             LegendDot(GREY); Kicker(tr(" Other"), c.tx)
         }
         Kicker(tr("Airspace beta: do not rely on it"), c.orange)
+        // Step 23: how old the airspace on this map is.
+        val savedAir = com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle().value
+        com.paraglidingatlas.garud.data.DataAge.days(savedAir?.savedMs, now)?.let { d ->
+            Kicker(tr("Saved {0}", com.paraglidingatlas.garud.data.DataAge.ago(d)), if (com.paraglidingatlas.garud.data.DataAge.old(d)) c.orange else c.mu)
+        }
+        if (tapped.isNotEmpty()) Kicker(tr("Can be wrong or missing. Check the official chart."), c.mu)
         if (close == null) Kicker(tr("Tap an area for its limits"), c.mu) else Kicker(tr("Tap here to close"), c.mu)
     }
 }

@@ -376,10 +376,11 @@ fun HomeScreen(
                     }
                     BTile(Modifier.weight(1f).height(96.dp), onClick = onSos) {
                         Column {
-                            Kicker(tr("SOS contact"))
-                            Text(contact?.name ?: tr("Not set"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (contact != null) c.tx else c.mu)
-                            Kicker(if (contact != null) tr("Ready") else tr("Tap to set one"), if (contact != null) c.ok else SosRed)
+                            // Step 24: the tile opens the Emergency page; the contact is set from there.
+                            Kicker(tr("Safety"))
+                            Text(tr("Emergency"), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, color = SosRed)
+                            Kicker(if (contact != null) tr("Contact: {0}", contact!!.name) else tr("No contact saved"), if (contact != null) c.ok else SosRed)
                         }
                     }
                 }

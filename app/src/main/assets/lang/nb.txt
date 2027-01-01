@@ -3571,3 +3571,137 @@ Before you fly with Garud	Før du flyr med Garud
 I understand	Jeg forstår
 Safety notice	Sikkerhetsmerknad
 Read the safety notice	Les sikkerhetsmerknaden
+point	komma
+My position. Latitude {0} {1}. Longitude {2} {3}.	Min posisjon. Breddegrad {0} {1}. Lengdegrad {2} {3}.
+Height {0} metres.	Høyde {0} meter.
+My position: {0}, {1}	Min posisjon: {0}, {1}
+Height: {0} m	Høyde: {0} m
+Exact to about {0} m	Nøyaktig til omtrent {0} m
+{0} s old	{0} s gammel
+{0} h {1}	{0} t {1}
+Dark. Sunrise in {0}	Mørkt. Soloppgang om {0}
+Sunset in {0}	Solnedgang om {0}
+The sun is down	Sola har gått ned
+Nearest road	Nærmeste vei
+Nearest track	Nærmeste traktorvei
+Mountain hut	Fjellhytte
+Open shelter	Åpen gapahuk eller bu
+{0} m	{0} m
+{0} km	{0} km
+{0} m up	{0} m opp
+{0} m down	{0} m ned
+about {0} min on foot	omtrent {0} min til fots
+about {0} h on foot	omtrent {0} t til fots
+Hanging in a tree	Henger i et tre
+Secure yourself first. Hold the trunk or a strong branch and tie yourself to it with a sling, a strap or a spare line before anything else.	Sikre deg først. Hold i stammen eller en kraftig gren og bind deg fast med en slynge, en stropp eller en ekstra line før du gjør noe annet.
+Stay in the harness and keep the helmet on. Do not unclip and do not climb down: most injuries in tree landings happen on the way down.	Bli i selen og behold hjelmen på. Ikke hekt deg av og ikke klatre ned: de fleste skader ved trelandinger skjer på vei ned.
+Do not pull on the wing or the lines to get free. The wing may be all that holds you.	Ikke dra i vingen eller linene for å komme løs. Vingen kan være det eneste som holder deg.
+Call, say that you hang in a tree and how high, and wait for rescuers with ropes.	Ring, si at du henger i et tre og hvor høyt, og vent på redningsfolk med tau.
+Landed in water	Landet i vann
+Get out of the harness at once: chest strap and both leg straps. A back protector floats and can turn you face down.	Kom deg ut av selen med en gang: bryststroppen og begge beinstroppene. En ryggbeskytter flyter og kan snu deg med ansiktet ned.
+Swim away from the wing and the lines, upwind or upstream. Never swim through the lines: they wrap round legs.	Svøm bort fra vingen og linene, mot vinden eller mot strømmen. Svøm aldri gjennom linene: de vikler seg rundt beina.
+In a river or in surf, let the wing go. It fills with water and pulls you with it.	I en elv eller i brenninger: slipp vingen. Den fylles med vann og drar deg med.
+Once out: get warm and dry first, then call.	Når du er oppe: bli varm og tørr først, ring så.
+In or near a power line	I eller ved en kraftledning
+Do not move and touch nothing, least of all two things at once.	Ikke rør deg og ikke ta på noe, aller minst to ting samtidig.
+Keep everybody away. Nobody may touch you, the wing or the lines until the power company has said the line is off.	Hold alle unna. Ingen må røre deg, vingen eller linene før nettselskapet har sagt at strømmen er av.
+Call the emergency number and say “paraglider in a power line”. They have the line switched off.	Ring nødnummeret og si «paraglider i en kraftledning». De får koblet ut ledningen.
+A wing lying over a line stays there. Do not pull it down.	En vinge som ligger over en ledning, blir liggende. Ikke dra den ned.
+Hurt and alone	Skadet og alene
+Call first, while you can. Give the position above, what happened, and that you are a paraglider pilot.	Ring først, mens du kan. Oppgi posisjonen over, hva som har skjedd, og at du er paragliderpilot.
+If your back or neck hurts, do not move unless the place itself is dangerous.	Har du vondt i ryggen eller nakken, ikke flytt deg, med mindre stedet i seg selv er farlig.
+Stop heavy bleeding by pressing hard on it.	Stans kraftig blødning ved å trykke hardt på den.
+Keep warm: the wing is a blanket and a windbreak. Lay out something bright so you can be seen from the air.	Hold varmen: vingen er teppe og vindskjerm. Legg ut noe fargesterkt så du kan ses fra lufta.
+Save the phone: screen dim, other apps closed. Send your position to your contact before the battery is gone.	Spar telefonen: dempet skjerm, andre apper lukket. Send posisjonen din til kontakten din før batteriet er tomt.
+Down hard, but fine	Hard landing, men uskadd
+Bunch up the wing straight away. A wing left spread on the ground tells other pilots and rescuers that you need help.	Samle sammen vingen med en gang. En vinge som ligger utbredt på bakken, forteller andre piloter og redningsfolk at du trenger hjelp.
+Tell your contact or your group that you are fine, so nobody starts a search.	Si fra til kontakten din eller gruppa at du har det bra, så ingen starter et søk.
+Check yourself again after ten minutes. A hard landing can hide an injury at first.	Sjekk deg selv igjen etter ti minutter. En hard landing kan skjule en skade i starten.
+A helicopter is coming	Et helikopter kommer
+Roll the wing into a ball and kneel on it, or put it in the bag. Rotor wash lifts a loose wing into the rotor.	Rull vingen til en ball og sett deg på kne på den, eller legg den i sekken. Rotorvinden løfter en løs vinge opp i rotoren.
+Hold on to everything loose: helmet, gloves, bags.	Hold fast alt som er løst: hjelm, hansker, sekker.
+Both arms up like a Y means “yes, I need help”. One arm up and one down means “no, I am fine”.	Begge armene opp som en Y betyr «ja, jeg trenger hjelp». Én arm opp og én ned betyr «nei, jeg har det bra».
+Stay where you are, crouch, and let the crew come to you. Never walk towards the tail.	Bli der du er, sett deg på huk og la mannskapet komme til deg. Gå aldri mot halen.
+No signal	Ingen dekning
+Call the emergency number anyway. An emergency call may go through another network where yours has no cover.	Ring nødnummeret likevel. Et nødanrop kan gå over et annet nett der ditt ikke har dekning.
+A text needs less signal than a call. Try texting your position to your contact.	En SMS trenger mindre dekning enn en samtale. Prøv å sende posisjonen din til kontakten din.
+Go higher or into the open if you can do so safely. A ridge often has cover where the valley has none.	Gå høyere eller ut i åpent lende hvis det er trygt. En rygg har ofte dekning der dalen ikke har det.
+Some newer phones can text the emergency services by satellite. Look under “Safety and emergency” in the phone's settings before you need it.	Noen nyere telefoner kan sende melding til nødetatene via satellitt. Se under «Sikkerhet og nødssituasjoner» i telefonens innstillinger før du trenger det.
+Save the battery: screen dim, other apps closed, the phone warm inside your jacket.	Spar batteriet: dempet skjerm, andre apper lukket, telefonen varm innenfor jakka.
+A satellite messenger or beacon works where phones do not. Carry one for remote flying.	En satellittsender eller nødpeilesender virker der telefoner ikke gjør det. Ta med en når du flyr avsides.
+Signals without a phone	Signaler uten telefon
+Alpine distress signal: six whistle blasts, shouts or flashes of light in one minute, then a minute's pause. Repeat.	Alpint nødsignal: seks fløytestøt, rop eller lysblink på ett minutt, så ett minutts pause. Gjenta.
+The answer is three in a minute: someone has heard you.	Svaret er tre på ett minutt: noen har hørt deg.
+To a helicopter: both arms up means yes, one up and one down means no.	Til et helikopter: begge armene opp betyr ja, én opp og én ned betyr nei.
+today	i dag
+yesterday	i går
+Unknown country	Ukjent land
+Police	Politi
+Fire	Brann
+Ambulance	Ambulanse
+Mountain rescue	Fjellredning
+Mountain rescue is reached through this number.	Fjellredningen nås gjennom dette nummeret.
+Police and the joint rescue centre.	Politiet og hovedredningssentralen.
+Rega air rescue	Rega luftredning
+Also the rescue centre in Valais	Også redningssentralen i Valais
+From a foreign SIM	Fra et utenlandsk SIM-kort
+112 does not yet answer in every region. If it does not, call 118.	112 svarer ennå ikke i alle regioner. Hvis ikke, ring 118.
+Guardia Civil	Guardia Civil
+This is the ambulance.	Dette er ambulansen.
+The older number	Det eldre nummeret
+The same service	Samme tjeneste
+Ask for the police, then for mountain rescue.	Be om politiet, deretter fjellredningen.
+Tourist police	Turistpoliti
+Ambulance, fire and rescue.	Ambulanse, brann og redning.
+Western Cape	Western Cape
+Gendarmerie	Gendarmeri
+Outside towns	Utenfor byene
+Ambulance and fire.	Ambulanse og brann.
+Fire and ambulance.	Brann og ambulanse.
+Saved {0}	Lagret {0}
+Can be wrong or missing. Check the official chart.	Kan være feil eller mangle. Sjekk det offisielle kartet.
+nothing saved for here	ingenting lagret for her
+saved {0}	lagret {0}
+Take-offs and landings	Starter og landinger
+Roads and huts	Veier og hytter
+Saved on this phone for {0}	Lagret på denne telefonen for {0}
+Older than {0} days, or missing: save the map for the area again before you fly. Even fresh data can be wrong.	Eldre enn {0} dager, eller mangler: lagre kartet for området på nytt før du flyr. Også ferske data kan være feil.
+Looking for roads and huts near you…	Leter etter veier og hytter i nærheten…
+Roads and huts saved {0}.	Veier og hytter lagret {0}.
+No roads or huts are saved for here, and there is no signal to look them up. Save the map for an area before you fly.	Ingen veier eller hytter er lagret for her, og det er ingen dekning til å slå dem opp. Lagre kartet for et område før du flyr.
+Position copied	Posisjon kopiert
+Emergency	Nødhjelp
+Your position · read these to the dispatcher	Din posisjon · les den opp for nødsentralen
+Height {0} m	Høyde {0} m
+exact to ±{0} m	nøyaktig til ±{0} m
+Copy	Kopier
+Read aloud	Les høyt
+No position yet	Ingen posisjon ennå
+Go into the open and hold the phone still. It can take a minute.	Gå ut i det åpne og hold telefonen i ro. Det kan ta et minutt.
+Garud is not allowed to use the phone's location.	Garud har ikke lov til å bruke telefonens posisjon.
+Phone battery	Telefonbatteri
+Low: dim the screen	Lavt: demp skjermen
+Daylight	Dagslys
+Call for help	Ring etter hjelp
+Change country	Bytt land
+Garud has no checked numbers for this country. 112 works from mobile phones in most of the world and is passed to the local service.	Garud har ingen kontrollerte numre for dette landet. 112 virker fra mobiltelefoner i det meste av verden og settes over til den lokale tjenesten.
+A tap opens the phone app with the number typed in. You press call. Say: paragliding accident, where, what happened, how many hurt.	Et trykk åpner telefonappen med nummeret skrevet inn. Du trykker ring. Si: paragliderulykke, hvor, hva som har skjedd, hvor mange skadde.
+Tell someone	Si fra til noen
+Opens your messaging app with your position, a map link, height and time. You press send.	Åpner meldingsappen din med posisjonen din, en kartlenke, høyde og tid. Du trykker send.
+No emergency contact saved.	Ingen nødkontakt lagret.
+Emergency contact: {0}	Nødkontakt: {0}
+Set an emergency contact	Velg en nødkontakt
+Nearest help on the ground	Nærmeste hjelp på bakken
+Needs your position.	Trenger posisjonen din.
+Call	Ring
+Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.	Rette linjer, nord opp, fra OpenStreetMap: en vei kan være stengt, en hytte låst, en sti mangle. Tidene er et grovt anslag.
+What to do	Hva du gjør
+Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first.	Garud ringer ingen og sender ingenting av seg selv. Denne siden er en hjelp skrevet av piloter, ikke av en redningstjeneste: følg nødsentralen og opplæringen din først.
+Yes, I need help	Ja, jeg trenger hjelp
+No, I am fine	Nei, jeg har det bra
+Which country are you in?	Hvilket land er du i?
+Where the phone is now: {0}	Der telefonen er nå: {0}
+A forecast can be wrong, and it knows nothing of this hill. Look at the sky, the wind on launch and a second source before you fly.	Et varsel kan ta feil og vet ingenting om denne bakken. Se på himmelen, vinden på start og en kilde til før du flyr.
+Contact: {0}	Kontakt: {0}
+A field can be fenced, in crops or under wires, and the glide is worked out for smooth air. Look at the field before you commit to it.	Et jorde kan være inngjerdet, i åker eller under ledninger, og glidet er regnet ut for rolig luft. Se på jordet før du bestemmer deg for det.
+Position to read out, numbers, what to do	Posisjon å lese opp, numre, hva du gjør

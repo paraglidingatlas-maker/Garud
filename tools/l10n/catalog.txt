@@ -216,6 +216,101 @@ Sample start
 Sample TP1
 Sample ESS
 Sample airspace
+point
+My position. Latitude {0} {1}. Longitude {2} {3}.
+north
+south
+east
+west
+Height {0} metres.
+My position: {0}, {1}
+Height: {0} m
+Exact to about {0} m
+{0} s old
+{0} min old
+{0} h old
+{0} min
+{0} h {1}
+Dark. Sunrise in {0}
+Sunset in {0}
+The sun is down
+Nearest road
+Nearest track
+Landing field
+Mountain hut
+Open shelter
+{0} m
+{0} km
+{0} m up
+{0} m down
+about {0} min on foot
+about {0} h on foot
+Hanging in a tree
+Secure yourself first. Hold the trunk or a strong branch and tie yourself to it with a sling, a strap or a spare line before anything else.
+Stay in the harness and keep the helmet on. Do not unclip and do not climb down: most injuries in tree landings happen on the way down.
+Do not pull on the wing or the lines to get free. The wing may be all that holds you.
+Call, say that you hang in a tree and how high, and wait for rescuers with ropes.
+Landed in water
+Get out of the harness at once: chest strap and both leg straps. A back protector floats and can turn you face down.
+Swim away from the wing and the lines, upwind or upstream. Never swim through the lines: they wrap round legs.
+In a river or in surf, let the wing go. It fills with water and pulls you with it.
+Once out: get warm and dry first, then call.
+In or near a power line
+Do not move and touch nothing, least of all two things at once.
+Keep everybody away. Nobody may touch you, the wing or the lines until the power company has said the line is off.
+Call the emergency number and say “paraglider in a power line”. They have the line switched off.
+A wing lying over a line stays there. Do not pull it down.
+Hurt and alone
+Call first, while you can. Give the position above, what happened, and that you are a paraglider pilot.
+If your back or neck hurts, do not move unless the place itself is dangerous.
+Stop heavy bleeding by pressing hard on it.
+Keep warm: the wing is a blanket and a windbreak. Lay out something bright so you can be seen from the air.
+Save the phone: screen dim, other apps closed. Send your position to your contact before the battery is gone.
+Down hard, but fine
+Bunch up the wing straight away. A wing left spread on the ground tells other pilots and rescuers that you need help.
+Tell your contact or your group that you are fine, so nobody starts a search.
+Check yourself again after ten minutes. A hard landing can hide an injury at first.
+A helicopter is coming
+Roll the wing into a ball and kneel on it, or put it in the bag. Rotor wash lifts a loose wing into the rotor.
+Hold on to everything loose: helmet, gloves, bags.
+Both arms up like a Y means “yes, I need help”. One arm up and one down means “no, I am fine”.
+Stay where you are, crouch, and let the crew come to you. Never walk towards the tail.
+No signal
+Call the emergency number anyway. An emergency call may go through another network where yours has no cover.
+A text needs less signal than a call. Try texting your position to your contact.
+Go higher or into the open if you can do so safely. A ridge often has cover where the valley has none.
+Some newer phones can text the emergency services by satellite. Look under “Safety and emergency” in the phone's settings before you need it.
+Save the battery: screen dim, other apps closed, the phone warm inside your jacket.
+A satellite messenger or beacon works where phones do not. Carry one for remote flying.
+Signals without a phone
+Alpine distress signal: six whistle blasts, shouts or flashes of light in one minute, then a minute's pause. Repeat.
+The answer is three in a minute: someone has heard you.
+To a helicopter: both arms up means yes, one up and one down means no.
+today
+yesterday
+Unknown country
+Police
+Fire
+Ambulance
+Mountain rescue
+Mountain rescue is reached through this number.
+Police and the joint rescue centre.
+Rega air rescue
+Also the rescue centre in Valais
+From a foreign SIM
+112 does not yet answer in every region. If it does not, call 118.
+Guardia Civil
+This is the ambulance.
+The older number
+The same service
+Ask for the police, then for mountain rescue.
+Tourist police
+Ambulance, fire and rescue.
+Western Cape
+Gendarmerie
+Outside towns
+Ambulance and fire.
+Fire and ambulance.
 , pulse {0} bpm
 Best climb
 %+.1f m/s averaged over a minute from %s m%s.
@@ -254,7 +349,6 @@ No flights yet
 Current
 Getting back
 Rusty
-{0} min
 {0} h {1} min
 Your airtime of the last six weeks shows here once you have flights.
 {0} in the last six weeks, {1} in the last seven days.
@@ -731,8 +825,6 @@ Windy
 Gusty
 Rain likely
 just now
-{0} min old
-{0} h old
 {0} days old
 Sample flights never count for trophies.
 Trophies wait until the conditions at take-off are checked.
@@ -980,13 +1072,9 @@ Score {0}
  FAI triangle
 Wind calm
 Wind {0} from {1}
-north
 north-east
-east
 south-east
-south
 south-west
-west
 north-west
 {0} Tap the battery.
 Battery may run out in {0}.
@@ -1189,6 +1277,8 @@ Switch off for today
  Controlled
  Other
 Airspace beta: do not rely on it
+Saved {0}
+Can be wrong or missing. Check the official chart.
 Tap an area for its limits
 Tap here to close
 No QNH: it needs signal. Type it from the airfield or weather report.
@@ -1400,6 +1490,13 @@ Well done
 Pulse {0} → {1} bpm
 in · hold · out
 Pulse at start {0} bpm
+nothing saved for here
+saved {0}
+Cables and power lines
+Take-offs and landings
+Roads and huts
+Saved on this phone for {0}
+Older than {0} days, or missing: save the map for the area again before you fly. Even fresh data can be wrong.
 Choose
 none saved near
 ▲ clear above
@@ -1597,6 +1694,46 @@ Yes: flown with a passenger
 No: tap if you flew with a passenger
 Conditions, what went well, what to work on
 Save
+Looking for roads and huts near you…
+Roads and huts saved {0}.
+No roads or huts are saved for here, and there is no signal to look them up. Save the map for an area before you fly.
+Position copied
+Safety
+Emergency
+Your position · read these to the dispatcher
+Height {0} m
+exact to ±{0} m
+Copy
+Share
+Read aloud
+No position yet
+Go into the open and hold the phone still. It can take a minute.
+Garud is not allowed to use the phone's location.
+Allow location
+Phone battery
+Low: dim the screen
+Daylight
+Call for help
+Change country
+Call {0}
+Garud has no checked numbers for this country. 112 works from mobile phones in most of the world and is passed to the local service.
+A tap opens the phone app with the number typed in. You press call. Say: paragliding accident, where, what happened, how many hurt.
+Tell someone
+Opens your messaging app with your position, a map link, height and time. You press send.
+No emergency contact saved.
+Emergency contact: {0}
+Set an emergency contact
+Nearest help on the ground
+Needs your position.
+Call
+Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.
+What to do
+Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first.
+Yes, I need help
+No, I am fine
+Which country are you in?
+Where the phone is now: {0}
+Close
 Garud needs Bluetooth permission to find a vario. Allow “Nearby devices” in the phone's app settings.
 Connected · climb and pressure from the vario
 Connected · traffic only, climb from the phone
@@ -1774,7 +1911,6 @@ My setup
 Saved as "{0}".
 Use
 Send these pages to another pilot
-Close
 Load a setup someone sent
 Paste the message here
 No Garud setup in this text. Paste the whole message.
@@ -1910,7 +2046,6 @@ Tell me when it turns good
 Give the place a name.
 Those coordinates could not be read. Try 0.6705, 35.5160
 Type the height of the place in metres above sea level.
-Landing field
 Coordinates
 Height above sea level, m
 The glide maths needs the height of the goal itself, not your height above it.
@@ -2048,6 +2183,7 @@ Site guide
 Nothing to flag.
 Sample forecast
 Open-Meteo forecast, updated 
+A forecast can be wrong, and it knows nothing of this hill. Look at the sky, the wind on launch and a second source before you fly.
 Hour by hour
 Flyable for you: all your places
 Beta. A forecast is a model, not the air on the hill: a guide, you decide. {0}.
@@ -2061,6 +2197,7 @@ Landing
 No position yet. Turn on location and stand where the phone can see the sky.
 Garud needs location permission to mark where you are.
 Set a goal or mark where you are first.
+where you are
 Type a place
 Name this place
 Before take-off
@@ -2080,7 +2217,6 @@ Saved places
 Where past flights landed
 Map without signal
 Save the map for {0} km around {1} while you still have signal. 
-where you are
 Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.
 Save map for this area
 Save a wider map: {0} km
@@ -2219,6 +2355,8 @@ All flights ({0}) ›
 Import
 Glide page shows it
 Tap to set one
+Contact: {0}
+No contact saved
 Map
 Morning report
 Check readiness
@@ -2435,7 +2573,6 @@ Show all {0}
 Badges are for coming back and for time in the air, never for height, speed or distance. A flight with no site name is placed by where it started: name it with Edit on its debrief.
 See them on the map
 My {0} in the air
-Share
 Your year
 No flights in this year yet. Every flight you record or import adds to it.
 Hours in the air
@@ -2545,11 +2682,23 @@ My season
 Where you have flown
 Your take-offs and stamps
 A flight keeps at most {0} photos.
-Photos
-Add the photos you took in the air: each is placed on the track by the time it was taken.
+Without access to the gallery Garud cannot find them itself. "Add photos" still works.
+Photos and videos
+Garud can find the photos and videos you shot during this flight, also with the phone's own camera, and place each on the track.
+No photos or videos from this flight in your gallery yet. When there are, they appear here by themselves.
+Garud sees only the photos you chose. To have all of a flight found, allow all photos and videos for Garud in the phone's settings.
+Find them by themselves
+Asks for access to your gallery. Garud reads only the time each was taken; nothing leaves the phone.
 Adding…
 Add photos
+No app on this phone could play the video.
+The video stays in your gallery; the flight keeps a link to it.
+Video
 Photo
+{0} photo from this flight found in your gallery.
+{0} photos from this flight found in your gallery.
+{0} video from this flight found in your gallery.
+{0} videos from this flight found in your gallery.
 {0} photo added.
 {0} photos added.
 {0} was not taken during this flight.
@@ -2559,7 +2708,6 @@ Photo
 No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure.
 Garud needs precise location to record a flight.
 Demo mode is on: the flight is simulated, the rows are this phone's.
-Allow location
 Fix
 Normal power
 Use low power
@@ -2672,6 +2820,12 @@ Type a full phone number, with the country code (+254…).
 Share position (WhatsApp and others)
 Copy the text
 Garud sends nothing by itself. Your messaging app opens with the text ready; you press send.
+Garud is an aid. It does not replace your training, your own eyes or your judgement.
+The map, airspace, terrain, cables, landing fields, forecasts, other aircraft and advice come from sources that nobody at Garud has checked on the ground. They can be wrong, out of date or missing. A phone can also fail, freeze or lose its position in the air.
+Check airspace and weather from official sources before you fly. If what Garud shows does not match what you see, trust what you see.
+You fly at your own risk and carry the full responsibility for every decision, on the ground and in the air. Fly safe.
+Before you fly with Garud
+I understand
 Beta: do not rely on it
 Airspace needs an OpenAIP key: add one in Settings.
 Saving airspace…
@@ -2756,6 +2910,8 @@ Born (year)
 Resting pulse, bpm
 Highest pulse, bpm
 Pulse values are optional. They help compare a flight with your own body.
+Safety notice
+Read the safety notice
 Units
 ft/min ×100
 Sound and voice
@@ -2806,7 +2962,6 @@ Loaded {0} airspaces from {1}.
 {0} could not be read and were left out.
 The file could not be read
 Airspace and terrain
-Cables and power lines
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.
 Aircraft nearby, from your FLARM or FANET device
@@ -2825,6 +2980,7 @@ Rain radar on the map
 Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot
 Landing fields in reach on the map
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach
+A field can be fenced, in crops or under wires, and the glide is worked out for smooth air. Look at the field before you commit to it.
 FAI triangle helper on the map
 After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it
 Thermal hotspots on the map
@@ -2969,8 +3125,6 @@ Emergency contact
 Saved.
 No contacts app found. Type the number instead.
 Removed.
-Safety
-No contact saved
 What SOS does
 Holding SOS in flight opens your messaging app with a text to this contact: your position, a map link, height and time. You press send.
 Garud does not call rescue services and sends nothing by itself. Without mobile signal the text cannot go. In an emergency, call the local emergency number (112 works from most phones).
@@ -2981,6 +3135,7 @@ Test: open the text now
 The test text starts with “TEST ONLY” and uses where the phone is now.
 Remove contact
 No emergency contact saved. Share your position instead, or set a contact on the ground under SOS.
+Position to read out, numbers, what to do
 Garud sends nothing by itself and does not alert rescue services.
 An SOS alert
 A crash alert
@@ -3240,7 +3395,6 @@ no flights shown
 1 skill signed
 {0} skills signed
 No position yet.
-Call {0}
 Phone number (kept on this phone only)
 Save number
 Add a phone number
@@ -3664,26 +3818,3 @@ Your Atlas passport
 Your flight from an Atlas site is stamped in your passport.
 Your ground log
 Ground handling, reserve practice and gear checks count too. Log them here.
-
-{0} photo from this flight found in your gallery.
-{0} photos from this flight found in your gallery.
-{0} video from this flight found in your gallery.
-{0} videos from this flight found in your gallery.
-Without access to the gallery Garud cannot find them itself. "Add photos" still works.
-Photos and videos
-Garud can find the photos and videos you shot during this flight, also with the phone's own camera, and place each on the track.
-No photos or videos from this flight in your gallery yet. When there are, they appear here by themselves.
-Garud sees only the photos you chose. To have all of a flight found, allow all photos and videos for Garud in the phone's settings.
-Find them by themselves
-Asks for access to your gallery. Garud reads only the time each was taken; nothing leaves the phone.
-No app on this phone could play the video.
-The video stays in your gallery; the flight keeps a link to it.
-Video
-Garud is an aid. It does not replace your training, your own eyes or your judgement.
-The map, airspace, terrain, cables, landing fields, forecasts, other aircraft and advice come from sources that nobody at Garud has checked on the ground. They can be wrong, out of date or missing. A phone can also fail, freeze or lose its position in the air.
-Check airspace and weather from official sources before you fly. If what Garud shows does not match what you see, trust what you see.
-You fly at your own risk and carry the full responsibility for every decision, on the ground and in the air. Fly safe.
-Before you fly with Garud
-I understand
-Safety notice
-Read the safety notice

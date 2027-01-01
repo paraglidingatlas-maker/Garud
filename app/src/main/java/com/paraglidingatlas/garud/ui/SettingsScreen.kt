@@ -348,6 +348,10 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
     }
     val hasKey = prefs.openAipKey.isNotBlank() || builtIn || own.isNotEmpty()
     Section(tr("Airspace and terrain")) {
+        // Step 23: how old the saved data is for where the phone is.
+        val ctxAge = androidx.compose.ui.platform.LocalContext.current
+        val hereAge = remember { Here.lastKnown(ctxAge)?.let { it.latitude to it.longitude } }
+        SavedDataTile(rememberSavedLines(hereAge), tr("where you are"))
         // Step 6: cables and power lines.
         Toggle(tr("Cables and power lines"), if (prefs.cables) tr("Drawn on the map, and \u201cCable ahead\u201d when one is in your way and close below. Saved with the map for an area")
             else tr("Off"), prefs.cables) { v -> onChange { it.copy(cables = v) } }
@@ -372,6 +376,7 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         // Step 8: landing fields in reach.
         Toggle(tr("Landing fields in reach on the map"), if (prefs.landingsOnMap) tr("Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach")
             else tr("Off"), prefs.landingsOnMap) { v -> onChange { it.copy(landingsOnMap = v) } }
+        if (prefs.landingsOnMap) Note(tr("A field can be fenced, in crops or under wires, and the glide is worked out for smooth air. Look at the field before you commit to it."))
         // Step 9: the FAI triangle helper.
         Toggle(tr("FAI triangle helper on the map"), if (prefs.faiHelper) tr("After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it")
             else tr("Off"), prefs.faiHelper) { v -> onChange { it.copy(faiHelper = v) } }

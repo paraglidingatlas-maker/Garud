@@ -3573,3 +3573,137 @@ Before you fly with Garud	Bevor du mit Garud fliegst
 I understand	Ich verstehe
 Safety notice	Sicherheitshinweis
 Read the safety notice	Sicherheitshinweis lesen
+point	Komma
+My position. Latitude {0} {1}. Longitude {2} {3}.	Meine Position. Breite {0} {1}. Länge {2} {3}.
+Height {0} metres.	Höhe {0} Meter.
+My position: {0}, {1}	Meine Position: {0}, {1}
+Height: {0} m	Höhe: {0} m
+Exact to about {0} m	Genau auf etwa {0} m
+{0} s old	{0} s alt
+{0} h {1}	{0} h {1}
+Dark. Sunrise in {0}	Dunkel. Sonnenaufgang in {0}
+Sunset in {0}	Sonnenuntergang in {0}
+The sun is down	Die Sonne ist untergegangen
+Nearest road	Nächste Straße
+Nearest track	Nächster Fahrweg
+Mountain hut	Berghütte
+Open shelter	Offener Unterstand
+{0} m	{0} m
+{0} km	{0} km
+{0} m up	{0} m hinauf
+{0} m down	{0} m hinunter
+about {0} min on foot	etwa {0} min zu Fuß
+about {0} h on foot	etwa {0} h zu Fuß
+Hanging in a tree	Im Baum hängen
+Secure yourself first. Hold the trunk or a strong branch and tie yourself to it with a sling, a strap or a spare line before anything else.	Sichere dich zuerst. Halte dich am Stamm oder an einem starken Ast fest und binde dich mit einer Schlinge, einem Gurt oder einer Reserveleine daran, bevor du irgendetwas anderes tust.
+Stay in the harness and keep the helmet on. Do not unclip and do not climb down: most injuries in tree landings happen on the way down.	Bleib im Gurtzeug und lass den Helm auf. Nicht aushängen und nicht hinunterklettern: Die meisten Verletzungen bei Baumlandungen passieren beim Abstieg.
+Do not pull on the wing or the lines to get free. The wing may be all that holds you.	Zieh nicht am Schirm oder an den Leinen, um freizukommen. Vielleicht hält dich nur der Schirm.
+Call, say that you hang in a tree and how high, and wait for rescuers with ropes.	Ruf an, sag, dass du in einem Baum hängst und wie hoch, und warte auf Retter mit Seilen.
+Landed in water	Im Wasser gelandet
+Get out of the harness at once: chest strap and both leg straps. A back protector floats and can turn you face down.	Sofort raus aus dem Gurtzeug: Brustgurt und beide Beingurte. Ein Rückenprotektor schwimmt und kann dich mit dem Gesicht nach unten drehen.
+Swim away from the wing and the lines, upwind or upstream. Never swim through the lines: they wrap round legs.	Schwimm weg von Schirm und Leinen, gegen den Wind oder gegen die Strömung. Nie durch die Leinen schwimmen: Sie wickeln sich um die Beine.
+In a river or in surf, let the wing go. It fills with water and pulls you with it.	In einem Fluss oder in der Brandung: Lass den Schirm los. Er füllt sich mit Wasser und zieht dich mit.
+Once out: get warm and dry first, then call.	Wenn du draußen bist: erst warm und trocken werden, dann anrufen.
+In or near a power line	In oder an einer Stromleitung
+Do not move and touch nothing, least of all two things at once.	Nicht bewegen und nichts berühren, schon gar nicht zwei Dinge zugleich.
+Keep everybody away. Nobody may touch you, the wing or the lines until the power company has said the line is off.	Halte alle fern. Niemand darf dich, den Schirm oder die Leinen berühren, bis der Netzbetreiber gesagt hat, dass die Leitung abgeschaltet ist.
+Call the emergency number and say “paraglider in a power line”. They have the line switched off.	Ruf den Notruf und sag „Gleitschirm in einer Stromleitung“. Er lässt die Leitung abschalten.
+A wing lying over a line stays there. Do not pull it down.	Ein Schirm, der über einer Leitung liegt, bleibt dort. Zieh ihn nicht herunter.
+Hurt and alone	Verletzt und allein
+Call first, while you can. Give the position above, what happened, and that you are a paraglider pilot.	Ruf zuerst an, solange du kannst. Nenne die Position oben, was passiert ist und dass du Gleitschirmpilot bist.
+If your back or neck hurts, do not move unless the place itself is dangerous.	Wenn Rücken oder Nacken schmerzen, beweg dich nicht, außer der Ort selbst ist gefährlich.
+Stop heavy bleeding by pressing hard on it.	Stoppe starke Blutungen durch festen Druck darauf.
+Keep warm: the wing is a blanket and a windbreak. Lay out something bright so you can be seen from the air.	Halte dich warm: Der Schirm ist Decke und Windschutz. Leg etwas Leuchtendes aus, damit man dich aus der Luft sieht.
+Save the phone: screen dim, other apps closed. Send your position to your contact before the battery is gone.	Schone das Handy: Bildschirm dunkel, andere Apps zu. Schick deine Position an deinen Kontakt, bevor der Akku leer ist.
+Down hard, but fine	Hart gelandet, aber heil
+Bunch up the wing straight away. A wing left spread on the ground tells other pilots and rescuers that you need help.	Raff den Schirm sofort zusammen. Ein ausgebreiteter Schirm am Boden sagt anderen Piloten und Rettern, dass du Hilfe brauchst.
+Tell your contact or your group that you are fine, so nobody starts a search.	Sag deinem Kontakt oder deiner Gruppe, dass es dir gut geht, damit niemand eine Suche startet.
+Check yourself again after ten minutes. A hard landing can hide an injury at first.	Prüf dich nach zehn Minuten noch einmal. Eine harte Landung kann eine Verletzung zuerst verbergen.
+A helicopter is coming	Ein Hubschrauber kommt
+Roll the wing into a ball and kneel on it, or put it in the bag. Rotor wash lifts a loose wing into the rotor.	Roll den Schirm zu einem Ball und knie dich darauf oder steck ihn in den Sack. Der Rotorwind hebt einen losen Schirm in den Rotor.
+Hold on to everything loose: helmet, gloves, bags.	Halte alles Lose fest: Helm, Handschuhe, Säcke.
+Both arms up like a Y means “yes, I need help”. One arm up and one down means “no, I am fine”.	Beide Arme hoch wie ein Y heißt „Ja, ich brauche Hilfe“. Ein Arm hoch und einer unten heißt „Nein, mir geht es gut“.
+Stay where you are, crouch, and let the crew come to you. Never walk towards the tail.	Bleib, wo du bist, geh in die Hocke und lass die Crew zu dir kommen. Geh nie auf das Heck zu.
+No signal	Kein Netz
+Call the emergency number anyway. An emergency call may go through another network where yours has no cover.	Ruf den Notruf trotzdem an. Ein Notruf kann über ein anderes Netz gehen, wo deines keine Abdeckung hat.
+A text needs less signal than a call. Try texting your position to your contact.	Eine SMS braucht weniger Netz als ein Anruf. Versuch, deine Position an deinen Kontakt zu schicken.
+Go higher or into the open if you can do so safely. A ridge often has cover where the valley has none.	Geh höher oder ins Freie, wenn das sicher geht. Ein Grat hat oft Netz, wo das Tal keines hat.
+Some newer phones can text the emergency services by satellite. Look under “Safety and emergency” in the phone's settings before you need it.	Manche neueren Handys können dem Notruf per Satellit schreiben. Schau in den Einstellungen unter „Sicherheit und Notfall“ nach, bevor du es brauchst.
+Save the battery: screen dim, other apps closed, the phone warm inside your jacket.	Schone den Akku: Bildschirm dunkel, andere Apps zu, das Handy warm in der Jacke.
+A satellite messenger or beacon works where phones do not. Carry one for remote flying.	Ein Satelliten-Messenger oder Notsender funktioniert, wo Handys es nicht tun. Nimm einen mit, wenn du abgelegen fliegst.
+Signals without a phone	Zeichen ohne Handy
+Alpine distress signal: six whistle blasts, shouts or flashes of light in one minute, then a minute's pause. Repeat.	Alpines Notsignal: sechs Pfiffe, Rufe oder Lichtzeichen in einer Minute, dann eine Minute Pause. Wiederholen.
+The answer is three in a minute: someone has heard you.	Die Antwort sind drei in einer Minute: Jemand hat dich gehört.
+To a helicopter: both arms up means yes, one up and one down means no.	Für den Hubschrauber: beide Arme hoch heißt Ja, einer hoch und einer unten heißt Nein.
+today	heute
+yesterday	gestern
+Unknown country	Unbekanntes Land
+Police	Polizei
+Fire	Feuerwehr
+Ambulance	Rettungsdienst
+Mountain rescue	Bergrettung
+Mountain rescue is reached through this number.	Die Bergrettung erreichst du über diese Nummer.
+Police and the joint rescue centre.	Polizei und Rettungsleitstelle.
+Rega air rescue	Rega-Luftrettung
+Also the rescue centre in Valais	Auch die Rettungszentrale im Wallis
+From a foreign SIM	Von einer ausländischen SIM
+112 does not yet answer in every region. If it does not, call 118.	112 antwortet noch nicht in jeder Region. Wenn nicht, ruf 118 an.
+Guardia Civil	Guardia Civil
+This is the ambulance.	Das ist der Rettungsdienst.
+The older number	Die ältere Nummer
+The same service	Derselbe Dienst
+Ask for the police, then for mountain rescue.	Verlange die Polizei, dann die Bergrettung.
+Tourist police	Touristenpolizei
+Ambulance, fire and rescue.	Rettungsdienst, Feuerwehr und Rettung.
+Western Cape	Westkap
+Gendarmerie	Gendarmerie
+Outside towns	Außerhalb der Städte
+Ambulance and fire.	Rettungsdienst und Feuerwehr.
+Fire and ambulance.	Feuerwehr und Rettungsdienst.
+Saved {0}	Gespeichert {0}
+Can be wrong or missing. Check the official chart.	Kann falsch sein oder fehlen. Prüf die amtliche Karte.
+nothing saved for here	für hier nichts gespeichert
+saved {0}	gespeichert {0}
+Take-offs and landings	Startplätze und Landeplätze
+Roads and huts	Straßen und Hütten
+Saved on this phone for {0}	Auf diesem Handy gespeichert für {0}
+Older than {0} days, or missing: save the map for the area again before you fly. Even fresh data can be wrong.	Älter als {0} Tage oder fehlend: Speichere die Karte für das Gebiet neu, bevor du fliegst. Auch frische Daten können falsch sein.
+Looking for roads and huts near you…	Suche Straßen und Hütten in deiner Nähe…
+Roads and huts saved {0}.	Straßen und Hütten gespeichert {0}.
+No roads or huts are saved for here, and there is no signal to look them up. Save the map for an area before you fly.	Für hier sind keine Straßen oder Hütten gespeichert, und es gibt kein Netz, um sie nachzuschlagen. Speichere die Karte für ein Gebiet, bevor du fliegst.
+Position copied	Position kopiert
+Emergency	Notfall
+Your position · read these to the dispatcher	Deine Position · lies sie der Leitstelle vor
+Height {0} m	Höhe {0} m
+exact to ±{0} m	genau auf ±{0} m
+Copy	Kopieren
+Read aloud	Vorlesen
+No position yet	Noch keine Position
+Go into the open and hold the phone still. It can take a minute.	Geh ins Freie und halte das Handy ruhig. Es kann eine Minute dauern.
+Garud is not allowed to use the phone's location.	Garud darf den Standort des Handys nicht verwenden.
+Phone battery	Handy-Akku
+Low: dim the screen	Niedrig: Bildschirm abdunkeln
+Daylight	Tageslicht
+Call for help	Hilfe rufen
+Change country	Land ändern
+Garud has no checked numbers for this country. 112 works from mobile phones in most of the world and is passed to the local service.	Garud hat für dieses Land keine geprüften Nummern. 112 funktioniert vom Handy in den meisten Ländern der Welt und wird an den örtlichen Dienst weitergeleitet.
+A tap opens the phone app with the number typed in. You press call. Say: paragliding accident, where, what happened, how many hurt.	Ein Tipp öffnet die Telefon-App mit der eingetippten Nummer. Du drückst auf Anrufen. Sag: Gleitschirmunfall, wo, was passiert ist, wie viele Verletzte.
+Tell someone	Jemandem Bescheid geben
+Opens your messaging app with your position, a map link, height and time. You press send.	Öffnet deine Nachrichten-App mit deiner Position, einem Kartenlink, Höhe und Uhrzeit. Du drückst auf Senden.
+No emergency contact saved.	Kein Notfallkontakt gespeichert.
+Emergency contact: {0}	Notfallkontakt: {0}
+Set an emergency contact	Notfallkontakt festlegen
+Nearest help on the ground	Nächste Hilfe am Boden
+Needs your position.	Braucht deine Position.
+Call	Anrufen
+Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.	Luftlinien, Norden oben, aus OpenStreetMap: Eine Straße kann gesperrt, eine Hütte verschlossen sein, ein Weg fehlen. Zeiten sind ein grober Anhalt.
+What to do	Was tun
+Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first.	Garud ruft niemanden an und sendet nichts von selbst. Diese Seite ist eine Hilfe, von Piloten geschrieben, nicht von einem Rettungsdienst: Folge zuerst der Leitstelle und deiner Ausbildung.
+Yes, I need help	Ja, ich brauche Hilfe
+No, I am fine	Nein, mir geht es gut
+Which country are you in?	In welchem Land bist du?
+Where the phone is now: {0}	Wo das Handy jetzt ist: {0}
+A forecast can be wrong, and it knows nothing of this hill. Look at the sky, the wind on launch and a second source before you fly.	Eine Vorhersage kann falsch sein und weiß nichts von diesem Hang. Schau auf den Himmel, den Wind am Start und eine zweite Quelle, bevor du fliegst.
+Contact: {0}	Kontakt: {0}
+A field can be fenced, in crops or under wires, and the glide is worked out for smooth air. Look at the field before you commit to it.	Ein Feld kann eingezäunt, bestellt oder unter Leitungen sein, und der Gleitweg ist für ruhige Luft gerechnet. Sieh dir das Feld an, bevor du dich darauf festlegst.
+Position to read out, numbers, what to do	Position zum Vorlesen, Nummern, was tun

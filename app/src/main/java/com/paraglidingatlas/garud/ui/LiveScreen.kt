@@ -457,8 +457,13 @@ internal fun LiveSosSheet(
     )
     val line = if (live.hasFix) String.format(Locale.US, "%.5f, %.5f · %s m", live.lat, live.lon, formatThousands(live.altM.roundToInt()))
         else tr("No GPS fix yet: the text will say the position is not known.")
-    SosSheet(contact, (if (live.demo) tr("Simulated flight. ") else "") + line,
-        onText = { onSosText(msg) }, onShare = { onSosShare(msg) }, onCall = onSosCall, onClose = onClose)
+    // Step 24: "more" lays the Emergency page over the flight screen; the recording goes on underneath.
+    var more by remember { mutableStateOf(false) }
+    if (more) {
+        androidx.activity.compose.BackHandler { more = false }
+        EmergencyScreen(onBack = { more = false }, live = live)
+    } else SosSheet(contact, (if (live.demo) tr("Simulated flight. ") else "") + line,
+        onText = { onSosText(msg) }, onShare = { onSosShare(msg) }, onCall = onSosCall, onClose = onClose, onMore = { more = true })
 }
 
 @Composable

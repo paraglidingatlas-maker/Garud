@@ -1944,6 +1944,41 @@ Chat 4 runs it. First: ask the owner his test report on 0.1.16 and decisions D1 
 needed for Wave 0), fix anything his report shows, then start Wave 0. Target: Wave 1 build on his phone by 10 Jan 2027,
 before the Kenya tours (18 Jan).
 
+### Chat 37 (1 Jan 2027): the Emergency page (step 24) and the second part of the safety notice (step 23), build 0.1.157
+
+The owner asked what to do with his two photo sets from chat 36 (Suunto's notice; another app's Emergency page), then
+said "do all parts of both points and send me screenshots". Built in one go:
+
+- **Emergency page** (`ui/EmergencyScreen.kt`, `data/Emergency.kt`, `data/EmergencyStore.kt`,
+  `data/EmergencyNumbers.kt`; route `emergency`). Opened from the home tile (now "Emergency"; the contact is set from
+  the page, the old SOS page is still behind "Set an emergency contact"), from the in-flight SOS card (button
+  "Position to read out, numbers, what to do", laid over the flight screen), and after a crash countdown runs out.
+  Position in big figures with Copy / Share / Read aloud (own TextToSpeech, digits one by one); battery; daylight
+  (NOAA sunrise formula); numbers by country (country from the phone network, else SIM, else language; can be changed;
+  kept in prefs `emergency_country`); hold to text the contact; nearest road, track, landing fields, huts and shelters;
+  eight advice cards, two with drawn arm signals.
+- **Numbers:** 34 countries, each read on an official page on 1 Jan 2027 by a research agent; the list and the sources
+  are in `docs/research/emergency-numbers.md`. Numbers that could not be read on a page were left out. Other countries
+  get 112 and a line that says so. **Check again yearly.** Slovakia's mountain rescue got a new number, 153, in Dec 2026.
+- **Roads and huts:** two Overpass questions (roads and tracks within 6 km, huts and shelters within 40 km), saved per
+  area in `files/emergency/`, fetched with "save the map for an area" (`saveCablesFor`) and quietly by the page itself
+  when nothing is saved and there is signal. Refreshed after 30 days. Roadside emergency phones were tried and dropped:
+  round Interlaken they were 39 of 57 answers and belong to road tunnels.
+- **Age of saved data** (`ui/Caution.kt`): `SavedDataTile` on the goal page and at the top of "Airspace and terrain"
+  in settings; "Saved ..." on the airspace legend; caution lines on the forecast page, on a tapped airspace and under
+  "Landing fields in reach". Old means more than 28 days.
+- **Wording for review:** `docs/release/SAFETY_WORDING_FOR_REVIEW.md` holds the notice, the cautions and the advice
+  cards. Nobody outside has read it. The owner should give parts 1 and 2 to a lawyer and part 3 to an instructor or a
+  rescue professional before a public release.
+- **Checks:** 1,118 unit tests pass (11 new, `Step24Test`, with real Overpass answers for Beatenberg in the test
+  resources), lint clean, 134 new texts in the five languages, pictures of every new screen with Paparazzi (removed
+  again) sent to the owner. **Not checked:** on a phone (Read aloud, the country found from the network, the silent
+  look-up, the page over a running flight); the privacy policy draft does not yet mention that the page asks
+  OpenStreetMap's server for roads near the position and the phone's Geocoder for the place name.
+- **Owner's checklist for 0.1.157:** open "Emergency" on the home page; is the position right and does Read aloud
+  speak it; is the country right; do road, landing field and hut make sense where he stands; in a simulated flight,
+  SOS, then the new button.
+
 ## 12. Open questions for him
 
 - Which concept render is closest, and what to change.

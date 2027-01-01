@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
             }
             // Wave 3, S3: when a crash countdown runs out, the SOS screen is opened underneath the crash screen.
             LaunchedEffect(crash.phase) {
-                if (crash.phase == com.paraglidingatlas.garud.data.CrashPhase.ALERTED && !live.recording) router.open(Screen.Sos)
+                if (crash.phase == com.paraglidingatlas.garud.data.CrashPhase.ALERTED && !live.recording) router.open(Screen.Emergency)
             }
             // While recording the in-flight screen stays put: back does nothing. Nor while the crash screen shows.
             BackHandler(enabled = live.recording || crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE) {}

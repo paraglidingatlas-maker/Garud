@@ -177,7 +177,7 @@ fun SosContent(
  * [message] is built from the live position at the moment the card opens.
  */
 @Composable
-fun SosSheet(contact: Sos.Contact?, positionLine: String, onText: () -> Unit, onShare: () -> Unit, onCall: () -> Unit, onClose: () -> Unit) {
+fun SosSheet(contact: Sos.Contact?, positionLine: String, onText: () -> Unit, onShare: () -> Unit, onCall: () -> Unit, onClose: () -> Unit, onMore: (() -> Unit)? = null) {
     val c = LocalBento.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onClose)) {
         Column(
@@ -195,6 +195,8 @@ fun SosSheet(contact: Sos.Contact?, positionLine: String, onText: () -> Unit, on
             }
             WidePill(tr("Share position with any app"), onShare)
             WidePill(tr("Call 112"), onCall, color = SosRed)
+            // Step 24: the whole Emergency page, for the position to read out, the country's numbers and what to do.
+            if (onMore != null) WidePill(tr("Position to read out, numbers, what to do"), onMore)
             CancelAlertPart() // Wave 3, review fix 1: an SOS alert sent to the live service can be taken back
             Body(tr("Garud sends nothing by itself and does not alert rescue services."), c.mu, 13.sp)
             WidePill(tr("Close"), onClose)

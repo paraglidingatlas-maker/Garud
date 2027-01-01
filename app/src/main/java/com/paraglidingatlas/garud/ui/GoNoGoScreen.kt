@@ -264,6 +264,7 @@ fun GoNoGoContent(
                 if (stale) c.warn else c.mu
             )
         }
+        CautionLine(tr("A forecast can be wrong, and it knows nothing of this hill. Look at the sky, the wind on launch and a second source before you fly."))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pill(tr("Your limits"), onLimits, Modifier.weight(1f), strong = true)
             Pill(tr("Hour by hour"), onWeather, Modifier.weight(1f).border(1.dp, c.ln, RoundedCornerShape(18.dp)))

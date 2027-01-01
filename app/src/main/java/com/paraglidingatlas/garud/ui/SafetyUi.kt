@@ -195,6 +195,10 @@ fun saveCablesFor(context: Context, lat: Double, lon: Double, onState: (String) 
     if (Settings.state.value.osmSites) CoroutineScope(Dispatchers.IO).launch {
         try { com.paraglidingatlas.garud.data.OsmSiteStore.download(app, lat, lon) } catch (_: Exception) {}
     }
+    // Step 24: roads and huts for the Emergency page, quietly too.
+    CoroutineScope(Dispatchers.IO).launch {
+        try { com.paraglidingatlas.garud.data.EmergencyStore.download(app, lat, lon) } catch (_: Exception) {}
+    }
     if (!Settings.state.value.cables) return
     onState(tr("Saving cables and power lines…"))
     CoroutineScope(Dispatchers.IO).launch {
