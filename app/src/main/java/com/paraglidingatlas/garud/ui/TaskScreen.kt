@@ -98,6 +98,7 @@ fun TaskScreen(onBack: () -> Unit) {
     var loadedActive by remember { mutableStateOf(TaskStore.active.value != null) }
     LaunchedEffect(active) { if (!loadedActive && active != null) { draft = active!!; loadedActive = true } }
     var notice by remember { mutableStateOf<String?>(null) }
+    var codeNote by remember { mutableStateOf<String?>(null) }
     var mapState by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
     var mapPick by remember { mutableStateOf(false) }
@@ -221,30 +222,31 @@ fun TaskScreen(onBack: () -> Unit) {
         onSaveMap = ::saveMap,
         onLoadCode = { typed ->
             val code = TaskCloud.cleanCode(typed)
-            if (code == null) notice = tr("Type the task code first: a few letters or digits.")
+            if (code == null) codeNote = tr("Type the task code first: a few letters or digits.")
             else {
-                notice = tr("Loading the task…")
+                codeNote = tr("Loading the task…")
                 scope.launch {
                     when (val r = withContext(Dispatchers.IO) { TaskCloud.load(code) }) {
-                        is TaskCloud.Loaded.Ok -> applyImport(withContext(Dispatchers.Default) { readImport(r.text, tr("Task {0}", code), false) })
-                        TaskCloud.Loaded.NotFound -> notice = tr("No task under that code. Codes are good for a month: check it with whoever set the task.")
-                        TaskCloud.Loaded.Failed -> notice = tr("The task could not be loaded. Check the signal and try again.")
+                        is TaskCloud.Loaded.Ok -> { codeNote = null; applyImport(withContext(Dispatchers.Default) { readImport(r.text, tr("Task {0}", code), false) }) }
+                        TaskCloud.Loaded.NotFound -> codeNote = tr("No task under that code. Codes are good for a month: check it with whoever set the task.")
+                        TaskCloud.Loaded.Failed -> codeNote = tr("The task could not be loaded. Check the signal and try again.")
                     }
                 }
             }
         },
         onShareCode = {
-            if (!draft.usable) notice = tr("A task needs a take-off and at least one more point.")
+            if (!draft.usable) codeNote = tr("A task needs a take-off and at least one more point.")
             else {
                 val t = draft
-                notice = tr("Sharing the task…")
+                codeNote = tr("Sharing the task…")
                 scope.launch {
                     val code = withContext(Dispatchers.IO) { TaskCloud.save(TaskImport.toXctsk(t)) }
-                    notice = if (code != null) tr("Task code: {0}. Others load it with this code for a month.", code.uppercase())
+                    codeNote = if (code != null) tr("Task code: {0}. Others load it with this code for a month.", code.uppercase())
                         else tr("The task could not be shared. Check the signal and try again.")
                 }
             }
-        }
+        },
+        codeNote = codeNote
     )
 
     editing?.let { i ->
@@ -328,7 +330,7 @@ fun TaskContent(
     onMapPick: () -> Unit, onImport: () -> Unit, onScan: () -> Unit, onMakeActive: () -> Unit, onSave: () -> Unit,
     onClearActive: () -> Unit, onNew: () -> Unit, onOpenSaved: (FlightTask) -> Unit, onDeleteSaved: (FlightTask) -> Unit,
     onMargin: (Double) -> Unit, onSaveMap: () -> Unit,
-    onLoadCode: (String) -> Unit = {}, onShareCode: () -> Unit = {}
+    onLoadCode: (String) -> Unit = {}, onShareCode: () -> Unit = {}, codeNote: String? = null
 ) {
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -440,8 +442,10 @@ fun TaskContent(
             Box(Modifier.weight(1f)) { BentoField(tr("Task code"), code, { code = it }, "baba") }
             Box(Modifier.weight(1f)) { WidePill(tr("Load by code"), { onLoadCode(code) }) }
         }
+        if (draft.points.size >= 2) WidePill(tr("Share by code"), onShareCode)
+        // Said here, beside the buttons: the notice at the top of the page is out of sight from down here.
+        codeNote?.let { Body(it, c.sky, 15.sp) }
         if (draft.points.size >= 2) {
-            WidePill(tr("Share by code"), onShareCode)
             Body(tr("The code is good for a month. Only the task goes to XContest's task service, nothing about you."), c.mu, 13.sp)
         }
 

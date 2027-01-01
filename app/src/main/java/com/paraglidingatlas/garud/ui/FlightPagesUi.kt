@@ -314,8 +314,8 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
                 i.essArrivalM >= 0 -> tr("over end of speed"); else -> tr("short of end of speed") },
             when { i.essArrivalM == null -> BoxTone.MUTED; i.essArrivalM < 0 -> BoxTone.WARN; else -> BoxTone.NORMAL })
         BoxValue.SPEED_DONE -> BoxText(i.speedDone?.let { (it * 100).roundToInt().toString() } ?: NONE, "%",
-            when { !i.hasTask -> tr("no task"); i.beforeStart -> tr("after the start"); else -> tr("of the speed section") },
-            if (i.speedDone == null || i.beforeStart) BoxTone.MUTED else BoxTone.NORMAL)
+            when { !i.hasTask -> tr("no task"); i.beforeStart && (i.speedDone ?: 0.0) <= 0.0 -> tr("after the start"); else -> tr("of the speed section") },
+            if (i.speedDone == null || (i.beforeStart && i.speedDone <= 0.0)) BoxTone.MUTED else BoxTone.NORMAL)
         BoxValue.TASK_SUMMARY -> if (i.taskName == null) BoxText(NONE, u.dist, tr("no task"), BoxTone.MUTED) else {
             val hm = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale)
             BoxText(i.taskDistM?.let { u.dist(it) } ?: NONE, u.dist, listOfNotNull(i.taskName,

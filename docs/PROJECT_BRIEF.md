@@ -1329,6 +1329,59 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   (readiness in the cloud copy, the three blanks of the privacy policy, feature freeze, chest strap, Play account).
 - Build tools this chat: as chat 27, with `platforms;android-36`.
 
+**Chat 31, 1 Jan 2027 (started by chat 30).** The owner asked questions first, then said yes to a racing build.
+- **XCTrack comparison recounted** (`docs/FEATURE_GAPS.md`, top): 17 of the about 40 gaps built, 3 left to build,
+  10 waiting on others or large, about 10 left out. Told him the "gold standard" is three things (XCTrack as the
+  app, XC Tracer / Flymaster / Skytraxx as the vario and screen, FLARM / FANET for being seen) and that Garud's gap
+  is proof, the signed file and the faster vario.
+- **Step 14, racing, build 0.1.140** (owner: "Yes", then "Build gaps 2-5 as well"):
+  - *Earth model:* `Earth` (WGS84, SPHERE) on `FlightTask.earth`, default WGS84. `TaskGeo.wgs84` (Vincenty, checked
+    against the published Flinders Peak example to a centimetre), `TaskGeo.dist(..., earth)`, `TaskGeo.edge` (a point
+    on a cylinder's edge at the radius measured on that earth). The optimiser, `TaskProgress` (cylinder in or out,
+    crossings) and the centre distance all use the task's earth. `along` and the goal line stay on the sphere (a
+    few hundred metres: no visible difference). A task saved before this reads as WGS84. At 46° N a 20 km cylinder's
+    edge differs by about 7 m north and more east-west; `RacingTest` has a fix that counts on one earth only.
+  - *Boxes* (`BoxValue` START_ARRIVAL, START_SPEED, ESS_ARRIVAL, SPEED_DONE, TASK_SUMMARY; worked out in
+    `rememberBoxInputs`): early or late = time to the gate minus distance to the start edge over the 30 s ground
+    speed (so circling near the line reads "late" only when too slow overall: it is a straight-line figure);
+    speed needed = distance to the edge over the time to the gate; height at end of speed = `FinalGlide` over the
+    route to the ESS point with no margin; speed section flown = 1 minus route left to ESS over
+    `RaceMaths.speedSectionM`; summary = optimised distance, name, points, first gate, deadline
+    (`TaskLive.gatesMs`, `deadlineMs`). Not added to the one-tap competition setup: he picks them in Flight pages.
+  - *Elevated goal:* `FlightTask.finishAltM` ("Height needed over the goal" on the Task screen; `goal.finishAltitude`
+    in a task file, `g.fa` in a QR code). It raises the final glide target (`TaskWatch.glideFor`); goal is still
+    tagged by position only.
+  - *Task files:* the reader now takes `earthModel` / `e`, `finishAltitude` / `fa`, and elapsed time from a QR code
+    (`s.t` 2, which was missed before). `TaskImport.toXctsk` writes version 1 (a task without a start or end of
+    speed gets them, as the format demands).
+  - *Task by code:* `data/TaskCloud.kt`, XContest's open service (`tools.xcontest.org/api/xctsk/save` and
+    `/load/<code>`; described on tools.xcontest.org/xctsk as a REST API for other software; XCTrack's format page
+    says it stays stable "so that other apps and devices can use it"). Task screen: "Task code" field with "Load by
+    code", and "Share by code" (sends only the task, `Author: Garud`; code good for a month), result shown beside
+    the buttons (`codeNote`). Tried from the cloud box with curl: save gave a code, load gave the task back, an
+    unknown code gives 404.
+  - `RacingTest` (10 tests). 1,012 pass, lint clean. Task screen and the boxes checked as pictures, light and dark.
+    **Not on a phone, no task flown.**
+  - **Paparazzi after Android 16:** 1.3.5 fails on compileSdk 36. For one run: install `platforms;android-35`, set
+    `compileSdk = 35`, add `-x checkDebugAarMetadata`, one Paparazzi rule per test class; restore the file after.
+    Its pictures are at most 1,000 px high, so a long screen is shot in parts (a `layout` modifier that places the
+    content shifted up).
+- **Owner asked how to activate FLARM and FANET, and what OGN and SafeSky need from him.** Told him (from memory,
+  to be verified before he acts): a phone cannot transmit either; route 1 is reading a FANET / FLARM device over
+  Bluetooth (about one build), route 2 is sending positions over the internet to OGN (a request in his name for an
+  identifier; I draft it) and SafeSky (a partnership request, their terms, an API key in the build secrets); check
+  first whether PureTrack, which Garud already feeds, passes positions on to both. **He has not said go.** The
+  31 December decision to leave them out stands until he does ("go FLARM", "go OGN").
+- **Owner checklist for 0.1.140, racing:** (1) Task screen, a task with a start: under Goal there is "Height needed
+  over the goal" and "Distances measured on" with WGS84 chosen; (2) "Share by code" gives a code beside the button;
+  (3) type that code, "Load by code": the task comes back; (4) Settings, Flight pages, a custom page, add a box: the
+  five racing boxes are in the list; (5) a simulated flight: "Start: early or late" counts, "Task summary" shows the
+  distance.
+- **Next (chat 32 or this chat):** his phone report (0.1.140 holds everything since 0.1.136), his word on FLARM /
+  OGN / SafeSky, and the older open answers (Paragliding Earth, readiness in the cloud copy, the privacy blanks,
+  chest strap, Play account, CIVL letter). Still open to build without him: the four small boxes left, a page for
+  an OpenStreetMap site, tap a wind station, Compose UI tests on the virtual phone, release build set-up.
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

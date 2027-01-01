@@ -13,11 +13,12 @@ The list below is as written on 31 December 2026. Since then (builds 0.1.119 to 
   tone; last thermals on the map; FAI sectors and "close the triangle"; remote buttons; tandem flag; live wind
   stations, also spoken; landing fields in reach; sites from OpenStreetMap with "flyable for you" and the alert;
   "landed safe / need a ride"; photos on the track.
-- **Left to build (3):** the faster vario (needs real flights); about 8 small boxes (air pressure setting, triangle
-  potential, task summary, free text, camera and call buttons, speed needed to the start, speed section done); a
+- **Racing (0.1.140, chat 31):** WGS84 or FAI sphere, the start timing and speed-section boxes, the elevated goal
+  and task sharing by cloud code are built, which closes the "Tasks" row and four of the small boxes.
+- **Left to build (3):** the faster vario (needs real flights); about 4 small boxes (air pressure setting, triangle
+  potential, free text, camera and call buttons); a
   site database beyond OpenStreetMap (Paragliding Earth, when it is back).
-- **Waiting on others or large (10):** signed flight file, pilots nearby and messages, task extras (elevated goal,
-  cloud code), 3D replay and video, an assistant, compare with others, watch, hike and fly, iPhone, valley winds
+- **Waiting on others or large (10):** signed flight file, pilots nearby and messages, 3D replay and video, an assistant, compare with others, watch, hike and fly, iPhone, valley winds
   and lee zones.
 - **Left out on purpose (about 10):** free-form layout, e-ink, more map styles and SkySight, tone editor, USB and
   network connections, other aircraft, social feed, voice chat, FLARM and FANET, own hardware (now the long aim).
