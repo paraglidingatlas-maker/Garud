@@ -3171,3 +3171,44 @@ Garud looks at the forecast for {0} a few times a day and tells you once when it
 ✓ Telling you when it turns good · stop	✓ Sier fra når det blir bra · stopp
 Tell me when it turns good	Si fra når det blir bra
 Wind from {0}: not onto this take-off (faces {1})	Vind fra {0}: står ikke på denne starten (vendt mot {1})
+start taken	start tatt
+early at the start	for tidlig ved start
+late at the start	for sent ved start
+to the start line	til startlinjen
+needs speed	trenger fart
+to start on time	for å starte i tide
+no estimate	ingen beregning
+over end of speed	over slutt på fartsetappen
+short of end of speed	for lavt til slutt på fartsetappen
+of the speed section	av fartsetappen
+start {0}	start {0}
+until {0}	til {0}
+Start ±	Start ±
+Start spd	Startfart
+ESS arr	ESS ank.
+Speed %	Fart %
+{0} point	{0} punkt
+{0} points	{0} punkter
+Type the task code first: a few letters or digits.	Skriv inn oppgavekoden først: noen bokstaver eller tall.
+Loading the task…	Laster oppgaven…
+Task {0}	Oppgave {0}
+No task under that code. Codes are good for a month: check it with whoever set the task.	Ingen oppgave under den koden. Koder gjelder i en måned: sjekk med den som satte oppgaven.
+The task could not be loaded. Check the signal and try again.	Oppgaven kunne ikke lastes. Sjekk dekningen og prøv igjen.
+Sharing the task…	Deler oppgaven…
+Task code: {0}. Others load it with this code for a month.	Oppgavekode: {0}. Andre laster den med denne koden i en måned.
+The task could not be shared. Check the signal and try again.	Oppgaven kunne ikke deles. Sjekk dekningen og prøv igjen.
+Task code	Oppgavekode
+Load by code	Last med kode
+Share by code	Del med kode
+The code is good for a month. Only the task goes to XContest's task service, nothing about you.	Koden gjelder i en måned. Bare oppgaven går til XContests oppgavetjeneste, ingenting om deg.
+Distances measured on	Avstander målt på
+WGS84: how competitions are scored today. Leave it unless the briefing says otherwise.	WGS84: slik beregnes konkurranser i dag. La det stå, med mindre briefingen sier noe annet.
+FAI sphere: the older rule. A large cylinder's edge can lie tens of metres from where WGS84 puts it.	FAI-kule: den eldre regelen. Kanten på en stor sylinder kan ligge titalls meter fra der WGS84 legger den.
+Height needed over the goal, m (optional)	Høyde som kreves over mål, m (valgfritt)
+Start: early or late	Start: for tidlig eller for sent
+Speed needed to the start	Fart som trengs til start
+Height at end of speed	Høyde ved slutt på fartsetappen
+Speed section flown	Fartsetappe fløyet
+Task summary	Oppgaveoversikt
+WGS84	WGS84
+FAI sphere	FAI-kule

@@ -7,6 +7,8 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
+import kotlin.math.atan
 
 // Wave 4, I4-task: task geometry (optimised route), progress through a task, and final glide. Pure code.
 
@@ -16,8 +18,63 @@ class Cyl(val lat: Double, val lon: Double, val r: Double, val edgeOnly: Boolean
 object TaskGeo {
     private const val R_EARTH = 6_371_000.0
 
-    fun dist(a: DoubleArray, b: DoubleArray) = Stats.haversine(a[0], a[1], b[0], b[1])
-    fun dist(lat: Double, lon: Double, b: DoubleArray) = Stats.haversine(lat, lon, b[0], b[1])
+    fun dist(a: DoubleArray, b: DoubleArray, earth: Earth = Earth.WGS84) = dist(a[0], a[1], b, earth)
+    fun dist(lat: Double, lon: Double, b: DoubleArray, earth: Earth = Earth.WGS84) =
+        if (earth == Earth.WGS84) wgs84(lat, lon, b[0], b[1]) else Stats.haversine(lat, lon, b[0], b[1])
+
+    private const val WGS_A = 6_378_137.0
+    private const val WGS_F = 1 / 298.257223563
+    private const val WGS_B = WGS_A * (1 - WGS_F)
+
+    /**
+     * Distance on the WGS84 ellipsoid, m (Vincenty's inverse formula, good to a millimetre). Falls back to the
+     * sphere for the rare nearly opposite points where the formula does not settle: no task has such a leg.
+     */
+    fun wgs84(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        if (lat1 == lat2 && lon1 == lon2) return 0.0
+        val l = toRadians(lon2 - lon1)
+        val u1 = atan((1 - WGS_F) * tan(toRadians(lat1))); val u2 = atan((1 - WGS_F) * tan(toRadians(lat2)))
+        val su1 = sin(u1); val cu1 = cos(u1); val su2 = sin(u2); val cu2 = cos(u2)
+        var lam = l
+        var sinSig = 0.0; var cosSig = 0.0; var sig = 0.0; var cos2Al = 0.0; var cos2Sm = 0.0
+        var settled = false
+        for (k in 0 until 100) {
+            val sl = sin(lam); val cl = cos(lam)
+            sinSig = sqrt((cu2 * sl) * (cu2 * sl) + (cu1 * su2 - su1 * cu2 * cl) * (cu1 * su2 - su1 * cu2 * cl))
+            if (sinSig == 0.0) return 0.0
+            cosSig = su1 * su2 + cu1 * cu2 * cl
+            sig = atan2(sinSig, cosSig)
+            val sinAl = cu1 * cu2 * sl / sinSig
+            cos2Al = 1 - sinAl * sinAl
+            cos2Sm = if (cos2Al == 0.0) 0.0 else cosSig - 2 * su1 * su2 / cos2Al
+            val c = WGS_F / 16 * cos2Al * (4 + WGS_F * (4 - 3 * cos2Al))
+            val next = l + (1 - c) * WGS_F * sinAl * (sig + c * sinSig * (cos2Sm + c * cosSig * (-1 + 2 * cos2Sm * cos2Sm)))
+            val step = abs(next - lam)
+            lam = next
+            if (step < 1e-12) { settled = true; break }
+        }
+        if (!settled) return Stats.haversine(lat1, lon1, lat2, lon2)
+        val uSq = cos2Al * (WGS_A * WGS_A - WGS_B * WGS_B) / (WGS_B * WGS_B)
+        val a = 1 + uSq / 16384 * (4096 + uSq * (-768 + uSq * (320 - 175 * uSq)))
+        val b = uSq / 1024 * (256 + uSq * (-128 + uSq * (74 - 47 * uSq)))
+        val dSig = b * sinSig * (cos2Sm + b / 4 * (cosSig * (-1 + 2 * cos2Sm * cos2Sm) -
+            b / 6 * cos2Sm * (-3 + 4 * sinSig * sinSig) * (-3 + 4 * cos2Sm * cos2Sm)))
+        return WGS_B * a * (sig - dSig)
+    }
+
+    /** The point on the edge of a cylinder: [r] metres from its centre along [bearingDeg], measured on [earth]. */
+    fun edge(lat: Double, lon: Double, bearingDeg: Double, r: Double, earth: Earth = Earth.WGS84): DoubleArray {
+        var q = dest(lat, lon, bearingDeg, r)
+        if (earth == Earth.SPHERE || r <= 0.0) return q
+        var s = r
+        repeat(3) {
+            val d = wgs84(lat, lon, q[0], q[1])
+            if (d <= 0.0) return q
+            s *= r / d
+            q = dest(lat, lon, bearingDeg, s)
+        }
+        return q
+    }
     fun bearing(a: DoubleArray, b: DoubleArray) = WindEstimator.bearing(a[0], a[1], b[0], b[1])
 
     /** The point [distM] from ([lat], [lon]) along [bearingDeg] on the sphere. */
@@ -45,22 +102,22 @@ object TaskGeo {
     }
 
     /** Fraction along a→b of the point closest to [c] (distance along a short arc to a point has one minimum). */
-    fun closestFraction(a: DoubleArray, b: DoubleArray, c: DoubleArray): Double {
+    fun closestFraction(a: DoubleArray, b: DoubleArray, c: DoubleArray, earth: Earth = Earth.WGS84): Double {
         var lo = 0.0; var hi = 1.0
         repeat(60) {
             val m1 = lo + (hi - lo) / 3; val m2 = hi - (hi - lo) / 3
-            if (dist(along(a, b, m1), c) < dist(along(a, b, m2), c)) hi = m2 else lo = m1
+            if (dist(along(a, b, m1), c, earth) < dist(along(a, b, m2), c, earth)) hi = m2 else lo = m1
         }
         return (lo + hi) / 2
     }
 
     /** Fraction in [lo, hi] where the distance to [c] crosses [r], given one end inside and the other outside. */
-    fun crossing(a: DoubleArray, b: DoubleArray, c: DoubleArray, r: Double, lo0: Double, hi0: Double): Double {
+    fun crossing(a: DoubleArray, b: DoubleArray, c: DoubleArray, r: Double, lo0: Double, hi0: Double, earth: Earth = Earth.WGS84): Double {
         var lo = lo0; var hi = hi0
-        val loInside = dist(along(a, b, lo), c) <= r
+        val loInside = dist(along(a, b, lo), c, earth) <= r
         repeat(50) {
             val m = (lo + hi) / 2
-            if ((dist(along(a, b, m), c) <= r) == loInside) lo = m else hi = m
+            if ((dist(along(a, b, m), c, earth) <= r) == loInside) lo = m else hi = m
         }
         return (lo + hi) / 2
     }
@@ -76,7 +133,7 @@ object TaskGeo {
     /** The shortest path from [start] (or from the first cylinder when null) touching each cylinder in order. */
     class Route(val points: List<DoubleArray>, val distM: Double)
 
-    fun optimise(cyls: List<Cyl>, start: DoubleArray? = null): Route {
+    fun optimise(cyls: List<Cyl>, start: DoubleArray? = null, earth: Earth = Earth.WGS84): Route {
         if (cyls.isEmpty()) return Route(listOfNotNull(start), 0.0)
         val touch = cyls.map { doubleArrayOf(it.lat, it.lon) }.toMutableList()
         // Each touch point in turn moves to its best place between its neighbours, until nothing moves 5 cm.
@@ -85,43 +142,43 @@ object TaskGeo {
             for (i in cyls.indices) {
                 val prev = if (i == 0) start else touch[i - 1]
                 val next = touch.getOrNull(i + 1)
-                val p = place(cyls[i], prev, next) ?: continue
-                moved = maxOf(moved, dist(p, touch[i]))
+                val p = place(cyls[i], prev, next, earth) ?: continue
+                moved = maxOf(moved, dist(p, touch[i], earth))
                 touch[i] = p
             }
             if (moved < 0.05) break
         }
-        return finish(touch, start)
+        return finish(touch, start, earth)
     }
 
-    private fun finish(touch: List<DoubleArray>, start: DoubleArray?): Route {
+    private fun finish(touch: List<DoubleArray>, start: DoubleArray?, earth: Earth): Route {
         val all = listOfNotNull(start) + touch
         var d = 0.0
-        for (i in 1 until all.size) d += dist(all[i - 1], all[i])
+        for (i in 1 until all.size) d += dist(all[i - 1], all[i], earth)
         return Route(all, d)
     }
 
     /** Where on (or in) [c] the path between [prev] and [next] should touch it. */
-    private fun place(c: Cyl, prev: DoubleArray?, next: DoubleArray?): DoubleArray? {
+    private fun place(c: Cyl, prev: DoubleArray?, next: DoubleArray?, earth: Earth): DoubleArray? {
         val centre = doubleArrayOf(c.lat, c.lon)
         if (c.r <= 0.0) return centre
         if (prev == null && next == null) return centre
         if (prev == null || next == null) {
             val other = prev ?: next!!
-            val d = dist(other, centre)
+            val d = dist(other, centre, earth)
             if (d <= c.r && !c.edgeOnly) return other
-            if (d < 1e-6) return dest(c.lat, c.lon, 0.0, c.r)
-            return dest(c.lat, c.lon, bearing(centre, other), c.r)
+            if (d < 1e-6) return edge(c.lat, c.lon, 0.0, c.r, earth)
+            return edge(c.lat, c.lon, bearing(centre, other), c.r, earth)
         }
         if (!c.edgeOnly) {
-            val f = closestFraction(prev, next, centre)
+            val f = closestFraction(prev, next, centre, earth)
             val m = along(prev, next, f)
-            if (dist(m, centre) <= c.r) return m
-        } else if ((dist(prev, centre) <= c.r) != (dist(next, centre) <= c.r)) {
-            return along(prev, next, crossing(prev, next, centre, c.r, 0.0, 1.0))
+            if (dist(m, centre, earth) <= c.r) return m
+        } else if ((dist(prev, centre, earth) <= c.r) != (dist(next, centre, earth) <= c.r)) {
+            return along(prev, next, crossing(prev, next, centre, c.r, 0.0, 1.0, earth))
         }
         // Around the edge: a coarse look, then golden-section search near the best.
-        fun cost(th: Double): Double { val q = dest(c.lat, c.lon, th, c.r); return dist(prev, q) + dist(q, next) }
+        fun cost(th: Double): Double { val q = edge(c.lat, c.lon, th, c.r, earth); return dist(prev, q, earth) + dist(q, next, earth) }
         var best = 0.0; var bestCost = Double.MAX_VALUE
         var th = 0.0
         while (th < 360.0) { val k = cost(th); if (k < bestCost) { bestCost = k; best = th }; th += 5.0 }
@@ -133,18 +190,18 @@ object TaskGeo {
             if (f1 < f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = cost(x1) }
             else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = cost(x2) }
         }
-        return dest(c.lat, c.lon, (lo + hi) / 2, c.r)
+        return edge(c.lat, c.lon, (lo + hi) / 2, c.r, earth)
     }
 
     /** Optimised distance of the whole task. */
-    fun optimised(task: FlightTask): Route = optimise(cylinders(task))
+    fun optimised(task: FlightTask): Route = optimise(cylinders(task), null, task.earth)
 
     /** Distance through the turnpoint centres. */
     fun centreDistance(task: FlightTask): Double {
         var d = 0.0
         for (i in 1 until task.points.size) {
             val a = task.points[i - 1].place; val b = task.points[i].place
-            d += Stats.haversine(a.lat, a.lon, b.lat, b.lon)
+            d += dist(a.lat, a.lon, doubleArrayOf(b.lat, b.lon), task.earth)
         }
         return d
     }
@@ -159,6 +216,22 @@ object TaskGeo {
         val g = task.points.last(); val p = task.points[task.points.size - 2].place
         val b = WindEstimator.bearing(p.lat, p.lon, g.place.lat, g.place.lon)
         return dest(g.place.lat, g.place.lon, b - 90, g.radiusM) to dest(g.place.lat, g.place.lon, b + 90, g.radiusM)
+    }
+}
+
+/** Figures a racing pilot reads off a task. Pure code. */
+object RaceMaths {
+    /** Length of the speed section over the shortest route, m: from the start (or the first point flown to) to the end of speed. */
+    fun speedSectionM(task: FlightTask): Double? {
+        if (task.points.size < 2) return null
+        val from = task.sssIndex ?: task.firstNavIndex
+        val to = task.essIndex
+        if (to <= from) return null
+        val r = TaskGeo.optimised(task).points
+        if (r.size != task.points.size) return null
+        var d = 0.0
+        for (i in from + 1..to) d += TaskGeo.dist(r[i - 1], r[i], task.earth)
+        return d
     }
 }
 
@@ -206,6 +279,7 @@ sealed interface TaskEvent {
  */
 class TaskProgress(val task: FlightTask) {
     private val n = task.points.size
+    private val earth = task.earth
     private val tags = arrayOfNulls<Long>(n)
     var next: Int = 0
         private set
@@ -236,7 +310,7 @@ class TaskProgress(val task: FlightTask) {
 
     private fun centre(i: Int) = doubleArrayOf(task.points[i].place.lat, task.points[i].place.lon)
     private fun radius(i: Int) = task.points[i].radiusM
-    private fun inside(i: Int, p: DoubleArray) = TaskGeo.dist(p, centre(i)) <= radius(i)
+    private fun inside(i: Int, p: DoubleArray) = TaskGeo.dist(p, centre(i), earth) <= radius(i)
 
     fun add(t: Long, lat: Double, lon: Double): List<TaskEvent> {
         val out = ArrayList<TaskEvent>()
@@ -290,10 +364,10 @@ class TaskProgress(val task: FlightTask) {
     private fun touch(i: Int, a: DoubleArray, b: DoubleArray, from: Double, t: Long): Pair<Double, Long>? {
         val c = centre(i); val r = radius(i)
         val start = TaskGeo.along(a, b, from)
-        if (TaskGeo.dist(start, c) <= r) return from to timeAt(from, t)
-        val f = TaskGeo.closestFraction(start, b, c)
-        if (TaskGeo.dist(TaskGeo.along(start, b, f), c) > r) return null
-        val g = TaskGeo.crossing(start, b, c, r, 0.0, f)
+        if (TaskGeo.dist(start, c, earth) <= r) return from to timeAt(from, t)
+        val f = TaskGeo.closestFraction(start, b, c, earth)
+        if (TaskGeo.dist(TaskGeo.along(start, b, f), c, earth) > r) return null
+        val g = TaskGeo.crossing(start, b, c, r, 0.0, f, earth)
         val whole = from + (1 - from) * g
         return whole to timeAt(whole, t)
     }
@@ -303,25 +377,25 @@ class TaskProgress(val task: FlightTask) {
         val s = sss ?: return null
         val c = centre(s); val r = radius(s)
         val start = TaskGeo.along(a, b, from)
-        val inA = TaskGeo.dist(start, c) <= r
-        val inB = TaskGeo.dist(b, c) <= r
+        val inA = TaskGeo.dist(start, c, earth) <= r
+        val inB = TaskGeo.dist(b, c, earth) <= r
         val g: Double = if (task.startDir == StartDir.EXIT) {
             when {
-                inA && !inB -> TaskGeo.crossing(start, b, c, r, 0.0, 1.0)
+                inA && !inB -> TaskGeo.crossing(start, b, c, r, 0.0, 1.0, earth)
                 !inA && !inB -> {
-                    val f = TaskGeo.closestFraction(start, b, c)
-                    if (TaskGeo.dist(TaskGeo.along(start, b, f), c) > r) return null
-                    TaskGeo.crossing(start, b, c, r, f, 1.0)
+                    val f = TaskGeo.closestFraction(start, b, c, earth)
+                    if (TaskGeo.dist(TaskGeo.along(start, b, f), c, earth) > r) return null
+                    TaskGeo.crossing(start, b, c, r, f, 1.0, earth)
                 }
                 else -> return null
             }
         } else {
             when {
-                !inA && inB -> TaskGeo.crossing(start, b, c, r, 0.0, 1.0)
+                !inA && inB -> TaskGeo.crossing(start, b, c, r, 0.0, 1.0, earth)
                 !inA && !inB -> {
-                    val f = TaskGeo.closestFraction(start, b, c)
-                    if (TaskGeo.dist(TaskGeo.along(start, b, f), c) > r) return null
-                    TaskGeo.crossing(start, b, c, r, 0.0, f)
+                    val f = TaskGeo.closestFraction(start, b, c, earth)
+                    if (TaskGeo.dist(TaskGeo.along(start, b, f), c, earth) > r) return null
+                    TaskGeo.crossing(start, b, c, r, 0.0, f, earth)
                 }
                 else -> return null
             }
@@ -357,10 +431,10 @@ class TaskProgress(val task: FlightTask) {
         val gate = firstGate(t)
         val startTaken = startMs != null && sss != null
         val route = if (nx == null) TaskGeo.Route(listOf(here), 0.0)
-            else TaskGeo.optimise(TaskGeo.cylinders(task, nx, startTaken), here)
+            else TaskGeo.optimise(TaskGeo.cylinders(task, nx, startTaken), here, earth)
         val insideStart = sss != null && inside(sss, here)
         val toEdge = nx?.let { i ->
-            val d = TaskGeo.dist(here, centre(i))
+            val d = TaskGeo.dist(here, centre(i), earth)
             val isLine = i == task.goalIndex && line != null
             when {
                 isLine -> d
@@ -368,7 +442,7 @@ class TaskProgress(val task: FlightTask) {
                 else -> (d - radius(i)).coerceAtLeast(0.0)
             }
         }
-        val brg = route.points.getOrNull(1)?.let { if (TaskGeo.dist(here, it) > 1.0) TaskGeo.bearing(here, it) else null }
+        val brg = route.points.getOrNull(1)?.let { if (TaskGeo.dist(here, it, earth) > 1.0) TaskGeo.bearing(here, it) else null }
         return TaskStatus(
             task, nx, toEdge, brg, route.distM, route.points, tagged, startMs, essMs, goalMs,
             gateInMs = if (sss == null || gate == null) null else (gate - t).coerceAtLeast(0),

@@ -3191,3 +3191,44 @@ Garud looks at the forecast for {0} a few times a day and tells you once when it
 ✓ Telling you when it turns good · stop	✓ Te avisa cuando se ponga bueno · parar
 Tell me when it turns good	Avísame cuando se ponga bueno
 Wind from {0}: not onto this take-off (faces {1})	Viento del {0}: no entra de cara en este despegue (orientado al {1})
+start taken	start tomado
+early at the start	pronto en el start
+late at the start	tarde en el start
+to the start line	a la línea de start
+needs speed	falta velocidad
+to start on time	para salir a tiempo
+no estimate	sin estimación
+over end of speed	sobre el fin de velocidad
+short of end of speed	corto para el fin de velocidad
+of the speed section	de la sección de velocidad
+start {0}	start {0}
+until {0}	hasta {0}
+Start ±	Start ±
+Start spd	Vel. start
+ESS arr	Lleg. ESS
+Speed %	Velocidad %
+{0} point	{0} punto
+{0} points	{0} puntos
+Type the task code first: a few letters or digits.	Escribe primero el código de la manga: unas letras o cifras.
+Loading the task…	Cargando la manga…
+Task {0}	Manga {0}
+No task under that code. Codes are good for a month: check it with whoever set the task.	No hay manga con ese código. Los códigos valen un mes: compruébalo con quien puso la manga.
+The task could not be loaded. Check the signal and try again.	No se pudo cargar la manga. Comprueba la cobertura e inténtalo de nuevo.
+Sharing the task…	Compartiendo la manga…
+Task code: {0}. Others load it with this code for a month.	Código de la manga: {0}. Los demás la cargan con este código durante un mes.
+The task could not be shared. Check the signal and try again.	No se pudo compartir la manga. Comprueba la cobertura e inténtalo de nuevo.
+Task code	Código de la manga
+Load by code	Cargar por código
+Share by code	Compartir por código
+The code is good for a month. Only the task goes to XContest's task service, nothing about you.	El código vale un mes. Solo la manga va al servicio de mangas de XContest, nada sobre ti.
+Distances measured on	Distancias medidas sobre
+WGS84: how competitions are scored today. Leave it unless the briefing says otherwise.	WGS84: así se puntúan hoy las competiciones. Déjalo salvo que el briefing diga otra cosa.
+FAI sphere: the older rule. A large cylinder's edge can lie tens of metres from where WGS84 puts it.	Esfera FAI: la regla antigua. El borde de un cilindro grande puede quedar a decenas de metros de donde lo pone WGS84.
+Height needed over the goal, m (optional)	Altura exigida sobre el gol, m (opcional)
+Start: early or late	Start: pronto o tarde
+Speed needed to the start	Velocidad necesaria al start
+Height at end of speed	Altura al fin de velocidad
+Speed section flown	Sección de velocidad volada
+Task summary	Resumen de la manga
+WGS84	WGS84
+FAI sphere	Esfera FAI

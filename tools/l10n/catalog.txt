@@ -1565,6 +1565,18 @@ this thermal
 last thermal
 needs a pressure setting
 since take-off
+start taken
+early at the start
+late at the start
+to the start line
+needs speed
+to start on time
+no estimate
+over end of speed
+short of end of speed
+of the speed section
+start {0}
+until {0}
 from {0} at {1} {2}
 highest {0}
 lowest over the ground ahead
@@ -1597,6 +1609,12 @@ TP need
 Winds
 Side
 Speed
+Start ±
+Start spd
+ESS arr
+Speed %
+{0} point
+{0} points
 Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.
 You can watch {0} places. Take one out first.
 Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.
@@ -2724,6 +2742,14 @@ Map saved around the task.
 A task needs a take-off and at least one more point.
 Active: the Task page shows it in flight.
 No active task: the in-flight screen has three pages again.
+Type the task code first: a few letters or digits.
+Loading the task…
+Task {0}
+No task under that code. Codes are good for a month: check it with whoever set the task.
+The task could not be loaded. Check the signal and try again.
+Sharing the task…
+Task code: {0}. Others load it with this code for a month.
+The task could not be shared. Check the signal and try again.
 Add {0} waypoints?
 They all go into saved places and show on the Map page. Places with the same name are replaced.
 Add {0}
@@ -2753,10 +2779,17 @@ No saved places yet. Add some on the Goal screen or import a .cup file.
 Open a file
 Scan QR
 XCTrack tasks (.xctsk) and QR codes, and SeeYou waypoints (.cup), which go into saved places.
+Task code
+Load by code
+Share by code
+The code is good for a month. Only the task goes to XContest's task service, nothing about you.
 Race: the time runs from the last gate before you start.
 Elapsed time: the time runs from when you start.
 No start point yet: tap a turnpoint and make it the start for gates to count.
 Deadline, UTC (optional)
+Distances measured on
+WGS84: how competitions are scored today. Leave it unless the briefing says otherwise.
+FAI sphere: the older rule. A large cylinder's edge can lie tens of metres from where WGS84 puts it.
 Final glide margin
 The Task page's final glide is an estimate from your polar, the MacCready setting and the wind, 
 with this much height kept over the goal.
@@ -2765,6 +2798,7 @@ Save map for this task
 Saved tasks
 {0} points · 
 Start gates, UTC (e.g. 12:00, 12:15)
+Height needed over the goal, m (optional)
 Turnpoint
 Kapsowar
 Radius, m
@@ -3148,6 +3182,11 @@ Glide needed to turnpoint
 Wind by height
 Height graph
 Side view
+Start: early or late
+Speed needed to the start
+Height at end of speed
+Speed section flown
+Task summary
 My Garud flight pages. In Garud: Settings, Flight pages, Load a setup, then paste this whole message.\n
 Faster
 Slower
@@ -3172,6 +3211,8 @@ Cylinder
 Line
 Race
 Elapsed time
+WGS84
+FAI sphere
 Opens when circling
 Always on the Thermal page
 No full circle yet

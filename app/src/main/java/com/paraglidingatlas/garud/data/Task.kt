@@ -21,6 +21,8 @@ object TaskJson {
         put("goal", t.goal.name)
         t.deadlineUtc?.let { put("deadline", it) }
         put("startType", t.startType.name)
+        put("earth", t.earth.name)
+        if (t.finishAltM > 0) put("finishAlt", t.finishAltM)
         put("points", JSONArray().apply {
             t.points.forEach { p ->
                 put(JSONObject().put("name", p.place.name).put("lat", p.place.lat).put("lon", p.place.lon)
@@ -48,7 +50,10 @@ object TaskJson {
             startGatesUtc = g?.let { (0 until it.length()).map { i -> it.getString(i) } } ?: emptyList(),
             goal = GoalKind.entries.firstOrNull { it.name == o.optString("goal") } ?: GoalKind.CYLINDER,
             deadlineUtc = o.optString("deadline").takeIf { it.isNotEmpty() },
-            startType = StartType.entries.firstOrNull { it.name == o.optString("startType") } ?: StartType.RACE
+            startType = StartType.entries.firstOrNull { it.name == o.optString("startType") } ?: StartType.RACE,
+            // A task saved before the choice existed was measured on the sphere: it becomes WGS84, as competitions score.
+            earth = Earth.entries.firstOrNull { it.name == o.optString("earth") } ?: Earth.WGS84,
+            finishAltM = o.optDouble("finishAlt", 0.0).let { if (it.isFinite() && it > 0) it else 0.0 }
         ).normalised()
     }
 

@@ -77,7 +77,13 @@ enum class BoxValue(val id: String, val label: String) {
     TP_GLIDE("tpglide", tr("Glide needed to turnpoint")),
     WIND_HEIGHT("windalt", tr("Wind by height")),
     ALT_GRAPH("altgraph", tr("Height graph")),
-    SIDE_VIEW("side", tr("Side view"));
+    SIDE_VIEW("side", tr("Side view")),
+    // Racing boxes (1 Jan 2027, chat 31).
+    START_ARRIVAL("startarr", tr("Start: early or late")),
+    START_SPEED("startspeed", tr("Speed needed to the start")),
+    ESS_ARRIVAL("essarr", tr("Height at end of speed")),
+    SPEED_DONE("ssdone", tr("Speed section flown")),
+    TASK_SUMMARY("tasksum", tr("Task summary"));
 
     /** A drawn instrument, which wants room: added as a whole row, two rows high. */
     val drawn: Boolean get() = this == RING || this == SPEED_DIAL

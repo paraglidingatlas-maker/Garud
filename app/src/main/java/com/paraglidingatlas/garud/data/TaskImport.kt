@@ -81,7 +81,8 @@ object TaskImport {
         val goal = o.optJSONObject("goal")
         val goalKind = if (goal?.optString("type")?.uppercase() == "LINE") GoalKind.LINE else GoalKind.CYLINDER
         val deadline = goal?.optString("deadline")?.takeIf { it.isNotEmpty() }
-        return build(name ?: tr("Imported task"), pts, gates, oldDir, goalKind, deadline, type)
+        val earth = if (o.optString("earthModel").uppercase() == "FAI_SPHERE") Earth.SPHERE else Earth.WGS84
+        return build(name ?: tr("Imported task"), pts, gates, oldDir, goalKind, deadline, type, earth, finishAlt(goal?.optDouble("finishAltitude", 0.0)))
     }
 
     fun parseV2(o: JSONObject, name: String?, skipped: IntArray = IntArray(1)): FlightTask {
@@ -98,25 +99,63 @@ object TaskImport {
         // Version 2 has no take-off mark: an unmarked first point straight before the start is the take-off.
         if (pts.size >= 3 && pts[0].kind == TpKind.TURN && pts[1].kind == TpKind.SSS) pts[0] = pts[0].copy(kind = TpKind.TAKEOFF)
         val s = o.optJSONObject("s")
+        val type = if (s?.optInt("t", 1) == 2) StartType.ELAPSED else StartType.RACE
         val gates = s?.optJSONArray("g")?.let { strings(it) } ?: emptyList()
         val oldDir = when (s?.optInt("d", 0)) { 1 -> StartDir.ENTER; 2 -> StartDir.EXIT; else -> null }
         val g = o.optJSONObject("g")
         val goalKind = if (g?.optInt("t", 2) == 1) GoalKind.LINE else GoalKind.CYLINDER
         val deadline = g?.optString("d")?.takeIf { it.isNotEmpty() }
-        return build(name ?: tr("Scanned task"), pts, gates, oldDir, goalKind, deadline)
+        val earth = if (o.optInt("e", 0) == 1) Earth.SPHERE else Earth.WGS84
+        return build(name ?: tr("Scanned task"), pts, gates, oldDir, goalKind, deadline, type, earth, finishAlt(g?.optDouble("fa", 0.0)))
     }
 
     private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
 
+    private fun finishAlt(v: Double?) = v?.takeIf { it.isFinite() && it > 0 } ?: 0.0
+
     private fun build(name: String, pts: List<Turnpoint>, gates: List<String>, oldDir: StartDir?, goal: GoalKind, deadline: String?,
-                      type: StartType = StartType.RACE): FlightTask {
+                      type: StartType = StartType.RACE, earth: Earth = Earth.WGS84, finishAltM: Double = 0.0): FlightTask {
         val sss = pts.indexOfFirst { it.kind == TpKind.SSS }
         val takeoff = pts.firstOrNull()?.takeIf { it.kind == TpKind.TAKEOFF }
         val dir = if (sss >= 0 && takeoff != null) {
             val s = pts[sss]
-            if (Stats.haversine(takeoff.place.lat, takeoff.place.lon, s.place.lat, s.place.lon) <= s.radiusM) StartDir.EXIT else StartDir.ENTER
+            if (TaskGeo.dist(takeoff.place.lat, takeoff.place.lon, doubleArrayOf(s.place.lat, s.place.lon), earth) <= s.radiusM) StartDir.EXIT else StartDir.ENTER
         } else oldDir ?: StartDir.EXIT
-        return FlightTask(name, pts, dir, gates, goal, deadline, type).normalised()
+        return FlightTask(name, pts, dir, gates, goal, deadline, type, earth, finishAltM).normalised()
+    }
+
+    // ---------- Writing ----------
+
+    private fun utc(hhmm: String): String = (TaskTime.clean(hhmm) ?: hhmm).let { if (it.length == 5) "$it:00Z" else "${it}Z" }
+
+    /**
+     * The task as an `.xctsk` file (version 1), for XCTrack and the other apps that read it. The format wants one
+     * start and one end of speed: a task without them gets the first point to fly to as the start and the goal
+     * as the end of speed. A point with no known height is written as 0 m.
+     */
+    fun toXctsk(t: FlightTask): String {
+        val sss = t.sssIndex ?: t.firstNavIndex
+        val ess = t.essIndex
+        val o = JSONObject()
+        o.put("taskType", "CLASSIC").put("version", 1)
+        o.put("earthModel", if (t.earth == Earth.SPHERE) "FAI_SPHERE" else "WGS84")
+        o.put("turnpoints", JSONArray().apply {
+            t.points.forEachIndexed { i, p ->
+                val tp = JSONObject()
+                when { p.kind == TpKind.TAKEOFF -> tp.put("type", "TAKEOFF"); i == sss -> tp.put("type", "SSS"); i == ess && i != sss -> tp.put("type", "ESS") }
+                tp.put("radius", Math.round(p.radiusM.coerceAtLeast(1.0)))
+                tp.put("waypoint", JSONObject().put("name", p.place.name).put("lat", p.place.lat).put("lon", p.place.lon)
+                    .put("altSmoothed", if (p.place.alt.isFinite()) Math.round(p.place.alt) else 0))
+                put(tp)
+            }
+        })
+        o.put("sss", JSONObject().put("type", if (t.startType == StartType.ELAPSED) "ELAPSED-TIME" else "RACE")
+            .put("direction", t.startDir.name).put("timeGates", JSONArray().apply { t.startGatesUtc.forEach { put(utc(it)) } }))
+        o.put("goal", JSONObject().put("type", t.goal.name).apply {
+            t.deadlineUtc?.let { put("deadline", utc(it)) }
+            if (t.finishAltM > 0) put("finishAltitude", Math.round(t.finishAltM))
+        })
+        return o.toString()
     }
 
     // ---------- SeeYou .cup ----------

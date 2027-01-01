@@ -33,7 +33,9 @@ data class TaskLive(
     /** False when the goal came without a height: no final glide is worked out. */
     val goalHeightKnown: Boolean = true,
     /** Build 2: metres of the optimised route still to fly when the start was taken, for the task speed; null before. */
-    val startLeftM: Double? = null
+    val startLeftM: Double? = null,
+    /** The start gates and the deadline as clock times of this flight, epoch ms. */
+    val gatesMs: List<Long> = emptyList(), val deadlineMs: Long? = null
 )
 
 /**
@@ -92,7 +94,8 @@ object TaskWatch {
                     }
                     if (status.startMs == null) startLeft = null else if (startLeft == null) startLeft = status.leftM
                     _state.value = TaskLive(status, glide, hasWind = st.wind != null,
-                        goalHeightKnown = task.points.last().place.alt.isFinite(), startLeftM = startLeft)
+                        goalHeightKnown = task.points.last().place.alt.isFinite(), startLeftM = startLeft,
+                        gatesMs = progress.gatesMs, deadlineMs = progress.deadlineMs)
                 } catch (_: Exception) {
                     // Never let the task disturb a recording.
                 }
@@ -116,7 +119,8 @@ object TaskWatch {
         val mc = StfMaths.mcFor(p.mcSetting, st.lastThermalClimb)
         // GPS height is above the ellipsoid, the goal's above sea level: the same correction as height above ground.
         val msl = if (st.altMsl) st.altM else st.altM - (geoidOffset(ctx, st.lat, st.lon, st.altM) ?: 0.0) // Wave 6, 6.4
-        return FinalGlide.compute(st.lat, st.lon, msl, s.route.drop(1), goalAlt,
+        // An elevated goal: the height the task asks for over the goal point is part of what must be reached.
+        return FinalGlide.compute(st.lat, st.lon, msl, s.route.drop(1), goalAlt + task.finishAltM,
             p.finalGlideMarginM, p.polar(), mc, st.wind)
     }
 

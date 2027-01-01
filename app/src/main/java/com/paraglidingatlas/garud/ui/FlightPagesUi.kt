@@ -62,6 +62,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
+import com.paraglidingatlas.garud.l10n.trn
 
 // Wave 6, 6.3: the Vario page, the custom pages of boxes, and the page tabs.
 
@@ -109,6 +110,20 @@ class BoxInputs(
     val inGoal: Boolean = false,
     /** Metres along the optimised route to the end of the speed section; null once reached or without a task. */
     val essDistM: Double? = null,
+    /** Racing boxes. Seconds in hand at the start line at the present speed: positive early, negative late; null when it does not apply. */
+    val startMarginS: Long? = null,
+    /** Seconds to the edge of the start cylinder at the present speed, once the start is open. */
+    val startEdgeS: Long? = null,
+    /** Ground speed that reaches the start line as the gate opens, m/s. */
+    val startSpeedMs: Double? = null,
+    /** True while the start is still to be taken. */
+    val beforeStart: Boolean = false,
+    /** Height over the end of speed point on arrival, m; null when it cannot be worked out. */
+    val essArrivalM: Double? = null,
+    /** Part of the speed section flown, 0 to 1; null without a task. */
+    val speedDone: Double? = null,
+    val taskName: String? = null, val taskDistM: Double? = null, val taskPoints: Int = 0,
+    val taskStartMs: Long? = null, val taskDeadlineMs: Long? = null,
     val taskLeftM: Double? = null,
     /** Glide over the ground needed to reach goal height plus the margin; null without height to use or a goal height. */
     val goalNeeded: Double? = null,
@@ -157,6 +172,9 @@ class BoxInputs(
             battery = BatteryNow(64, false, 4.2), altimeter = tr("Auto"),
             backName = "take-off", backDistM = 2_400.0, backReach = Glide.Reach.EASY,
             hasTask = true, gateInMs = 0, sinceStartS = 2_715, essDistM = 14_200.0, taskLeftM = 18_700.0, goalNeeded = 9.6,
+            startMarginS = 20, startSpeedMs = 9.4, beforeStart = true, essArrivalM = 180.0, speedDone = 0.42,
+            taskName = tr("Sample task"), taskDistM = 62_300.0, taskPoints = 4, taskStartMs = 1_766_500_200_000 - 2_715_000,
+            taskDeadlineMs = 1_766_500_200_000 + 14_400_000,
             taskSpeedMs = 8.6, lastThermal = 2.3, airspaceName = tr("Sample airspace"), airspaceDistM = 3_400.0,
             trackDeg = 20.0, takeoffBrg = 200.0, goalBrg = 60.0, flying = true, stfKmh = 42.0,
             sunsetMs = 1_766_500_200_000 + 7_800_000,
@@ -274,6 +292,37 @@ fun boxText(v: BoxValue, i: BoxInputs, u: Units): BoxText {
         BoxValue.TP_GLIDE -> BoxText(i.tpNeeded?.let { String.format(Locale.US, "%.1f", it) } ?: NONE, ": 1",
             when { i.nextTpName == null -> tr("no task"); i.tpNeeded == null -> tr("no height to use"); i.tpNeeded > Glide.BEST -> tr("out of glide"); else -> i.nextTpName },
             when { i.tpNeeded == null -> BoxTone.MUTED; i.tpNeeded > Glide.BEST -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        // Racing boxes.
+        BoxValue.START_ARRIVAL -> when {
+            !i.hasTask -> BoxText(NONE, "", tr("no task"), BoxTone.MUTED)
+            !i.beforeStart -> BoxText(NONE, "", tr("start taken"), BoxTone.MUTED)
+            i.startMarginS != null -> BoxText((if (i.startMarginS >= 0) "+" else "−") + countdown(abs(i.startMarginS) * 1000), "",
+                if (i.startMarginS >= 0) tr("early at the start") else tr("late at the start"),
+                if (i.startMarginS >= 0) BoxTone.LIFT else BoxTone.WARN)
+            i.startEdgeS != null -> BoxText(countdown(i.startEdgeS * 1000), "", tr("to the start line"), BoxTone.LIFT)
+            else -> BoxText(NONE, "", tr("needs speed"), BoxTone.MUTED)
+        }
+        BoxValue.START_SPEED -> when {
+            !i.hasTask -> BoxText(NONE, u.speed, tr("no task"), BoxTone.MUTED)
+            !i.beforeStart -> BoxText(NONE, u.speed, tr("start taken"), BoxTone.MUTED)
+            i.startSpeedMs != null -> BoxText(u.speed(i.startSpeedMs), u.speed, tr("to start on time"),
+                if (i.startSpeedMs > 18.0) BoxTone.WARN else BoxTone.NORMAL)
+            else -> BoxText(tr("Open"), "", tr("start is open"), BoxTone.LIFT)
+        }
+        BoxValue.ESS_ARRIVAL -> BoxText(i.essArrivalM?.let { signed(it) } ?: NONE, u.alt,
+            when { !i.hasTask -> tr("no task"); i.essDistM == null -> tr("speed section done"); i.essArrivalM == null -> tr("no estimate")
+                i.essArrivalM >= 0 -> tr("over end of speed"); else -> tr("short of end of speed") },
+            when { i.essArrivalM == null -> BoxTone.MUTED; i.essArrivalM < 0 -> BoxTone.WARN; else -> BoxTone.NORMAL })
+        BoxValue.SPEED_DONE -> BoxText(i.speedDone?.let { (it * 100).roundToInt().toString() } ?: NONE, "%",
+            when { !i.hasTask -> tr("no task"); i.beforeStart -> tr("after the start"); else -> tr("of the speed section") },
+            if (i.speedDone == null || i.beforeStart) BoxTone.MUTED else BoxTone.NORMAL)
+        BoxValue.TASK_SUMMARY -> if (i.taskName == null) BoxText(NONE, u.dist, tr("no task"), BoxTone.MUTED) else {
+            val hm = SimpleDateFormat("HH:mm", com.paraglidingatlas.garud.data.Lang.locale)
+            BoxText(i.taskDistM?.let { u.dist(it) } ?: NONE, u.dist, listOfNotNull(i.taskName,
+                trn(i.taskPoints, "{0} point", "{0} points", i.taskPoints),
+                i.taskStartMs?.let { tr("start {0}", hm.format(Date(it))) },
+                i.taskDeadlineMs?.let { tr("until {0}", hm.format(Date(it))) }).joinToString(" · "))
+        }
         // The small drawings: this is what a screen reader hears.
         BoxValue.WIND_HEIGHT -> i.tally.winds.firstOrNull()?.let {
             BoxText(u.speed(it.speed), u.speed, tr("from {0} at {1} {2}", compass(it.fromDeg), u.alt(it.floorM.toDouble()), u.alt))
@@ -337,13 +386,33 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
     // Build 2: the competition boxes.
     val taskOf = status?.task
     val essDist = if (status != null && next != null && status.essMs == null && next <= taskOf!!.essIndex)
-        routeTo(status.route, taskOf.essIndex - next + 1) else null
+        routeTo(status.route, taskOf.essIndex - next + 1, taskOf.earth) else null
     val sinceStart = status?.startMs?.let { ((live.fixMs.takeIf { t -> t > 0 } ?: System.currentTimeMillis()) - it) / 1000 }
     val endMs = status?.essMs
     val taskSpeed = if (status?.startMs != null && task?.startLeftM != null) {
         val secs = ((endMs ?: live.fixMs) - status.startMs!!) / 1000.0
         if (secs >= 20) ((task.startLeftM - status.leftM) / secs).coerceAtLeast(0.0) else null
     } else null
+    // Racing boxes. The start: time to the line at the 30 s ground speed against the time to the gate.
+    val beforeStart = status != null && taskOf!!.sssIndex != null && status.startMs == null && next == taskOf.sssIndex
+    val speedNow = t.speed30.takeIf { it.size >= 5 }?.average()?.takeIf { it > 1.5 }
+    val edgeS = if (beforeStart && speedNow != null) status!!.toEdgeM?.let { (it / speedNow).toLong() } else null
+    val gateS = if (beforeStart) status!!.gateInMs?.takeIf { it > 0 }?.let { it / 1000 } else null
+    val startSpeed = if (gateS != null && gateS >= 5) status!!.toEdgeM?.let { it / gateS } else null
+    // The speed section: its length over the shortest route, fixed for the task.
+    val speedLen = remember(taskOf) { taskOf?.let { com.paraglidingatlas.garud.data.RaceMaths.speedSectionM(it) } }
+    val speedDone = when {
+        status == null || speedLen == null || speedLen <= 0 -> null
+        status.essMs != null -> 1.0
+        status.startMs == null || essDist == null -> 0.0
+        else -> (1 - essDist / speedLen).coerceIn(0.0, 1.0)
+    }
+    val essPlace = taskOf?.points?.getOrNull(taskOf.essIndex)?.place
+    val essArrival = if (status != null && next != null && essDist != null && essPlace != null && essPlace.alt.isFinite() && live.hasFix)
+        com.paraglidingatlas.garud.data.FinalGlide.compute(live.lat, live.lon, live.altM, status.route.drop(1).take(taskOf!!.essIndex - next + 1),
+            essPlace.alt, 0.0, stf.polar, StfMaths.mcFor(stf.mcSetting, stf.lastThermalClimb), live.wind).arrivalM
+    else null
+    val taskDist = remember(taskOf) { taskOf?.takeIf { it.points.size >= 2 }?.let { com.paraglidingatlas.garud.data.TaskGeo.optimised(it).distM } }
     val allSpaces by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
     // Step 5: airspaces switched off for today are left out of the side view.
     val airOffPref = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.airspaceOff
@@ -403,6 +472,11 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         backName = if (l.goal != null) nav.goal?.name else "take-off",
         backDistM = (l.goal ?: l.home)?.distM, backReach = (l.goal ?: l.home)?.reach,
         hasTask = status != null, gateInMs = status?.gateInMs, sinceStartS = sinceStart, inGoal = status?.madeGoal == true,
+        startMarginS = if (edgeS != null && gateS != null) gateS - edgeS else null,
+        startEdgeS = if (gateS == null) edgeS else null, startSpeedMs = startSpeed, beforeStart = beforeStart,
+        essArrivalM = essArrival, speedDone = speedDone,
+        taskName = taskOf?.name, taskDistM = taskDist, taskPoints = taskOf?.navCount ?: 0,
+        taskStartMs = task?.gatesMs?.firstOrNull(), taskDeadlineMs = task?.deadlineMs,
         essDistM = essDist, taskLeftM = status?.leftM?.takeIf { next != null }, goalNeeded = task?.glide?.needed,
         taskSpeedMs = taskSpeed, lastThermal = live.lastThermalClimb,
         airspaceName = nearest?.first, airspaceDistM = nearest?.second,
@@ -419,10 +493,10 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
 }
 
 /** Metres along [route] (which starts at the glider) over its first [legs] legs. Plain Kotlin so it can be tested. */
-fun routeTo(route: List<DoubleArray>, legs: Int): Double? {
+fun routeTo(route: List<DoubleArray>, legs: Int, earth: com.paraglidingatlas.garud.data.Earth = com.paraglidingatlas.garud.data.Earth.WGS84): Double? {
     if (legs < 1 || route.size < legs + 1) return null
     var d = 0.0
-    for (k in 1..legs) d += com.paraglidingatlas.garud.data.TaskGeo.dist(route[k - 1], route[k])
+    for (k in 1..legs) d += com.paraglidingatlas.garud.data.TaskGeo.dist(route[k - 1], route[k], earth)
     return d
 }
 
@@ -721,6 +795,11 @@ internal object BoxSizing {
         BoxValue.ALT_GRAPH -> tr("Height")
         BoxValue.SIDE_VIEW -> tr("Side")
         BoxValue.SPEED_DIAL -> tr("Speed")
+        BoxValue.START_ARRIVAL -> tr("Start ±")
+        BoxValue.START_SPEED -> tr("Start spd")
+        BoxValue.ESS_ARRIVAL -> tr("ESS arr")
+        BoxValue.SPEED_DONE -> tr("Speed %")
+        BoxValue.TASK_SUMMARY -> tr("Task")
         else -> v.label
     }
 

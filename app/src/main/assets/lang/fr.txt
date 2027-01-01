@@ -3163,3 +3163,44 @@ Garud looks at the forecast for {0} a few times a day and tells you once when it
 ✓ Telling you when it turns good · stop	✓ Te prévient quand ça devient bon · arrêter
 Tell me when it turns good	Préviens-moi quand ça devient bon
 Wind from {0}: not onto this take-off (faces {1})	Vent de {0} : pas de face sur ce décollage (orienté {1})
+start taken	start pris
+early at the start	en avance au start
+late at the start	en retard au start
+to the start line	jusqu'à la ligne de start
+needs speed	il faut de la vitesse
+to start on time	pour partir à l'heure
+no estimate	pas d'estimation
+over end of speed	au-dessus de la fin de vitesse
+short of end of speed	trop bas pour la fin de vitesse
+of the speed section	de la section de vitesse
+start {0}	start {0}
+until {0}	jusqu'à {0}
+Start ±	Start ±
+Start spd	Vit. start
+ESS arr	Arr. ESS
+Speed %	Vitesse %
+{0} point	{0} point
+{0} points	{0} points
+Type the task code first: a few letters or digits.	Saisis d'abord le code de la manche : quelques lettres ou chiffres.
+Loading the task…	Chargement de la manche…
+Task {0}	Manche {0}
+No task under that code. Codes are good for a month: check it with whoever set the task.	Aucune manche sous ce code. Les codes valent un mois : vérifie auprès de celui qui a posé la manche.
+The task could not be loaded. Check the signal and try again.	La manche n'a pas pu être chargée. Vérifie le réseau et réessaie.
+Sharing the task…	Partage de la manche…
+Task code: {0}. Others load it with this code for a month.	Code de la manche : {0}. Les autres la chargent avec ce code pendant un mois.
+The task could not be shared. Check the signal and try again.	La manche n'a pas pu être partagée. Vérifie le réseau et réessaie.
+Task code	Code de la manche
+Load by code	Charger par code
+Share by code	Partager par code
+The code is good for a month. Only the task goes to XContest's task service, nothing about you.	Le code vaut un mois. Seule la manche part vers le service de manches de XContest, rien sur toi.
+Distances measured on	Distances mesurées sur
+WGS84: how competitions are scored today. Leave it unless the briefing says otherwise.	WGS84 : c'est ainsi que les compétitions sont notées aujourd'hui. Laisse ainsi, sauf si le briefing dit autre chose.
+FAI sphere: the older rule. A large cylinder's edge can lie tens of metres from where WGS84 puts it.	Sphère FAI : l'ancienne règle. Le bord d'un grand cylindre peut se trouver à des dizaines de mètres de celui de WGS84.
+Height needed over the goal, m (optional)	Hauteur exigée au-dessus du but, m (facultatif)
+Start: early or late	Start : en avance ou en retard
+Speed needed to the start	Vitesse nécessaire jusqu'au start
+Height at end of speed	Hauteur à la fin de vitesse
+Speed section flown	Section de vitesse parcourue
+Task summary	Résumé de la manche
+WGS84	WGS84
+FAI sphere	Sphère FAI

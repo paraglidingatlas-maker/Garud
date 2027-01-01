@@ -48,7 +48,9 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.paraglidingatlas.garud.data.Coords
 import com.paraglidingatlas.garud.data.FlightTask
+import com.paraglidingatlas.garud.data.Earth
 import com.paraglidingatlas.garud.data.GoalKind
+import com.paraglidingatlas.garud.data.TaskCloud
 import com.paraglidingatlas.garud.data.Place
 import com.paraglidingatlas.garud.data.Places
 import com.paraglidingatlas.garud.data.Prefs
@@ -216,7 +218,33 @@ fun TaskScreen(onBack: () -> Unit) {
         onOpenSaved = { draft = it; notice = null },
         onDeleteSaved = { TaskStore.delete(context, it) },
         onMargin = { m -> Settings.update(context) { it.copy(finalGlideMarginM = m) } },
-        onSaveMap = ::saveMap
+        onSaveMap = ::saveMap,
+        onLoadCode = { typed ->
+            val code = TaskCloud.cleanCode(typed)
+            if (code == null) notice = tr("Type the task code first: a few letters or digits.")
+            else {
+                notice = tr("Loading the task…")
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { TaskCloud.load(code) }) {
+                        is TaskCloud.Loaded.Ok -> applyImport(withContext(Dispatchers.Default) { readImport(r.text, tr("Task {0}", code), false) })
+                        TaskCloud.Loaded.NotFound -> notice = tr("No task under that code. Codes are good for a month: check it with whoever set the task.")
+                        TaskCloud.Loaded.Failed -> notice = tr("The task could not be loaded. Check the signal and try again.")
+                    }
+                }
+            }
+        },
+        onShareCode = {
+            if (!draft.usable) notice = tr("A task needs a take-off and at least one more point.")
+            else {
+                val t = draft
+                notice = tr("Sharing the task…")
+                scope.launch {
+                    val code = withContext(Dispatchers.IO) { TaskCloud.save(TaskImport.toXctsk(t)) }
+                    notice = if (code != null) tr("Task code: {0}. Others load it with this code for a month.", code.uppercase())
+                        else tr("The task could not be shared. Check the signal and try again.")
+                }
+            }
+        }
     )
 
     editing?.let { i ->
@@ -299,7 +327,8 @@ fun TaskContent(
     onBack: () -> Unit, onChange: (FlightTask) -> Unit, onEdit: (Int) -> Unit, onTogglePick: () -> Unit, onPickPlace: (Place) -> Unit,
     onMapPick: () -> Unit, onImport: () -> Unit, onScan: () -> Unit, onMakeActive: () -> Unit, onSave: () -> Unit,
     onClearActive: () -> Unit, onNew: () -> Unit, onOpenSaved: (FlightTask) -> Unit, onDeleteSaved: (FlightTask) -> Unit,
-    onMargin: (Double) -> Unit, onSaveMap: () -> Unit
+    onMargin: (Double) -> Unit, onSaveMap: () -> Unit,
+    onLoadCode: (String) -> Unit = {}, onShareCode: () -> Unit = {}
 ) {
     val c = LocalBento.current
     val u = LocalUnits.current
@@ -405,6 +434,16 @@ fun TaskContent(
             Box(Modifier.weight(1f)) { WidePill(tr("Scan QR"), onScan) }
         }
         Body(tr("XCTrack tasks (.xctsk) and QR codes, and SeeYou waypoints (.cup), which go into saved places."), c.mu, 13.sp)
+        // A task by its code: the one a meet director reads out, as XCTrack shares tasks.
+        var code by remember { mutableStateOf("") }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.weight(1f)) { BentoField(tr("Task code"), code, { code = it }, "baba") }
+            Box(Modifier.weight(1f)) { WidePill(tr("Load by code"), { onLoadCode(code) }) }
+        }
+        if (draft.points.size >= 2) {
+            WidePill(tr("Share by code"), onShareCode)
+            Body(tr("The code is good for a month. Only the task goes to XContest's task service, nothing about you."), c.mu, 13.sp)
+        }
 
         // Start and goal.
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
@@ -428,6 +467,13 @@ fun TaskContent(
                     GoalKind.entries.forEach { g -> Choice(g.label, draft.goal == g) { onChange(draft.copy(goal = g)) } }
                 }
                 TimeField(tr("Deadline, UTC (optional)"), draft.deadlineUtc ?: "") { onChange(draft.copy(deadlineUtc = it.ifBlank { null })) }
+                FinishHeightField(draft.finishAltM) { onChange(draft.copy(finishAltM = it)) }
+                Kicker(tr("Distances measured on"))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Earth.entries.forEach { e -> Choice(e.label, draft.earth == e) { onChange(draft.copy(earth = e)) } }
+                }
+                Body(if (draft.earth == Earth.WGS84) tr("WGS84: how competitions are scored today. Leave it unless the briefing says otherwise.")
+                    else tr("FAI sphere: the older rule. A large cylinder's edge can lie tens of metres from where WGS84 puts it."), c.mu, 13.sp)
             }
         }
 
@@ -512,6 +558,18 @@ private fun GatesField(gates: List<String>, onChange: (List<String>) -> Unit) {
         val p = t.split(',', ' ', ';').filter { it.isNotBlank() }
         if (p.all { TaskTime.clean(it) != null }) onChange(p.mapNotNull { TaskTime.clean(it) })
     }, "12:00", onTile = true, error = !ok)
+}
+
+/** Height needed in goal over the goal point, m; empty or 0 for none. */
+@Composable
+private fun FinishHeightField(value: Double, onChange: (Double) -> Unit) {
+    var text by remember(value) { mutableStateOf(if (value > 0) value.roundToInt().toString() else "") }
+    val v = text.trim().toIntOrNull()
+    val ok = text.isBlank() || (v != null && v in 0..3000)
+    BentoField(tr("Height needed over the goal, m (optional)"), text, { t ->
+        text = t
+        if (t.isBlank()) onChange(0.0) else t.trim().toIntOrNull()?.takeIf { it in 0..3000 }?.let { onChange(it.toDouble()) }
+    }, "0", onTile = true, error = !ok)
 }
 
 @Composable

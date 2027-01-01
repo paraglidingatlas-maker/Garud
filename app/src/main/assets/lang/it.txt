@@ -3169,3 +3169,44 @@ Garud looks at the forecast for {0} a few times a day and tells you once when it
 ✓ Telling you when it turns good · stop	✓ Ti avvisa quando diventa buono · ferma
 Tell me when it turns good	Avvisami quando diventa buono
 Wind from {0}: not onto this take-off (faces {1})	Vento da {0}: non frontale su questo decollo (esposto a {1})
+start taken	start preso
+early at the start	in anticipo allo start
+late at the start	in ritardo allo start
+to the start line	alla linea di start
+needs speed	serve velocità
+to start on time	per partire in orario
+no estimate	nessuna stima
+over end of speed	sopra fine velocità
+short of end of speed	corto per fine velocità
+of the speed section	della sezione di velocità
+start {0}	start {0}
+until {0}	fino alle {0}
+Start ±	Start ±
+Start spd	Vel. start
+ESS arr	Arr. ESS
+Speed %	Velocità %
+{0} point	{0} punto
+{0} points	{0} punti
+Type the task code first: a few letters or digits.	Scrivi prima il codice della task: poche lettere o cifre.
+Loading the task…	Carico la task…
+Task {0}	Task {0}
+No task under that code. Codes are good for a month: check it with whoever set the task.	Nessuna task con quel codice. I codici valgono un mese: chiedi a chi ha fatto la task.
+The task could not be loaded. Check the signal and try again.	Non è stato possibile caricare la task. Controlla il segnale e riprova.
+Sharing the task…	Condivido la task…
+Task code: {0}. Others load it with this code for a month.	Codice della task: {0}. Gli altri la caricano con questo codice per un mese.
+The task could not be shared. Check the signal and try again.	Non è stato possibile condividere la task. Controlla il segnale e riprova.
+Task code	Codice della task
+Load by code	Carica con codice
+Share by code	Condividi con codice
+The code is good for a month. Only the task goes to XContest's task service, nothing about you.	Il codice vale un mese. Solo la task va al servizio task di XContest, niente su di te.
+Distances measured on	Distanze misurate su
+WGS84: how competitions are scored today. Leave it unless the briefing says otherwise.	WGS84: così si calcolano oggi le gare. Lascialo, a meno che il briefing dica altro.
+FAI sphere: the older rule. A large cylinder's edge can lie tens of metres from where WGS84 puts it.	Sfera FAI: la regola vecchia. Il bordo di un cilindro grande può stare a decine di metri da dove lo mette WGS84.
+Height needed over the goal, m (optional)	Quota richiesta sopra il goal, m (facoltativa)
+Start: early or late	Start: in anticipo o in ritardo
+Speed needed to the start	Velocità necessaria allo start
+Height at end of speed	Quota a fine velocità
+Speed section flown	Sezione di velocità volata
+Task summary	Riepilogo della task
+WGS84	WGS84
+FAI sphere	Sfera FAI

@@ -13,6 +13,12 @@ enum class GoalKind(val label: String) { CYLINDER(tr("Cylinder")), LINE(tr("Line
 /** How the speed section is timed: a race runs from the last gate before the start crossing, elapsed time from the crossing. */
 enum class StartType(val label: String) { RACE(tr("Race")), ELAPSED(tr("Elapsed time")) }
 
+/**
+ * How distances and cylinders are measured. Competitions are scored on the WGS84 ellipsoid today; the FAI sphere
+ * (radius 6,371 km) is the older rule. They differ by up to 0.3 %, which is 60 m on a 20 km cylinder.
+ */
+enum class Earth(val label: String) { WGS84(tr("WGS84")), SPHERE(tr("FAI sphere")) }
+
 /** Smallest cylinder radius kept for points other than take-off, m: a smaller one is never reliably reached. */
 const val MIN_TP_RADIUS_M = 50.0
 
@@ -27,7 +33,10 @@ data class FlightTask(
     val name: String, val points: List<Turnpoint>,
     val startDir: StartDir = StartDir.EXIT, val startGatesUtc: List<String> = emptyList(), // "12:00"
     val goal: GoalKind = GoalKind.CYLINDER, val deadlineUtc: String? = null,
-    val startType: StartType = StartType.RACE
+    val startType: StartType = StartType.RACE,
+    val earth: Earth = Earth.WGS84,
+    /** Height needed in goal above the goal point's own height, m ("elevated goal"); 0 for none. */
+    val finishAltM: Double = 0.0
 ) {
     /** Index of the start, or null when the task has none (then the clock runs from the first turnpoint). */
     val sssIndex: Int? get() = points.indexOfFirst { it.kind == TpKind.SSS }.takeIf { it >= 0 }

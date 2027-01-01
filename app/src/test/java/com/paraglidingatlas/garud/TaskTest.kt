@@ -1,5 +1,6 @@
 package com.paraglidingatlas.garud
 
+import com.paraglidingatlas.garud.data.Earth
 import com.paraglidingatlas.garud.data.FinalGlide
 import com.paraglidingatlas.garud.data.FlightTask
 import com.paraglidingatlas.garud.data.Glide
@@ -42,7 +43,7 @@ class TaskTest {
 
     @Test fun straightLineThroughThreeCylinders() {
         // Along the equator: take-off, a 1 km cylinder on the line, a 400 m goal cylinder.
-        val t = FlightTask("Line", listOf(tp("A", 0.0, 0.0, 400.0, TpKind.TAKEOFF), tp("B", 0.0, 0.1, 1000.0), tp("C", 0.0, 0.2, 400.0, TpKind.GOAL)))
+        val t = FlightTask("Line", listOf(tp("A", 0.0, 0.0, 400.0, TpKind.TAKEOFF), tp("B", 0.0, 0.1, 1000.0), tp("C", 0.0, 0.2, 400.0, TpKind.GOAL)), earth = Earth.SPHERE)
         val d = TaskGeo.optimised(t).distM
         assertEquals(hav(0.0, 0.0, 0.0, 0.2) - 400.0, d, 1.0)
         assertEquals(hav(0.0, 0.0, 0.0, 0.2), TaskGeo.centreDistance(t), 0.01)
@@ -52,7 +53,7 @@ class TaskTest {
         // Symmetric about the corner's meridian, so the best touch point is due south of the corner.
         val r = 2000.0
         val t = FlightTask("Dog-leg", listOf(tp("A", 0.0, 0.0, 400.0, TpKind.TAKEOFF), tp("B", 0.09, 0.09, r), tp("C", 0.0, 0.18, 200.0, TpKind.GOAL)),
-            goal = GoalKind.LINE)
+            goal = GoalKind.LINE, earth = Earth.SPHERE)
         val p = TaskGeo.dest(0.09, 0.09, 180.0, r)
         val expected = hav(0.0, 0.0, p[0], p[1]) + hav(p[0], p[1], 0.0, 0.18)
         assertEquals(expected, TaskGeo.optimised(t).distM, 1.0)
@@ -66,7 +67,7 @@ class TaskTest {
         val dC = hav(0.0, 0.0, 0.0, 0.1)
         val t = FlightTask("Nested", listOf(
             tp("TO", 0.0, 0.0, 400.0, TpKind.TAKEOFF), tp("SSS", 0.0, 0.0, 5000.0, TpKind.SSS),
-            tp("B", 0.0, 0.02, 400.0), tp("Goal", 0.0, 0.1, 0.0, TpKind.GOAL)), startDir = StartDir.EXIT)
+            tp("B", 0.0, 0.02, 400.0), tp("Goal", 0.0, 0.1, 0.0, TpKind.GOAL)), startDir = StartDir.EXIT, earth = Earth.SPHERE)
         val expected = 5000.0 + (5000.0 - dB - 400.0) + (dC - dB - 400.0)
         assertEquals(expected, TaskGeo.optimised(t).distM, 2.0)
     }
