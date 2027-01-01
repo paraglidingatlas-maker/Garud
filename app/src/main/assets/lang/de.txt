@@ -3069,3 +3069,7 @@ Soft	Weich
 Sharp	Scharf
 Near a thermal	Nahe an einem Bart
 Two quiet ticks a second when you glide through rising air	Zwei leise Ticks pro Sekunde, wenn du durch steigende Luft gleitest
+Circling opens Thermal, the glide goes back, the start opens Task	Kreisen öffnet Thermik, im Gleiten geht es zurück, der Start öffnet Aufgabe
+Dim the screen on a glide	Bildschirm im Gleiten dimmen
+Half brightness after a minute of gliding, full again when you circle	Halbe Helligkeit nach einer Minute Gleiten, wieder voll, wenn du kreist
+Off: the brightness stays as it is	Aus: die Helligkeit bleibt, wie sie ist

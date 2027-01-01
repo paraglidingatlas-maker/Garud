@@ -75,7 +75,9 @@ data class LiveState(
     /** The QNH the height amounts to, hPa, for flight levels; null without a barometer. */
     val qnhHpa: Double? = null,
     /** Step 3: the highest point, this thermal's gain, the wind by height and the recent heights, for the boxes. */
-    val tally: com.paraglidingatlas.garud.data.TallyNow = com.paraglidingatlas.garud.data.TallyNow.NONE
+    val tally: com.paraglidingatlas.garud.data.TallyNow = com.paraglidingatlas.garud.data.TallyNow.NONE,
+    /** Step 4: the last thermals left, for the map. */
+    val thermals: List<com.paraglidingatlas.garud.data.ThermalSpot> = emptyList()
 ) {
     /** Wave 5, R4: recording proper (not armed): what voice, sound and the in-flight helpers key off. */
     val active: Boolean get() = recording && !armed
@@ -348,7 +350,16 @@ object FlightRecorder {
         if (!_state.value.recording || _state.value.armed) return // Wave 5, R4: nothing is kept while armed
         flightEvents.add(e)
         try { journal?.addEvent(e) } catch (_: Exception) {}
-        if (e is FlightEvent.ThermalLeft) _state.update { it.copy(lastThermalClimb = e.avgClimb) }
+        if (e is FlightEvent.ThermalLeft) {
+            // Step 4: where it was circled (the middle of its fixes), for the map.
+            val from = e.t - e.durationS * 1000
+            val inIt = samples.asReversed().takeWhile { it.t >= from }.filter { it.t <= e.t }
+            val w = _state.value.wind
+            val spot = if (inIt.isEmpty()) null else com.paraglidingatlas.garud.data.ThermalSpot(e.t, inIt.sumOf { it.lat } / inIt.size,
+                inIt.sumOf { it.lon } / inIt.size, e.avgClimb, e.gainM, w?.east ?: 0.0, w?.north ?: 0.0)
+            _state.update { it.copy(lastThermalClimb = e.avgClimb,
+                thermals = if (spot == null) it.thermals else com.paraglidingatlas.garud.data.ThermalSpots.add(it.thermals, spot)) }
+        }
         _events.tryEmit(e)
     }
 
@@ -434,7 +445,7 @@ object FlightRecorder {
         _state.update {
             it.copy(
                 armed = true, autoStop = true, startMs = now, takeoffLat = null, takeoffLon = null, takeoffAlt = null,
-                samples = samples.size, lastThermalClimb = null, tally = com.paraglidingatlas.garud.data.TallyNow.NONE
+                samples = samples.size, lastThermalClimb = null, tally = com.paraglidingatlas.garud.data.TallyNow.NONE, thermals = emptyList()
             )
         }
         val j = journal

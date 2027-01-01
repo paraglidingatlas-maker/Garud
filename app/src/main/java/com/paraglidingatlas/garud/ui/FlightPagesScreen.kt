@@ -112,9 +112,13 @@ fun FlightPagesContent(
             BTile(Modifier.fillMaxWidth(), pad = 12.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Toggle(tr("Switch pages by itself"),
-                        if (prefs.autoPage) tr("Circling opens Thermal, the glide goes back")
+                        if (prefs.autoPage) tr("Circling opens Thermal, the glide goes back, the start opens Task")
                         else tr("Off: pages change only when you do it"),
                         prefs.autoPage) { v -> onPrefs { it.copy(autoPage = v) } }
+                    Toggle(tr("Dim the screen on a glide"),
+                        if (prefs.dimOnGlide) tr("Half brightness after a minute of gliding, full again when you circle")
+                        else tr("Off: the brightness stays as it is"),
+                        prefs.dimOnGlide) { v -> onPrefs { it.copy(dimOnGlide = v) } }
                     Toggle(tr("Phone held sideways"),
                         if (prefs.sideways) tr("Flight screen sideways, either way round")
                         else tr("Off: the flight screen stays upright"),

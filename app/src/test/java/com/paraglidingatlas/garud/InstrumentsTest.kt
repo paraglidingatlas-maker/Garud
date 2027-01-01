@@ -188,3 +188,38 @@ class VarioSoundsTest {
         assertEquals("classic", Prefs().varioStyle); assertFalse(Prefs().nearThermal)
     }
 }
+
+// Step 4: the last thermals on the map and the automatic actions.
+class Step4Test {
+    private val spots = com.paraglidingatlas.garud.data.ThermalSpots
+    private fun spot(t: Long, gain: Double = 300.0, east: Double = 0.0, north: Double = 0.0) =
+        com.paraglidingatlas.garud.data.ThermalSpot(t, 46.0, 8.0, 2.0, gain, east, north)
+
+    @Test fun onlyRealThermalsAreKeptAndOnlyTheLastEight() {
+        var all = emptyList<com.paraglidingatlas.garud.data.ThermalSpot>()
+        all = spots.add(all, spot(0, gain = 20.0))
+        assertTrue(all.isEmpty())
+        for (k in 1..10) all = spots.add(all, spot(k * 1000L))
+        assertEquals(8, all.size); assertEquals(3000L, all.first().t)
+        assertEquals(1, spots.shown(listOf(spot(0), spot(40 * 60_000L)), 41 * 60_000L).size)
+    }
+
+    @Test fun aThermalDriftsWithItsWindButNotForEver() {
+        val s = spot(0, east = 5.0) // 5 m/s towards the east
+        val at = spots.at(s, 100_000) // 500 m on
+        assertEquals(46.0, at[0], 1e-9)
+        assertEquals(500.0, (at[1] - 8.0) * 111_320.0 * Math.cos(Math.toRadians(46.0)), 1.0)
+        val far = spots.at(s, 3_600_000)
+        assertEquals(spots.MAX_DRIFT_M, (far[1] - 8.0) * 111_320.0 * Math.cos(Math.toRadians(46.0)), 1.0)
+        assertEquals(1f, spots.strength(s, 0), 0.001f); assertEquals(0.25f, spots.strength(s, spots.MAX_AGE_MS), 0.001f)
+    }
+
+    @Test fun takingTheStartOpensTheTaskPage() {
+        val task = com.paraglidingatlas.garud.data.FlightPage.TASK.code
+        val glide = com.paraglidingatlas.garud.data.FlightPage.GLIDE.code
+        assertEquals(task, com.paraglidingatlas.garud.data.AutoPage.onStart(glide, listOf(glide, task)))
+        assertNull(com.paraglidingatlas.garud.data.AutoPage.onStart(task, listOf(glide, task)))
+        assertNull(com.paraglidingatlas.garud.data.AutoPage.onStart(glide, listOf(glide)))
+        assertTrue(Prefs.fromMap(Prefs(dimOnGlide = true).toMap()).dimOnGlide); assertFalse(Prefs().dimOnGlide)
+    }
+}

@@ -3087,3 +3087,7 @@ Soft	Suave
 Sharp	Nítido
 Near a thermal	Cerca de una térmica
 Two quiet ticks a second when you glide through rising air	Dos tics suaves por segundo cuando planeas en aire que sube
+Circling opens Thermal, the glide goes back, the start opens Task	Girar abre Térmica, el planeo vuelve atrás, la salida abre Manga
+Dim the screen on a glide	Atenuar la pantalla en planeo
+Half brightness after a minute of gliding, full again when you circle	Media luminosidad tras un minuto de planeo, completa otra vez cuando giras
+Off: the brightness stays as it is	Desactivado: la luminosidad se queda como está

@@ -1402,8 +1402,11 @@ Flight pages
 Pick the pages you swipe through in flight and their order. Task only shows while a task is set. 
 At least one page stays on.
 Switch pages by itself
-Circling opens Thermal, the glide goes back
+Circling opens Thermal, the glide goes back, the start opens Task
 Off: pages change only when you do it
+Dim the screen on a glide
+Half brightness after a minute of gliding, full again when you circle
+Off: the brightness stays as it is
 Phone held sideways
 Flight screen sideways, either way round
 Off: the flight screen stays upright

@@ -3059,3 +3059,7 @@ Soft	Doux
 Sharp	Net
 Near a thermal	Près d'un thermique
 Two quiet ticks a second when you glide through rising air	Deux tics discrets par seconde quand tu planes dans de l'air qui monte
+Circling opens Thermal, the glide goes back, the start opens Task	Enrouler ouvre Thermique, la transition revient, le start ouvre Manche
+Dim the screen on a glide	Atténuer l'écran en transition
+Half brightness after a minute of gliding, full again when you circle	Demi-luminosité après une minute de transition, pleine à nouveau quand tu enroules
+Off: the brightness stays as it is	Désactivé : la luminosité reste telle quelle

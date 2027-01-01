@@ -3067,3 +3067,7 @@ Soft	Myk
 Sharp	Skarp
 Near a thermal	Nær en termikkboble
 Two quiet ticks a second when you glide through rising air	To svake tikk i sekundet når du glir gjennom stigende luft
+Circling opens Thermal, the glide goes back, the start opens Task	Sirkling åpner Termikk, glidet går tilbake, starten åpner Oppgave
+Dim the screen on a glide	Demp skjermen i glid
+Half brightness after a minute of gliding, full again when you circle	Halv lysstyrke etter ett minutts glid, full igjen når du sirkler
+Off: the brightness stays as it is	Av: lysstyrken blir som den er

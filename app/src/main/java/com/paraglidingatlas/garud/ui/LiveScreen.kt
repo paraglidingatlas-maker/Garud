@@ -222,7 +222,7 @@ fun LiveScreen(live: LiveState) {
         // Wave 6, 6.2 and 6.3: the pilot's pages and the thermal assistant
         pagesSetup = remember(prefs.flightPages, prefs.pilotLevel) { com.paraglidingatlas.garud.data.FlightPagesSetup.decode(prefs.flightPages, prefs.pilotLevel) },
         assistMode = com.paraglidingatlas.garud.data.AssistMode.of(prefs.thermalAssist), assistNorthUp = prefs.thermalAssistNorthUp,
-        autoPage = prefs.autoPage
+        autoPage = prefs.autoPage, dimOnGlide = prefs.dimOnGlide
     )
     }
 }
@@ -266,7 +266,9 @@ fun LiveContent(
     assistMode: com.paraglidingatlas.garud.data.AssistMode = com.paraglidingatlas.garud.data.AssistMode.CIRCLING,
     assistNorthUp: Boolean = false,
     /** Build 3: go to the Thermal page when circling starts and back when the glide starts. */
-    autoPage: Boolean = false
+    autoPage: Boolean = false,
+    /** Step 4: half brightness on a long glide. */
+    dimOnGlide: Boolean = false
 ) {
     val c = LocalBento.current
     // Wave 4, I4-task: page order. [startPage] keeps its meaning (0 Thermal, 1 Glide, 2 Map, 3 Task; Wave 6: 4 Vario,
@@ -301,6 +303,15 @@ fun LiveContent(
             cameFrom = null
         }
     }
+    // Step 4: taking the start opens the Task page (part of "Switch pages by itself").
+    val started = task?.status?.startMs != null
+    var wasStarted by remember { mutableStateOf(started) }
+    LaunchedEffect(autoPage, started) {
+        // Only the moment the start is taken moves the page, not opening the screen later in the task.
+        val now = started && !wasStarted
+        wasStarted = started
+        if (autoPage && now) com.paraglidingatlas.garud.data.AutoPage.onStart(shownId, pages)?.let { to -> pager.animateScrollToPage(pages.indexOf(to)) }
+    }
     val scope = rememberCoroutineScope()
     var sos by remember { mutableStateOf(sosOpen) }
     // Wave 5, R10: the lock (off at each start) and the volume keys, which work locked too.
@@ -318,7 +329,8 @@ fun LiveContent(
         // Status: recording time or waiting for GPS, SOS and the sound switch. A reminder covers this row
         // (all but SOS) for its 10 s, so the pages below never move or shrink.
         Row(Modifier.fillMaxWidth().height(rowH), verticalAlignment = Alignment.CenterVertically) {
-            LowPowerScreen() // Wave 6, 6.5: dims the flight screen in low-power mode; draws nothing
+            LowPowerScreen(dimOnGlide && !circling && lastClimbMs.let { it == null || live.fixMs - it >= com.paraglidingatlas.garud.data.AutoPage.DIM_AFTER_MS } &&
+                live.phase == com.paraglidingatlas.garud.data.FlightPhase.GLIDING) // Wave 6, 6.5: dims the flight screen in low-power mode; draws nothing
             if (safetyBanner != null) {
                 SosChip(glove) { sos = true }
                 Spacer(Modifier.width(8.dp))
@@ -937,6 +949,10 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
         FlightMap(
             MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places,
                 airspaces = flightAir.ifEmpty { savedAir?.items.orEmpty() },
+                thermals = com.paraglidingatlas.garud.data.ThermalSpots.shown(live.thermals, live.fixMs).map { s ->
+                    val at = com.paraglidingatlas.garud.data.ThermalSpots.at(s, live.fixMs)
+                    ThermalMark(at[0], at[1], u.climb(s.climb.toFloat()), com.paraglidingatlas.garud.data.ThermalSpots.strength(s, live.fixMs))
+                },
                 task = taskMarksLive), // Wave 4, I4-task
             Modifier.fillMaxSize(), follow = follow, zoom = 13.0, recentre = recentre,
             onDrag = { follow = false }

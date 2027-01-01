@@ -122,8 +122,13 @@ class MapMarks(
     /** Wave 4, I4-task: the task's cylinders and optimised line. */
     val task: TaskMarks? = null,
     /** G1, builder C: "Where you have flown" on the ground map only (never set by the in-flight map). */
-    val flown: FlownMarks? = null
+    val flown: FlownMarks? = null,
+    /** Step 4: the last thermals, already moved with the wind. */
+    val thermals: List<ThermalMark> = emptyList()
 )
+
+/** A thermal on the map: where to draw it, its climb as text, and how strongly (1 fresh, fading with age). */
+class ThermalMark(val lat: Double, val lon: Double, val label: String, val strength: Float)
 
 /** G1, builder C: the pilot's take-offs (lat, lon) and the stamped Atlas sites with their names. */
 class FlownMarks(val takeoffs: List<DoubleArray>, val stamps: List<Pair<DoubleArray, String>>)
@@ -207,6 +212,17 @@ private class MarksOverlay : Overlay() {
 
         // G1, builder C: where you have flown, under the places.
         marks.flown?.let { drawFlown(c, it, d, ::xy) }
+
+        // Step 4: the last thermals, a ring with the climb in it, fainter with age.
+        for (tm in marks.thermals) {
+            val q = xy(tm.lat, tm.lon)
+            val a = (tm.strength.coerceIn(0.2f, 1f) * 255).toInt()
+            fill.color = android.graphics.Color.argb((a * 0.85f).toInt(), 14, 159, 126); c.drawCircle(q.x.toFloat(), q.y.toFloat(), 15 * d, fill)
+            line.color = android.graphics.Color.argb(a, 255, 255, 255); line.strokeWidth = 2 * d; c.drawCircle(q.x.toFloat(), q.y.toFloat(), 15 * d, line)
+            text.textSize = 12 * d; text.color = android.graphics.Color.argb(a, 255, 255, 255); text.textAlign = Paint.Align.CENTER
+            c.drawText(tm.label, q.x.toFloat(), q.y + 4.5f * d, text)
+            text.textAlign = Paint.Align.LEFT
+        }
 
         // Places as small dots with their names.
         text.textSize = 13 * d

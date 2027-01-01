@@ -385,6 +385,12 @@ object AutoPage {
     /** How long after the last circling fix the glide counts as started. */
     const val GLIDE_AFTER_MS = 20_000L
 
+    /** Step 4: how long a glide lasts before the screen is dimmed (when the pilot asked for that). */
+    const val DIM_AFTER_MS = 60_000L
+
+    /** Step 4: the page to go to when the start of a task is taken: the Task page, or null to stay. */
+    fun onStart(current: Int, pages: List<Int>): Int? = FlightPage.TASK.code.takeIf { it != current && it in pages }
+
     /** The page to go to when circling starts on page [current], or null to stay. */
     fun onClimb(current: Int, pages: List<Int>): Int? =
         FlightPage.THERMAL.code.takeIf { it != current && it in pages }

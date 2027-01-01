@@ -3065,3 +3065,7 @@ Soft	Morbido
 Sharp	Netto
 Near a thermal	Vicino a una termica
 Two quiet ticks a second when you glide through rising air	Due tic leggeri al secondo quando plani in aria che sale
+Circling opens Thermal, the glide goes back, the start opens Task	Girare apre Termica, in planata si torna indietro, lo start apre Task
+Dim the screen on a glide	Attenua lo schermo in planata
+Half brightness after a minute of gliding, full again when you circle	Metà luminosità dopo un minuto di planata, di nuovo piena quando giri
+Off: the brightness stays as it is	Spento: la luminosità resta com'è

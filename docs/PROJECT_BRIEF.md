@@ -1096,6 +1096,13 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   one plays a 3.5 s sample (`VarioSound.preview`, never during a recording). "Near a thermal" (`Prefs.nearThermal`,
   off by default): two quiet low ticks a second while gliding with the climb between -0.5 and +0.1 m/s
   (`VarioTone.near`). `VarioSoundsTest`. **Not heard on a phone**: pitches and loudness are a first guess.
+- **Step 4, build 0.1.123:** `ThermalSpot` / `ThermalSpots` (data/FlightTally.kt): a thermal left with 50 m or more
+  gained is kept (last eight, 30 min), at the middle of its fixes, and drawn on the in-flight map as a green ring with
+  its climb, moved with the wind of that moment (at most 4 km) and fading (`MapMarks.thermals`, `LiveState.thermals`).
+  Settings, Flight pages: "Dim the screen on a glide" (`Prefs.dimOnGlide`, off by default; half brightness after 60 s
+  of gliding through the low-power dimmer, full again when circling). "Switch pages by itself" now also opens the
+  Task page at the moment the start is taken (`AutoPage.onStart`). Low-battery warnings existed (BatteryPlan.ALERTS).
+  `Step4Test`. **Not on a phone.** Thermals are not rebuilt after a resume, and not shown in the replay.
 - Known: `gradle lintDebug` reports one error in `LogbookScreen.kt` (`produceState`, a false alarm from older work);
   CI does not run lint. A flight resumed after Android killed the app starts its tally afresh.
 - Build tools: as chat 27 (`/opt/android`, mirror first). Paparazzi needs `LocalBento provides bentoColors(dark)` only.

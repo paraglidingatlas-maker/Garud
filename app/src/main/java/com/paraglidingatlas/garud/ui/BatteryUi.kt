@@ -104,11 +104,12 @@ fun BatteryChipContent(b: BatteryNow?, offer: Boolean, glove: Boolean, locked: B
 
 /** Low-power mode dims the flight screen while it shows (the phone's brightness comes back after). Draws nothing. */
 @Composable
-fun LowPowerScreen() {
+fun LowPowerScreen(alsoWhen: Boolean = false) {
     if (LocalInspectionMode.current) return
     val prefs by Settings.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val on = prefs.lowPower
+    // Step 4: also dimmed on a long glide when the pilot asked for that.
+    val on = prefs.lowPower || alsoWhen
     DisposableEffect(on) {
         val w = context.findActivity()?.window
         if (!on || w == null) return@DisposableEffect onDispose {}

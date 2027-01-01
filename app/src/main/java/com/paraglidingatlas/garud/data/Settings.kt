@@ -79,6 +79,8 @@ data class Prefs(
     val flightPages: String = "",
     /** Build 3: switch to the Thermal page when circling starts and back when the glide starts. */
     val autoPage: Boolean = false,
+    /** Step 4: half brightness after a minute of gliding, full again when circling. */
+    val dimOnGlide: Boolean = false,
     /** Build 3: the flight screen turns with the phone held sideways. */
     val sideways: Boolean = false,
     /** Wave 8, 8.7: colours that people with red-green colour blindness can tell apart (blue and orange). */
@@ -170,7 +172,7 @@ data class Prefs(
         "set.reports" to reportsChoice, "set.glove" to gloveMode, "set.volPage" to volumeKeysPage,
         "set.contrast" to contrastInFlight,
         // Wave 6, 6.2 and 6.3 (Agent B)
-        "set.flightPages" to flightPages, "set.autoPage" to autoPage, "set.sideways" to sideways, "set.colourSafe" to colourSafe, "set.savedSetups" to savedSetups, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp,
+        "set.flightPages" to flightPages, "set.autoPage" to autoPage, "set.dimOnGlide" to dimOnGlide, "set.sideways" to sideways, "set.colourSafe" to colourSafe, "set.savedSetups" to savedSetups, "set.thAssist" to thermalAssist, "set.thAssistNorth" to thermalAssistNorthUp,
         // Wave 7, 7.1 (Agent D)
         "set.lim.wind" to limWindKmh?.toString(), "set.lim.gust" to limGustKmh?.toString(),
         "set.lim.spread" to limSpreadKmh?.toString(), "set.lim.aloft" to limWindAloftKmh?.toString(),
@@ -267,7 +269,7 @@ data class Prefs(
                 gloveMode = b("set.glove", d.gloveMode), volumeKeysPage = b("set.volPage", d.volumeKeysPage),
                 contrastInFlight = b("set.contrast", d.contrastInFlight),
                 // Wave 6, 6.2 and 6.3 (Agent B)
-                flightPages = s("set.flightPages", d.flightPages), autoPage = b("set.autoPage", d.autoPage),
+                flightPages = s("set.flightPages", d.flightPages), autoPage = b("set.autoPage", d.autoPage), dimOnGlide = b("set.dimOnGlide", d.dimOnGlide),
                 sideways = b("set.sideways", d.sideways), colourSafe = b("set.colourSafe", d.colourSafe), savedSetups = s("set.savedSetups", d.savedSetups),
                 thermalAssist = AssistMode.of(m["set.thAssist"] as? String).key,
                 thermalAssistNorthUp = b("set.thAssistNorth", d.thermalAssistNorthUp),

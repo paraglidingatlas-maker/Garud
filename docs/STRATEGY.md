@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -47,7 +47,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 1 | ~~Work with XCTrack~~ | Dropped as a step (owner, 1 January 2027). Flights from XCTrack or any other app or vario come in through "Import flights", which already takes files or a whole folder. No tool for one app only | Dropped |
 | 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | Built (0.1.122): Classic, Soft, Sharp with a sample when picked; near-a-thermal ticks, off until switched on. Not yet heard on the phone |
 | 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Built: ring and dial (0.1.119), eleven plain boxes (0.1.121). None seen on the phone yet. Left out: air pressure box, triangle potential, task summary, free text, camera and call buttons |
-| 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | To do |
+| 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | Built (0.1.123): last eight thermals on the in-flight map, drifting; "Dim the screen on a glide"; taking the start opens the Task page. The low-battery warning existed already (spoken at set levels). Not yet seen on the phone |
 | 5 | **Airspace you can trust** | Switch one airspace off for today, load your own airspace file, notice before an airspace goes active (where the data exists) | To do |
 | 6 | **Cables and power lines** | A warning when one is ahead | To do; data source to find |
 | 7 | **The air around you** | Live wind stations (also spoken), rain radar, a larger saved map area | To do |
@@ -98,3 +98,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 27 | Owner: no tool for XCTrack alone; bringing flights in stays a general option in "Import flights" for every app and vario. Step 1 dropped |
 | 1 Jan 2027 | 28 | Step 3: eleven plain boxes built (0.1.121). Owner: he has kk7's permission, so step 11 is open to build; Supabase changes that only add have his go-ahead. He asked for work through the night without waiting: order is boxes, sound (2), thermals and automatic actions (4), hotspots (11) |
 | 1 Jan 2027 | 28 | Step 2, sound, built (0.1.122) |
+| 1 Jan 2027 | 28 | Step 4 built (0.1.123) |

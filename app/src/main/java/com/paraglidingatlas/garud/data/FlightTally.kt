@@ -84,6 +84,38 @@ class FlightTally {
     }
 }
 
+/** Step 4: a thermal left this flight: where it was circled, how it climbed, and the wind then (m/s, east and north). */
+data class ThermalSpot(val t: Long, val lat: Double, val lon: Double, val climb: Double, val gainM: Double,
+    val windEast: Double = 0.0, val windNorth: Double = 0.0)
+
+/** Step 4: the last thermals, for the map. They move with the wind, since the air that rose has drifted on. */
+object ThermalSpots {
+    const val KEEP = 8
+    /** Less than this gained is a turn in a bubble, not a thermal worth coming back to. */
+    const val MIN_GAIN_M = 50.0
+    const val MAX_AGE_MS = 30 * 60_000L
+    /** A mark is not moved further than this: beyond it the guess is worth nothing. */
+    const val MAX_DRIFT_M = 4_000.0
+
+    fun add(all: List<ThermalSpot>, s: ThermalSpot): List<ThermalSpot> =
+        if (s.gainM < MIN_GAIN_M || s.climb <= 0.0) all else (all + s).takeLast(KEEP)
+
+    /** The spots still worth showing at [nowMs]. */
+    fun shown(all: List<ThermalSpot>, nowMs: Long): List<ThermalSpot> = all.filter { nowMs - it.t in 0..MAX_AGE_MS }
+
+    /** Where [s] is drawn at [nowMs]: moved with its wind, latitude and longitude. */
+    fun at(s: ThermalSpot, nowMs: Long): DoubleArray {
+        val secs = ((nowMs - s.t).coerceAtLeast(0)) / 1000.0
+        var e = s.windEast * secs; var n = s.windNorth * secs
+        val d = hypot(e, n)
+        if (d > MAX_DRIFT_M) { e *= MAX_DRIFT_M / d; n *= MAX_DRIFT_M / d }
+        return doubleArrayOf(s.lat + n / 111_320.0, s.lon + e / (111_320.0 * cos(Math.toRadians(s.lat)).coerceAtLeast(0.01)))
+    }
+
+    /** How strongly a spot is drawn, 1 fresh to 0.25 at [MAX_AGE_MS]. */
+    fun strength(s: ThermalSpot, nowMs: Long): Float = (1f - 0.75f * ((nowMs - s.t).coerceIn(0, MAX_AGE_MS)).toFloat() / MAX_AGE_MS)
+}
+
 /** The ground and the air ahead along the track, for the side view box. Heights above sea level, metres. */
 class SideView(
     val lengthM: Double,
