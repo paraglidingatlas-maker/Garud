@@ -182,6 +182,7 @@ From your logbook
 OpenStreetMap site
 take off
 Take-off at {0}
+Wind from {0}: not onto this take-off (faces {1})
 No flights here yet
 1 flight, {0}, in {1}
 {0} flights, best {1}, last in {2}
@@ -455,6 +456,10 @@ Sample guide
 Kerio View (sample)
 Post
 Story
+{0}: good today, {1}
+{0}: good tomorrow, {1}
+{0} of your sites look good
+Inside your limits by the forecast. A guide: you decide.
 Power lines
 Rotor
 Turbulence
@@ -871,6 +876,8 @@ Terrain close ahead
 Power line ahead
 Cable ahead
 Cable ahead: {0}
+Site alerts
+When a site you marked in Flyable for you has a good window
 Landed
 Garud voice test. Climbing two point one.
 Final glide
@@ -1590,6 +1597,9 @@ TP need
 Winds
 Side
 Speed
+Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.
+You can watch {0} places. Take one out first.
+Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.
 Beta · a guide, you decide
 Flyable for you
 Refresh
@@ -1607,6 +1617,8 @@ Beta. Best window and verdict per day from your limits ({0}); readiness counts f
 A forecast is a model: a guide, you decide.
 OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or landing advice come with them. Ask locally before you fly a site you do not know.
 No forecast for this place yet
+✓ Telling you when it turns good · stop
+Tell me when it turns good
 Give the place a name.
 Those coordinates could not be read. Try 0.6705, 35.5160
 Type the height of the place in metres above sea level.

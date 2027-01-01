@@ -86,6 +86,9 @@ object FlyableStore {
             else FlyableState(cached, problem = if (cached != null) tr("No signal: showing the last forecast") else tr("No forecast yet: it needs signal once"))
     }
 
+    /** Step 12: the raw forecast answer for [points], for the background look at watched sites. Blocking; throws. */
+    fun fetch(points: List<Pair<Double, Double>>): String = download(url(points))
+
     private fun download(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000

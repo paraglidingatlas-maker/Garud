@@ -3161,3 +3161,15 @@ OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or
 Take-offs and landings from OpenStreetMap	Start- und Landeplätze aus OpenStreetMap
 On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area	Auf der Karte, in „Fliegbar für dich“ und als erreichbare Landeplätze. Wird für 100 km mit der Karte eines Gebiets gespeichert
 Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.	Von Freiwilligen eingetragen: gut in den Alpen, anderswo dünn, und ohne Regeln oder Gefahren. Der Atlas-Geländeführer bleibt die geprüfte Quelle.
+{0}: good today, {1}	{0}: heute gut, {1}
+{0}: good tomorrow, {1}	{0}: morgen gut, {1}
+{0} of your sites look good	{0} deiner Gelände sehen gut aus
+Inside your limits by the forecast. A guide: you decide.	Laut Vorhersage innerhalb deiner Grenzen. Ein Hinweis: du entscheidest.
+Site alerts	Gelände-Hinweise
+When a site you marked in Flyable for you has a good window	Wenn ein Gelände, das du in „Fliegbar für dich“ markiert hast, ein gutes Fenster hat
+Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.	Benachrichtigungen sind für Garud aus, also kann es dir nichts melden. Erlaube sie in den Einstellungen des Handys.
+You can watch {0} places. Take one out first.	Du kannst {0} Orte beobachten. Nimm zuerst einen heraus.
+Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.	Garud schaut ein paar Mal am Tag auf die Vorhersage für {0} und meldet sich einmal, wenn es heute oder morgen ein gutes Fenster gibt.
+✓ Telling you when it turns good · stop	✓ Meldet sich, wenn es gut wird · beenden
+Tell me when it turns good	Sag mir, wenn es gut wird
+Wind from {0}: not onto this take-off (faces {1})	Wind aus {0}: steht nicht auf diesem Startplatz an (Richtung {1})

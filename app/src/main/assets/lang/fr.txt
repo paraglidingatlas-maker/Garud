@@ -3151,3 +3151,15 @@ OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or
 Take-offs and landings from OpenStreetMap	Décollages et atterrissages d’OpenStreetMap
 On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area	Sur la carte, dans « Volable pour toi » et comme atterrissages à portée. Enregistrés sur 100 km avec la carte d’une zone
 Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.	Cartographiés par des bénévoles : bien dans les Alpes, peu ailleurs, et sans règles ni dangers. Le guide des sites Atlas reste la source vérifiée.
+{0}: good today, {1}	{0} : bon aujourd’hui, {1}
+{0}: good tomorrow, {1}	{0} : bon demain, {1}
+{0} of your sites look good	{0} de tes sites s’annoncent bien
+Inside your limits by the forecast. A guide: you decide.	Dans tes limites d’après la prévision. Un guide : c’est toi qui décides.
+Site alerts	Alertes de sites
+When a site you marked in Flyable for you has a good window	Quand un site que tu as marqué dans « Volable pour toi » a un bon créneau
+Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.	Les notifications sont désactivées pour Garud, il ne peut donc pas te prévenir. Autorise-les dans les réglages du téléphone.
+You can watch {0} places. Take one out first.	Tu peux surveiller {0} lieux. Retires-en un d’abord.
+Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.	Garud regarde la prévision pour {0} quelques fois par jour et te prévient une fois quand il y a un bon créneau aujourd’hui ou demain.
+✓ Telling you when it turns good · stop	✓ Te prévient quand ça devient bon · arrêter
+Tell me when it turns good	Préviens-moi quand ça devient bon
+Wind from {0}: not onto this take-off (faces {1})	Vent de {0} : pas de face sur ce décollage (orienté {1})

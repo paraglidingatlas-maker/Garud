@@ -3159,3 +3159,15 @@ OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or
 Take-offs and landings from OpenStreetMap	Starter og landinger fra OpenStreetMap
 On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area	På kartet, i «Flybart for deg» og som landinger innen rekkevidde. Lagres for 100 km sammen med kartet for et område
 Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.	Kartlagt av frivillige: bra i Alpene, tynt andre steder, og uten regler eller farer. Atlas-stedsguiden er fortsatt den kontrollerte kilden.
+{0}: good today, {1}	{0}: bra i dag, {1}
+{0}: good tomorrow, {1}	{0}: bra i morgen, {1}
+{0} of your sites look good	{0} av stedene dine ser bra ut
+Inside your limits by the forecast. A guide: you decide.	Innenfor grensene dine ifølge varselet. En veiledning: du bestemmer.
+Site alerts	Stedsvarsler
+When a site you marked in Flyable for you has a good window	Når et sted du har merket i «Flybart for deg» har et godt vindu
+Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.	Varsler er av for Garud, så den kan ikke si fra. Tillat dem i telefonens innstillinger.
+You can watch {0} places. Take one out first.	Du kan følge {0} steder. Ta ut ett først.
+Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.	Garud ser på varselet for {0} noen ganger om dagen og sier fra én gang når det er et godt vindu i dag eller i morgen.
+✓ Telling you when it turns good · stop	✓ Sier fra når det blir bra · stopp
+Tell me when it turns good	Si fra når det blir bra
+Wind from {0}: not onto this take-off (faces {1})	Vind fra {0}: står ikke på denne starten (vendt mot {1})

@@ -3157,3 +3157,15 @@ OpenStreetMap sites are take-offs other people have mapped: no rules, hazards or
 Take-offs and landings from OpenStreetMap	Decolli e atterraggi da OpenStreetMap
 On the map, in “Flyable for you” and as landing fields in reach. Saved for 100 km with the map for an area	Sulla mappa, in «Volabile per te» e come atterraggi raggiungibili. Salvati per 100 km con la mappa di una zona
 Mapped by volunteers: good in the Alps, thin elsewhere, and with no rules or hazards. The Atlas site guide stays the checked source.	Mappati da volontari: buoni nelle Alpi, scarsi altrove, e senza regole o pericoli. La guida ai siti Atlas resta la fonte verificata.
+{0}: good today, {1}	{0}: buono oggi, {1}
+{0}: good tomorrow, {1}	{0}: buono domani, {1}
+{0} of your sites look good	{0} dei tuoi siti sembrano buoni
+Inside your limits by the forecast. A guide: you decide.	Entro i tuoi limiti secondo la previsione. Una guida: decidi tu.
+Site alerts	Avvisi dei siti
+When a site you marked in Flyable for you has a good window	Quando un sito che hai segnato in «Volabile per te» ha una buona finestra
+Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.	Le notifiche sono disattivate per Garud, quindi non può avvisarti. Consentile nelle impostazioni del telefono.
+You can watch {0} places. Take one out first.	Puoi seguire {0} luoghi. Prima togline uno.
+Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.	Garud guarda la previsione per {0} alcune volte al giorno e ti avvisa una volta quando c’è una buona finestra oggi o domani.
+✓ Telling you when it turns good · stop	✓ Ti avvisa quando diventa buono · ferma
+Tell me when it turns good	Avvisami quando diventa buono
+Wind from {0}: not onto this take-off (faces {1})	Vento da {0}: non frontale su questo decollo (esposto a {1})

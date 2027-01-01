@@ -93,7 +93,7 @@ object OsmSites {
         for ((s, d) in sites.filter { it.takeoff }.map { it to Stats.haversine(here.first, here.second, it.lat, it.lon) }.filter { it.second <= radiusM }.sortedBy { it.second }) {
             if (out.size >= max) break
             if (have.any { Stats.haversine(it.lat, it.lon, s.lat, s.lon) <= Flyable.GROUP_M } || out.any { Stats.haversine(it.lat, it.lon, s.lat, s.lon) <= 300.0 }) continue
-            out += FlyPlace(s.name, s.lat, s.lon, s.altM, FlyKind.OSM, note = s.facing.takeIf { it.isNotEmpty() }?.let { tr("faces {0}", it.joinToString(", ")) })
+            out += FlyPlace(s.name, s.lat, s.lon, s.altM, FlyKind.OSM, note = s.facing.takeIf { it.isNotEmpty() }?.let { tr("faces {0}", it.joinToString(", ")) }, facing = s.facing)
         }
         return out
     }

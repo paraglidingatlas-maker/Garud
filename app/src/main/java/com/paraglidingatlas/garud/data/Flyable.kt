@@ -22,14 +22,18 @@ data class FlyPlace(
     val siteId: String? = null,
     val record: FlyRecord? = null,
     /** Step 12: a short extra for the row, e.g. "faces S, SE". */
-    val note: String? = null
+    val note: String? = null,
+    /** Step 12: the take-off's facing as compass names, empty when not known. */
+    val facing: List<String> = emptyList()
 ) {
     /** Cache key: the point to about 10 m. */
     val key: String get() = String.format(Locale.US, "%.4f_%.4f", lat, lon)
 }
 
 /** One row of the list: the place, how far from the pilot, and its days (today first; null where no forecast). */
-data class FlyRow(val place: FlyPlace, val distanceM: Double?, val days: List<DayPlan?>) {
+data class FlyRow(val place: FlyPlace, val distanceM: Double?, val days: List<DayPlan?>,
+                  /** Step 12: said when the wind in the next good window does not blow onto the take-off. */
+                  val windNote: String? = null) {
     /** The verdict the list sorts by: the first day that still has hours to judge. */
     val leadVerdict: Verdict? get() = days.firstOrNull { it?.verdict != null }?.verdict
 }
@@ -83,7 +87,7 @@ object Flyable {
         for (s in sites) {
             val t = s.takeoffs.firstOrNull()
             val mine = entries.filter { e -> !e.sample && e.lat != null && e.lon != null && s.takeoffs.any { Stats.haversine(it.lat, it.lon, e.lat, e.lon) <= GROUP_M } }
-            out += FlyPlace(s.name, s.lat, s.lon, t?.alt ?: Double.NaN, FlyKind.SITE, s.id, record(mine))
+            out += FlyPlace(s.name, s.lat, s.lon, t?.alt ?: Double.NaN, FlyKind.SITE, s.id, record(mine), facing = s.wind)
         }
         for (p in saved.filter { isTakeOffName(it.name) }) {
             if (out.any { Stats.haversine(it.lat, it.lon, p.lat, p.lon) <= GROUP_M }) continue
@@ -98,6 +102,18 @@ object Flyable {
         val loose = entries.filter { !it.sample && it.lat != null && it.lon != null && !near(it.lat, it.lon) }
         out += groupTakeOffs(loose)
         return out
+    }
+
+    /**
+     * Step 12: a line for the row when the place's facing is known and the wind in the first window worth flying
+     * (green or amber) is not onto the take-off for most of it: "Wind from N: not onto this take-off (faces S)".
+     */
+    fun windNote(p: FlyPlace, f: WeatherForecast?, days: List<DayPlan?>): String? {
+        if (f == null || p.facing.isEmpty()) return null
+        val d = days.firstOrNull { it?.best != null && it.best.verdict != Verdict.NOGO } ?: return null
+        val (share, from) = SiteWatch.windFit(f, d.date, d.best!!, p.facing)
+        if (share >= 0.5 || from == null) return null
+        return tr("Wind from {0}: not onto this take-off (faces {1})", from, p.facing.joinToString(", "))
     }
 
     /** Sorted by verdict (green first, no forecast last), then by distance from the pilot (unknown last). */

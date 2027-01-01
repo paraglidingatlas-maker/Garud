@@ -2,6 +2,7 @@ package com.paraglidingatlas.garud.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,12 +100,31 @@ fun FlyableScreen(onBack: () -> Unit, onSite: (String) -> Unit, onLimits: () -> 
             Flyable.rank(inp.places.mapIndexed { i, p ->
                 val f: WeatherForecast? = if (demo) sampleForecast(now, i) else state.saved?.forecasts?.get(p.key)
                 val ground = if (demo) 0.0 else p.elevM.takeIf { !it.isNaN() } ?: f?.elevationM ?: 0.0
-                FlyRow(p, inp.here?.let { h -> Stats.haversine(h.first, h.second, p.lat, p.lon) },
-                    f?.let { GoNoGo.days(it, ground, limits, now, readiness, count = 3) }.orEmpty())
+                val days = f?.let { GoNoGo.days(it, ground, limits, now, readiness, count = 3) }.orEmpty()
+                FlyRow(p, inp.here?.let { h -> Stats.haversine(h.first, h.second, p.lat, p.lon) }, days,
+                    if (demo) null else Flyable.windNote(p, f, days)) // Step 12
             })
         }
     }
+    // Step 12: "tell me when it turns good". Marking a place asks for the notification permission when it is missing.
+    var watchNote by remember { mutableStateOf<String?>(null) }
+    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) watchNote = tr("Notifications are off for Garud, so it cannot tell you. Allow them in the phone's settings.")
+    }
+    fun watch(p: FlyPlace) {
+        val next = com.paraglidingatlas.garud.data.SiteWatch.toggle(prefs.watchedSites,
+            com.paraglidingatlas.garud.data.WatchedSite(p.name, p.lat, p.lon, p.elevM, p.facing))
+        if (next == null) { watchNote = tr("You can watch {0} places. Take one out first.", com.paraglidingatlas.garud.data.SiteWatch.MAX_SITES); return }
+        val adding = next.length > prefs.watchedSites.length
+        Settings.update(context) { it.copy(watchedSites = next) }
+        com.paraglidingatlas.garud.record.SiteWatchJob.sync(context, lookNow = adding)
+        watchNote = if (adding) tr("Garud looks at the forecast for {0} a few times a day and tells you once when it has a good window today or tomorrow.", p.name) else null
+        if (adding && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            try { askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) } catch (_: Exception) {}
+    }
     FlyableContent(
+        watched = prefs.watchedSites, watchNote = watchNote, onWatch = ::watch,
         rows = rows, readiness = readiness, demo = demo, nowMs = now,
         fetchedMs = if (demo) null else state.saved?.fetchedMs, loading = state.loading && !demo, problem = if (demo) null else state.problem,
         limitsLine = PersonalLimits.summary(limits),
@@ -127,7 +147,11 @@ fun FlyableContent(
     onBack: () -> Unit = {},
     onSite: (String) -> Unit = {},
     onLimits: () -> Unit = {},
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    /** Step 12: the watched places ([com.paraglidingatlas.garud.data.SiteWatch.encode]), a line about watching, and the toggle. */
+    watched: String = "",
+    watchNote: String? = null,
+    onWatch: ((FlyPlace) -> Unit)? = null
 ) {
     val c = LocalBento.current
     Column(
@@ -155,7 +179,11 @@ fun FlyableContent(
             rows.isEmpty() -> BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
                 Body(tr("No places yet. Fly once, save a take-off, or open the site guide."), c.tx, 15.sp)
             }
-            else -> rows.forEach { r -> PlaceRow(r, nowMs, onSite) }
+            else -> {
+                watchNote?.let { Body(it, c.sky, 13.sp, FontWeight.SemiBold) }
+                val keys = remember(watched) { com.paraglidingatlas.garud.data.SiteWatch.decode(watched).map { it.key }.toSet() }
+                rows.forEach { r -> PlaceRow(r, nowMs, onSite, r.place.key in keys, if (demo) null else onWatch) }
+            }
         }
         Pill(tr("Your limits"), onLimits, Modifier.fillMaxWidth(), strong = true)
         Body(tr("Beta. Best window and verdict per day from your limits ({0}); readiness counts for today only. ", limitsLine) +
@@ -167,7 +195,7 @@ fun FlyableContent(
 }
 
 @Composable
-private fun PlaceRow(r: FlyRow, nowMs: Long, onSite: (String) -> Unit) {
+private fun PlaceRow(r: FlyRow, nowMs: Long, onSite: (String) -> Unit, watched: Boolean = false, onWatch: ((FlyPlace) -> Unit)? = null) {
     val c = LocalBento.current
     val p = r.place
     BTile(Modifier.fillMaxWidth(), onClick = p.siteId?.let { id -> { onSite(id) } }) {
@@ -181,10 +209,16 @@ private fun PlaceRow(r: FlyRow, nowMs: Long, onSite: (String) -> Unit) {
                 if (p.siteId != null) Text(" ›", color = c.mu, fontSize = 18.sp)
             }
             Kicker(p.kind.label + (p.note?.let { " · $it" } ?: "") + " · " + Flyable.recordLine(p.record, nowMs), if (p.kind == FlyKind.LOGBOOK || p.record != null) c.tx else c.mu)
+            r.windNote?.let { Kicker(it, c.warn) } // Step 12
             if (r.days.isEmpty()) Kicker(tr("No forecast for this place yet"))
             else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 r.days.forEachIndexed { i, d -> DayChip(i, d, Modifier.weight(1f)) }
             }
+            // Step 12: tell me when it turns good.
+            if (onWatch != null) Text(
+                if (watched) tr("✓ Telling you when it turns good · stop") else tr("Tell me when it turns good"),
+                color = if (watched) c.ok else c.orange, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onWatch(p) }.padding(vertical = 6.dp, horizontal = 2.dp))
         }
     }
 }

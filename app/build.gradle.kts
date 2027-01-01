@@ -36,6 +36,7 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
         buildConfigField("String", "PURETRACK_KEY", "\"$puretrackKey\"") // Wave 6, 6.6
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" // tests on a virtual phone (src/androidTest)
     }
 
     signingConfigs {
@@ -86,12 +87,17 @@ dependencies {
     // Wave 4, I4-task: reading XCTrack task QR codes (Apache 2.0, no Play Services).
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // Wave 6, 6.7: Health Connect (AndroidX, not Play Services): sleep, overnight variability and resting pulse.
-    // 1.1.0 (the only stable) needs compileSdk 36 and AGP 8.9.1; alpha12 is the last that builds with this
-    // project's compileSdk 35 and AGP 8.7.3. Move to 1.1.0 when the toolchain is raised (lead's decision).
-    implementation("androidx.health.connect:connect-client:1.1.0-alpha12")
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    // Step 12: the background look at watched sites.
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     testImplementation(project(":shared"))
     testImplementation("junit:junit:4.13.2")
+    // Tests on a virtual phone: run by .github/workflows/phone.yml, never needed for the app file.
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
     // The real org.json for unit tests (Android's copy is only a stub on the JVM).
     testImplementation("org.json:json:20240303")
 }
