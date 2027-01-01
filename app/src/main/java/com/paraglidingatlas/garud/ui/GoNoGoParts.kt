@@ -232,11 +232,15 @@ fun GoNoGoHomeCards(saved: com.paraglidingatlas.garud.data.WeatherSaved?, onGoNo
 
 /** Wave 7, 7.1: the "Your limits" section of the settings screen. */
 @Composable
-fun LimitsSettingsSection(prefs: Prefs, onLimits: () -> Unit) {
+fun LimitsSettingsSection(prefs: Prefs, onLimits: () -> Unit, onChange: ((Prefs) -> Prefs) -> Unit = {}) {
     D7Section(tr("Your limits")) {
         Body(tr("Wind, gusts, thermals, cloud base and rain you fly in. Go or no-go judges each hour against them."), LocalBento.current.mu, 13.sp)
         Kicker(PersonalLimits.summary(PersonalLimits.of(prefs)), LocalBento.current.tx)
         Pill(tr("Your limits"), onLimits, Modifier.fillMaxWidth(), strong = true)
+        // Pack B: flight form can be hidden everywhere.
+        Toggle(tr("Show flight form"),
+            if (prefs.showForm) tr("Your morning check in three words, how sharp you are and the journal") else tr("Hidden. The readiness check still works"),
+            prefs.showForm) { v -> onChange { it.copy(showForm = v) } }
     }
 }
 

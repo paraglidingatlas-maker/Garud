@@ -320,6 +320,7 @@ object FlightFiles {
         n.wingName?.let { put("wingName", it) }
         if (n.text.isNotEmpty()) put("text", n.text)
         if (n.tandem) put("tandem", true) // Step 10
+        n.journal?.let { j -> put("journal", JSONArray().apply { j.sorted().forEach { put(it) } }) } // Pack B
     }
 
     fun notesFrom(o: JSONObject): FlightNotes {
@@ -338,7 +339,8 @@ object FlightFiles {
         // Wave 5, R7: logbook fields, absent in notes written before Wave 5.
         val site = if (o.has("site") && !o.isNull("site")) o.optString("site") else null
         val wingName = if (o.has("wingName") && !o.isNull("wingName")) o.optString("wingName") else null
-        return FlightNotes(rating, voice, notes, site, wingName, o.optString("text", ""), o.optBoolean("tandem", false))
+        val journal = o.optJSONArray("journal")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf { s -> s.isNotEmpty() } }.toSet() } // Pack B
+        return FlightNotes(rating, voice, notes, site, wingName, o.optString("text", ""), o.optBoolean("tandem", false), journal)
     }
 
     // ---------- meta and summary ----------

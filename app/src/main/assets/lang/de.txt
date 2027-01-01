@@ -3400,3 +3400,90 @@ First 50 km	Erste 50 km
 50 km of free distance in one flight, inside your limits.	50 km freie Strecke in einem Flug, innerhalb deiner Limits.
 First triangle	Erstes Dreieck
 A closed triangle of 10 km or more in one flight, inside your limits.	Ein geschlossenes Dreieck von 10 km oder mehr in einem Flug, innerhalb deiner Limits.
+# Pack B (chat 34): flight form
+Sleep quality	Schlafqualität
+Lapses	Aussetzer
+Resting pulse	Ruhepuls
+Sleep {0} h, your usual {1} h	Schlaf {0} h, bei dir üblich {1} h
+Sleep quality {0} of 5, your usual {1}	Schlafqualität {0} von 5, bei dir üblich {1}
+Reactions {0} ms, your usual {1} ms	Reaktionen {0} ms, bei dir üblich {1} ms
+Resting pulse {0} bpm, your usual {1}	Ruhepuls {0} bpm, bei dir üblich {1}
+Variability {0} ms, your usual {1} ms	Variabilität {0} ms, bei dir üblich {1} ms
+Learning you	Lerne dich kennen
+Steady	Stabil
+One sign off	Ein Zeichen weicht ab
+Below your usual	Unter deinem Üblichen
+Morning {0} of {1}. Nothing is judged until then.	Morgen {0} von {1}. Bis dahin wird nichts bewertet.
+Your usual. It says nothing about the air or the site: your limits decide.	Dein Übliches. Das sagt nichts über die Luft oder das Gelände: Deine Limits entscheiden.
+One sign is off your usual. Worth knowing, no more than that.	Ein Zeichen weicht von deinem Üblichen ab. Gut zu wissen, mehr nicht.
+Two or more signs agree. Fly a simpler day than you planned, or leave it.	Zwei oder mehr Zeichen stimmen überein. Flieg einen einfacheren Tag als geplant, oder lass es.
+a short or broken night	eine kurze oder unruhige Nacht
+a hard day yesterday	ein harter Tag gestern
+alcohol	Alkohol
+travel or a change of height	Reisen oder ein Höhenwechsel
+feeling unwell	Unwohlsein
+worry, or a rushed morning	Sorgen oder ein gehetzter Morgen
+Flight form v{0}	Flugform v{0}
+Current	In Übung
+Getting back	Auf dem Weg zurück
+Rusty	Eingerostet
+Your airtime of the last six weeks shows here once you have flights.	Deine Flugzeit der letzten sechs Wochen erscheint hier, sobald du Flüge hast.
+{0} in the last six weeks, {1} in the last seven days.	{0} in den letzten sechs Wochen, {1} in den letzten sieben Tagen.
+{0} in the last six weeks, last flight {1}. Keep the first flights simple.	{0} in den letzten sechs Wochen, letzter Flug {1}. Halte die ersten Flüge einfach.
+No flight in six weeks; the last was {0}. Ground handle first and pick a calm hour.	Kein Flug in sechs Wochen; der letzte war {0}. Zuerst Groundhandling, und such dir eine ruhige Stunde.
+A big week: {0} in seven days. Tired pilots decide worse: plan a rest day.	Eine große Woche: {0} in sieben Tagen. Müde Piloten entscheiden schlechter: Plane einen Ruhetag.
+Slept badly	Schlecht geschlafen
+New site	Neues Gelände
+Flew alone	Allein geflogen
+Rushed to launch	Gehetzt zum Start
+Long drive before	Lange Anfahrt davor
+Tired before take-off	Müde vor dem Start
+{0}: {1} against {2} on other days	{0}: {1} gegenüber {2} an anderen Tagen
+You rated the stress higher	Du hast den Stress höher bewertet
+You rated the stress lower	Du hast den Stress niedriger bewertet
+You rated your confidence higher	Du hast dein Vertrauen höher bewertet
+You rated your confidence lower	Du hast dein Vertrauen niedriger bewertet
+You flew longer	Du bist länger geflogen
+You flew shorter	Du bist kürzer geflogen
+{0} yes, {1} no: a pattern shows after {2} of each	{0} Ja, {1} Nein: Ein Muster zeigt sich nach je {2}
+Ground handle before I fly	Groundhandling, bevor ich fliege
+Keep it short and simple	Kurz und einfach halten
+Pick my landing field before take-off	Mein Landefeld vor dem Start festlegen
+One clean launch, no rushing	Ein sauberer Start, ohne Hetze
+Land with height to spare	Mit Höhenreserve landen
+{0} lapse, your usual {1}	{0} Aussetzer, bei dir üblich {1}
+{0} lapses, your usual {1}	{0} Aussetzer, bei dir üblich {1}
+Flight form, today	Flugform, heute
+Less	Weniger
+More	Mehr
+No check today	Heute kein Check
+The number: {0} of 100. 70 is your usual.	Die Zahl: {0} von 100. 70 ist dein Übliches.
+Nothing moved much from your usual.	Nichts ist weit von deinem Üblichen abgewichen.
+What moved	Was sich bewegt hat
+What can lie behind it: {0}.	Was dahinterstecken kann: {0}.
+Only ever a caution: it never says go, and it never changes the weather answer. Compared with your own mornings only. Not a medical test.	Immer nur eine Mahnung zur Vorsicht: Sie sagt nie „los“ und ändert nie die Wetterantwort. Nur mit deinen eigenen Morgen verglichen. Kein medizinischer Test.
+hide it in Settings, Your limits	ausblenden in Einstellungen, Deine Limits
+How sharp, from your airtime	Wie gut in Übung, aus deiner Flugzeit
+Journal	Tagebuch
+Not filled in	Nicht ausgefüllt
+Tap what was true of this day. What you leave grey counts as no.	Tippe an, was an diesem Tag zutraf. Was grau bleibt, zählt als Nein.
+None of these: save	Nichts davon: speichern
+{0}: {1} days against {2}	{0}: {1} Tage gegenüber {2}
+No clear difference in your ratings or your airtime.	Kein klarer Unterschied in deinen Bewertungen oder deiner Flugzeit.
+A pattern, not a cause: other things differ between those days too.	Ein Muster, keine Ursache: Zwischen diesen Tagen unterscheidet sich auch anderes.
+Show flight form	Flugform anzeigen
+Your morning check in three words, how sharp you are and the journal	Dein Morgen-Check in drei Worten, wie gut du in Übung bist und das Tagebuch
+Hidden. The readiness check still works	Ausgeblendet. Der Bereitschafts-Check funktioniert weiter
+Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or currency to think about. Red: a limit broken. Your flight form is shown below, beside this: it never changes an hour.	Tippe auf eine Stunde für ihre Gründe. Grün: innerhalb all deiner Limits. Gelb: bis 15 % an einem dran, oder Flugpraxis zum Nachdenken. Rot: ein Limit überschritten. Deine Flugform steht unten, daneben: Sie ändert nie eine Stunde.
+Morning report	Morgenbericht
+No place to judge yet. Set a goal or allow location.	Noch kein Ort zu beurteilen. Setze ein Ziel oder erlaube den Standort.
+Loading the forecast…	Vorhersage wird geladen…
+Today at {0}	Heute in {0}
+Today's flying	Das Fliegen heute
+The weather against your limits · tap for go or no-go	Das Wetter gegen deine Limits · tippen für Go oder No-Go
+Flight form is hidden. Turn it on in Settings, Your limits.	Die Flugform ist ausgeblendet. Schalte sie in Einstellungen, Deine Limits ein.
+One aim for today	Ein Ziel für heute
+Go or no-go	Go oder No-Go
+Not flying today: log a Good Call	Heute kein Flug: eine gute Entscheidung eintragen
+You open this yourself: Garud never sends it as a notification. The weather answer and your flight form are shown side by side, and neither changes the other.	Du öffnest das selbst: Garud schickt es nie als Benachrichtigung. Die Wetterantwort und deine Flugform stehen nebeneinander, und keine ändert die andere.
+Nothing off today	Heute weicht nichts ab

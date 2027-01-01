@@ -134,6 +134,7 @@ fun ScreenHost(screen: Screen, router: Router, live: LiveState, strap: StrapStat
         Screen.GroundLog -> GroundLogScreen(onBack = back, onScreen = open)
         // Pack C (chat 34)
         Screen.Bests -> BestsScreen(onBack = back, onScreen = open)
+        Screen.Morning -> MorningScreen(onBack = back, onScreen = open) // Pack B
         is Screen.Year -> key(screen.key) { YearScreen(screen.year, onBack = back, onScreen = { if (it is Screen.Year) router.replace(it) else open(it) }) }
     }
 }

@@ -14,7 +14,7 @@ readers; their full notes, with a link for every claim, are in `sources/`:
 The list below was checked against Garud's code, so it holds only what Garud does not have yet, or has in a weaker
 form. Sizes: small = days, medium = one to two weeks, large = needs many users or a service.
 
-**State, 1 January 2027, night:** the owner picked A and D, then C and B. Built in 0.1.145: A1 to A4 and D1 to D6. Built in 0.1.147: C1 to C5 (C2 without best climb, C4 without a globe). Left: A5, A6, pack B (in work), pack E.
+**State, 1 January 2027, night:** the owner picked A and D, then C and B. Built in 0.1.145: A1 to A4 and D1 to D6. Built in 0.1.147: C1 to C5 (C2 without best climb, C4 without a globe). Built in 0.1.148: B1 to B6. Left: A5, A6, pack E.
 
 ## What makes the leaders desirable, in five lines
 

@@ -1583,6 +1583,49 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   (3) tap "Sticker": figures on blue, share it into Instagram or WhatsApp; (4) Home, Progress, "Bests and sites":
   three bests, the year chips, the sites with badges; (5) "Year in the Air": the timeline, type an aim, "Share as a
   post"; (6) the flight that is the longest shows "A best today" on its debrief.
+- **Pack B, build 0.1.148 (strategy step 19): flight form.** Built on the readiness check, which stays as it is
+  (sleep, reaction test, resting pulse; Health Connect). Rules in `data/FlightForm.kt`, screens in
+  `ui/FlightFormUi.kt` and `ui/MorningScreen.kt`.
+  - **B1, three words and a colour.** "Steady" (calm blue, never green), "One sign off" (amber), "Below your usual"
+    (orange). A tap opens the tile: the number ("58 of 100, 70 is your usual"), the two or three signs that moved
+    ("Sleep 5.5 h, your usual 7 h"), and "Flight form v1". Six signs: sleep hours, sleep quality, reaction time,
+    lapses, resting pulse, variability; a sign is off from 0.7 units below the pilot's median (about an hour of
+    sleep, 8% slower, 4 bpm, 17% less variability).
+  - **B2, learning first.** Until seven mornings with a check: "Learning you: morning 3 of 7", grey, nothing judged.
+  - **B3, a flag only when two signs agree.** One sign off is said without a flag; two or more give the flag with
+    six possible causes listed in plain words. A better morning than usual is still only "Steady".
+  - **B4, how sharp from airtime** (`Sharpnesses`): "Current" (a flight in the last 21 days and 2 h in six weeks),
+    "Getting back", "Rusty" (no flight in six weeks); "A big week" as a caution when seven days hold 6 h or more and
+    over three times the six-week habit. **The thresholds are starting values of mine, not measured ones.**
+  - **B5, journal.** On the debrief of a real flight: six yes or no tags (slept badly, new site, flew alone, rushed
+    to launch, long drive before, tired before take-off), kept in the flight's notes (`FlightNotes.journal`, null
+    until filled in, so "no" is a real answer). A pattern shows only after five yes days and five no days, from the
+    pilot's own stress and confidence ratings and the airtime, and always with "a pattern, not a cause".
+  - **B6, morning report** (`Screen.Morning`, a pill on home): today's weather answer at the usual place with the
+    one thing in the way, flight form, how sharp, one aim for the day (own words or three cautious ones offered).
+    Opened by the pilot; never a notification. It shows the usual forecast place only, not each saved site.
+  - **The rules, and one change of behaviour:** a low readiness used to turn a green hour yellow in go or no-go.
+    It no longer does (`GoNoGo.judge`): flight form sits beside the weather answer and never inside it. The result
+    screen no longer says "Good to go". "Show flight form" in Settings, Your limits hides the tile, the home words,
+    the journal and the morning tiles; the readiness check still works. No notification anywhere. No medical words
+    (a test checks the wording).
+  - Home readiness tile: the words in place of the number when there is a check today.
+  - `PackBTest` (15); `GoNoGoTest` changed for the rule above. 1,077 pass, lint clean. 86 new texts in the five
+    languages. The tiles in every state, the morning report and the journal were looked at as pictures.
+    **Not on a phone. The journal is not in the cloud copy check: `notes.json` travels as before, so it should be.**
+- **Owner checklist for 0.1.148:** (1) Home, "Morning report": today's weather line, flight form, how sharp, an aim;
+  (2) do a readiness check: the result says "Learning you: morning 1 of 7" (words come after seven mornings);
+  (3) tap the flight form tile: the number and what moved; (4) Go or no-go: the flight form and "How sharp" tiles
+  are under the hours; (5) a real flight's debrief: "Journal", tap a tag, it says "Saved"; (6) Settings, Your
+  limits, "Show flight form" off: the tiles are gone.
+- **Left from the study:** A5 (forecast against what was flown), A6 (possible distance for the day), pack E (needs
+  pilots). Not built in C and B, on purpose: best climb as a best, a globe, the forecast of each saved site in the
+  morning report.
+- **Next (chat 35): wait for the owner.** His phone reports first (0.1.148 holds everything since 0.1.136: the
+  checklists above for 0.1.145, 0.1.147 and 0.1.148). Then his pick. Open to build without him: A5 and A6, the four
+  small boxes left, a page for an OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up.
+  For a picture check: the two snapshot tests of this chat are not in the repo; write new ones as the brief's
+  section 7 says (Paparazzi 1.3.5, `compileSdk = 35`, `-x checkDebugAarMetadata`).
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.

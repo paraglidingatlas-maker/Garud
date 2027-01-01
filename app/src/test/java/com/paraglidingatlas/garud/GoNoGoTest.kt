@@ -171,17 +171,18 @@ class GoNoGoTest {
         assertEquals(listOf("Wind: no forecast", "Gusts: no forecast", "Rain chance: no forecast"), v.reasons.map { GoNoGo.text(it) })
     }
 
-    @Test fun readinessAndCurrencyAddYellowNeverRed() {
+    @Test fun currencyAddsYellowNeverRedAndReadinessStaysOutOfTheVerdict() {
+        // Pack B: flight form sits beside the weather verdict, never inside it.
         val low = ReadinessNote(48)
         assertTrue(low.low)
         val v = judge(hour(), readiness = low)
-        assertEquals(Verdict.CLOSE, v.verdict)
-        assertEquals("Readiness 48 today, lower than usual", GoNoGo.text(v.reasons.single()))
+        assertEquals(Verdict.GO, v.verdict)
+        assertTrue(v.reasons.isEmpty())
         assertEquals(Verdict.GO, judge(hour(), readiness = ReadinessNote(75)).verdict)
         val flag = CurrencyFlag(CurrencyKind.SEASON, "First flight in 74 days: ground handle first and pick a calm hour")
         val both = judge(hour(), low, listOf(flag, flag))
         assertEquals(Verdict.CLOSE, both.verdict)
-        assertEquals(3, both.reasons.size)
+        assertEquals(2, both.reasons.size)
         // A broken limit stays red, and comes first.
         val red = judge(hour(gust = 30.0), low, listOf(flag))
         assertEquals(Verdict.NOGO, red.verdict)
@@ -222,9 +223,9 @@ class GoNoGoTest {
         assertEquals((9..18).toList(), days[0].hours.map { it.hour })
         assertEquals(10, days[0].fromHour)
         assertTrue(days[0].best == null || days[0].best!!.startHour >= 10)
-        // Low readiness makes today yellow at best, but not tomorrow.
-        assertTrue(days[0].hours.none { it.verdict == Verdict.GO })
-        assertTrue(days[1].hours.none { h -> h.reasons.any { it.kind == null } })
+        // Pack B: a low readiness changes no hour, today or tomorrow.
+        assertEquals(GoNoGo.days(f, 0.0, b, now).map { d -> d.hours.map { it.verdict } }, days.map { d -> d.hours.map { it.verdict } })
+        assertTrue(days.all { d -> d.hours.none { h -> h.reasons.any { it.kind == null } } })
         // The sample's third afternoon has rain.
         val three = GoNoGo.days(f, 0.0, b, now, count = 3)
         assertTrue(three[2].hours.filter { it.hour >= 13 }.all { it.verdict == Verdict.NOGO })

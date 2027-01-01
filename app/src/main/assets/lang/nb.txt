@@ -3398,3 +3398,90 @@ First 50 km	Første 50 km
 50 km of free distance in one flight, inside your limits.	50 km fri distanse på én flytur, innenfor grensene dine.
 First triangle	Første trekant
 A closed triangle of 10 km or more in one flight, inside your limits.	En lukket trekant på 10 km eller mer på én flytur, innenfor grensene dine.
+# Pack B (chat 34): flight form
+Sleep quality	Søvnkvalitet
+Lapses	Glipper
+Resting pulse	Hvilepuls
+Sleep {0} h, your usual {1} h	Søvn {0} t, ditt vanlige {1} t
+Sleep quality {0} of 5, your usual {1}	Søvnkvalitet {0} av 5, ditt vanlige {1}
+Reactions {0} ms, your usual {1} ms	Reaksjoner {0} ms, ditt vanlige {1} ms
+Resting pulse {0} bpm, your usual {1}	Hvilepuls {0} bpm, ditt vanlige {1}
+Variability {0} ms, your usual {1} ms	Variabilitet {0} ms, ditt vanlige {1} ms
+Learning you	Lærer deg å kjenne
+Steady	Stabil
+One sign off	Ett tegn avviker
+Below your usual	Under ditt vanlige
+Morning {0} of {1}. Nothing is judged until then.	Morgen {0} av {1}. Ingenting vurderes før det.
+Your usual. It says nothing about the air or the site: your limits decide.	Ditt vanlige. Det sier ingenting om lufta eller stedet: grensene dine avgjør.
+One sign is off your usual. Worth knowing, no more than that.	Ett tegn avviker fra ditt vanlige. Greit å vite, ikke mer enn det.
+Two or more signs agree. Fly a simpler day than you planned, or leave it.	To eller flere tegn stemmer overens. Fly en enklere dag enn planlagt, eller la det være.
+a short or broken night	en kort eller urolig natt
+a hard day yesterday	en hard dag i går
+alcohol	alkohol
+travel or a change of height	reise eller høydeforandring
+feeling unwell	å føle seg uvel
+worry, or a rushed morning	bekymring, eller en travel morgen
+Flight form v{0}	Flyform v{0}
+Current	I trening
+Getting back	På vei tilbake
+Rusty	Rusten
+Your airtime of the last six weeks shows here once you have flights.	Flytiden din de siste seks ukene vises her når du har flyturer.
+{0} in the last six weeks, {1} in the last seven days.	{0} de siste seks ukene, {1} de siste sju dagene.
+{0} in the last six weeks, last flight {1}. Keep the first flights simple.	{0} de siste seks ukene, siste flytur {1}. Hold de første flyturene enkle.
+No flight in six weeks; the last was {0}. Ground handle first and pick a calm hour.	Ingen flytur på seks uker; den siste var {0}. Begynn med bakkehåndtering og velg en rolig time.
+A big week: {0} in seven days. Tired pilots decide worse: plan a rest day.	En stor uke: {0} på sju dager. Trøtte piloter tar dårligere avgjørelser: planlegg en hviledag.
+Slept badly	Sov dårlig
+New site	Nytt sted
+Flew alone	Fløy alene
+Rushed to launch	Stresset til start
+Long drive before	Lang kjøretur før
+Tired before take-off	Trøtt før start
+{0}: {1} against {2} on other days	{0}: {1} mot {2} på andre dager
+You rated the stress higher	Du vurderte stresset høyere
+You rated the stress lower	Du vurderte stresset lavere
+You rated your confidence higher	Du vurderte selvtilliten høyere
+You rated your confidence lower	Du vurderte selvtilliten lavere
+You flew longer	Du fløy lenger
+You flew shorter	Du fløy kortere
+{0} yes, {1} no: a pattern shows after {2} of each	{0} ja, {1} nei: et mønster vises etter {2} av hver
+Ground handle before I fly	Bakkehåndtering før jeg flyr
+Keep it short and simple	Holde det kort og enkelt
+Pick my landing field before take-off	Velge landingsfelt før start
+One clean launch, no rushing	Én ren start, uten hastverk
+Land with height to spare	Lande med høyde til overs
+{0} lapse, your usual {1}	{0} glipp, ditt vanlige {1}
+{0} lapses, your usual {1}	{0} glipper, ditt vanlige {1}
+Flight form, today	Flyform, i dag
+Less	Mindre
+More	Mer
+No check today	Ingen sjekk i dag
+The number: {0} of 100. 70 is your usual.	Tallet: {0} av 100. 70 er ditt vanlige.
+Nothing moved much from your usual.	Ingenting har flyttet seg mye fra ditt vanlige.
+What moved	Hva som flyttet seg
+What can lie behind it: {0}.	Hva som kan ligge bak: {0}.
+Only ever a caution: it never says go, and it never changes the weather answer. Compared with your own mornings only. Not a medical test.	Alltid bare en påminnelse om forsiktighet: den sier aldri «fly», og den endrer aldri værsvaret. Sammenlignet bare med dine egne morgener. Ikke en medisinsk test.
+hide it in Settings, Your limits	skjul den i Innstillinger, Grensene dine
+How sharp, from your airtime	Hvor godt i trening, ut fra flytiden din
+Journal	Dagbok
+Not filled in	Ikke fylt ut
+Tap what was true of this day. What you leave grey counts as no.	Trykk på det som stemte denne dagen. Det du lar stå grått, teller som nei.
+None of these: save	Ingen av disse: lagre
+{0}: {1} days against {2}	{0}: {1} dager mot {2}
+No clear difference in your ratings or your airtime.	Ingen tydelig forskjell i vurderingene dine eller flytiden.
+A pattern, not a cause: other things differ between those days too.	Et mønster, ikke en årsak: andre ting er også forskjellige mellom de dagene.
+Show flight form	Vis flyform
+Your morning check in three words, how sharp you are and the journal	Morgensjekken din i tre ord, hvor godt i trening du er, og dagboken
+Hidden. The readiness check still works	Skjult. Dagsformsjekken virker fortsatt
+Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or currency to think about. Red: a limit broken. Your flight form is shown below, beside this: it never changes an hour.	Trykk på en time for å se grunnene. Grønn: innenfor alle grensene dine. Gul: innenfor 15 % av én, eller flytrening å tenke på. Rød: en grense brutt. Flyformen din vises under, ved siden av: den endrer aldri en time.
+Morning report	Morgenrapport
+No place to judge yet. Set a goal or allow location.	Ingen plass å vurdere ennå. Sett et mål eller tillat posisjon.
+Loading the forecast…	Laster værvarselet…
+Today at {0}	I dag på {0}
+Today's flying	Flygingen i dag
+The weather against your limits · tap for go or no-go	Været mot grensene dine · trykk for go eller no-go
+Flight form is hidden. Turn it on in Settings, Your limits.	Flyform er skjult. Slå den på i Innstillinger, Grensene dine.
+One aim for today	Ett mål for i dag
+Go or no-go	Go eller no-go
+Not flying today: log a Good Call	Flyr ikke i dag: loggfør en god avgjørelse
+You open this yourself: Garud never sends it as a notification. The weather answer and your flight form are shown side by side, and neither changes the other.	Du åpner denne selv: Garud sender den aldri som varsel. Værsvaret og flyformen din vises side om side, og ingen av dem endrer den andre.
+Nothing off today	Ingenting avviker i dag

@@ -182,7 +182,7 @@ fun SettingsContent(
 
         if (all) WingSection(prefs, u, onChange)
         Pill(tr("Gear log: wing hours, line check, reserve repack"), onGear, Modifier.fillMaxWidth())
-        LimitsSettingsSection(prefs, onLimits) // Wave 7, 7.1
+        LimitsSettingsSection(prefs, onLimits, onChange) // Wave 7, 7.1; pack B: the flight form switch
 
         Section(tr("Pilot")) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

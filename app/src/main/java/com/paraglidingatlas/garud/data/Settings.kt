@@ -151,7 +151,9 @@ data class Prefs(
     val pilotLevel: String = "",
     // G1: "Show trophies" (off hides every game surface; the engine still runs) and "Introduce features as I go".
     val showTrophies: Boolean = true,
-    val introduceFeatures: Boolean = true
+    val introduceFeatures: Boolean = true,
+    // Pack B: flight form (the body state in three words) can be hidden everywhere; the readiness check itself stays.
+    val showForm: Boolean = true
 ) {
     /** All-up flying weight: the pilot plus about 20 kg of wing, harness and reserve. */
     val flyingKg: Double get() = bodyKg + GEAR_KG
@@ -214,7 +216,8 @@ data class Prefs(
         // G0
         KEY_PILOT_LEVEL to pilotLevel,
         // G1
-        "set.showTrophies" to showTrophies, "set.introduce" to introduceFeatures
+        "set.showTrophies" to showTrophies, "set.introduce" to introduceFeatures,
+        "set.showForm" to showForm // Pack B
     )
 
     companion object {
@@ -322,7 +325,8 @@ data class Prefs(
                 // G0: an unknown stage is dropped (worked out from the logbook again).
                 pilotLevel = s(KEY_PILOT_LEVEL, d.pilotLevel).takeIf { it in PILOT_LEVELS } ?: "",
                 // G1
-                showTrophies = b("set.showTrophies", d.showTrophies), introduceFeatures = b("set.introduce", d.introduceFeatures)
+                showTrophies = b("set.showTrophies", d.showTrophies), introduceFeatures = b("set.introduce", d.introduceFeatures),
+                showForm = b("set.showForm", d.showForm) // Pack B
             )
         }
 

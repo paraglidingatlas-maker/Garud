@@ -187,13 +187,15 @@ fun HomeScreen(
         pulseHistory = emptyList()
     }
     val readinessToday = rememberReadinessToday()
+    val formToday = rememberFormToday() // Pack B: the home tile shows the words, not the number
     // Wave 5, R9: whether readiness has any data yet (off the main thread).
     val hasReadiness by produceState(false) {
         value = withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.ReadinessStore.load(context).isNotEmpty() }
     }
     // Weather (I5): the real forecast for the wind and thermal-window tiles when demo mode is off.
     val weather = rememberWeather(enabled = !demo).second.saved
-    val data = HomeData(demo, pulseNow, pulseHistory, strap, latest, flights, checks, readinessToday = readinessToday, weather = weather) { k -> checks[k] = !(checks[k] ?: false) }
+    val data = HomeData(demo, pulseNow, pulseHistory, strap, latest, flights, checks, readinessToday = readinessToday, weather = weather,
+        formWord = formToday?.takeIf { set.showForm }?.let { com.paraglidingatlas.garud.data.FlightForm.word(it) }) { k -> checks[k] = !(checks[k] ?: false) }
 
     BackHandler(enabled = edit || detail != null) { if (detail != null) detail = null else edit = false }
 
@@ -381,6 +383,7 @@ fun HomeScreen(
                 HomeGearRetrieveRow(latest?.id?.takeIf { moment == Moment.LANDED }, onGear, onRetrieve)
                 Pill(tr("Map"), onMap, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 // Wave 5, R9: no pill that repeats a tile already on screen.
+                Pill(tr("Morning report"), { onScreen(Screen.Morning) }, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp))) // Pack B, B6
                 if (HomeTiles.showReadinessPill(shown)) Pill(tr("Check readiness"), onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
                 if (HomeTiles.showStatsPill(shown)) Pill(tr("Monthly stats"), onStats, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
 

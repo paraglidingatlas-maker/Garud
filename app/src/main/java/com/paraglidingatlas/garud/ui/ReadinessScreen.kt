@@ -21,6 +21,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -130,7 +131,12 @@ fun ReadinessScreen(strap: StrapState, hr: Int?, demo: Boolean, onBack: () -> Un
                     check = check.copy(pulse = pulse, rmssdMs = rmssd, sampleBody = sample); step = Step.RESULT
                 }
             }
-            Step.RESULT -> ReadinessResultView(result!!, onBreathe, onBack)
+            Step.RESULT -> {
+                // Pack B: the answer in three words, when flight form is shown.
+                val showForm = com.paraglidingatlas.garud.data.Settings.state.collectAsState().value.showForm
+                val form = remember(result) { result?.let { com.paraglidingatlas.garud.data.FlightForm.of(check.copy(score = it.score), history) } }
+                ReadinessResultView(result!!, onBreathe, onBack, if (showForm && check.hasAnything) form else null)
+            }
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -341,11 +347,12 @@ private fun BodyStep(strap: StrapState, hr: Int?, demo: Boolean, onStrap: () -> 
 // ---------- step 4: result ----------
 
 @Composable
-internal fun ReadinessResultView(r: ReadinessResult, onBreathe: () -> Unit, onDone: () -> Unit) {
+internal fun ReadinessResultView(r: ReadinessResult, onBreathe: () -> Unit, onDone: () -> Unit, form: com.paraglidingatlas.garud.data.FormToday? = null) {
     val c = LocalBento.current
     val confidence = tr("Confidence {0}", r.baseline.confidence.label) +
         (Readiness.buildingText(r.baseline)?.let { " · $it" } ?: tr(" · from your last {0} checks", minOf(r.baseline.checks, Readiness.WINDOW)))
-    BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
+    if (form != null) FormCard(form, {}, startOpen = true)
+    else BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Kicker(tr("Readiness today"), Color(0xFF9BA3AF))
@@ -354,7 +361,7 @@ internal fun ReadinessResultView(r: ReadinessResult, onBreathe: () -> Unit, onDo
                     when {
                         r.score == null -> tr("Nothing measured")
                         r.parts.any { it.compare == Compare.WORSE } -> tr("Take it easy")
-                        else -> tr("Good to go")
+                        else -> tr("Nothing off today") // Pack B: never "go"
                     }, 28.sp, Color.White
                 )
                 Spacer(Modifier.height(6.dp))

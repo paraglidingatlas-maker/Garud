@@ -119,7 +119,8 @@ fun GoNoGoScreen(
         plans = plans, readiness = readiness, currency = currency, limits = limits, prefs = prefs, demo = demo, nowMs = now,
         pending = pending,
         onBack = onBack, onLimits = onLimits, onReadiness = onReadiness, onWeather = onWeather, onSite = onSite, onFlyable = onFlyable, onNotFlying = onNotFlying, // G1
-        onRefresh = { chosen?.let { c -> if (!demo) scope.launch { WeatherStore.refresh(context, c.place, force = true) } } }
+        onRefresh = { chosen?.let { c -> if (!demo) scope.launch { WeatherStore.refresh(context, c.place, force = true) } } },
+        form = rememberFormToday(), sharp = rememberSharpness()
     )
 }
 
@@ -166,7 +167,8 @@ fun GoNoGoContent(
     onSite: (String) -> Unit = {},
     onFlyable: () -> Unit = {},
     onNotFlying: () -> Unit = {}, // G1, builder D
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    form: com.paraglidingatlas.garud.data.FormToday? = null, sharp: com.paraglidingatlas.garud.data.Sharpness? = null // Pack B
 ) {
     val c = LocalBento.current
     var selected by rememberSaveable { mutableStateOf<String?>(null) } // "date|hour"
@@ -224,19 +226,15 @@ fun GoNoGoContent(
                     }
                 }
             }
-            Body(tr("Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or ") +
-                tr("currency to think about. Red: a limit broken."), c.mu, 12.sp)
+            Body(tr("Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or currency to think about. Red: a limit broken. Your flight form is shown below, beside this: it never changes an hour."), c.mu, 12.sp)
             AirSection(saved, plans, limits, prefs, demo) // Pack A: the day's air and the wind by height
         }
 
-        // Readiness (today only) and currency.
-        BTile(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Kicker(tr("Readiness, today"))
-                Body(readiness?.line ?: tr("No readiness check today"), if (readiness?.low == true) c.warn else c.tx, 15.sp, FontWeight.SemiBold)
-                Pill(tr("Readiness check"), onReadiness, Modifier.border(1.dp, c.ln, RoundedCornerShape(18.dp)))
-            }
-        }
+        // Pack B: flight form (today only) and how sharp, beside the weather answer and never inside it.
+        if (prefs.showForm) {
+            FormCard(form, onReadiness)
+            SharpCard(sharp)
+        } else Pill(tr("Readiness check"), onReadiness, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Kicker(tr("Currency"))

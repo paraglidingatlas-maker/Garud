@@ -105,8 +105,9 @@ object GoNoGo {
 
     /**
      * Judges one forecast hour: red when any limit is broken, yellow when one is within 15% of its limit, or a value
-     * is missing from the forecast (an hour that cannot be checked is never green), or readiness is low, or a currency
-     * flag applies (those never make red on their own), else green. The gust spread is not reported missing on its own:
+     * is missing from the forecast (an hour that cannot be checked is never green), or a currency flag applies (never
+     * red on its own), else green. Pack B: readiness is no longer part of the verdict. No study links a readiness score
+     * to piloting, so flight form is shown beside the verdict and never inside it; [readiness] is kept for old callers. The gust spread is not reported missing on its own:
      * it is missing only when the wind or the gusts are, which are reported.
      */
     fun judge(
@@ -126,7 +127,6 @@ object GoNoGo {
             val verdict = against(k, v, limits[k])
             if (verdict != Verdict.GO) reasons += Reason(verdict, k, v, limits[k], heightM = at)
         }
-        if (readiness != null && readiness.low) reasons += Reason(Verdict.CLOSE, note = readiness.line)
         currency.forEach { reasons += Reason(Verdict.CLOSE, note = it.line) }
         val verdict = reasons.maxOfOrNull { it.verdict } ?: Verdict.GO
         return HourVerdict(h.hour, verdict, reasons.sortedByDescending { it.verdict }, values, aloftM)

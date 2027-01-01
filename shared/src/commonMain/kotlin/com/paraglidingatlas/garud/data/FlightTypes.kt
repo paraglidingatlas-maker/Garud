@@ -33,7 +33,9 @@ data class FlightNotes(
     val wingName: String? = null,
     val text: String = "",
     /** Step 10: a tandem flight (a passenger on board); shown in the logbook and the debrief. */
-    val tandem: Boolean = false
+    val tandem: Boolean = false,
+    /** Pack B: the flight journal's yes answers (tag ids); null while the journal is not filled in, so "no" is a real answer. */
+    val journal: Set<String>? = null
 )
 
 /** Written with every flight from version 2 on. A v1 flight has none. */

@@ -188,6 +188,64 @@ Pulse peak
 , while low. Worth replaying how that low point developed.
 Longest glide
 %.1f km at about 1:%d, losing %d m.
+Sleep
+Sleep quality
+Reactions
+Lapses
+Resting pulse
+Variability
+Sleep {0} h, your usual {1} h
+Sleep quality {0} of 5, your usual {1}
+Reactions {0} ms, your usual {1} ms
+Resting pulse {0} bpm, your usual {1}
+Variability {0} ms, your usual {1} ms
+Learning you
+Steady
+One sign off
+Below your usual
+Morning {0} of {1}. Nothing is judged until then.
+Your usual. It says nothing about the air or the site: your limits decide.
+One sign is off your usual. Worth knowing, no more than that.
+Two or more signs agree. Fly a simpler day than you planned, or leave it.
+a short or broken night
+a hard day yesterday
+alcohol
+travel or a change of height
+feeling unwell
+worry, or a rushed morning
+Flight form v{0}
+No flights yet
+Current
+Getting back
+Rusty
+{0} min
+{0} h {1} min
+Your airtime of the last six weeks shows here once you have flights.
+{0} in the last six weeks, {1} in the last seven days.
+{0} in the last six weeks, last flight {1}. Keep the first flights simple.
+No flight in six weeks; the last was {0}. Ground handle first and pick a calm hour.
+A big week: {0} in seven days. Tired pilots decide worse: plan a rest day.
+Slept badly
+New site
+Flew alone
+Rushed to launch
+Long drive before
+Tired before take-off
+{0}: {1} against {2} on other days
+You rated the stress higher
+You rated the stress lower
+You rated your confidence higher
+You rated your confidence lower
+You flew longer
+You flew shorter
+{0} yes, {1} no: a pattern shows after {2} of each
+Ground handle before I fly
+Keep it short and simple
+Pick my landing field before take-off
+One clean launch, no rushing
+Land with height to spare
+{0} lapse, your usual {1}
+{0} lapses, your usual {1}
 The file is empty.
 Too large for an IGC file.
 Not an IGC file.
@@ -346,8 +404,6 @@ First flight
 An hour here
 Three years running
 Unnamed place
-{0} min
-{0} h {1} min
 First flight of the year
 New site: {0}
 Flight number {0} in your logbook
@@ -439,8 +495,6 @@ Shared with PureTrack: your device id, name, position, height, climb, speed and 
 Better than usual
 Usual
 Worse than usual
-Sleep
-Reactions
 Pulse and variability
 Keep the first flight short and simple.
 Do the breathing routine before launch.
@@ -1224,7 +1278,6 @@ Your flight
 Start flight
 Readiness
 Pulse
-Variability
 Thermal window
 Focus
 Checklist
@@ -1245,7 +1298,6 @@ Good to fly
 Ready when you are
 Body rested. Air works best from 12:00. (sample)
 Readiness needs a few mornings of strap data.
-No flights yet
 Latest flight · {0}
 Go flying
 Nice flight
@@ -1574,6 +1626,24 @@ Climb around the moment
 Pulse around the moment
 ‹ Previous
 Next ›
+Flight form, today
+Less
+More
+No check today
+The number: {0} of 100. 70 is your usual.
+Nothing moved much from your usual.
+What moved
+What can lie behind it: {0}.
+Only ever a caution: it never says go, and it never changes the weather answer. Compared with your own mornings only. Not a medical test.
+hide it in Settings, Your limits
+How sharp, from your airtime
+Journal
+Not filled in
+Tap what was true of this day. What you leave grey counts as no.
+None of these: save
+{0}: {1} days against {2}
+No clear difference in your ratings or your airtime.
+A pattern, not a cause: other things differ between those days too.
 Map data © OpenStreetMap contributors, SRTM · Map style © OpenTopoMap (CC-BY-SA)
 Share flight pages
 Flight pages
@@ -1897,6 +1967,9 @@ A guide, you decide
 Tap for go or no-go
 Flyable for you: your places, three days
 Wind, gusts, thermals, cloud base and rain you fly in. Go or no-go judges each hour against them.
+Show flight form
+Your morning check in three words, how sharp you are and the journal
+Hidden. The readiness check still works
 Goal: {0}
 Demo mode: the forecast is a sample.
 No place to judge yet. Set a goal, allow location, or open the site guide, and come back.
@@ -1904,9 +1977,7 @@ Loading the forecast for {0}…
 No forecast yet.
 The saved forecast does not cover today.
  · best {0}
-Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or readiness or 
-currency to think about. Red: a limit broken.
-Readiness, today
+Tap an hour for its reasons. Green: inside all your limits. Yellow: within 15% of one, or currency to think about. Red: a limit broken. Your flight form is shown below, beside this: it never changes an hour.
 Not checked in demo mode.
 Site guide
 Nothing to flag.
@@ -2084,6 +2155,7 @@ Import
 Glide page shows it
 Tap to set one
 Map
+Morning report
 Check readiness
 Strap: {0}
 Strap: searching…
@@ -2359,6 +2431,16 @@ This moment could not be opened.
 , stress from pulse {0} of 100
 Confidence {0} · {1}
 Altitude around the moment, coloured by stress
+No place to judge yet. Set a goal or allow location.
+Loading the forecast…
+Today at {0}
+Today's flying
+The weather against your limits · tap for go or no-go
+Flight form is hidden. Turn it on in Settings, Your limits.
+One aim for today
+Go or no-go
+Not flying today: log a Good Call
+You open this yourself: Garud never sends it as a notification. The weather answer and your flight form are shown side by side, and neither changes the other.
 Trophies are off. Turn on Show trophies in Settings to see your passport.
 Loading the site guide…
 A stamp for each Atlas site you fly from: a take-off within 5 km of one of its take-offs, or near the 
@@ -2479,7 +2561,7 @@ Confidence {0}
 Readiness today
 Nothing measured
 Take it easy
-Good to go
+Nothing off today
 Every part was skipped, so nothing was saved.
 Focus for today
 Compared with your usual

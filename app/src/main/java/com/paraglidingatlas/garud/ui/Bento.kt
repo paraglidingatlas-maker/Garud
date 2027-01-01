@@ -345,6 +345,8 @@ data class HomeData(
     val checks: Map<String, Boolean>,
     /** Today's readiness score, from the readiness check; null if none today. */
     val readinessToday: Int? = null,
+    /** Pack B: today's flight form in words ("Steady"); null when hidden or not checked. Shown in place of the number. */
+    val formWord: String? = null,
     /** The real forecast for the wind and thermal-window tiles (Wave 2, I5); null in demo mode or before one loads. */
     val weather: com.paraglidingatlas.garud.data.WeatherSaved? = null,
     val onToggleCheck: (String) -> Unit
@@ -414,13 +416,18 @@ fun TileContent(id: TileId, s: Sz, d: HomeData) {
         TileId.READY -> if (s == Sz.M) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Kicker(tr("Readiness"), modifier = Modifier.align(Alignment.Start))
             Spacer(Modifier.height(6.dp))
-            Ring(if (d.demo) 78 else d.readinessToday, 104.dp, c.ok, c.ln, c.tx)
+            if (!d.demo && d.formWord != null) {
+                Spacer(Modifier.weight(1f))
+                Big(d.formWord, 24.sp, c.tx, Modifier.align(Alignment.Start))
+                Spacer(Modifier.weight(1f))
+            } else Ring(if (d.demo) 78 else d.readinessToday, 104.dp, c.sky, c.ln, c.tx)
             Spacer(Modifier.height(4.dp))
             Kicker(if (d.demo) tr("6 above your week · sample") else if (d.readinessToday != null) tr("Today") else tr("Tap to check"),
                 if (d.demo) c.ok else c.mu)
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Kicker(tr("Readiness"), modifier = Modifier.weight(1f))
-            Big(if (d.demo) "78" else d.readinessToday?.toString() ?: "—", 34.sp, c.ok)
+            if (!d.demo && d.formWord != null) Big(d.formWord, 17.sp, c.tx)
+            else Big(if (d.demo) "78" else d.readinessToday?.toString() ?: "—", 34.sp, c.sky)
         }
         TileId.PULSE -> {
             val sub = when {
