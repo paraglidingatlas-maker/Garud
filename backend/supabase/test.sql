@@ -36,6 +36,16 @@ grant usage on schema auth, storage to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 
+-- Step 25: small stand-ins for pg_net and Supabase Vault, so the overdue mail can be followed to the door.
+create schema if not exists net;
+create table if not exists net.sent (id bigserial primary key, url text, headers jsonb, body jsonb);
+create table if not exists net._http_response (id bigint primary key, status_code int, timed_out boolean, error_msg text);
+create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}',
+    timeout_milliseconds int default 5000) returns bigint language plpgsql
+as $$ declare i bigint; begin insert into net.sent (url, headers, body) values (url, headers, body) returning id into i; return i; end $$;
+create schema if not exists vault;
+create table if not exists vault.decrypted_secrets (name text primary key, decrypted_secret text);
+
 \ir schema.sql
 \ir schema.sql
 
@@ -108,14 +118,15 @@ declare
                         'set_pilot_state', 'remove_pilot', 'get_group', 'delete_group', 'report_problem',
                         'share_flight', 'get_flight', 'delete_flight', -- Wave 8, 8.1
                         'group_share_flight', 'group_unshare_flight', 'group_set_ready', 'group_my', 'group_pilot',
-                        'group_flight', 'group_add_note', 'group_delete_note', 'group_sign', 'group_unsign']; -- 8.3
+                        'group_flight', 'group_add_note', 'group_delete_note', 'group_sign', 'group_unsign', -- 8.3
+                        'set_due', 'check_in']; -- step 25
     acct text[] := array['cloud_room', 'cloud_list', 'cloud_put', 'cloud_remove', 'claim_flight', 'my_flight_pages',
                          'delete_my_flight', 'delete_my_account']; -- Wave 8, 8.4: for a signed-in user only
     seen int := 0;
     seen_acct int := 0;
 begin
     foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights', 'cloud_flights',
-                                  'group_flights', 'group_notes', 'group_signoffs'] loop
+                                  'group_flights', 'group_notes', 'group_signoffs', 'due_back', 'due_mail'] loop
         assert not has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
                'anon has a right on ' || t;
         assert not has_table_privilege('authenticated', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
@@ -971,6 +982,169 @@ end $$;
 delete from public.tracks where id in ('schoolpilot1', 'schoolpilot2');
 delete from public.groups where code = 'SCHLAA';
 \echo 'guide and school dashboard ok'
+
+-- ------------------------------------------------------------- step 25: the overdue alert
+create function pg_temp.ms(p interval) returns bigint language sql as $$ select (extract(epoch from now() + p) * 1000)::bigint $$;
+select public.register_track('duepilot0001', repeat('d', 32), 'Paul');
+set role anon;
+do $$
+declare r jsonb; ok boolean;
+begin
+    -- No e-mail set up yet: the plan is taken and the answer says so.
+    r := public.set_due('duepilot0001', repeat('d', 32), pg_temp.ms('3 hours'), 30,
+                        'anna@example.org', 'Anna', 'en', 60, '112', 46.68512, 7.8632);
+    assert (r->>'mail')::boolean = false, 'mail not set up';
+    assert (public.get_track('duepilot0001', 0)->'due'->>'at') is not null, 'the link shows the plan';
+    assert (public.get_track('duepilot0001', 0)->'due'->>'alerted') is null, 'not alerted';
+    -- Bad input and the wrong token.
+    foreach r in array array[
+        jsonb_build_object('due', pg_temp.ms('1 minute'), 'g', 30, 'm', 'a@b.cd', 'l', 'en', 'tz', 0, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('40 hours'), 'g', 30, 'm', 'a@b.cd', 'l', 'en', 'tz', 0, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('1 hour'), 'g', 5, 'm', 'a@b.cd', 'l', 'en', 'tz', 0, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('1 hour'), 'g', 30, 'm', 'not an address', 'l', 'en', 'tz', 0, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('1 hour'), 'g', 30, 'm', 'a@b.cd, c@d.ef', 'l', 'en', 'tz', 0, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('1 hour'), 'g', 30, 'm', 'a@b.cd', 'l', 'EN', 'tz', 0, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('1 hour'), 'g', 30, 'm', 'a@b.cd', 'l', 'en', 'tz', 900, 's', '112'),
+        jsonb_build_object('due', pg_temp.ms('1 hour'), 'g', 30, 'm', 'a@b.cd', 'l', 'en', 'tz', 0, 's', '+41 1414')]
+    loop
+        ok := false;
+        begin
+            perform public.set_due('duepilot0001', repeat('d', 32), (r->>'due')::bigint, (r->>'g')::int, r->>'m', 'Anna',
+                                   r->>'l', (r->>'tz')::int, r->>'s', null, null);
+        exception when others then ok := sqlerrm = 'bad_input'; end;
+        assert ok, 'set_due must refuse ' || r::text;
+    end loop;
+    ok := false;
+    begin perform public.check_in('duepilot0001', repeat('x', 32)); exception when others then ok := sqlerrm = 'bad_token'; end;
+    assert ok, 'check_in needs the token';
+    ok := false;
+    begin perform public._garud_due_tick(); exception when others then ok := true; end;
+    assert ok, 'the tick is not for the public key';
+    ok := false;
+    begin perform 1 from public.due_back; exception when others then ok := true; end;
+    assert ok, 'the table is closed';
+end $$;
+reset role;
+
+-- Not yet time: nothing happens. Time passed, nobody checked in: alerted, and with no mail set up the state says off.
+do $$ begin
+    assert public._garud_due_tick() = 0, 'not yet due';
+    update public.due_back set due_at = now() - interval '31 minutes' where track_id = 'duepilot0001';
+    assert public._garud_due_tick() = 1, 'overdue found';
+    assert (select mail_state = 'off' and alerted_at is not null from public.due_back where track_id = 'duepilot0001'), 'off without a key';
+    assert public._garud_due_tick() = 0, 'told once only';
+    assert not exists (select 1 from net.sent), 'nothing sent without a key';
+end $$;
+
+-- With the key in the vault: the mail goes to the contact, with the position the plan was set at.
+insert into vault.decrypted_secrets values ('garud_mail_key', 're_test'), ('garud_mail_from', 'Garud <alerts@example.org>');
+set role anon;
+do $$
+declare r jsonb;
+begin
+    r := public.set_due('duepilot0001', repeat('d', 32), pg_temp.ms('3 hours'), 30,
+                        'Anna@Example.org', 'Anna', 'de', 60, '1414', 46.68512, 7.8632);
+    assert (r->>'mail')::boolean, 'mail set up';
+end $$;
+reset role;
+do $$
+declare m jsonb; t text;
+begin
+    assert (select alerted_at is null and checked_at is null from public.due_back where track_id = 'duepilot0001'), 'a new plan is open again';
+    assert not exists (select 1 from net.sent), 'no all-clear when no mail had gone';
+    update public.due_back set due_at = now() - interval '31 minutes' where track_id = 'duepilot0001';
+    assert public._garud_due_tick() = 1, 'overdue found';
+    select body into m from net.sent order by id desc limit 1;
+    t := m->>'text';
+    assert m->'to' = '["Anna@Example.org"]'::jsonb and m->>'from' = 'Garud <alerts@example.org>', 'to and from';
+    assert m->>'subject' = 'Paul hat sich nach einem Flug nicht zurückgemeldet', 'subject in German: ' || (m->>'subject');
+    assert t like 'Hallo Anna,%' and t like '%46.68512, 7.86320%' and t like '%maps.google.com/?q=46.68512,7.86320%'
+       and t like '%live/#duepilot0001%' and t like '%ist 1414.%' and t not like '%{%', 'the mail: ' || t;
+    assert (select headers->>'Authorization' = 'Bearer re_test' from net.sent order by id desc limit 1), 'the key goes in the header';
+    assert (select mail_state = 'queued' and mail_tries = 1 from public.due_back where track_id = 'duepilot0001'), 'queued';
+    -- The provider answered 200: sent.
+    update public.due_back set alerted_at = now() - interval '1 minute' where track_id = 'duepilot0001';
+    insert into net._http_response (id, status_code) select mail_req, 200 from public.due_back where track_id = 'duepilot0001';
+    perform public._garud_due_tick();
+    assert (select mail_state = 'sent' from public.due_back where track_id = 'duepilot0001'), 'sent';
+    assert (public.get_track('duepilot0001', 0)->'due'->>'mail') = 'sent', 'the link says sent';
+end $$;
+
+-- The pilot checks in after the contact was told: the all-clear goes out, once.
+set role anon;
+do $$ begin
+    assert (public.check_in('duepilot0001', repeat('d', 32))->>'alerted')::boolean, 'was alerted';
+    assert not (public.check_in('duepilot0001', repeat('d', 32))->>'alerted')::boolean, 'a repeat does nothing';
+end $$;
+reset role;
+do $$
+declare m jsonb;
+begin
+    assert (select count(*) = 2 from net.sent), 'overdue and all-clear';
+    select body into m from net.sent order by id desc limit 1;
+    assert m->>'subject' = 'Paul hat sich zurückgemeldet' and (m->>'text') like 'Hallo Anna,%' and (m->>'text') not like '%{%', 'all-clear';
+end $$;
+
+-- Still seen flying at the time: the alert waits; when the positions stop it goes out with the last one.
+set role anon;
+select public.set_due('duepilot0001', repeat('d', 32), pg_temp.ms('1 hour'), 15, 'anna@example.org', 'Anna', 'en', -300, null, null, null);
+select public.push_positions('duepilot0001', repeat('d', 32),
+    jsonb_build_array(jsonb_build_object('t', pg_temp.ms('-2 minutes'), 'lat', 0.5, 'lon', 35.5, 'alt', 2210, 'vario', 1.2, 'speed', 9.5)),
+    'flying', 60);
+reset role;
+do $$
+declare txt text;
+begin
+    update public.due_back set due_at = now() - interval '16 minutes', set_at = now() - interval '2 hours' where track_id = 'duepilot0001';
+    assert public._garud_due_tick() = 0, 'waits while flying';
+    update public.positions set t = t - interval '20 minutes' where track_id = 'duepilot0001';
+    assert public._garud_due_tick() = 1, 'alerts when the positions stop';
+    select body->>'text' into txt from net.sent order by id desc limit 1;
+    assert txt like '%Last known position, at %(22 min ago):%' and txt like '%0.50000, 35.50000, 2210 m%' and txt not like '%emergency number where%', txt;
+    -- A flight still seen moving three hours past the time is told anyway.
+    update public.due_back set alerted_at = null, mail_state = 'none', due_at = now() - interval '3 hours 16 minutes' where track_id = 'duepilot0001';
+    update public.positions set t = now() - interval '1 minute' where track_id = 'duepilot0001';
+    assert public._garud_due_tick() = 1, 'never waits longer than three hours';
+    -- The provider refuses: tried again, three times in all, then failed.
+    update public.due_back set alerted_at = now() - interval '1 minute' where track_id = 'duepilot0001';
+    insert into net._http_response (id, status_code) select mail_req, 500 from public.due_back where track_id = 'duepilot0001';
+    perform public._garud_due_tick();
+    assert (select mail_state = 'limit' or mail_tries >= 2 from public.due_back where track_id = 'duepilot0001'), 'tried again or at the limit';
+end $$;
+
+-- The day's limit for one track: the fifth mail is not sent.
+do $$ begin
+    assert (select count(*) from public.due_mail where track_id = 'duepilot0001') = 4, 'four mails so far: ' || (select count(*) from public.due_mail where track_id = 'duepilot0001');
+    update public.due_back set alerted_at = null, checked_at = null, mail_state = 'none', due_at = now() - interval '4 hours' where track_id = 'duepilot0001';
+    assert public._garud_due_tick() = 1, 'still marked overdue';
+    assert (select mail_state = 'limit' from public.due_back where track_id = 'duepilot0001'), 'limit';
+    assert (public.get_track('duepilot0001', 0)->'due'->>'alerted') is not null, 'the link still shows overdue';
+end $$;
+
+-- Every language has every text, and none leaves a mark unfilled.
+do $$
+declare l text; k text; w text;
+begin
+    foreach l in array array['en', 'de', 'fr', 'it', 'es', 'nb', 'xx'] loop
+        foreach k in array array['overdue.subject', 'overdue.body', 'overdue.pos', 'overdue.start', 'overdue.nopos', 'overdue.sos', 'clear.subject', 'clear.body'] loop
+            w := public._garud_due_words(l, split_part(k, '.', 1), split_part(k, '.', 2));
+            assert w is not null and length(w) > 10, 'missing ' || k || ' in ' || l;
+            assert public._garud_fill(w, 'a', 'b', 'c', 'd', 'e', 'f') !~ '\{[0-9]\}', 'unfilled mark in ' || k || ' ' || l;
+        end loop;
+    end loop;
+end $$;
+
+-- Retention: the plan goes three days after its time, and with its track.
+do $$ begin
+    update public.due_back set due_at = now() - interval '4 days' where track_id = 'duepilot0001';
+    update public.due_mail set t = now() - interval '4 days';
+    perform public.cleanup();
+    assert not exists (select 1 from public.due_back) and not exists (select 1 from public.due_mail), 'old plans and mail records removed';
+    assert (public.get_track('duepilot0001', 0)->'due') = 'null'::jsonb, 'no plan on the link';
+end $$;
+delete from public.tracks where id = 'duepilot0001';
+delete from vault.decrypted_secrets;
+\echo 'overdue alert ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');

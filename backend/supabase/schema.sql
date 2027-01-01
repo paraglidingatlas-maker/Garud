@@ -483,7 +483,7 @@ begin
     ) q;
     return jsonb_build_object(
         'name', r.name, 'state', r.state, 'battery', r.battery, 'last_at', public._garud_ms(r.last_at),
-        'points', pts, 'alert', public._garud_alert(p_id)
+        'points', pts, 'alert', public._garud_alert(p_id), 'due', public._garud_due(p_id)
     );
 end $$;
 
@@ -1061,6 +1061,11 @@ begin
         select id from public.reports where created_at < now() - interval '90 days' limit p_limit));
     delete from public.flights where id = any(array( -- Wave 8, 8.1
         select id from public.flights where shared_at < now() - public._garud_flight_keep() limit p_limit));
+    -- Step 25: a back-by plan three days after its time, and the record of mails sent.
+    delete from public.due_back where track_id = any(array(
+        select track_id from public.due_back where due_at < cut limit p_limit));
+    delete from public.due_mail where id = any(array(
+        select id from public.due_mail where t < cut limit p_limit));
     update public.tracks set state = 'ground' where id = any(array(
         select tr.id from public.tracks tr
         where tr.state in ('crash', 'sos')
@@ -1433,3 +1438,587 @@ grant execute on function
     public.cloud_remove(text), public.claim_flight(text, text), public.my_flight_pages(),
     public.delete_my_flight(text), public.delete_my_account()
 to authenticated;
+
+
+-- ===============================================================================================================
+-- Step 25: the overdue alert ("Back by").
+--
+-- Before a flight the pilot sets a time to be back by. If the phone has not checked in by then plus a grace time,
+-- the server tells the pilot's contact by e-mail, with the last position it has. It is the server that does it, so
+-- it works with a dead phone, no signal or a pilot who cannot act. The link page shows the plan too.
+--
+-- The e-mail goes out through Resend (resend.com) with pg_net, and only when both are set up:
+--   * extension pg_net turned on, and
+--   * two secrets in Supabase Vault: `garud_mail_key` (the Resend API key) and `garud_mail_from`
+--     (the sender, e.g. "Garud <alerts@paraglidingatlas.com>", on a domain verified at Resend).
+-- Until then everything else works and set_due answers {"mail": false}, so the app can say so honestly.
+--
+-- While the newest moving position (faster than 4 m/s) is under 15 minutes old the alert waits: a pilot Garud still
+-- sees flying is not missing. It never waits longer than 3 hours past the time the contact was to be told.
+--
+-- Abuse limits: a mail only ever goes to the address the phone gave for its own plan, with fixed wording; at most
+-- 4 mails a day for one track, 4 a day to one address and 80 a day in all.
+-- ===============================================================================================================
+
+create table if not exists public.due_back (
+    track_id    text primary key references public.tracks (id) on delete cascade,
+    due_at      timestamptz not null,
+    grace_min   int not null default 30,
+    set_at      timestamptz not null default now(),
+    email       text null,               -- the contact's address; goes with the row, three days after the time
+    contact     text not null default '',-- the contact's name, for the greeting
+    lang        text not null default 'en',
+    tz_min      int not null default 0,  -- the pilot's clock against UTC, to write times as the pilot said them
+    sos         text null,               -- the emergency number of the country the pilot flies in
+    lat         double precision null,   -- where the plan was set: used when no live position came
+    lon         double precision null,
+    checked_at  timestamptz null,
+    alerted_at  timestamptz null,
+    mail_state  text not null default 'none', -- none, queued, sent, failed, off (not set up), limit, no_address
+    mail_req    bigint null,
+    mail_tries  int not null default 0
+);
+create index if not exists due_back_open_idx on public.due_back (due_at) where checked_at is null and alerted_at is null;
+
+-- One row per mail sent, for the limits. The address is kept only as its SHA-256.
+create table if not exists public.due_mail (
+    id        bigserial primary key,
+    track_id  text not null,
+    to_hash   text not null,
+    kind      text not null check (kind in ('overdue', 'clear')),
+    t         timestamptz not null default now()
+);
+create index if not exists due_mail_t_idx on public.due_mail (t);
+
+alter table public.due_back enable row level security;
+alter table public.due_mail enable row level security;
+revoke all on table public.due_back, public.due_mail from public;
+revoke all on table public.due_back, public.due_mail from anon, authenticated;
+revoke all on sequence public.due_mail_id_seq from public;
+revoke all on sequence public.due_mail_id_seq from anon, authenticated;
+
+-- The sender and key from the vault, or nulls when e-mail is not set up (no pg_net, no vault, or no secrets).
+create or replace function public._garud_mail_conf(out api_key text, out sender text)
+language plpgsql stable
+set search_path = public
+as $$
+begin
+    if not exists (select 1 from pg_namespace where nspname = 'net')
+       or to_regclass('vault.decrypted_secrets') is null then return; end if;
+    execute 'select (select decrypted_secret from vault.decrypted_secrets where name = ''garud_mail_key'' limit 1),
+                    (select decrypted_secret from vault.decrypted_secrets where name = ''garud_mail_from'' limit 1)'
+        into api_key, sender;
+    if api_key is null or btrim(api_key) = '' or sender is null or btrim(sender) = '' then
+        api_key := null; sender := null;
+    end if;
+end $$;
+
+create or replace function public._garud_mail_ready() returns boolean
+language plpgsql stable
+set search_path = public
+as $$ begin return (select c.api_key is not null from public._garud_mail_conf() c); end $$;
+
+-- Hands one plain-text mail to Resend. Returns pg_net's request id, or null when e-mail is not set up.
+create or replace function public._garud_mail(p_to text, p_subject text, p_text text) returns bigint
+language plpgsql
+set search_path = public
+as $$
+declare c record; req bigint;
+begin
+    select * into c from public._garud_mail_conf();
+    if c.api_key is null then return null; end if;
+    execute 'select net.http_post(url := $1, headers := $2, body := $3, timeout_milliseconds := 10000)'
+        into req
+        using 'https://api.resend.com/emails',
+              jsonb_build_object('Authorization', 'Bearer ' || c.api_key, 'Content-Type', 'application/json'),
+              jsonb_build_object('from', c.sender, 'to', jsonb_build_array(p_to), 'subject', p_subject, 'text', p_text);
+    return req;
+end $$;
+
+-- 'ok', or 'limit' when this track, this address or the whole service has had its mails for the day.
+create or replace function public._garud_mail_room(p_id text, p_to text) returns text
+language plpgsql stable
+set search_path = public
+as $$
+declare day timestamptz := now() - interval '1 day';
+begin
+    if (select count(*) from public.due_mail where t > day and track_id = p_id) >= 4
+       or (select count(*) from public.due_mail where t > day and to_hash = public._garud_hash(lower(p_to))) >= 4
+       or (select count(*) from public.due_mail where t > day) >= 80 then
+        return 'limit';
+    end if;
+    return 'ok';
+end $$;
+
+-- A clock time as the pilot's watch shows it.
+create or replace function public._garud_clock(p timestamptz, p_tz_min int) returns text
+language sql immutable
+set search_path = public
+as $$ select to_char((p at time zone 'UTC') + make_interval(mins => coalesce(p_tz_min, 0)), 'HH24:MI') $$;
+
+-- The words of the two mails, in the pilot's language. No pronouns: the name is repeated instead.
+-- overdue.body: {0} pilot, {1} contact, {2} back-by time, {3} time now, {4} position block, {5} emergency number.
+-- overdue.pos / start / nopos: {0} time, {1} age, {2} position, {3} map link, {4} track link.
+-- clear.body: {0} pilot, {1} contact, {2} time of the check-in.
+create or replace function public._garud_due_words(p_lang text, p_kind text, p_part text) returns text
+language sql immutable
+set search_path = public
+as $$
+select case p_kind || '.' || p_part || '.' || (case when p_lang in ('de', 'fr', 'it', 'es', 'nb') then p_lang else 'en' end)
+when 'overdue.subject.en' then '{0} has not checked in after a flight'
+when 'overdue.subject.de' then '{0} hat sich nach einem Flug nicht zurückgemeldet'
+when 'overdue.subject.fr' then '{0} n''a pas donné de nouvelles après un vol'
+when 'overdue.subject.it' then '{0} non si è fatto vivo dopo un volo'
+when 'overdue.subject.es' then '{0} no ha dado señales tras un vuelo'
+when 'overdue.subject.nb' then '{0} har ikke meldt seg etter en flytur'
+when 'overdue.body.en' then
+'Hello {1},
+
+{0} went paragliding and set a time to be back by: {2}. It is now {3} and {0} has not checked in.
+
+This does not have to mean an accident. Most often it is a landing in a place with no signal, or a flat battery.
+
+{4}
+
+What to do now:
+1. Call {0}.
+2. No answer? Call the people {0} flies with, if you know them.
+3. If nobody can reach {0}, call the emergency services. Say "a paraglider pilot is overdue" and give them the position above.{5}
+
+You will get a second e-mail as soon as {0} checks in.
+
+You get this because {0} named you as emergency contact in Garud, a flight app for paraglider pilots. Times are on the pilot''s clock. Garud is an aid, not a rescue service.'
+when 'overdue.body.de' then
+'Hallo {1},
+
+{0} ist Gleitschirm fliegen gegangen und wollte bis {2} zurück sein. Jetzt ist es {3} und {0} hat sich nicht zurückgemeldet.
+
+Das muss kein Unfall sein. Meist ist es eine Landung ohne Netz oder ein leerer Akku.
+
+{4}
+
+Was jetzt zu tun ist:
+1. {0} anrufen.
+2. Keine Antwort? Die Leute anrufen, mit denen {0} fliegt, falls du sie kennst.
+3. Wenn niemand {0} erreicht, den Notruf wählen. Sagen: „Ein Gleitschirmpilot ist überfällig“ und die Position oben durchgeben.{5}
+
+Du bekommst eine zweite E-Mail, sobald {0} sich zurückmeldet.
+
+Du bekommst diese Nachricht, weil {0} dich in Garud, einer Flug-App für Gleitschirmpiloten, als Notfallkontakt eingetragen hat. Die Zeiten sind die auf der Uhr des Piloten. Garud ist eine Hilfe, kein Rettungsdienst.'
+when 'overdue.body.fr' then
+'Bonjour {1},
+
+{0} vole en parapente aujourd''hui, avec un retour prévu pour {2}. Il est {3} et {0} n''a pas donné de nouvelles.
+
+Ce n''est pas forcément un accident. Le plus souvent, c''est un atterrissage sans réseau ou une batterie vide.
+
+{4}
+
+Que faire maintenant :
+1. Appeler {0}.
+2. Pas de réponse ? Appeler les personnes qui volent avec {0}, si vous les connaissez.
+3. Si personne ne peut joindre {0}, appeler les secours. Dire « un pilote de parapente est en retard » et donner la position ci-dessus.{5}
+
+Vous recevrez un second e-mail dès que {0} aura donné de ses nouvelles.
+
+Vous recevez ce message parce que {0} vous a indiqué comme contact d''urgence dans Garud, une application de vol pour parapentistes. Les heures sont celles de la montre du pilote. Garud est une aide, pas un service de secours.'
+when 'overdue.body.it' then
+'Ciao {1},
+
+{0} oggi vola in parapendio, con rientro previsto entro le {2}. Ora sono le {3} e da {0} non è arrivata nessuna notizia.
+
+Non è detto che sia un incidente. Il più delle volte è un atterraggio senza campo o una batteria scarica.
+
+{4}
+
+Che cosa fare adesso:
+1. Chiama {0}.
+2. Nessuna risposta? Chiama le persone con cui vola {0}, se le conosci.
+3. Se nessuno riesce a raggiungere {0}, chiama i soccorsi. Di'' «un pilota di parapendio è in ritardo» e comunica la posizione qui sopra.{5}
+
+Riceverai una seconda e-mail appena {0} darà notizie.
+
+Ricevi questo messaggio perché {0} ti ha indicato come contatto di emergenza in Garud, un''app di volo per piloti di parapendio. Gli orari sono quelli dell''orologio del pilota. Garud è un aiuto, non un servizio di soccorso.'
+when 'overdue.body.es' then
+'Hola {1}:
+
+{0} vuela hoy en parapente, con la vuelta prevista antes de las {2}. Son las {3} y {0} no ha dado señales.
+
+No tiene por qué ser un accidente. Lo más frecuente es un aterrizaje sin cobertura o una batería agotada.
+
+{4}
+
+Qué hacer ahora:
+1. Llama a {0}.
+2. ¿No contesta? Llama a las personas con las que vuela {0}, si las conoces.
+3. Si nadie consigue hablar con {0}, llama a emergencias. Di «un piloto de parapente no ha vuelto» y dales la posición de arriba.{5}
+
+Recibirás un segundo correo en cuanto {0} dé señales.
+
+Recibes este mensaje porque {0} te ha puesto como contacto de emergencia en Garud, una aplicación de vuelo para pilotos de parapente. Las horas son las del reloj del piloto. Garud es una ayuda, no un servicio de rescate.'
+when 'overdue.body.nb' then
+'Hei {1},
+
+{0} dro ut for å fly paraglider og skulle være tilbake innen {2}. Nå er klokka {3}, og {0} har ikke meldt seg.
+
+Det trenger ikke være en ulykke. Oftest er det en landing uten dekning eller et tomt batteri.
+
+{4}
+
+Dette gjør du nå:
+1. Ring {0}.
+2. Ikke svar? Ring dem {0} flyr sammen med, hvis du kjenner dem.
+3. Hvis ingen får tak i {0}, ring nødetatene. Si «en paragliderpilot er savnet» og gi dem posisjonen over.{5}
+
+Du får en ny e-post så snart {0} melder seg.
+
+Du får denne meldingen fordi {0} har ført deg opp som nødkontakt i Garud, en flyapp for paragliderpiloter. Klokkeslettene er etter pilotens klokke. Garud er et hjelpemiddel, ikke en redningstjeneste.'
+when 'overdue.pos.en' then 'Last known position, at {0} ({1} ago):
+{2}
+Map: {3}
+Track: {4}'
+when 'overdue.pos.de' then 'Letzte bekannte Position, um {0} (vor {1}):
+{2}
+Karte: {3}
+Flugweg: {4}'
+when 'overdue.pos.fr' then 'Dernière position connue, à {0} (il y a {1}) :
+{2}
+Carte : {3}
+Trace : {4}'
+when 'overdue.pos.it' then 'Ultima posizione nota, alle {0} ({1} fa):
+{2}
+Mappa: {3}
+Traccia: {4}'
+when 'overdue.pos.es' then 'Última posición conocida, a las {0} (hace {1}):
+{2}
+Mapa: {3}
+Traza: {4}'
+when 'overdue.pos.nb' then 'Siste kjente posisjon, kl. {0} (for {1} siden):
+{2}
+Kart: {3}
+Spor: {4}'
+when 'overdue.start.en' then 'Garud got no position during this flight. The plan was set here, at {0}:
+{2}
+Map: {3}
+Track: {4}'
+when 'overdue.start.de' then 'Garud hat während dieses Flugs keine Position erhalten. Der Plan wurde hier gesetzt, um {0}:
+{2}
+Karte: {3}
+Flugweg: {4}'
+when 'overdue.start.fr' then 'Garud n''a reçu aucune position pendant ce vol. Le plan a été enregistré ici, à {0} :
+{2}
+Carte : {3}
+Trace : {4}'
+when 'overdue.start.it' then 'Garud non ha ricevuto nessuna posizione durante questo volo. Il piano è stato impostato qui, alle {0}:
+{2}
+Mappa: {3}
+Traccia: {4}'
+when 'overdue.start.es' then 'Garud no ha recibido ninguna posición durante este vuelo. El plan se fijó aquí, a las {0}:
+{2}
+Mapa: {3}
+Traza: {4}'
+when 'overdue.start.nb' then 'Garud fikk ingen posisjon under denne turen. Planen ble satt her, kl. {0}:
+{2}
+Kart: {3}
+Spor: {4}'
+when 'overdue.nopos.en' then 'Garud has no position for this flight.
+Track: {4}'
+when 'overdue.nopos.de' then 'Garud hat für diesen Flug keine Position.
+Flugweg: {4}'
+when 'overdue.nopos.fr' then 'Garud n''a aucune position pour ce vol.
+Trace : {4}'
+when 'overdue.nopos.it' then 'Garud non ha nessuna posizione per questo volo.
+Traccia: {4}'
+when 'overdue.nopos.es' then 'Garud no tiene ninguna posición de este vuelo.
+Traza: {4}'
+when 'overdue.nopos.nb' then 'Garud har ingen posisjon for denne turen.
+Spor: {4}'
+when 'overdue.sos.en' then ' The emergency number where {0} is flying is {1}. From another country, call your own emergency number and explain.'
+when 'overdue.sos.de' then ' Die Notrufnummer dort, wo {0} fliegt, ist {1}. Aus einem anderen Land: die eigene Notrufnummer wählen und die Lage erklären.'
+when 'overdue.sos.fr' then ' Le numéro d''urgence là où vole {0} est le {1}. Depuis un autre pays, appelez votre propre numéro d''urgence et expliquez.'
+when 'overdue.sos.it' then ' Il numero di emergenza dove vola {0} è il {1}. Da un altro paese, chiama il tuo numero di emergenza e spiega.'
+when 'overdue.sos.es' then ' El número de emergencias donde vuela {0} es el {1}. Desde otro país, llama a tu propio número de emergencias y explícalo.'
+when 'overdue.sos.nb' then ' Nødnummeret der {0} flyr, er {1}. Fra et annet land: ring ditt eget nødnummer og forklar.'
+when 'clear.subject.en' then '{0} has checked in'
+when 'clear.subject.de' then '{0} hat sich zurückgemeldet'
+when 'clear.subject.fr' then '{0} a donné de ses nouvelles'
+when 'clear.subject.it' then 'Notizie da {0}: tutto a posto'
+when 'clear.subject.es' then '{0} ha dado señales'
+when 'clear.subject.nb' then '{0} har meldt seg'
+when 'clear.body.en' then 'Hello {1},
+
+{0} checked in with Garud at {2}. The earlier message no longer stands.
+
+If you have already called the emergency services, call them again and tell them.'
+when 'clear.body.de' then 'Hallo {1},
+
+{0} hat sich um {2} bei Garud zurückgemeldet. Die frühere Nachricht gilt nicht mehr.
+
+Falls du schon den Notruf gewählt hast: noch einmal anrufen und Bescheid geben.'
+when 'clear.body.fr' then 'Bonjour {1},
+
+{0} a donné de ses nouvelles à Garud à {2}. Le message précédent n''est plus valable.
+
+Si vous avez déjà appelé les secours, rappelez-les pour les prévenir.'
+when 'clear.body.it' then 'Ciao {1},
+
+alle {2} {0} ha dato notizie a Garud. Il messaggio di prima non vale più.
+
+Se hai già chiamato i soccorsi, richiamali e avvisali.'
+when 'clear.body.es' then 'Hola {1}:
+
+{0} ha dado señales a Garud a las {2}. El mensaje anterior ya no vale.
+
+Si ya has llamado a emergencias, vuelve a llamar y avísales.'
+when 'clear.body.nb' then 'Hei {1},
+
+{0} meldte seg til Garud kl. {2}. Den forrige meldingen gjelder ikke lenger.
+
+Hvis du allerede har ringt nødetatene, ring dem igjen og si fra.'
+end
+$$;
+
+-- Fills {0}..{5} in a text.
+create or replace function public._garud_fill(p_text text, variadic p_args text[]) returns text
+language plpgsql immutable
+set search_path = public
+as $$
+declare res text := p_text; i int;
+begin
+    for i in 1 .. coalesce(array_length(p_args, 1), 0) loop
+        res := replace(res, '{' || (i - 1) || '}', coalesce(p_args[i], ''));
+    end loop;
+    return res;
+end $$;
+
+-- Sends the overdue mail (p_kind 'overdue') or the all-clear ('clear') for one plan. Returns the new mail_state.
+create or replace function public._garud_due_send(p_id text, p_kind text) returns text
+language plpgsql
+set search_path = public
+as $$
+declare
+    d public.due_back;
+    tr public.tracks;
+    p public.positions;
+    who text; whom text; sos text := ''; subj text; body text; req bigint;
+    link text; la text; lo text; age_min int; age text; block text;
+begin
+    select * into d from public.due_back where track_id = p_id;
+    if not found then return 'none'; end if;
+    if d.email is null then return 'no_address'; end if;
+    if not public._garud_mail_ready() then return 'off'; end if;
+    if public._garud_mail_room(p_id, d.email) <> 'ok' then return 'limit'; end if;
+    select * into tr from public.tracks where id = p_id;
+    who := coalesce(nullif(tr.name, ''), 'The pilot');
+    whom := d.contact;
+    link := 'https://paraglidingatlas-maker.github.io/Garud/live/#' || p_id;
+    if p_kind = 'clear' then
+        subj := public._garud_fill(public._garud_due_words(d.lang, 'clear', 'subject'), who);
+        body := public._garud_fill(public._garud_due_words(d.lang, 'clear', 'body'), who, whom,
+                                   public._garud_clock(coalesce(d.checked_at, now()), d.tz_min));
+    else
+        -- The newest position of this flight (not one from days before).
+        select * into p from public.positions
+        where track_id = p_id and t > d.set_at - interval '10 minutes' order by t desc limit 1;
+        if found then
+            la := to_char(p.lat, 'FM990.00000'); lo := to_char(p.lon, 'FM9990.00000');
+            age_min := greatest(0, (extract(epoch from now() - p.t) / 60)::int);
+            age := case when age_min >= 60 then (age_min / 60) || ' h ' || (age_min % 60) || ' min' else age_min || ' min' end;
+            block := public._garud_fill(public._garud_due_words(d.lang, 'overdue', 'pos'),
+                public._garud_clock(p.t, d.tz_min), age,
+                la || ', ' || lo || case when p.alt is not null then ', ' || round(p.alt) || ' m' else '' end,
+                'https://maps.google.com/?q=' || la || ',' || lo, link);
+        elsif d.lat is not null and d.lon is not null then
+            la := to_char(d.lat, 'FM990.00000'); lo := to_char(d.lon, 'FM9990.00000');
+            block := public._garud_fill(public._garud_due_words(d.lang, 'overdue', 'start'),
+                public._garud_clock(d.set_at, d.tz_min), '', la || ', ' || lo,
+                'https://maps.google.com/?q=' || la || ',' || lo, link);
+        else
+            block := public._garud_fill(public._garud_due_words(d.lang, 'overdue', 'nopos'), '', '', '', '', link);
+        end if;
+        if d.sos is not null then
+            sos := public._garud_fill(public._garud_due_words(d.lang, 'overdue', 'sos'), who, d.sos);
+        end if;
+        subj := public._garud_fill(public._garud_due_words(d.lang, 'overdue', 'subject'), who);
+        body := public._garud_fill(public._garud_due_words(d.lang, 'overdue', 'body'), who, whom,
+                                   public._garud_clock(d.due_at, d.tz_min), public._garud_clock(now(), d.tz_min), block, sos);
+    end if;
+    req := public._garud_mail(d.email, subj, body);
+    if req is null then return 'off'; end if;
+    insert into public.due_mail (track_id, to_hash, kind) values (p_id, public._garud_hash(lower(d.email)), p_kind);
+    if p_kind = 'overdue' then
+        update public.due_back set mail_req = req, mail_tries = mail_tries + 1 where track_id = p_id;
+    end if;
+    return 'queued';
+end $$;
+
+-- The plan as the link page and the phone see it, or null: {at, tell, checked, alerted, mail}.
+create or replace function public._garud_due(p_id text) returns jsonb
+language plpgsql stable
+set search_path = public
+as $$
+declare d public.due_back;
+begin
+    select * into d from public.due_back where track_id = p_id;
+    if not found then return null; end if;
+    return jsonb_build_object(
+        'at', public._garud_ms(d.due_at),
+        'tell', public._garud_ms(d.due_at + make_interval(mins => d.grace_min)),
+        'checked', public._garud_ms(d.checked_at),
+        'alerted', public._garud_ms(d.alerted_at),
+        'mail', d.mail_state);
+end $$;
+
+-- Phone: sets the back-by time, or moves it (a repeat is fine). p_due_ms is epoch ms, from 2 minutes to 36 hours
+-- ahead. p_grace_min 15 to 120. p_email and p_sos may be null. Moving the time after the contact was told counts
+-- as a check-in first: the contact gets the all-clear. Returns {mail: is e-mail set up, at, tell}.
+create or replace function public.set_due(p_id text, p_token text, p_due_ms bigint, p_grace_min int, p_email text,
+                                          p_contact text, p_lang text, p_tz_min int, p_sos text,
+                                          p_lat double precision, p_lon double precision) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    d public.due_back;
+    due timestamptz;
+    mail text := nullif(btrim(coalesce(p_email, '')), '');
+begin
+    perform public._garud_track(p_id, p_token);
+    if p_due_ms is null or p_due_ms < 0 or p_due_ms > 4102444800000 then perform public._garud_fail('bad_input'); end if;
+    due := public._garud_ts(p_due_ms);
+    if due < now() + interval '2 minutes' or due > now() + interval '36 hours' then perform public._garud_fail('bad_input'); end if;
+    if p_grace_min is null or p_grace_min < 15 or p_grace_min > 120 then perform public._garud_fail('bad_input'); end if;
+    if mail is not null and (length(mail) > 120 or mail !~ '^[^@[:space:],;<>"]+@[^@[:space:],;<>"]+\.[^@[:space:],;<>".]+$') then
+        perform public._garud_fail('bad_input');
+    end if;
+    if p_lang is null or p_lang !~ '^[a-z]{2}$' then perform public._garud_fail('bad_input'); end if;
+    if p_tz_min is null or p_tz_min < -840 or p_tz_min > 840 then perform public._garud_fail('bad_input'); end if;
+    if p_sos is not null and p_sos !~ '^[0-9]{2,6}$' then perform public._garud_fail('bad_input'); end if;
+    if (p_lat is null) <> (p_lon is null) then perform public._garud_fail('bad_input'); end if;
+    if p_lat is not null and (p_lat < -90 or p_lat > 90 or p_lon < -180 or p_lon > 180) then
+        perform public._garud_fail('bad_input');
+    end if;
+
+    select * into d from public.due_back where track_id = p_id;
+    if found and d.alerted_at is not null and d.checked_at is null then
+        update public.due_back set checked_at = now() where track_id = p_id;
+        if d.mail_state in ('queued', 'sent') then perform public._garud_due_send(p_id, 'clear'); end if;
+    end if;
+
+    insert into public.due_back as b (track_id, due_at, grace_min, email, contact, lang, tz_min, sos, lat, lon)
+    values (p_id, due, p_grace_min, mail, public._garud_clean_name(p_contact), p_lang, p_tz_min, p_sos, p_lat, p_lon)
+    on conflict (track_id) do update set
+        due_at = excluded.due_at, grace_min = excluded.grace_min, email = excluded.email, contact = excluded.contact,
+        lang = excluded.lang, tz_min = excluded.tz_min, sos = excluded.sos,
+        -- Moving the time keeps where and when the plan was first set, unless the old plan was already closed.
+        lat = case when b.checked_at is null and b.alerted_at is null then coalesce(b.lat, excluded.lat) else excluded.lat end,
+        lon = case when b.checked_at is null and b.alerted_at is null then coalesce(b.lon, excluded.lon) else excluded.lon end,
+        set_at = case when b.checked_at is null and b.alerted_at is null then b.set_at else now() end,
+        checked_at = null, alerted_at = null, mail_state = 'none', mail_req = null, mail_tries = 0;
+    update public.tracks set last_at = now() where id = p_id;
+    return jsonb_build_object('mail', public._garud_mail_ready(), 'at', p_due_ms,
+                              'tell', public._garud_ms(due + make_interval(mins => p_grace_min)));
+end $$;
+
+-- Phone: "I'm down safe", or the watch is called off. Safe to repeat and with no plan. When the contact had been
+-- told, the all-clear goes out. Returns {alerted: had the contact been told}.
+create or replace function public.check_in(p_id text, p_token text) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare d public.due_back;
+begin
+    perform public._garud_track(p_id, p_token);
+    select * into d from public.due_back where track_id = p_id for update;
+    if not found or d.checked_at is not null then return jsonb_build_object('alerted', false); end if;
+    update public.due_back set checked_at = now() where track_id = p_id;
+    -- The all-clear only follows a mail that went out.
+    if d.alerted_at is not null and d.mail_state in ('queued', 'sent') then perform public._garud_due_send(p_id, 'clear'); end if;
+    update public.tracks set last_at = now() where id = p_id;
+    return jsonb_build_object('alerted', d.alerted_at is not null);
+end $$;
+
+-- Every minute (pg_cron): finds the plans whose time has come and tells the contact; then looks at what became of
+-- the mails handed over earlier and tries a failed one again, three times at most. Returns the plans found overdue.
+create or replace function public._garud_due_tick() returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+    d record;
+    n int := 0;
+    st text;
+    code int;
+    failed boolean;
+    has_log boolean := to_regclass('net._http_response') is not null;
+begin
+    if not pg_try_advisory_xact_lock(hashtext('garud-due')) then return 0; end if;
+    for d in
+        select b.track_id, b.due_at, b.grace_min,
+               (select max(p.t) from public.positions p
+                where p.track_id = b.track_id and p.speed > 4 and p.t > b.due_at - interval '6 hours') as moved
+        from public.due_back b
+        where b.checked_at is null and b.alerted_at is null
+          and b.due_at + make_interval(mins => b.grace_min) <= now()
+        limit 200
+    loop
+        -- Still seen flying: wait, but never more than 3 hours past the time the contact was to be told.
+        if d.moved is not null and d.moved > now() - interval '15 minutes'
+           and now() < d.due_at + make_interval(mins => d.grace_min) + interval '3 hours' then
+            continue;
+        end if;
+        update public.due_back set alerted_at = now() where track_id = d.track_id;
+        st := public._garud_due_send(d.track_id, 'overdue');
+        update public.due_back set mail_state = st where track_id = d.track_id;
+        n := n + 1;
+    end loop;
+
+    if has_log then
+        for d in
+            select b.track_id, b.mail_req, b.mail_tries from public.due_back b
+            where b.mail_state = 'queued' and b.mail_req is not null and b.checked_at is null
+              and b.alerted_at > now() - interval '2 hours' and b.alerted_at < now() - interval '45 seconds'
+            limit 50
+        loop
+            code := null; failed := null;
+            execute 'select status_code, (timed_out is true or error_msg is not null) from net._http_response where id = $1'
+                into code, failed using d.mail_req;
+            if code between 200 and 299 then
+                update public.due_back set mail_state = 'sent' where track_id = d.track_id;
+            elsif code is not null or failed then
+                if d.mail_tries >= 3 then
+                    update public.due_back set mail_state = 'failed' where track_id = d.track_id;
+                else
+                    st := public._garud_due_send(d.track_id, 'overdue');
+                    update public.due_back set mail_state = case when st = 'queued' then 'queued' else 'failed' end
+                    where track_id = d.track_id;
+                end if;
+            end if;
+        end loop;
+    end if;
+    return n;
+end $$;
+
+revoke all on function
+    public._garud_mail_conf(), public._garud_mail_ready(), public._garud_mail(text, text, text),
+    public._garud_mail_room(text, text), public._garud_clock(timestamptz, int),
+    public._garud_due_words(text, text, text), public._garud_fill(text, text[]),
+    public._garud_due_send(text, text), public._garud_due(text), public._garud_due_tick(),
+    public.set_due(text, text, bigint, int, text, text, text, int, text, double precision, double precision),
+    public.check_in(text, text)
+from public, anon, authenticated;
+
+grant execute on function
+    public.set_due(text, text, bigint, int, text, text, text, int, text, double precision, double precision),
+    public.check_in(text, text)
+to anon;
+
+do $$
+begin
+    if exists (select 1 from pg_extension where extname = 'pg_cron') then
+        execute $cron$ select cron.schedule('garud-due', '* * * * *', 'select public._garud_due_tick()') $cron$;
+        -- A job every minute leaves a row a minute in pg_cron's own log: keep two days of it.
+        execute $cron$ select cron.schedule('garud-cron-log', '41 3 * * *',
+            'delete from cron.job_run_details where end_time < now() - interval ''2 days''') $cron$;
+    end if;
+end $$;
