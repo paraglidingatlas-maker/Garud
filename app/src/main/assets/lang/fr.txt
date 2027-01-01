@@ -3093,3 +3093,5 @@ An OpenAir text file, as clubs and competitions hand out. It is used with the do
 To switch one airspace off for today, tap it on the map.	Pour désactiver un espace aérien aujourd'hui, touche-le sur la carte.
 {0} airspace is off for today: switch it on again	{0} espace aérien désactivé aujourd'hui : le réactiver
 {0} airspaces are off for today: switch them on again	{0} espaces aériens désactivés aujourd'hui : les réactiver
+Landing fields in reach on the map	Atterrissages à portée sur la carte
+Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Tes lieux enregistrés et les atterrissages du guide des sites : vert avec de la marge, orange si c'est juste, gris hors de portée

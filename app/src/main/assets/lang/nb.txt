@@ -3101,3 +3101,5 @@ An OpenAir text file, as clubs and competitions hand out. It is used with the do
 To switch one airspace off for today, tap it on the map.	For å slå av ett luftrom for i dag, trykk på det i kartet.
 {0} airspace is off for today: switch it on again	{0} luftrom er av i dag: slå det på igjen
 {0} airspaces are off for today: switch them on again	{0} luftrom er av i dag: slå dem på igjen
+Landing fields in reach on the map	Landinger innen rekkevidde på kartet
+Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Dine lagrede steder og landingene i stedsguiden: grønn med høyde til overs, gul når det er knapt, grå utenfor rekkevidde

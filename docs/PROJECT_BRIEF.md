@@ -1126,7 +1126,7 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   Not tonight: steps 6, 7, 12 (prepare the data-source options for him instead), 13, signing key, Play forms.
 
 **Chat 29, 1 Jan 2027 (started by chat 28; the owner asleep, his word: work through the night, build, then report).**
-- **Step 5, airspace you can trust, build 0.1.125:**
+- **Step 5, airspace you can trust, build 0.1.126** (0.1.125 was chat 28's notes push, same app as 0.1.124):
   - *Off for today:* tap an airspace on any map, "Switch off for today" in the legend (`AirspaceOff`, `Prefs.airspaceOff`
     = "date|id|id", empties itself when the local date changes). Off means: dashed thin outline, no warning, not in
     the side view. Settings, Airspace and terrain shows how many are off and switches them back on.
@@ -1143,6 +1143,16 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   - `Step5Test` (12 tests). 951 tests pass. **Not on a phone, and the legend button was not checked as a picture.**
     The airspace already saved on a phone has the hours in it (the raw OpenAIP items are kept), so no new download
     is needed.
+- **Step 8, landing fields in reach, build 0.1.127:** `data/LandingReach.kt` (pure): fields are every landing of the
+  site guide plus the saved places that are not turnpoints of the task being flown; for each within 25 km,
+  `Glide.leg` from the pilot (planning sink, airspeed, wind) gives the height left on arrival; saved terrain is sampled
+  every 300 m along the straight glide line and a field behind higher ground counts as out of reach; a field with no
+  height takes the terrain's. At most 14 drawn, in reach first. In-flight map only (`MapMarks.landings`,
+  `LandingMark`): green disc "L" with "+320" under it, amber under 150 m to spare, grey ring otherwise.
+  `Prefs.landingsOnMap` (on by default; Settings, Airspace and terrain). `Step8Test` (6 tests), 957 pass.
+  **Never seen drawn** (no map in the picture tests). Known: the pilot's height is the one the app shows (GPS or
+  the altimeter), compared with terrain above sea level, as the terrain warning does without the geoid step; no
+  box or voice for it; not on the ground map or the replay.
 - Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
   files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
 

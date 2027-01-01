@@ -2425,6 +2425,8 @@ Loaded {0} airspaces from {1}.
 {0} could not be read and were left out.
 The file could not be read
 Airspace and terrain
+Landing fields in reach on the map
+Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach
 Thermal hotspots on the map
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown
 {0}. Check the official charts and NOTAMs.

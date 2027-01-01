@@ -126,8 +126,13 @@ class MapMarks(
     /** G1, builder C: "Where you have flown" on the ground map only (never set by the in-flight map). */
     val flown: FlownMarks? = null,
     /** Step 4: the last thermals, already moved with the wind. */
-    val thermals: List<ThermalMark> = emptyList()
+    val thermals: List<ThermalMark> = emptyList(),
+    /** Step 8: landing fields with their reach from where the pilot is. */
+    val landings: List<LandingMark> = emptyList()
 )
+
+/** Step 8: a landing field on the map. [reach] 2 height to spare, 1 tight, 0 out of reach or terrain in the way. */
+class LandingMark(val lat: Double, val lon: Double, val name: String, val reach: Int, val label: String)
 
 /** A thermal on the map: where to draw it, its climb as text, and how strongly (1 fresh, fading with age). */
 class ThermalMark(val lat: Double, val lon: Double, val label: String, val strength: Float)
@@ -257,6 +262,30 @@ private class MarksOverlay : Overlay() {
             fill.color = android.graphics.Color.WHITE; c.drawCircle(q.x.toFloat(), q.y.toFloat(), 7 * d, fill)
             fill.color = Ink.toArgb(); c.drawCircle(q.x.toFloat(), q.y.toFloat(), 4.5f * d, fill)
             text.color = Ink.toArgb(); c.drawText(p.name, q.x + 10 * d, q.y + 4 * d, text)
+        }
+
+        // Step 8: landing fields. In reach: a coloured disc with an "L" and the height to spare; out of reach: a grey ring.
+        for (f in marks.landings) {
+            val q = xy(f.lat, f.lon)
+            val x = q.x.toFloat(); val y = q.y.toFloat()
+            if (f.reach == 0) {
+                fill.color = 0xCCFFFFFF.toInt(); c.drawCircle(x, y, 7 * d, fill)
+                line.color = 0xFF6B7280.toInt(); line.strokeWidth = 2 * d; c.drawCircle(x, y, 7 * d, line)
+                continue
+            }
+            val col = if (f.reach == 2) 0xFF0E9F7E.toInt() else 0xFFE08A00.toInt()
+            fill.color = android.graphics.Color.WHITE; c.drawCircle(x, y, 12 * d, fill)
+            fill.color = col; c.drawCircle(x, y, 10 * d, fill)
+            text.textSize = 13 * d; text.color = android.graphics.Color.WHITE
+            text.textAlign = Paint.Align.CENTER; c.drawText("L", x, y + 4.5f * d, text); text.textAlign = Paint.Align.LEFT
+            if (f.label.isNotEmpty()) {
+                // The height to spare, under the disc (a saved place has its name to the right already).
+                val w = text.measureText(f.label)
+                fill.color = 0xE6FFFFFF.toInt()
+                c.drawRoundRect(x - w / 2 - 4 * d, y + 13 * d, x + w / 2 + 4 * d, y + 30 * d, 6 * d, 6 * d, fill)
+                text.color = col; text.textAlign = Paint.Align.CENTER
+                c.drawText(f.label, x, y + 26 * d, text); text.textAlign = Paint.Align.LEFT
+            }
         }
 
         // The track flown so far.

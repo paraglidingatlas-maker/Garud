@@ -944,10 +944,33 @@ private fun MapPage(live: LiveState, t: Trends, nav: Nav, trimSink: Double, task
     // The airspace this recording warns about (its own copy), else what the maps last loaded.
     val flightAir by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
     val savedAir by com.paraglidingatlas.garud.data.AirspaceStore.near.collectAsStateWithLifecycle()
+    // Step 8: landing fields in reach, worked out again when the pilot has moved about 100 m or 20 m in height.
+    val landingsOn = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.landingsOnMap
+    val atlas by com.paraglidingatlas.garud.data.SiteStore.atlas.collectAsStateWithLifecycle()
+    val fields = remember(nav.places, atlas, task?.status?.task) {
+        com.paraglidingatlas.garud.data.LandingReach.fields(nav.places, atlas?.sites.orEmpty(), task?.status?.task?.points?.map { it.place }.orEmpty())
+    }
+    val landings by androidx.compose.runtime.produceState(emptyList<LandingMark>(), landingsOn, fields, live.hasFix,
+        (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), (live.altM / 20).roundToInt(), live.wind) {
+        value = if (!landingsOn || !live.hasFix || fields.isEmpty()) emptyList() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            try {
+                val air = Glide.airspeed(t.speed30, t.track30, live.wind)
+                val sink = Glide.planningSink(t.climb30, trimSink).first
+                com.paraglidingatlas.garud.data.LandingReach.from(live.lat, live.lon, live.altM, air, sink, live.wind, fields) { la, lo ->
+                    com.paraglidingatlas.garud.data.TerrainStore.heightAt(la, lo)
+                }.map { r ->
+                    val a = r.arrivalM
+                    LandingMark(r.field.lat, r.field.lon, r.field.name,
+                        if (!r.ok) 0 else if (r.reach == Glide.Reach.EASY) 2 else 1,
+                        if (a != null && r.ok) "+${u.height(a)}" else "")
+                }
+            } catch (_: Exception) { emptyList() }
+        }
+    }
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) {
         androidx.compose.runtime.CompositionLocalProvider(LocalCompactAirspaceLegend provides true) {
         FlightMap(
-            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places,
+            MapMarks(nav.path, me, live.trackDeg, takeoff, nav.goal, nav.places, landings = landings,
                 airspaces = flightAir.ifEmpty { savedAir?.items.orEmpty() },
                 thermals = com.paraglidingatlas.garud.data.ThermalSpots.shown(live.thermals, live.fixMs).map { s ->
                     val at = com.paraglidingatlas.garud.data.ThermalSpots.at(s, live.fixMs)
