@@ -142,13 +142,13 @@ object AirspaceRefresh {
         TerrainStore.init(app)
         scope.launch {
             val p = Settings.state.value
-            if (!AirspaceStore.hasKey(p)) return@launch
+            if (!AirspaceStore.hasKey(p) && !AirspaceStore.hasOwn(app)) return@launch
             val goal = Places.goal.value
             val here = Here.lastKnown(app)
             val lat = goal?.lat ?: here?.latitude ?: return@launch
             val lon = goal?.lon ?: here?.longitude ?: return@launch
             AirspaceStore.loadNear(app, lat, lon)
-            if (AirspaceStore.needsRefresh(app, lat, lon)) {
+            if (AirspaceStore.hasKey(p) && AirspaceStore.needsRefresh(app, lat, lon)) {
                 // No signal or a refused key: the saved copy stays, nothing is shown.
                 try { AirspaceStore.download(app, lat, lon, AirspaceStore.key(p)) } catch (_: Exception) {}
             }

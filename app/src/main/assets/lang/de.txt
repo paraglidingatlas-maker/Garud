@@ -3075,3 +3075,31 @@ Half brightness after a minute of gliding, full again when you circle	Halbe Hell
 Off: the brightness stays as it is	Aus: die Helligkeit bleibt, wie sie ist
 Thermal hotspots on the map	Thermik-Hotspots auf der Karte
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Wo Piloten schon gestiegen sind, von thermal.kk7.ch. Braucht Empfang, wenn ein Gebiet zum ersten Mal gezeigt wird
+Mon	Mo
+Tue	Di
+Wed	Mi
+Thu	Do
+Fri	Fr
+Sat	Sa
+Sun	So
+by NOTAM	per NOTAM
+on demand	bei Bedarf
+on request	auf Anfrage
+not active now by its hours	laut Betriebszeiten gerade nicht aktiv
+The file is too large	Die Datei ist zu groß
+No airspace could be read from this file. It must be an OpenAir text file	Aus dieser Datei konnte kein Luftraum gelesen werden. Es muss eine OpenAir-Textdatei sein
+{0} goes active in {1} min, by its published hours	{0} wird laut Betriebszeiten in {1} min aktiv
+active now	jetzt aktiv
+not active now	jetzt nicht aktiv
+Active {0}: Garud cannot know	Aktiv {0}: Garud kann es nicht wissen
+Off for today · switch on again	Heute aus · wieder einschalten
+Switch off for today	Für heute ausschalten
+Loaded {0} airspaces from {1}.	{0} Lufträume aus {1} geladen.
+{0} could not be read and were left out.	{0} konnten nicht gelesen werden und wurden weggelassen.
+The file could not be read	Die Datei konnte nicht gelesen werden
+Load your own airspace file	Eigene Luftraumdatei laden
+An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal.	Eine OpenAir-Textdatei, wie Vereine und Wettbewerbe sie ausgeben. Sie wird zusammen mit dem geladenen Luftraum genutzt, auch ohne Empfang.
+{0} · {1} airspaces	{0} · {1} Lufträume
+To switch one airspace off for today, tap it on the map.	Um einen Luftraum für heute auszuschalten, tippe ihn auf der Karte an.
+{0} airspace is off for today: switch it on again	{0} Luftraum ist heute aus: wieder einschalten
+{0} airspaces are off for today: switch them on again	{0} Lufträume sind heute aus: wieder einschalten

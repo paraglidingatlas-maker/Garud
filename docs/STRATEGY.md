@@ -1,6 +1,6 @@
 # Garud strategy overview
 
-Last updated: 1 January 2027, chat 28. This is the standing overview. Every chat reads it at the start and
+Last updated: 1 January 2027, chat 29. This is the standing overview. Every chat reads it at the start and
 updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 
 ## The aim
@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
+| Latest build | 0.1.125: airspace you can switch off for today, your own airspace file, "goes active soon". 0.1.124: kk7 thermal hotspots. 0.1.123: thermals on the map and automatic actions. 0.1.122: three vario sounds and the near-a-thermal tone. 0.1.121: eleven more boxes (sunset, highest point, thermal gain, flight level, track, XC speed, turnpoint arrival and glide, wind by height, height graph, side view) |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -48,7 +48,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | Built (0.1.122): Classic, Soft, Sharp with a sample when picked; near-a-thermal ticks, off until switched on. Not yet heard on the phone |
 | 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Built: ring and dial (0.1.119), eleven plain boxes (0.1.121). None seen on the phone yet. Left out: air pressure box, triangle potential, task summary, free text, camera and call buttons |
 | 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | Built (0.1.123): last eight thermals on the in-flight map, drifting; "Dim the screen on a glide"; taking the start opens the Task page. The low-battery warning existed already (spoken at set levels). Not yet seen on the phone |
-| 5 | **Airspace you can trust** | Switch one airspace off for today, load your own airspace file, notice before an airspace goes active (where the data exists) | To do |
+| 5 | **Airspace you can trust** | Switch one airspace off for today, load your own airspace file, notice before an airspace goes active (where the data exists) | Built (0.1.125): tap an airspace on the map, "Switch off for today" (dashed, no warning, back on by itself the next day); Settings, Airspace and terrain, "Load your own airspace file" (OpenAir); published hours shown when the data has them, and a notice 30 minutes before an airspace nearby goes active. Hours never silence a warning. Not yet seen on the phone |
 | 6 | **Cables and power lines** | A warning when one is ahead | To do; data source to find |
 | 7 | **The air around you** | Live wind stations (also spoken), rain radar, a larger saved map area | To do |
 | 8 | **Where can I land** | Landing fields in reach shown on the map | To do |
@@ -100,3 +100,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 28 | Step 2, sound, built (0.1.122) |
 | 1 Jan 2027 | 28 | Step 4 built (0.1.123) |
 | 1 Jan 2027 | 28 | Step 11, kk7 hotspot layer, built (0.1.124) on the owner's word that he has kk7's permission |
+| 1 Jan 2027 | 29 | Step 5, airspace you can trust, built (0.1.125). Chat 29 works through the night on the owner's word: next 8, 9, 10, then release work |

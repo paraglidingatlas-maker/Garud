@@ -158,6 +158,8 @@ private class MarksOverlay : Overlay() {
     var marks = MapMarks()
     /** Step 11: the hotspot layer is on, so its credit is written in the corner. */
     var hotspotCredit = false
+    /** Step 5: airspaces switched off for today, drawn dashed. */
+    var airspaceOff: Set<String> = emptySet()
     private val pt = android.graphics.Point()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -216,7 +218,7 @@ private class MarksOverlay : Overlay() {
         fun xy(lat: Double, lon: Double): android.graphics.Point { geo.setCoords(lat, lon); pj.toPixels(geo, pt); return pt }
 
         // Airspace outlines (beta), under everything else.
-        if (marks.airspaces.isNotEmpty()) drawAirspaces(c, mv, marks.airspaces, d)
+        if (marks.airspaces.isNotEmpty()) drawAirspaces(c, mv, marks.airspaces, d, airspaceOff)
 
         // Wave 4, I4-task: task cylinders and the optimised line.
         marks.task?.let { drawTask(c, mv, it, d) }
@@ -421,7 +423,11 @@ fun FlightMap(
     val marksNow = rememberUpdatedState(marks)
     val holder = remember { arrayOfNulls<MapView>(1) }
     val hotLayer = remember { arrayOfNulls<TilesOverlay>(1) } // Step 11
-    val hotspots = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.hotspots
+    val mapPrefs = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value
+    val hotspots = mapPrefs.hotspots
+    val airOff = remember(mapPrefs.airspaceOff) {
+        com.paraglidingatlas.garud.data.AirspaceOff.ids(mapPrefs.airspaceOff, com.paraglidingatlas.garud.data.AirspaceOff.day(System.currentTimeMillis()))
+    }
     val lastRecentre = remember { intArrayOf(-1) }
     DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
     Box(modifier) {
@@ -472,6 +478,7 @@ fun FlightMap(
                 hotLayer[0]?.setUseDataConnection(online)
                 overlay.hotspotCredit = hotLayer[0] != null
                 overlay.marks = marks
+                overlay.airspaceOff = airOff
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre
                     (marks.me ?: centre)?.let { mv.controller.animateTo(it) }

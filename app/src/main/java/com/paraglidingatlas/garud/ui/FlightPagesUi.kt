@@ -344,7 +344,13 @@ internal fun rememberBoxInputs(live: LiveState, t: Trends, nav: Nav, task: TaskL
         val secs = ((endMs ?: live.fixMs) - status.startMs!!) / 1000.0
         if (secs >= 20) ((task.startLeftM - status.leftM) / secs).coerceAtLeast(0.0) else null
     } else null
-    val spaces by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
+    val allSpaces by com.paraglidingatlas.garud.record.SafetyFeed.airspaces.collectAsStateWithLifecycle()
+    // Step 5: airspaces switched off for today are left out of the side view.
+    val airOffPref = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value.airspaceOff
+    val spaces = remember(allSpaces, airOffPref) {
+        val off = com.paraglidingatlas.garud.data.AirspaceOff.ids(airOffPref, com.paraglidingatlas.garud.data.AirspaceOff.day(System.currentTimeMillis()))
+        if (off.isEmpty()) allSpaces else allSpaces.filter { it.id !in off }
+    }
     // Worked out again every 100 m or so, not every frame.
     val nearest = remember(spaces, (live.lat * 1000).roundToInt(), (live.lon * 1000).roundToInt(), live.hasFix) {
         if (!live.hasFix) null else nearestAirspace(live.lat, live.lon, spaces)

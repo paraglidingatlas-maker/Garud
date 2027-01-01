@@ -156,7 +156,7 @@ object SafetyFeed {
             val agl = Terrain.agl(msl, ground)
 
             // Airspace: this recording's own copy, read from the saved areas around the pilot.
-            if (p.airspaceWarn && AirspaceStore.hasKey(p)) {
+            if (p.airspaceWarn && (AirspaceStore.hasKey(p) || AirspaceStore.hasOwn(ctx))) { // Step 5: an own file needs no key
                 if (air.needsLoad(s.lat, s.lon, s.fixMs)) {
                     val loaded = AirspaceStore.loadNear(ctx, s.lat, s.lon, publish = false)
                     air.onLoaded(s.lat, s.lon, s.fixMs, loaded?.items, loaded?.areas.orEmpty())
@@ -175,7 +175,16 @@ object SafetyFeed {
                     }
                     null -> {}
                 }
-                val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, AirspaceOptions(p.airspaceEfg, p.alt, p.dist, qnhHpa = s.qnhHpa.takeIf { s.altMsl })) // Wave 6, 6.4
+                // Step 5: the real clock for "off for today" and the published hours (a simulated flight has its own time).
+                val now = System.currentTimeMillis()
+                val opts = AirspaceOptions(p.airspaceEfg, p.alt, p.dist, qnhHpa = s.qnhHpa.takeIf { s.altMsl }, // Wave 6, 6.4
+                    off = com.paraglidingatlas.garud.data.AirspaceOff.ids(p.airspaceOff, com.paraglidingatlas.garud.data.AirspaceOff.day(now)), nowUtcMs = now)
+                val alerts = air.onFix(s.fixMs, s.lat, s.lon, msl, ground, opts)
+                for ((a, min) in air.soon(now, s.lat, s.lon, opts)) {
+                    val line = tr("{0} goes active in {1} min, by its published hours", a.name, min)
+                    show(line, Kind.INFO, this)
+                    if (flying) Speech.say(line, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air.soon." + a.id)
+                }
                 if (flying) for (a in alerts) Speech.say(a.spoken, SpeechPriority.EVENT, Speech.SAFETY_KEY + "air." + a.airspace.id)
                 alerts.firstOrNull()?.let { show(it.text, Kind.AIRSPACE, this) }
             }

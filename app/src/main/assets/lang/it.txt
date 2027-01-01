@@ -3071,3 +3071,31 @@ Half brightness after a minute of gliding, full again when you circle	Metà lumi
 Off: the brightness stays as it is	Spento: la luminosità resta com'è
 Thermal hotspots on the map	Punti caldi termici sulla mappa
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Dove i piloti sono già saliti, da thermal.kk7.ch. Serve segnale la prima volta che si mostra una zona
+Mon	lun
+Tue	mar
+Wed	mer
+Thu	gio
+Fri	ven
+Sat	sab
+Sun	dom
+by NOTAM	tramite NOTAM
+on demand	su richiesta
+on request	su richiesta
+not active now by its hours	non attivo ora secondo gli orari
+The file is too large	Il file è troppo grande
+No airspace could be read from this file. It must be an OpenAir text file	Nessuno spazio aereo letto da questo file. Deve essere un file di testo OpenAir
+{0} goes active in {1} min, by its published hours	{0} diventa attivo tra {1} min, secondo gli orari pubblicati
+active now	attivo ora
+not active now	non attivo ora
+Active {0}: Garud cannot know	Attivo {0}: Garud non può saperlo
+Off for today · switch on again	Spento per oggi · riattiva
+Switch off for today	Spegni per oggi
+Loaded {0} airspaces from {1}.	{0} spazi aerei caricati da {1}.
+{0} could not be read and were left out.	{0} non sono stati letti e sono stati esclusi.
+The file could not be read	Impossibile leggere il file
+Load your own airspace file	Carica il tuo file di spazi aerei
+An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal.	Un file di testo OpenAir, come quelli distribuiti da club e gare. Si usa insieme allo spazio aereo scaricato, anche senza segnale.
+{0} · {1} airspaces	{0} · {1} spazi aerei
+To switch one airspace off for today, tap it on the map.	Per spegnere uno spazio aereo per oggi, toccalo sulla mappa.
+{0} airspace is off for today: switch it on again	{0} spazio aereo spento per oggi: riattivalo
+{0} airspaces are off for today: switch them on again	{0} spazi aerei spenti per oggi: riattivali

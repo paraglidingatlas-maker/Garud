@@ -3065,3 +3065,31 @@ Half brightness after a minute of gliding, full again when you circle	Demi-lumin
 Off: the brightness stays as it is	Désactivé : la luminosité reste telle quelle
 Thermal hotspots on the map	Points chauds thermiques sur la carte
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Là où des pilotes ont déjà monté, d'après thermal.kk7.ch. Réseau nécessaire la première fois qu'une zone s'affiche
+Mon	lun
+Tue	mar
+Wed	mer
+Thu	jeu
+Fri	ven
+Sat	sam
+Sun	dim
+by NOTAM	par NOTAM
+on demand	à la demande
+on request	sur demande
+not active now by its hours	inactif en ce moment selon ses horaires
+The file is too large	Le fichier est trop volumineux
+No airspace could be read from this file. It must be an OpenAir text file	Aucun espace aérien n'a pu être lu dans ce fichier. Il doit s'agir d'un fichier texte OpenAir
+{0} goes active in {1} min, by its published hours	{0} devient actif dans {1} min, selon ses horaires publiés
+active now	actif en ce moment
+not active now	inactif en ce moment
+Active {0}: Garud cannot know	Actif {0} : Garud ne peut pas le savoir
+Off for today · switch on again	Désactivé aujourd'hui · réactiver
+Switch off for today	Désactiver pour aujourd'hui
+Loaded {0} airspaces from {1}.	{0} espaces aériens chargés depuis {1}.
+{0} could not be read and were left out.	{0} n'ont pas pu être lus et ont été ignorés.
+The file could not be read	Le fichier n'a pas pu être lu
+Load your own airspace file	Charger ton propre fichier d'espaces aériens
+An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal.	Un fichier texte OpenAir, comme en distribuent les clubs et les compétitions. Il s'ajoute à l'espace aérien téléchargé, même sans réseau.
+{0} · {1} airspaces	{0} · {1} espaces aériens
+To switch one airspace off for today, tap it on the map.	Pour désactiver un espace aérien aujourd'hui, touche-le sur la carte.
+{0} airspace is off for today: switch it on again	{0} espace aérien désactivé aujourd'hui : le réactiver
+{0} airspaces are off for today: switch them on again	{0} espaces aériens désactivés aujourd'hui : les réactiver

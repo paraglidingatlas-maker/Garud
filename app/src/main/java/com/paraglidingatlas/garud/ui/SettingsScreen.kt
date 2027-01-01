@@ -313,7 +313,34 @@ fun SettingsContent(
 @Composable
 private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
     val builtIn = com.paraglidingatlas.garud.BuildConfig.OPENAIP_API_KEY.isNotEmpty()
-    val hasKey = prefs.openAipKey.isNotBlank() || builtIn
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Step 5: the pilot's own airspace files.
+    var own by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.AirspaceStore.Own>>(emptyList()) }
+    var ownNote by remember { mutableStateOf<String?>(null) }
+    suspend fun reloadOwn() {
+        own = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.paraglidingatlas.garud.data.AirspaceStore.own(context.applicationContext) }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { reloadOwn() }
+    val pickAir = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            ownNote = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val app = context.applicationContext
+                    val name = uri.lastPathSegment?.substringAfterLast(':') ?: "airspace.txt"
+                    val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                    val r = com.paraglidingatlas.garud.data.AirspaceStore.addOwn(app, name, String(bytes, Charsets.ISO_8859_1))
+                    tr("Loaded {0} airspaces from {1}.", r.items.size, com.paraglidingatlas.garud.data.AirspaceStore.ownName(name)) +
+                        if (r.skipped > 0) " " + tr("{0} could not be read and were left out.", r.skipped) else ""
+                } catch (e: Exception) {
+                    e.message ?: tr("The file could not be read")
+                }
+            }
+            reloadOwn()
+        }
+    }
+    val hasKey = prefs.openAipKey.isNotBlank() || builtIn || own.isNotEmpty()
     Section(tr("Airspace and terrain")) {
         // Step 11: the kk7 hotspot layer.
         Toggle(tr("Thermal hotspots on the map"), if (prefs.hotspots) tr("Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown")
@@ -329,6 +356,29 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         Toggle(tr("Include class E, F and G"), if (prefs.airspaceEfg) tr("Warns about these too") else tr("Drawn on the map only"), prefs.airspaceEfg) { v ->
             onChange { it.copy(airspaceEfg = v) }
         }
+        // Step 5: own file, and what is off for today.
+        WidePill(tr("Load your own airspace file"), { pickAir.launch(arrayOf("*/*")) })
+        Note(tr("An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal."))
+        ownNote?.let { Body(it, LocalBento.current.tx, 13.sp) }
+        for (o in own) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Body(tr("{0} · {1} airspaces", o.name, o.items.size), LocalBento.current.tx, 14.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(tr("Remove"), color = LocalBento.current.orange, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                    modifier = Modifier.clickable {
+                        scope.launch {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.paraglidingatlas.garud.data.AirspaceStore.removeOwn(context.applicationContext, o.name) }
+                            ownNote = null
+                            reloadOwn()
+                        }
+                    }.padding(6.dp))
+            }
+        }
+        val offNow = com.paraglidingatlas.garud.data.AirspaceOff.ids(prefs.airspaceOff, com.paraglidingatlas.garud.data.AirspaceOff.day(System.currentTimeMillis()))
+        if (offNow.isNotEmpty()) {
+            WidePill(com.paraglidingatlas.garud.l10n.trn(offNow.size, "{0} airspace is off for today: switch it on again", "{0} airspaces are off for today: switch them on again", offNow.size),
+                { onChange { it.copy(airspaceOff = "") } })
+        } else Note(tr("To switch one airspace off for today, tap it on the map."))
         Toggle(tr("Terrain warnings"), if (prefs.terrainWarn) tr("\u201cTerrain close\u201d when low with rising ground ahead") else tr("Off. Height above ground still shows"),
             prefs.terrainWarn) { v -> onChange { it.copy(terrainWarn = v) } }
         TextSetting(tr("OpenAIP key"), prefs.openAipKey, if (builtIn) tr("Optional: the app has its own") else tr("From openaip.net, API clients")) { t ->

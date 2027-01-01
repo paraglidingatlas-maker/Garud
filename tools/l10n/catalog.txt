@@ -17,6 +17,13 @@ Bearer {0}
 Ground
  above ground
 flight level {0}
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+Sun
 Other
 Restricted
 Danger
@@ -33,10 +40,14 @@ VFR sector
 FIS sector
 Airspace
 Unnamed
+by NOTAM
+on demand
+on request
 Inside airspace: {0} ({1})
 Inside airspace: {0}
 from ground
 at your height
+not active now by its hours
 Airspace {0}: {1}, 
 under 100 m
 under 100 metres
@@ -44,6 +55,8 @@ No OpenAIP key
 Garud/{0} (Android)
 OpenAIP refused the key (HTTP {0}). Check the key in settings
 OpenAIP answered HTTP {0}. Try again later
+The file is too large
+No airspace could be read from this file. It must be an OpenAir text file
 Auto
 old ({0})
 QNH old
@@ -843,6 +856,7 @@ Drink
 Outside saved airspace area
 Airspace data is {0} days old
 No airspace saved for this area. Save it on the Goal screen.
+{0} goes active in {1} min, by its published hours
 Terrain close
 Terrain close ahead
 Landed
@@ -951,6 +965,11 @@ Just landed
 Position for your driver
 {0} note
 {0} notes
+active now
+not active now
+Active {0}: Garud cannot know
+Off for today · switch on again
+Switch off for today
  Restricted
  Controlled
  Other
@@ -2402,6 +2421,9 @@ Show fewer settings
 More settings
 Wing and polar, external vario and altimeter, low-power mode, airspace and terrain, live tracking, 
 watch or ring, in-flight controls and flight pages.
+Loaded {0} airspaces from {1}.
+{0} could not be read and were left out.
+The file could not be read
 Airspace and terrain
 Thermal hotspots on the map
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown
@@ -2412,6 +2434,10 @@ Banner and voice when you get close
 Include class E, F and G
 Warns about these too
 Drawn on the map only
+Load your own airspace file
+An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal.
+{0} · {1} airspaces
+To switch one airspace off for today, tap it on the map.
 Terrain warnings
 “Terrain close” when low with rising ground ahead
 Off. Height above ground still shows
@@ -2445,6 +2471,8 @@ Garud speaks
 Phone
 A flight is being recorded: the language changes the next time Garud opens.
 Garud closes and opens again to change language. Translations are new: where one reads wrong, tell us with Send feedback.
+{0} airspace is off for today: switch it on again
+{0} airspaces are off for today: switch them on again
 Sample flight · {0}
 hours : minutes
 Max altitude

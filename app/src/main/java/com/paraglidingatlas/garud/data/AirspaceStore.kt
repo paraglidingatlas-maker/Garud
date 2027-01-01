@@ -171,6 +171,15 @@ object AirspaceStore {
                 // A broken file is skipped, never fatal.
             }
         }
+        // Step 5: the pilot's own files. They count as covering their whole extent, and never make the data "old".
+        var ownNewest = 0L
+        for (o in own(c)) {
+            if (Stats.haversine(o.lat, o.lon, lat, lon) > o.radiusM + AREA_RADIUS_M) continue
+            for (a in o.items) if (AirspaceGeo.near(lat, lon, a, AREA_RADIUS_M.toDouble())) byId[a.id] = a
+            areas.add(doubleArrayOf(o.lat, o.lon, o.radiusM))
+            ownNewest = maxOf(ownNewest, o.savedMs)
+        }
+        if (oldest == Long.MAX_VALUE && ownNewest > 0) oldest = ownNewest
         val l = if (oldest == Long.MAX_VALUE) null else Loaded(byId.values.toList(), oldest, lat, lon, areas)
         if (publish) _near.value = l
         return l
@@ -181,4 +190,54 @@ object AirspaceStore {
         val saved = savedMsNear(c, lat, lon) ?: return true
         return AirspaceWarner.ageDays(saved, nowMs) >= REFRESH_DAYS
     }
+
+    // ---- Step 5: the pilot's own airspace files (OpenAir) ----
+
+    /** One own file, read: its airspaces and the circle round all of them. */
+    class Own(val name: String, val savedMs: Long, val items: List<Airspace>, val lat: Double, val lon: Double, val radiusM: Double)
+
+    private val ownCache = HashMap<String, Own>()
+
+    private fun ownDir(c: Context) = File(dir(c), "own").apply { mkdirs() }
+
+    /** File names are kept to plain characters, so they are safe in an id and on disk. */
+    fun ownName(raw: String): String =
+        raw.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().take(60).ifEmpty { "airspace.txt" }
+
+    private fun read(name: String, savedMs: Long, text: String): Own {
+        val items = OpenAir.parse(text, "own:$name").items
+        val s = items.minOfOrNull { it.south } ?: 0.0; val n = items.maxOfOrNull { it.north } ?: 0.0
+        val w = items.minOfOrNull { it.west } ?: 0.0; val e = items.maxOfOrNull { it.east } ?: 0.0
+        val la = (s + n) / 2; val lo = (w + e) / 2
+        return Own(name, savedMs, items, la, lo, Stats.haversine(la, lo, n, e))
+    }
+
+    /** Every own file, read once and again only when the file changes. */
+    @Synchronized
+    fun own(c: Context): List<Own> {
+        val files = ownDir(c).listFiles()?.filter { it.isFile } ?: emptyList()
+        ownCache.keys.retainAll(files.map { it.name }.toSet())
+        return files.sortedBy { it.name }.mapNotNull { f ->
+            val hit = ownCache[f.name]
+            if (hit != null && hit.savedMs == f.lastModified()) hit
+            else try { read(f.name, f.lastModified(), f.readText()).also { ownCache[f.name] = it } } catch (_: Exception) { null }
+        }
+    }
+
+    fun hasOwn(c: Context): Boolean = ownDir(c).listFiles()?.any { it.isFile } == true
+
+    /**
+     * Saves an OpenAir file the pilot picked. Returns what was read; throws when nothing in it could be read
+     * (then nothing is saved). A file of the same name is replaced.
+     */
+    fun addOwn(c: Context, rawName: String, text: String): OpenAir.Result {
+        require(text.length <= 8_000_000) { tr("The file is too large") }
+        val name = ownName(rawName)
+        val r = OpenAir.parse(text, "own:$name")
+        require(r.items.isNotEmpty()) { tr("No airspace could be read from this file. It must be an OpenAir text file") }
+        File(ownDir(c), name).writeText(text)
+        return r
+    }
+
+    fun removeOwn(c: Context, name: String) { File(ownDir(c), ownName(name)).delete() }
 }

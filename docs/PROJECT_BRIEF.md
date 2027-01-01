@@ -1125,6 +1125,27 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   Then release work he does not need to approve: target Android 16, privacy policy and store page drafts in `docs/`.
   Not tonight: steps 6, 7, 12 (prepare the data-source options for him instead), 13, signing key, Play forms.
 
+**Chat 29, 1 Jan 2027 (started by chat 28; the owner asleep, his word: work through the night, build, then report).**
+- **Step 5, airspace you can trust, build 0.1.125:**
+  - *Off for today:* tap an airspace on any map, "Switch off for today" in the legend (`AirspaceOff`, `Prefs.airspaceOff`
+    = "date|id|id", empties itself when the local date changes). Off means: dashed thin outline, no warning, not in
+    the side view. Settings, Airspace and terrain shows how many are off and switches them back on.
+  - *Own file:* Settings, "Load your own airspace file": an OpenAir text file (`data/OpenAir.kt`: AC, AY, AN, AL, AH,
+    DP, V X=, V D=, DC, DA, DB; airways DY left out; a block with no outline or an unreadable height is skipped and
+    counted). Kept in `files/airspace/own/`, merged into `AirspaceStore.loadNear`, counts as covering its whole
+    extent, works with no OpenAIP key. Ids are `own:<file>:<n>`. Classes A to G become "CTA" of that class.
+  - *Hours:* OpenAIP's `hoursOfOperation` is read (`AirspaceHours`; day 0 is Monday, checked against OpenAIP's
+    schema; times taken as UTC, which the schema does not state). "Always" (every day 00:00 to 00:00), sunrise,
+    sunset and NOTAM entries give no hours. With hours: the legend shows them and "active now / not active now", a
+    warning for a cold airspace ends "not active now by its hours" (hours never silence a warning), and
+    `AirspaceSession.soon` gives a banner and a spoken line 30 minutes before an airspace within 10 km goes active,
+    once per start. By NOTAM, on demand, on request: the legend says Garud cannot know.
+  - `Step5Test` (12 tests). 951 tests pass. **Not on a phone, and the legend button was not checked as a picture.**
+    The airspace already saved on a phone has the hours in it (the raw OpenAIP items are kept), so no new download
+    is needed.
+- Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
+  files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

@@ -3093,3 +3093,31 @@ Half brightness after a minute of gliding, full again when you circle	Media lumi
 Off: the brightness stays as it is	Desactivado: la luminosidad se queda como está
 Thermal hotspots on the map	Puntos calientes térmicos en el mapa
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Donde otros pilotos ya han subido, de thermal.kk7.ch. Necesita cobertura la primera vez que se muestra una zona
+Mon	lun
+Tue	mar
+Wed	mié
+Thu	jue
+Fri	vie
+Sat	sáb
+Sun	dom
+by NOTAM	por NOTAM
+on demand	a demanda
+on request	a petición
+not active now by its hours	no activo ahora según su horario
+The file is too large	El archivo es demasiado grande
+No airspace could be read from this file. It must be an OpenAir text file	No se pudo leer ningún espacio aéreo de este archivo. Debe ser un archivo de texto OpenAir
+{0} goes active in {1} min, by its published hours	{0} se activa en {1} min, según su horario publicado
+active now	activo ahora
+not active now	no activo ahora
+Active {0}: Garud cannot know	Activo {0}: Garud no puede saberlo
+Off for today · switch on again	Apagado por hoy · volver a activar
+Switch off for today	Apagar por hoy
+Loaded {0} airspaces from {1}.	{0} espacios aéreos cargados de {1}.
+{0} could not be read and were left out.	{0} no se pudieron leer y se omitieron.
+The file could not be read	No se pudo leer el archivo
+Load your own airspace file	Cargar tu propio archivo de espacio aéreo
+An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal.	Un archivo de texto OpenAir, como los que reparten clubes y competiciones. Se usa junto con el espacio aéreo descargado, también sin señal.
+{0} · {1} airspaces	{0} · {1} espacios aéreos
+To switch one airspace off for today, tap it on the map.	Para apagar un espacio aéreo por hoy, tócalo en el mapa.
+{0} airspace is off for today: switch it on again	{0} espacio aéreo apagado por hoy: volver a activarlo
+{0} airspaces are off for today: switch them on again	{0} espacios aéreos apagados por hoy: volver a activarlos

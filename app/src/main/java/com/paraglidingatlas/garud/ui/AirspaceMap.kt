@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,7 +56,7 @@ private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style
 private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
 
 /** Draws the outlines on the osmdroid canvas; airspaces off screen are skipped. */
-fun drawAirspaces(c: android.graphics.Canvas, mv: MapView, list: List<Airspace>, density: Float) {
+fun drawAirspaces(c: android.graphics.Canvas, mv: MapView, list: List<Airspace>, density: Float, off: Set<String> = emptySet()) {
     val pj = mv.projection
     val box = mv.boundingBox
     val pt = android.graphics.Point()
@@ -69,11 +70,30 @@ fun drawAirspaces(c: android.graphics.Canvas, mv: MapView, list: List<Airspace>,
         }
         path.close()
         val col = airspaceColour(a.type)
+        if (a.id in off) {
+            // Step 5: switched off for today: a thin dashed outline, no fill.
+            linePaint.color = (col and 0x00FFFFFF) or (0x99 shl 24)
+            linePaint.strokeWidth = 1.5f * density
+            linePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(6 * density, 6 * density), 0f)
+            c.drawPath(path, linePaint)
+            linePaint.pathEffect = null
+            continue
+        }
         fillPaint.color = (col and 0x00FFFFFF) or (0x1A shl 24)
         c.drawPath(path, fillPaint)
         linePaint.color = col
         linePaint.strokeWidth = 2.5f * density
         c.drawPath(path, linePaint)
+    }
+}
+
+/** Step 5: "Mon-Fri 08:00-16:00 UTC · not active now", or "Active by NOTAM"; null when the data has neither. */
+fun airspaceTimes(a: Airspace, nowUtcMs: Long): String? {
+    val h = a.hours
+    return when {
+        h != null -> h.label() + " · " + if (h.activeAt(nowUtcMs)) tr("active now") else tr("not active now")
+        a.activation != null -> tr("Active {0}: Garud cannot know", a.activation)
+        else -> null
     }
 }
 
@@ -111,9 +131,26 @@ fun AirspaceLegend(tapped: List<Airspace>, onClose: () -> Unit, modifier: Modifi
             .clickable(enabled = close != null) { close?.invoke() }.padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        // Step 5: hours when the data has them, and "off for today".
+        val prefs = com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle().value
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val now = System.currentTimeMillis()
+        val today = com.paraglidingatlas.garud.data.AirspaceOff.day(now)
+        val off = com.paraglidingatlas.garud.data.AirspaceOff.ids(prefs.airspaceOff, today)
         for (a in tapped) {
             Text(a.name, color = c.tx, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight, maxLines = 1)
             Kicker(a.summary, c.tx)
+            airspaceTimes(a, now)?.let { Kicker(it, c.tx) }
+            Text(
+                if (a.id in off) tr("Off for today · switch on again") else tr("Switch off for today"),
+                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (a.id in off) c.orange else c.mu)
+                    .clickable {
+                        com.paraglidingatlas.garud.data.Settings.update(ctx) {
+                            it.copy(airspaceOff = com.paraglidingatlas.garud.data.AirspaceOff.toggle(it.airspaceOff, today, a.id))
+                        }
+                    }.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             LegendDot(RED); Kicker(tr(" Restricted"), c.tx)

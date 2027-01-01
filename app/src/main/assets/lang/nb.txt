@@ -3073,3 +3073,31 @@ Half brightness after a minute of gliding, full again when you circle	Halv lysst
 Off: the brightness stays as it is	Av: lysstyrken blir som den er
 Thermal hotspots on the map	Termikk-hotspots på kartet
 Where pilots have climbed before, from thermal.kk7.ch. Needs signal the first time an area is shown	Der piloter har steget før, fra thermal.kk7.ch. Trenger dekning første gang et område vises
+Mon	man
+Tue	tir
+Wed	ons
+Thu	tor
+Fri	fre
+Sat	lør
+Sun	søn
+by NOTAM	ved NOTAM
+on demand	ved behov
+on request	på forespørsel
+not active now by its hours	ikke aktivt nå ifølge åpningstidene
+The file is too large	Filen er for stor
+No airspace could be read from this file. It must be an OpenAir text file	Ingen luftrom kunne leses fra denne filen. Den må være en OpenAir-tekstfil
+{0} goes active in {1} min, by its published hours	{0} blir aktivt om {1} min, ifølge publiserte tider
+active now	aktivt nå
+not active now	ikke aktivt nå
+Active {0}: Garud cannot know	Aktivt {0}: Garud kan ikke vite det
+Off for today · switch on again	Av i dag · slå på igjen
+Switch off for today	Slå av for i dag
+Loaded {0} airspaces from {1}.	{0} luftrom lastet fra {1}.
+{0} could not be read and were left out.	{0} kunne ikke leses og ble utelatt.
+The file could not be read	Filen kunne ikke leses
+Load your own airspace file	Last inn din egen luftromsfil
+An OpenAir text file, as clubs and competitions hand out. It is used with the downloaded airspace, also with no signal.	En OpenAir-tekstfil, slik klubber og konkurranser deler ut. Den brukes sammen med det nedlastede luftrommet, også uten dekning.
+{0} · {1} airspaces	{0} · {1} luftrom
+To switch one airspace off for today, tap it on the map.	For å slå av ett luftrom for i dag, trykk på det i kartet.
+{0} airspace is off for today: switch it on again	{0} luftrom er av i dag: slå det på igjen
+{0} airspaces are off for today: switch them on again	{0} luftrom er av i dag: slå dem på igjen

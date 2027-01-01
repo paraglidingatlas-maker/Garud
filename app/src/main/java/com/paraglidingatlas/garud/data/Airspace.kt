@@ -87,7 +87,11 @@ data class Airspace(
     val icaoClass: Int,
     val polygon: List<DoubleArray>,
     val lower: AirspaceLimit,
-    val upper: AirspaceLimit
+    val upper: AirspaceLimit,
+    /** Step 5: the published hours when the data has real ones; null means none given, or always active. */
+    val hours: AirspaceHours? = null,
+    /** Step 5: "by NOTAM", "on demand" or "on request" when the data says so; Garud cannot know whether it is active. */
+    val activation: String? = null
 ) {
     val south: Double = polygon.minOfOrNull { it[0] } ?: 0.0
     val north: Double = polygon.maxOfOrNull { it[0] } ?: 0.0
@@ -103,6 +107,104 @@ data class Airspace(
     val summary: String
         get() = listOfNotNull(typeLabel, classLabel.takeIf { it.isNotEmpty() }?.let { "class $it" },
             "${lower.label()} to ${upper.label()}").joinToString(" · ")
+}
+
+/**
+ * Step 5: published hours of an airspace, as OpenAIP gives them. Times are taken as UTC (the aviation habit;
+ * OpenAIP's schema does not say). Each slot is (day 0 Monday to 6 Sunday, start minute, end minute), within one day.
+ * Never used to silence a warning: only to add "not active now" to it and to say when an airspace goes active soon.
+ */
+class AirspaceHours(val slots: List<IntArray>) {
+    private fun dow(utcMs: Long) = ((Math.floorDiv(utcMs, DAY_MS) + 3) % 7).toInt() // 1 Jan 1970 was a Thursday
+    private fun minute(utcMs: Long) = (Math.floorMod(utcMs, DAY_MS) / 60_000).toInt()
+
+    fun activeAt(utcMs: Long): Boolean {
+        val d = dow(utcMs); val m = minute(utcMs)
+        return slots.any { it[0] == d && m >= it[1] && m < it[2] }
+    }
+
+    /** When it next goes active, or null when it is active now (or never is). */
+    fun nextStartMs(utcMs: Long): Long? {
+        if (activeAt(utcMs) || slots.isEmpty()) return null
+        val d = dow(utcMs); val m = minute(utcMs)
+        val wait = slots.minOf { Math.floorMod((it[0] - d) * 1440 + it[1] - m, WEEK_MIN) }
+        return (utcMs / 60_000) * 60_000 + wait * 60_000L
+    }
+
+    /** "Mon-Fri 08:00-16:00 UTC"; days with the same hours are joined. */
+    fun label(): String {
+        val byDay = (0..6).map { d -> slots.filter { it[0] == d }.sortedBy { it[1] }.joinToString(", ") { hm(it[1]) + "-" + hm(it[2]) } }
+        val parts = ArrayList<String>()
+        var i = 0
+        while (i < 7) {
+            if (byDay[i].isEmpty()) { i++; continue }
+            var j = i
+            while (j + 1 < 7 && byDay[j + 1] == byDay[i]) j++
+            parts += (if (j > i) DAYS[i] + "-" + DAYS[j] else DAYS[i]) + " " + byDay[i]
+            i = j + 1
+        }
+        return parts.joinToString("; ") + " UTC"
+    }
+
+    companion object {
+        private const val DAY_MS = 86_400_000L
+        private const val WEEK_MIN = 7 * 1440
+        private val DAYS get() = listOf(tr("Mon"), tr("Tue"), tr("Wed"), tr("Thu"), tr("Fri"), tr("Sat"), tr("Sun"))
+        private fun hm(min: Int) = String.format(Locale.UK, "%02d:%02d", min / 60 % 24, min % 60)
+
+        private fun minutes(t: String): Int? {
+            val p = t.split(":")
+            val h = p.getOrNull(0)?.toIntOrNull() ?: return null
+            val m = p.getOrNull(1)?.toIntOrNull() ?: return null
+            return if (h in 0..23 && m in 0..59) h * 60 + m else null
+        }
+
+        /**
+         * From OpenAIP's "hoursOfOperation". Null when there are none, when they say "always" (every day 00:00 to
+         * 00:00), or when any of them hangs on sunrise, sunset or a NOTAM: then Garud does not know, and says nothing.
+         */
+        fun parse(o: JSONObject?): AirspaceHours? {
+            val arr = o?.optJSONArray("operatingHours") ?: return null
+            if (arr.length() == 0) return null
+            val slots = ArrayList<IntArray>()
+            for (i in 0 until arr.length()) {
+                val h = arr.optJSONObject(i) ?: return null
+                if (h.optBoolean("sunrise") || h.optBoolean("sunset") || h.optBoolean("byNotam")) return null
+                val d = h.optInt("dayOfWeek", -1)
+                val a = minutes(h.optString("startTime")) ?: return null
+                val b = minutes(h.optString("endTime")) ?: return null
+                if (d !in 0..6) return null
+                when {
+                    b > a -> slots += intArrayOf(d, a, b)
+                    b == 0 -> slots += intArrayOf(d, a, 1440) // to midnight; 00:00 to 00:00 is the whole day
+                    else -> { slots += intArrayOf(d, a, 1440); slots += intArrayOf((d + 1) % 7, 0, b) } // over midnight
+                }
+            }
+            val always = (0..6).all { d -> slots.any { it[0] == d && it[1] == 0 && it[2] == 1440 } }
+            return if (always) null else AirspaceHours(slots)
+        }
+    }
+}
+
+/**
+ * Step 5: airspaces the pilot switched off for today (a glider sector that is open, a danger area that is cold).
+ * Stored as "2027-01-01|id|id"; the list empties itself when the local date changes. An airspace that is off is
+ * drawn dashed and never warned about.
+ */
+object AirspaceOff {
+    fun day(nowMs: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = zone }.format(java.util.Date(nowMs))
+
+    fun ids(pref: String, today: String): Set<String> {
+        val p = pref.split("|")
+        return if (p.firstOrNull() == today) p.drop(1).filter { it.isNotEmpty() }.toSet() else emptySet()
+    }
+
+    fun toggle(pref: String, today: String, id: String): String {
+        val now = ids(pref, today)
+        val next = if (id in now) now - id else now + id
+        return if (next.isEmpty()) "" else (listOf(today) + next).joinToString("|")
+    }
 }
 
 /** OpenAIP's type and class codes, and which ones Garud warns about. */
@@ -193,11 +295,18 @@ object AirspaceParser {
         val lower = limit(o.optJSONObject("lowerLimit")) ?: return null
         val upper = limit(o.optJSONObject("upperLimit")) ?: return null
         return Airspace(
-            id = o.optString("_id").ifEmpty { o.optString("name") + poly.first()[0] },
+            id = o.optString("_id").ifEmpty { o.optString("name") + poly.first()[0] }.replace('|', '/'),
             name = o.optString("name").trim().ifEmpty { tr("Unnamed") },
             type = o.optInt("type", 0),
             icaoClass = o.optInt("icaoClass", 8),
-            polygon = poly, lower = lower, upper = upper
+            polygon = poly, lower = lower, upper = upper,
+            hours = AirspaceHours.parse(o.optJSONObject("hoursOfOperation")),
+            activation = when {
+                o.optBoolean("byNotam") -> tr("by NOTAM")
+                o.optBoolean("onDemand") -> tr("on demand")
+                o.optBoolean("onRequest") -> tr("on request")
+                else -> null
+            }
         )
     }
 
@@ -278,7 +387,11 @@ data class AirspaceOptions(
     val alt: AltUnit = AltUnit.M,
     val dist: DistUnit = DistUnit.KM,
     /** Wave 6, 6.4: the QNH the pilot's height is on, hPa; flight levels (STD) are then put at their true height. */
-    val qnhHpa: Double? = null
+    val qnhHpa: Double? = null,
+    /** Step 5: ids switched off for today; never warned about. */
+    val off: Set<String> = emptySet(),
+    /** Step 5: the real clock, UTC ms, for the published hours; null leaves the hours out. */
+    val nowUtcMs: Long? = null
 )
 
 /**
@@ -326,7 +439,7 @@ class AirspaceWarner(
     fun onFix(tMs: Long, lat: Double, lon: Double, altMsl: Double, groundM: Double?, all: List<Airspace>, o: AirspaceOptions): List<AirspaceAlert> {
         val out = ArrayList<AirspaceAlert>()
         for (a in all) {
-            if (!AirspaceTypes.warned(a, o.includeEfg)) continue
+            if (!AirspaceTypes.warned(a, o.includeEfg) || a.id in o.off) continue
             if (!AirspaceGeo.near(lat, lon, a, resetM + 500)) { approached.remove(a.id); lastInside.remove(a.id); continue }
             val inPoly = AirspaceGeo.inside(lat, lon, a.polygon)
             val edge = AirspaceGeo.distanceToEdgeM(lat, lon, a.polygon)
@@ -362,9 +475,11 @@ class AirspaceWarner(
                 AirspaceVertical.INSIDE -> tr("at your height")
             }
             val dist = if (inPoly) null else distanceWords(hDist, o.dist)
+            // Step 5: the published hours never silence a warning; they only add a word to it.
+            val cold = if (o.nowUtcMs != null && a.hours?.activeAt(o.nowUtcMs) == false) tr("not active now by its hours") else null
             out += AirspaceAlert(a, false, hDist,
-                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.first, height).joinToString(", "),
-                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.second, height).joinToString(", "))
+                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.first, height, cold).joinToString(", "),
+                tr("Airspace {0}: {1}, ", where, a.name) + listOfNotNull(dist?.second, height, cold).joinToString(", "))
         }
         return out.sortedWith(compareBy<AirspaceAlert>({ !it.inside }, { it.distM }))
     }
@@ -444,9 +559,34 @@ class AirspaceSession(
         }
     }
 
+    private val toldSoon = HashMap<String, Long>()
+
+    /**
+     * Step 5: airspaces within [SOON_M] that are not active now and go active within [SOON_MS], by their published
+     * hours: (airspace, minutes to go). Each start is told once. Only airspaces whose data has real hours.
+     */
+    fun soon(nowUtcMs: Long, lat: Double, lon: Double, o: AirspaceOptions): List<Pair<Airspace, Int>> {
+        val out = ArrayList<Pair<Airspace, Int>>()
+        for (a in items) {
+            val h = a.hours ?: continue
+            if (a.id in o.off || !AirspaceTypes.warned(a, o.includeEfg) || !AirspaceGeo.near(lat, lon, a, SOON_M)) continue
+            val start = h.nextStartMs(nowUtcMs) ?: continue
+            if (start - nowUtcMs > SOON_MS || toldSoon[a.id] == start) continue
+            if (!AirspaceGeo.inside(lat, lon, a.polygon) && AirspaceGeo.distanceToEdgeM(lat, lon, a.polygon) > SOON_M) continue
+            toldSoon[a.id] = start
+            out += a to max(1, ((start - nowUtcMs + 59_999) / 60_000).toInt())
+        }
+        return out
+    }
+
     /** At take-off: approaches seen on the ground (walking to launch, driving up) are forgotten, so they warn again in the air. */
     fun onTakeOff() = warner.reset()
 
     fun onFix(tMs: Long, lat: Double, lon: Double, altMsl: Double, groundM: Double?, o: AirspaceOptions): List<AirspaceAlert> =
         warner.onFix(tMs, lat, lon, altMsl, groundM, items, o)
+
+    companion object {
+        const val SOON_M = 10_000.0
+        const val SOON_MS = 30 * 60_000L
+    }
 }
