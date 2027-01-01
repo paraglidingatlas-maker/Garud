@@ -3053,3 +3053,9 @@ Glide needed to turnpoint	Finesse requise vers la balise
 Wind by height	Vent par altitude
 Height graph	Courbe d'altitude
 Side view	Vue de profil
+Vario tone	Son du vario
+Classic	Classique
+Soft	Doux
+Sharp	Net
+Near a thermal	Près d'un thermique
+Two quiet ticks a second when you glide through rising air	Deux tics discrets par seconde quand tu planes dans de l'air qui monte

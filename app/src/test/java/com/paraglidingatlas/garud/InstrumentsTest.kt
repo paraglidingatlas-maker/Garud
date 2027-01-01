@@ -154,3 +154,37 @@ class PlainBoxesTest {
         assertEquals(BoxValue.entries.size, BoxValue.entries.map { it.id }.toSet().size)
     }
 }
+
+// Step 2: the three vario sounds and the "near a thermal" tone.
+class VarioSoundsTest {
+    private val tone = com.paraglidingatlas.garud.record.VarioTone
+    private val styles = com.paraglidingatlas.garud.record.VarioTone.Style.entries
+
+    @Test fun everySoundFollowsTheSameRules() {
+        for (s in styles) {
+            assertNull(s.id, tone.of(0f, s)); assertNull(s.id, tone.of(-2.4f, s))
+            val weak = tone.of(0.5f, s)!!; val strong = tone.of(4f, s)!!
+            assertTrue(s.id, strong.freqHz > weak.freqHz && strong.periodS < weak.periodS)
+            // Strong sink sounds the same in all three: it is a warning, not a taste.
+            assertEquals(tone.of(-3.5f)!!, tone.of(-3.5f, s)!!)
+        }
+        assertEquals(tone.of(2f)!!, tone.of(2f, com.paraglidingatlas.garud.record.VarioTone.Style.CLASSIC)!!)
+        assertTrue(tone.of(1f, styles[1])!!.freqHz < tone.of(1f, styles[0])!!.freqHz && tone.of(1f, styles[2])!!.freqHz > tone.of(1f, styles[0])!!.freqHz)
+        assertEquals(com.paraglidingatlas.garud.record.VarioTone.Style.CLASSIC, com.paraglidingatlas.garud.record.VarioTone.Style.of("gone"))
+    }
+
+    @Test fun nearAThermalOnlyOnAGlideInRisingAir() {
+        assertNull(tone.near(-1.1f, true))   // the glider's own sink: still air
+        val t = tone.near(-0.3f, true)!!
+        assertTrue(t.gain < 1f && t.duty < 0.2f && t.freqHz < 400f)
+        assertNull(tone.near(-0.3f, false))  // circling or on the ground
+        assertNull(tone.near(0.2f, true))    // a climb: the beeps take over
+    }
+
+    @Test fun theChoiceIsStored() {
+        val p = Prefs(varioStyle = "sharp", nearThermal = true)
+        val back = Prefs.fromMap(p.toMap())
+        assertEquals("sharp", back.varioStyle); assertTrue(back.nearThermal)
+        assertEquals("classic", Prefs().varioStyle); assertFalse(Prefs().nearThermal)
+    }
+}

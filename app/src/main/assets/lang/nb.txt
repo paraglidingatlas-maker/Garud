@@ -3061,3 +3061,9 @@ Glide needed to turnpoint	Glidetall som trengs til vendepunkt
 Wind by height	Vind etter høyde
 Height graph	Høydegraf
 Side view	Sidevisning
+Vario tone	Variolyd
+Classic	Klassisk
+Soft	Myk
+Sharp	Skarp
+Near a thermal	Nær en termikkboble
+Two quiet ticks a second when you glide through rising air	To svake tikk i sekundet når du glir gjennom stigende luft

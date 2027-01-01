@@ -2357,6 +2357,12 @@ ft/min ×100
 Sound and voice
 Vario sound
 Beeps in lift, low tone in strong sink
+Vario tone
+Classic
+Soft
+Sharp
+Near a thermal
+Two quiet ticks a second when you glide through rising air
 Voice
 On. Take-off and landing for now
 Off. Nothing is spoken in flight

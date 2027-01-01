@@ -1091,6 +1091,11 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   recorder, `LiveState.tally`; nothing while armed) and `SideView`. `PlainBoxesTest` (6 tests); checked as pictures,
   light and dark. Translations added in all five languages. **Not on a phone.** Left out: air pressure setting box,
   triangle potential, task summary, free text, camera and call buttons.
+- **Step 2, sound, build 0.1.122:** `VarioTone.Style` (Classic as before, Soft lower with longer beeps, Sharp higher
+  and quicker; strong sink is the same in all), `Prefs.varioStyle`; Settings, Sound and voice, "Vario tone", picking
+  one plays a 3.5 s sample (`VarioSound.preview`, never during a recording). "Near a thermal" (`Prefs.nearThermal`,
+  off by default): two quiet low ticks a second while gliding with the climb between -0.5 and +0.1 m/s
+  (`VarioTone.near`). `VarioSoundsTest`. **Not heard on a phone**: pitches and loudness are a first guess.
 - Known: `gradle lintDebug` reports one error in `LogbookScreen.kt` (`produceState`, a false alarm from older work);
   CI does not run lint. A flight resumed after Android killed the app starts its tally afresh.
 - Build tools: as chat 27 (`/opt/android`, mirror first). Paparazzi needs `LocalBento provides bentoColors(dark)` only.

@@ -211,6 +211,15 @@ fun SettingsContent(
 
         Section(tr("Sound and voice")) {
             Toggle(tr("Vario sound"), tr("Beeps in lift, low tone in strong sink"), prefs.varioSound) { v -> onChange { it.copy(varioSound = v) } }
+            if (prefs.varioSound) {
+                // Step 2: three sounds to choose from; picking one plays it.
+                val styles = com.paraglidingatlas.garud.record.VarioTone.Style.entries
+                Choice(tr("Vario tone"), listOf(tr("Classic"), tr("Soft"), tr("Sharp")), styles.indexOfFirst { it.id == prefs.varioStyle }.coerceAtLeast(0)) { i ->
+                    onChange { it.copy(varioStyle = styles[i].id) }
+                    com.paraglidingatlas.garud.record.VarioSound.preview()
+                }
+                Toggle(tr("Near a thermal"), tr("Two quiet ticks a second when you glide through rising air"), prefs.nearThermal) { v -> onChange { it.copy(nearThermal = v) } }
+            }
             Toggle(tr("Voice"), if (prefs.voice) tr("On. Take-off and landing for now") else tr("Off. Nothing is spoken in flight"), prefs.voice) { v -> onChange { it.copy(voice = v) } }
             if (prefs.voice) {
                 Choice(tr("Every"), Prefs.VOICE_INTERVALS.map { "$it min" }, Prefs.VOICE_INTERVALS.indexOf(prefs.voiceEveryMin)) { i ->

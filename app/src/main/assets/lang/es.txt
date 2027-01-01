@@ -3081,3 +3081,9 @@ Glide needed to turnpoint	Planeo necesario a la baliza
 Wind by height	Viento por altura
 Height graph	Gráfica de altura
 Side view	Vista lateral
+Vario tone	Sonido del vario
+Classic	Clásico
+Soft	Suave
+Sharp	Nítido
+Near a thermal	Cerca de una térmica
+Two quiet ticks a second when you glide through rising air	Dos tics suaves por segundo cuando planeas en aire que sube

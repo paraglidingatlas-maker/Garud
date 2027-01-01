@@ -12,7 +12,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /** One vario tone: pitch, how often it beeps, and how much of each beep is sound (1 = continuous). */
-data class Tone(val freqHz: Float, val periodS: Float, val duty: Float)
+data class Tone(val freqHz: Float, val periodS: Float, val duty: Float, val gain: Float = 1f)
 
 /**
  * How climb rate sounds, in the usual vario language: silent in normal glide,
@@ -22,12 +22,25 @@ data class Tone(val freqHz: Float, val periodS: Float, val duty: Float)
 object VarioTone {
     const val CLIMB_FROM = 0.1f   // m/s; weaker lift is silent
     const val SINK_BELOW = -2.5f  // m/s; matches "strong sink" on screen
+    /** Step 2: sinking less than this on a glide means the air is going up: near a thermal. */
+    const val NEAR_FROM = -0.5f
 
-    fun of(vario: Float): Tone? = when {
+    /** Step 2: the three sounds to choose from. The rules (when it beeps) are the same; pitch and rhythm differ. */
+    enum class Style(val id: String, val baseHz: Float, val hzPerMs: Float, val slowS: Float, val fasterPerMs: Float, val duty: Float) {
+        CLASSIC("classic", 600f, 120f, 0.55f, 0.08f, 0.5f),
+        /** Lower and rounder, longer beeps: easier on the ear on a long flight. */
+        SOFT("soft", 440f, 90f, 0.62f, 0.08f, 0.6f),
+        /** Higher and quicker, short beeps: cuts through wind noise. */
+        SHARP("sharp", 780f, 150f, 0.46f, 0.07f, 0.35f);
+
+        companion object { fun of(id: String) = entries.firstOrNull { it.id == id } ?: CLASSIC }
+    }
+
+    fun of(vario: Float, style: Style = Style.CLASSIC): Tone? = when {
         vario >= CLIMB_FROM -> Tone(
-            freqHz = (600f + 120f * vario).coerceAtMost(1500f),
-            periodS = (0.55f - 0.08f * vario).coerceIn(0.15f, 0.55f),
-            duty = 0.5f
+            freqHz = (style.baseHz + style.hzPerMs * vario).coerceAtMost(style.baseHz + 900f),
+            periodS = (style.slowS - style.fasterPerMs * vario).coerceIn(0.15f, style.slowS),
+            duty = style.duty
         )
         vario <= SINK_BELOW -> Tone(
             freqHz = (300f + 25f * (vario - SINK_BELOW)).coerceAtLeast(180f),
@@ -36,6 +49,13 @@ object VarioTone {
         )
         else -> null
     }
+
+    /**
+     * Step 2: the "near a thermal" tone: two short, low, quiet ticks a second while gliding in air that is rising but
+     * not yet a climb (between [NEAR_FROM] and [CLIMB_FROM]). Never while circling or on the ground.
+     */
+    fun near(vario: Float, gliding: Boolean): Tone? =
+        if (gliding && vario >= NEAR_FROM && vario < CLIMB_FROM) Tone(freqHz = 330f, periodS = 0.5f, duty = 0.14f, gain = 0.45f) else null
 }
 
 /**
@@ -62,13 +82,32 @@ object VarioSound {
     fun start() {
         if (running) return
         running = true
-        thread = Thread({ play() }, "garud-vario").apply { isDaemon = true; start() }
+        // A sample still playing keeps its thread, which carries on as the flight's.
+        if (thread?.isAlive != true) thread = Thread({ play() }, "garud-vario").apply { isDaemon = true; start() }
     }
 
     @Synchronized
     fun stop() {
         running = false
         thread = null
+    }
+
+    /** Step 2: until when a sample of the chosen sound plays, by the phone's clock; 0 when none. */
+    @Volatile private var previewStart = 0L
+    private const val PREVIEW_MS = 3_500L
+
+    /** Plays a few seconds of the chosen sound, rising from weak to strong lift. Not during a recording. */
+    @Synchronized
+    fun preview() {
+        if (FlightRecorder.state.value.recording) return
+        previewStart = System.currentTimeMillis()
+        if (thread?.isAlive != true) thread = Thread({ play() }, "garud-vario").apply { isDaemon = true; start() }
+    }
+
+    /** The climb the sample plays now, m/s; null when no sample is playing. */
+    private fun previewVario(): Float? {
+        val t = System.currentTimeMillis() - previewStart
+        return if (previewStart > 0 && t in 0 until PREVIEW_MS) 0.4f + 3.6f * t / PREVIEW_MS else null
     }
 
     private fun play() {
@@ -90,6 +129,7 @@ object VarioSound {
                 .build()
         } catch (e: Exception) {
             running = false
+            previewStart = 0
             return
         }
         track.play()
@@ -104,10 +144,19 @@ object VarioSound {
         val envStep = 1.0 / (0.006 * RATE)   // 6 ms fades, no clicks
         val k = 1 - exp(-0.02 / 0.25)        // vario smoothed over a quarter second
         try {
-            while (running) {
+            while (running || previewVario() != null) {
                 val st = FlightRecorder.state.value
+                val p = Settings.state.value
+                val style = VarioTone.Style.of(p.varioStyle)
+                val sample = previewVario()
                 smooth += (st.vario - smooth) * k
-                val tone = if (_on.value && st.recording) VarioTone.of(smooth.toFloat()) else null
+                val tone = when {
+                    sample != null && !st.recording -> VarioTone.of(sample, style)
+                    _on.value && st.recording && !st.armed -> VarioTone.of(smooth.toFloat(), style)
+                        ?: if (p.nearThermal) VarioTone.near(smooth.toFloat(), st.phase == com.paraglidingatlas.garud.data.FlightPhase.GLIDING) else null
+                    else -> null
+                }
+                val toneGain = tone?.gain?.toDouble() ?: 1.0
                 // Quieter under the voice; much quieter when the voice is set to be heard over the vario.
                 val duck = if (!Speech.speaking) 1.0 else if (Settings.state.value.voiceOverVario) 0.1 else 0.35
                 for (i in chunk.indices) {
@@ -119,7 +168,7 @@ object VarioSound {
                     phase += 2 * PI * freq * step
                     if (phase > 2 * PI) phase -= 2 * PI
                     gain += (duck - gain) * 0.0005
-                    chunk[i] = (sin(phase) * env * gain * 0.7 * Short.MAX_VALUE).toInt().toShort()
+                    chunk[i] = (sin(phase) * env * gain * toneGain * 0.7 * Short.MAX_VALUE).toInt().toShort()
                     cycle += step
                     val period = tone?.periodS?.toDouble() ?: 0.5
                     if (cycle >= period) cycle -= period

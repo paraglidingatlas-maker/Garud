@@ -20,6 +20,10 @@ data class Prefs(
     val birthYear: Int? = null,
     // Sound and voice
     val varioSound: Boolean = true,
+    /** Step 2: which of the three vario sounds (VarioTone.Style id). */
+    val varioStyle: String = "classic",
+    /** Step 2: two quiet ticks a second when gliding through rising air. */
+    val nearThermal: Boolean = false,
     val voice: Boolean = false,
     val voiceEveryMin: Int = 2,
     val sayAltitude: Boolean = true,
@@ -144,7 +148,7 @@ data class Prefs(
         "set.wing.p3v" to wing.fullBarKmh.toString(), "set.wing.p3s" to wing.fullBarSink.toString(),
         "set.wing.refKg" to wing.referenceKg?.toString(),
         "set.bodyKg" to bodyKg.toString(), "set.restHr" to restingHr, "set.maxHr" to maxHr, "set.born" to birthYear,
-        KEY_SOUND to varioSound, "set.voice" to voice, "set.voiceEvery" to voiceEveryMin,
+        KEY_SOUND to varioSound, "set.varioStyle" to varioStyle, "set.nearThermal" to nearThermal, "set.voice" to voice, "set.voiceEvery" to voiceEveryMin,
         "set.sayAlt" to sayAltitude, "set.sayClimb" to sayClimb, "set.sayGoal" to sayGoal, "set.sayWind" to sayWind,
         "set.quietClimb" to quietInClimb, "set.voiceOver" to voiceOverVario,
         "set.drinkOn" to drinkOn, "set.drinkMin" to drinkEveryMin, "set.fatigueOn" to fatigueOn,
@@ -233,7 +237,7 @@ data class Prefs(
                 ),
                 bodyKg = f("set.bodyKg") ?: d.bodyKg,
                 restingHr = i("set.restHr"), maxHr = i("set.maxHr"), birthYear = i("set.born"),
-                varioSound = b(KEY_SOUND, d.varioSound), voice = b("set.voice", d.voice),
+                varioSound = b(KEY_SOUND, d.varioSound), varioStyle = s("set.varioStyle", d.varioStyle), nearThermal = b("set.nearThermal", d.nearThermal), voice = b("set.voice", d.voice),
                 voiceEveryMin = i("set.voiceEvery")?.takeIf { it in VOICE_INTERVALS } ?: d.voiceEveryMin,
                 sayAltitude = b("set.sayAlt", d.sayAltitude), sayClimb = b("set.sayClimb", d.sayClimb),
                 sayGoal = b("set.sayGoal", d.sayGoal), sayWind = b("set.sayWind", d.sayWind),

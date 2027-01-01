@@ -3063,3 +3063,9 @@ Glide needed to turnpoint	Nötige Gleitzahl zum Wendepunkt
 Wind by height	Wind nach Höhe
 Height graph	Höhenverlauf
 Side view	Seitenansicht
+Vario tone	Vario-Ton
+Classic	Klassisch
+Soft	Weich
+Sharp	Scharf
+Near a thermal	Nahe an einem Bart
+Two quiet ticks a second when you glide through rising air	Zwei leise Ticks pro Sekunde, wenn du durch steigende Luft gleitest

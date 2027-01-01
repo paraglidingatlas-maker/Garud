@@ -3059,3 +3059,9 @@ Glide needed to turnpoint	Efficienza necessaria alla boa
 Wind by height	Vento per quota
 Height graph	Grafico della quota
 Side view	Vista laterale
+Vario tone	Suono del vario
+Classic	Classico
+Soft	Morbido
+Sharp	Netto
+Near a thermal	Vicino a una termica
+Two quiet ticks a second when you glide through rising air	Due tic leggeri al secondo quando plani in aria che sale
