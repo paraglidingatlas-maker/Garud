@@ -406,3 +406,35 @@ object DataAge {
 
     fun old(days: Int?) = days != null && days > OLD_DAYS
 }
+
+/** The tone of the distress signal: about 3 kHz, where small phone speakers are loudest and the ear is keenest. */
+object DistressTone {
+    const val RATE = 44_100
+    const val HZ = 3_000.0
+
+    /** [ms] of the tone as 16-bit samples, with short fades so it does not click. */
+    fun pcm(ms: Long): ShortArray {
+        val n = (RATE * ms / 1000).toInt()
+        val fade = RATE / 100
+        return ShortArray(n) { i ->
+            val edge = minOf(1.0, i / fade.toDouble(), (n - 1 - i) / fade.toDouble())
+            (kotlin.math.sin(2 * Math.PI * HZ * i / RATE) * edge * Short.MAX_VALUE * 0.95).toInt().toShort()
+        }
+    }
+}
+
+/** Low power on the Emergency page: what Garud itself stops, and what it tells the pilot to do by hand. */
+object EmergencySaver {
+    /** The screen as dark as it stays readable in the shade. */
+    const val BRIGHTNESS = 0.03f
+    /** A position every two minutes is enough for someone who has landed. */
+    const val GPS_EVERY_MS = 120_000L
+
+    fun advice(recording: Boolean = false): List<String> = listOf(
+        if (recording) tr("A flight is still being recorded, with the GPS once a second. Stop the recording to save more.")
+        else tr("Garud now asks for your position every two minutes only, and has stopped its light and sound."),
+        tr("An app cannot close other apps or switch the phone's own battery saver on. The button above opens it: switch it on there."),
+        tr("Switch off Wi-Fi and Bluetooth. Leave mobile data and the phone itself on: rescuers may call back, and can sometimes find the phone."),
+        tr("Lock the screen between calls and keep the phone warm inside your jacket. Cold empties a battery fast.")
+    )
+}

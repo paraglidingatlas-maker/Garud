@@ -183,4 +183,14 @@ class Step24Test {
         assertEquals("today", DataAge.ago(0)); assertEquals("yesterday", DataAge.ago(1)); assertEquals("12 days ago", DataAge.ago(12))
         assertFalse(DataAge.old(28)); assertTrue(DataAge.old(29)); assertFalse(DataAge.old(null))
     }
+
+    @Test fun theSignalToneIsLoudAndDoesNotClick() {
+        val pcm = com.paraglidingatlas.garud.data.DistressTone.pcm(1500)
+        assertEquals(66_150, pcm.size)
+        assertEquals(0, pcm.first().toInt()); assertTrue(kotlin.math.abs(pcm.last().toInt()) < 200)
+        assertTrue(pcm.maxOf { it.toInt() } > 30_000)
+        // 3 kHz: 3,000 upward zero crossings a second.
+        val ups = (1 until 44_100).count { pcm[it - 1] < 0 && pcm[it] >= 0 }
+        assertEquals(3000.0, ups.toDouble(), 5.0)
+    }
 }

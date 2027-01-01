@@ -3705,3 +3705,29 @@ A forecast can be wrong, and it knows nothing of this hill. Look at the sky, the
 Contact: {0}	Kontakt: {0}
 A field can be fenced, in crops or under wires, and the glide is worked out for smooth air. Look at the field before you commit to it.	Et jorde kan være inngjerdet, i åker eller under ledninger, og glidet er regnet ut for rolig luft. Se på jordet før du bestemmer deg for det.
 Position to read out, numbers, what to do	Posisjon å lese opp, numre, hva du gjør
+A flight is still being recorded, with the GPS once a second. Stop the recording to save more.	En flytur tas fortsatt opp, med GPS én gang i sekundet. Stopp opptaket for å spare mer.
+Garud now asks for your position every two minutes only, and has stopped its light and sound.	Garud spør nå om posisjonen din bare hvert andre minutt og har stoppet lys og lyd.
+An app cannot close other apps or switch the phone's own battery saver on. The button above opens it: switch it on there.	En app kan ikke lukke andre apper eller slå på telefonens egen batterisparing. Knappen over åpner den: slå den på der.
+Switch off Wi-Fi and Bluetooth. Leave mobile data and the phone itself on: rescuers may call back, and can sometimes find the phone.	Slå av Wi-Fi og Bluetooth. La mobildata og selve telefonen stå på: redningsfolk kan ringe tilbake og kan noen ganger finne telefonen.
+Lock the screen between calls and keep the phone warm inside your jacket. Cold empties a battery fast.	Lås skjermen mellom samtalene og hold telefonen varm innenfor jakka. Kulde tømmer et batteri fort.
+The red button at the bottom calls it.	Den røde knappen nederst ringer det.
+“Paragliding accident.”	«Paragliderulykke.»
+Where you are: what you see around you.	Hvor du er: det du ser rundt deg.
+“I am at {0}, {1}, near {2}.”	«Jeg er på {0}, {1}, nær {2}.»
+“I am at {0}, {1}.”	«Jeg er på {0}, {1}.»
+What happened, and how many are hurt.	Hva som har skjedd, og hvor mange som er skadd.
+Answer their questions. Let them end the call, and keep the phone free afterwards.	Svar på spørsmålene deres. La dem avslutte samtalen, og hold telefonen ledig etterpå.
+More numbers	Flere numre
+A tap opens the phone app with the number typed in. You press call.	Et trykk åpner telefonappen med nummeret skrevet inn. Du trykker ring.
+Low power mode	Strømsparing
+Be seen and heard	Bli sett og hørt
+Stop the light	Stopp lyset
+Flash the torch	Blink med lykta
+Stop the sound	Stopp lyden
+Sound the signal	Gi lydsignal
+The alpine distress signal: six in a minute, then a minute's pause, again and again. The sound is loud. Both use the battery.	Det alpine nødsignalet: seks ganger på ett minutt, så ett minutts pause, om og om igjen. Lyden er høy. Begge bruker batteri.
+A tap opens the place in your map app. Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.	Et trykk åpner stedet i kartappen din. Rette linjer, nord opp, fra OpenStreetMap: en vei kan være stengt, en hytte låst, en sti mangle. Tidene er et grovt anslag.
+Low power	Strømsparing
+Battery {0} %	Batteri {0} %
+Open the phone's battery saver	Åpne telefonens batterisparing
+Back to the full page	Tilbake til hele siden

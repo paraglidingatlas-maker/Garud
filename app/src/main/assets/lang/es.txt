@@ -3725,3 +3725,29 @@ A forecast can be wrong, and it knows nothing of this hill. Look at the sky, the
 Contact: {0}	Contacto: {0}
 A field can be fenced, in crops or under wires, and the glide is worked out for smooth air. Look at the field before you commit to it.	Un campo puede estar vallado, sembrado o bajo cables, y el planeo está calculado para aire en calma. Mira el campo antes de decidirte por él.
 Position to read out, numbers, what to do	Posición para leer, números, qué hacer
+A flight is still being recorded, with the GPS once a second. Stop the recording to save more.	Aún se está grabando un vuelo, con el GPS una vez por segundo. Detén la grabación para ahorrar más.
+Garud now asks for your position every two minutes only, and has stopped its light and sound.	Garud ahora pide tu posición solo cada dos minutos y ha parado su luz y su sonido.
+An app cannot close other apps or switch the phone's own battery saver on. The button above opens it: switch it on there.	Una app no puede cerrar otras apps ni activar el ahorro de batería del teléfono. El botón de arriba lo abre: actívalo allí.
+Switch off Wi-Fi and Bluetooth. Leave mobile data and the phone itself on: rescuers may call back, and can sometimes find the phone.	Apaga el wifi y el Bluetooth. Deja encendidos los datos móviles y el teléfono: los rescatadores pueden devolver la llamada y a veces localizar el teléfono.
+Lock the screen between calls and keep the phone warm inside your jacket. Cold empties a battery fast.	Bloquea la pantalla entre llamadas y lleva el teléfono caliente dentro de la chaqueta. El frío vacía rápido la batería.
+The red button at the bottom calls it.	El botón rojo de abajo lo llama.
+“Paragliding accident.”	«Accidente de parapente.»
+Where you are: what you see around you.	Dónde estás: lo que ves a tu alrededor.
+“I am at {0}, {1}, near {2}.”	«Estoy en {0}, {1}, cerca de {2}.»
+“I am at {0}, {1}.”	«Estoy en {0}, {1}.»
+What happened, and how many are hurt.	Qué ha pasado y cuántos heridos hay.
+Answer their questions. Let them end the call, and keep the phone free afterwards.	Responde a sus preguntas. Deja que cuelguen ellos y mantén después el teléfono libre.
+More numbers	Más números
+A tap opens the phone app with the number typed in. You press call.	Un toque abre la app Teléfono con el número escrito. Tú pulsas llamar.
+Low power mode	Modo de bajo consumo
+Be seen and heard	Que te vean y te oigan
+Stop the light	Parar la luz
+Flash the torch	Hacer parpadear la linterna
+Stop the sound	Parar el sonido
+Sound the signal	Hacer sonar la señal
+The alpine distress signal: six in a minute, then a minute's pause, again and again. The sound is loud. Both use the battery.	La señal alpina de socorro: seis veces en un minuto, luego un minuto de pausa, una y otra vez. El sonido es fuerte. Las dos gastan batería.
+A tap opens the place in your map app. Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.	Un toque abre el lugar en tu app de mapas. Líneas rectas, norte arriba, de OpenStreetMap: una carretera puede estar cortada, un refugio cerrado, un sendero faltar. Los tiempos son orientativos.
+Low power	Bajo consumo
+Battery {0} %	Batería {0} %
+Open the phone's battery saver	Abrir el ahorro de batería del teléfono
+Back to the full page	Volver a la página completa

@@ -288,6 +288,11 @@ The answer is three in a minute: someone has heard you.
 To a helicopter: both arms up means yes, one up and one down means no.
 today
 yesterday
+A flight is still being recorded, with the GPS once a second. Stop the recording to save more.
+Garud now asks for your position every two minutes only, and has stopped its light and sound.
+An app cannot close other apps or switch the phone's own battery saver on. The button above opens it: switch it on there.
+Switch off Wi-Fi and Bluetooth. Leave mobile data and the phone itself on: rescuers may call back, and can sometimes find the phone.
+Lock the screen between calls and keep the phone warm inside your jacket. Cold empties a battery fast.
 Unknown country
 Police
 Fire
@@ -1710,25 +1715,45 @@ No position yet
 Go into the open and hold the phone still. It can take a minute.
 Garud is not allowed to use the phone's location.
 Allow location
-Phone battery
-Low: dim the screen
-Daylight
 Call for help
 Change country
+The red button at the bottom calls it.
+What to say
+“Paragliding accident.”
+Where you are: what you see around you.
+“I am at {0}, {1}, near {2}.”
+“I am at {0}, {1}.”
+What happened, and how many are hurt.
+Answer their questions. Let them end the call, and keep the phone free afterwards.
 Call {0}
+More numbers
 Garud has no checked numbers for this country. 112 works from mobile phones in most of the world and is passed to the local service.
-A tap opens the phone app with the number typed in. You press call. Say: paragliding accident, where, what happened, how many hurt.
+A tap opens the phone app with the number typed in. You press call.
 Tell someone
 Opens your messaging app with your position, a map link, height and time. You press send.
 No emergency contact saved.
 Emergency contact: {0}
 Set an emergency contact
+Phone battery
+Daylight
+Low power mode
+Be seen and heard
+Stop the light
+Flash the torch
+Stop the sound
+Sound the signal
+The alpine distress signal: six in a minute, then a minute's pause, again and again. The sound is loud. Both use the battery.
 Nearest help on the ground
 Needs your position.
 Call
-Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.
+A tap opens the place in your map app. Straight lines, north up, from OpenStreetMap: a road can be closed, a hut locked, a path missing. Times are a rough guide.
 What to do
 Garud calls nobody and sends nothing by itself. This page is an aid written by pilots, not by a rescue service: follow the dispatcher and your training first.
+Low power
+Battery {0} %
+Text {0}
+Open the phone's battery saver
+Back to the full page
 Yes, I need help
 No, I am fine
 Which country are you in?
@@ -2810,7 +2835,6 @@ Landed safely
 Copied
 The text
 Retrieve driver
-Text {0}
 Who picks you up? Saved for next time.
 e.g. Joseph
 Phone number
@@ -2926,7 +2950,6 @@ Voice
 On. Take-off and landing for now
 Off. Nothing is spoken in flight
 Every
-What to say
 Cross-country score
 Adds "Score 23 kilometres", an estimate
 Quiet in strong climbs
