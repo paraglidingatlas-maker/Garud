@@ -3103,3 +3103,25 @@ Landing fields in reach on the map	Atterraggi raggiungibili sulla mappa
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	I tuoi luoghi salvati e gli atterraggi della guida ai siti: verde con quota di riserva, ambra se al limite, grigio fuori portata
 FAI triangle helper on the map	Aiuto per il triangolo FAI sulla mappa
 After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Dopo qualche chilometro: dove girare per un triangolo FAI, poi il cerchio in cui entrare per chiuderlo
+Tandem	Biposto
+Landed safe	Atterrato bene
+Need a ride	Serve un passaggio
+An alert from this phone is still open. Cancel it first.	Un allarme da questo telefono è ancora aperto. Annullalo prima.
+No signal yet: Garud keeps trying to put it on your live link.	Ancora nessun segnale: Garud continua a provare a metterlo sul tuo link live.
+Your live link shows: {0}. 	Il tuo link live mostra: {0}. 
+Tell the people following your live link how it went. 	Di' a chi segue il tuo link live com'è andata. 
+Tandem flight	Volo biposto
+Yes: flown with a passenger	Sì: volato con un passeggero
+No: tap if you flew with a passenger	No: tocca se hai volato con un passeggero
+A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way.	Un telecomando Bluetooth con i tasti avanti e indietro (o volume) cambia pagina allo stesso modo.
+A flight keeps at most {0} photos.	Un volo tiene al massimo {0} foto.
+Photos	Foto
+Add the photos you took in the air: each is placed on the track by the time it was taken.	Aggiungi le foto scattate in volo: ognuna viene messa sulla traccia in base all'ora dello scatto.
+Add photos	Aggiungi foto
+Photo	Foto
+{0} photo added.	{0} foto aggiunta.
+{0} photos added.	{0} foto aggiunte.
+{0} was not taken during this flight.	{0} non è stata scattata durante questo volo.
+{0} were not taken during this flight.	{0} non sono state scattate durante questo volo.
+{0} has no time in it and could not be placed.	{0} non contiene l'ora e non è stata posizionata.
+{0} have no time in them and could not be placed.	{0} non contengono l'ora e non sono state posizionate.

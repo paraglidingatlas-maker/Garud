@@ -3105,3 +3105,25 @@ Landing fields in reach on the map	Landinger innen rekkevidde på kartet
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Dine lagrede steder og landingene i stedsguiden: grønn med høyde til overs, gul når det er knapt, grå utenfor rekkevidde
 FAI triangle helper on the map	Hjelp til FAI-trekant på kartet
 After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Etter noen kilometer: hvor du må vende for en FAI-trekant, og så sirkelen du flyr inn i for å lukke den
+Tandem	Tandem
+Landed safe	Landet trygt
+Need a ride	Trenger skyss
+An alert from this phone is still open. Cancel it first.	Et varsel fra denne telefonen er fortsatt åpent. Avbryt det først.
+No signal yet: Garud keeps trying to put it on your live link.	Ingen dekning ennå: Garud prøver videre å legge det på live-lenken din.
+Your live link shows: {0}. 	Live-lenken din viser: {0}. 
+Tell the people following your live link how it went. 	Fortell dem som følger live-lenken din hvordan det gikk. 
+Tandem flight	Tandemtur
+Yes: flown with a passenger	Ja: fløyet med passasjer
+No: tap if you flew with a passenger	Nei: trykk hvis du fløy med passasjer
+A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way.	En Bluetooth-fjernkontroll med neste- og forrige-knapper (eller volumknapper) bytter side på samme måte.
+A flight keeps at most {0} photos.	En tur beholder høyst {0} bilder.
+Photos	Bilder
+Add the photos you took in the air: each is placed on the track by the time it was taken.	Legg til bildene du tok i lufta: hvert bilde plasseres på sporet etter tidspunktet det ble tatt.
+Add photos	Legg til bilder
+Photo	Bilde
+{0} photo added.	{0} bilde lagt til.
+{0} photos added.	{0} bilder lagt til.
+{0} was not taken during this flight.	{0} ble ikke tatt under denne turen.
+{0} were not taken during this flight.	{0} ble ikke tatt under denne turen.
+{0} has no time in it and could not be placed.	{0} mangler tidspunkt og kunne ikke plasseres.
+{0} have no time in them and could not be placed.	{0} mangler tidspunkt og kunne ikke plasseres.

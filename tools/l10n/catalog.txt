@@ -305,6 +305,7 @@ Live service not set up yet
 {0} points sent
 , battery {0}% to {1}%
 Live tracking: {0}{1}
+Tandem
 d MMM yyyy
 d MMMM yyyy
 Wingover
@@ -935,6 +936,12 @@ Sign in (optional)
 Signed in. Your flights are copied to the cloud when Garud is open.
 A second copy of your logbook in the cloud, for a lost or new phone. Garud works without it.
 Send to retrieve
+Landed safe
+Need a ride
+An alert from this phone is still open. Cancel it first.
+No signal yet: Garud keeps trying to put it on your live link.
+Your live link shows: {0}. 
+Tell the people following your live link how it went. 
 Need pickup
 An alert from this phone is still open. Cancel it first, then tell your guide how it went.
 No signal yet: Garud keeps trying to tell your guide.
@@ -1327,6 +1334,9 @@ Nearest
 e.g. Advance Iota 2 26
 Your wings
 Also used as the glider in the IGC file you share.
+Tandem flight
+Yes: flown with a passenger
+No: tap if you flew with a passenger
 Conditions, what went well, what to work on
 Save
 Garud needs Bluetooth permission to find a vario. Allow “Nearby devices” in the phone's app settings.
@@ -1688,6 +1698,7 @@ Screen locked. Hold the unlock button to unlock
 Lock the screen
 Glove mode
 Bigger SOS, sound, lock and page buttons
+A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way.
 Volume keys change page
 Up: next page. Down: previous. Only while recording
 Off: they change the volume
@@ -2173,6 +2184,18 @@ My season
 Share
 Where you have flown
 Your take-offs and stamps
+A flight keeps at most {0} photos.
+Photos
+Add the photos you took in the air: each is placed on the track by the time it was taken.
+Adding…
+Add photos
+Photo
+{0} photo added.
+{0} photos added.
+{0} was not taken during this flight.
+{0} were not taken during this flight.
+{0} has no time in it and could not be placed.
+{0} have no time in them and could not be placed.
 No barometer: a slow take-off into strong wind may not be noticed. Start by hand to be sure.
 Garud needs precise location to record a flight.
 Demo mode is on: the flight is simulated, the rows are this phone's.

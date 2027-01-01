@@ -27,14 +27,16 @@ data class LogbookEntry(
     val imported: Boolean,
     /** The first fix, for the site suggestions; null when the flight has none. */
     val lat: Double? = null,
-    val lon: Double? = null
+    val lon: Double? = null,
+    /** Step 10: flown with a passenger. */
+    val tandem: Boolean = false
 ) {
     /** The folded site, wing, note and date text, made once per entry and time zone (not on every keystroke). */
     @Volatile private var search: Pair<String, String>? = null
 
     fun searchText(zone: TimeZone): String {
         search?.let { if (it.first == zone.id) return it.second }
-        val t = Logbook.fold(listOf(site, wing, text, Logbook.dateText(startMs, zone)).joinToString(" "))
+        val t = Logbook.fold(listOf(site, wing, text, if (tandem) tr("Tandem") else "", Logbook.dateText(startMs, zone)).joinToString(" "))
         search = zone.id to t
         return t
     }

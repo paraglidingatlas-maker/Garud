@@ -31,7 +31,9 @@ data class FlightNotes(
     // [wingName] null means "the wing in meta.json"; [text] is the pilot's own note on the flight.
     val site: String? = null,
     val wingName: String? = null,
-    val text: String = ""
+    val text: String = "",
+    /** Step 10: a tandem flight (a passenger on board); shown in the logbook and the debrief. */
+    val tandem: Boolean = false
 )
 
 /** Written with every flight from version 2 on. A v1 flight has none. */

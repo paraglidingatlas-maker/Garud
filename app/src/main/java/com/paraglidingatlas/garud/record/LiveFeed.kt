@@ -197,6 +197,7 @@ object LiveFeed {
         val ctx = context.applicationContext
         app = ctx
         SupabaseLiveApi.install()
+        try { com.paraglidingatlas.garud.data.LandedStatus.onRecordingStart(ctx) } catch (_: Exception) {} // Step 10
         current = null
         if (!wanted(ctx)) { _status.value = LiveStatus(LiveStatus.Kind.OFF); return }
         if (Live.api == null) { _status.value = LiveStatus(LiveStatus.Kind.NOT_SET_UP); return }

@@ -80,6 +80,51 @@ fun RetrieveButton(latest: Boolean, onRetrieve: () -> Unit) {
 }
 
 /**
+ * Step 10 (beta): for a pilot with live tracking on and no tour group, two buttons that put "Landed OK" or "Needs
+ * pickup" on the live link, so the people following know without a call.
+ */
+@Composable
+private fun SoloLandedButtons() {
+    val context = LocalContext.current
+    val prefs by com.paraglidingatlas.garud.data.Settings.state.collectAsStateWithLifecycle()
+    if (!prefs.liveOn || !com.paraglidingatlas.garud.data.Live.configured) return
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.LandedStatus.ensureLoaded(context) } }
+    val s by com.paraglidingatlas.garud.data.LandedStatus.state.collectAsStateWithLifecycle()
+    val c = LocalBento.current
+    val open by com.paraglidingatlas.garud.data.OpenAlerts.state.collectAsStateWithLifecycle()
+    val crash by com.paraglidingatlas.garud.record.CrashWatch.state.collectAsStateWithLifecycle()
+    val alarm = open.isNotEmpty() || crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(
+            com.paraglidingatlas.garud.data.PilotState.LANDED_OK to tr("Landed safe"),
+            com.paraglidingatlas.garud.data.PilotState.NEED_PICKUP to tr("Need a ride")
+        ).forEach { (state, label) ->
+            val on = s.chosen == state
+            Box(
+                Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(20.dp)).background(c.tile)
+                    .then(if (on) Modifier.border(2.dp, c.ok, RoundedCornerShape(20.dp)) else Modifier)
+                    .clickable(role = Role.Button, enabled = !alarm) {
+                        com.paraglidingatlas.garud.data.LandedStatus.set(context, state, alarmOpen = crash.phase != com.paraglidingatlas.garud.data.CrashPhase.IDLE)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (on) "✓ $label" else label, color = if (alarm) c.mu else c.tx, fontSize = 19.sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            }
+        }
+    }
+    Body(
+        when {
+            alarm -> tr("An alert from this phone is still open. Cancel it first.")
+            s.pending != null -> tr("No signal yet: Garud keeps trying to put it on your live link.")
+            s.sent != null -> tr("Your live link shows: {0}. ", stateWord(s.sent!!)) + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+            else -> tr("Tell the people following your live link how it went. ") + com.paraglidingatlas.garud.data.Live.BETA_TEXT + "."
+        },
+        if (alarm) c.orange else c.mu, 13.sp
+    )
+}
+
+/**
  * Wave 3, T1 (beta): for a pilot in a tour group, two big buttons that tell the guide how the landing went.
  * The choice is saved at once and sent in the background, retried while there is no signal.
  */
@@ -89,7 +134,7 @@ fun TourLandedButtons() {
     val context = LocalContext.current
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.Tour.ensureLoaded(context) } }
     val s by com.paraglidingatlas.garud.data.Tour.state.collectAsStateWithLifecycle()
-    if (s.role != com.paraglidingatlas.garud.data.TourRole.PILOT || !s.inGroup) return
+    if (s.role != com.paraglidingatlas.garud.data.TourRole.PILOT || !s.inGroup) { SoloLandedButtons(); return } // Step 10
     val c = LocalBento.current
     val chosen = s.pending ?: s.sent
     // Wave 3 review: not over an open crash or SOS alert; that is cancelled first (the button is shown below).

@@ -60,8 +60,11 @@ object PageKeys {
     fun step(keyCode: Int, settingOn: Boolean, recording: Boolean, armed: Boolean, crashShowing: Boolean): Int? {
         if (!settingOn || !recording || armed || crashShowing) return null
         return when (keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP -> NEXT
-            KeyEvent.KEYCODE_VOLUME_DOWN -> PREVIOUS
+            // Step 10: a Bluetooth remote on the risers or the cockpit sends one of these pairs.
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_PAGE_DOWN,
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> NEXT
+            KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_PAGE_UP,
+            KeyEvent.KEYCODE_MEDIA_REWIND -> PREVIOUS
             else -> null
         }
     }
@@ -206,6 +209,7 @@ fun InFlightSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
         Toggle(tr("Glove mode"), if (prefs.gloveMode) tr("Bigger SOS, sound, lock and page buttons") else tr("Off"), prefs.gloveMode) { v ->
             onChange { it.copy(gloveMode = v) }
         }
+        Note10(tr("A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way."))
         Toggle(tr("Volume keys change page"), if (prefs.volumeKeysPage) tr("Up: next page. Down: previous. Only while recording") else tr("Off: they change the volume"),
             prefs.volumeKeysPage) { v -> onChange { it.copy(volumeKeysPage = v) } }
         Toggle(tr("High contrast in flight"), if (prefs.contrastInFlight) tr("Black and white, for bright sun") else tr("Off"), prefs.contrastInFlight) { v ->
@@ -216,3 +220,7 @@ fun InFlightSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit) {
         Body(tr("Lock the flight screen with Lock in the top row. Locked, only SOS and Hold to unlock work."), c.mu, 12.sp)
     }
 }
+
+/** Step 10: a small grey line under a setting. */
+@Composable
+private fun Note10(text: String) = Body(text, LocalBento.current.mu, 12.sp)

@@ -1164,6 +1164,25 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
   **Never seen drawn.** Known: updates once a minute with the live score; the open triangle's corners come from
   the coarse search (a few hundred metres off); the sectors are for the longest stretch, which is not always the
   leg a pilot has in mind; no sectors for a flat triangle; nothing on the replay.
+- **Step 10, small things, build 0.1.129:**
+  - *Landed safe / need a ride:* `data/LandedStatus.kt` and `SoloLandedButtons` (ui/AfterLanding.kt): for a pilot
+    with live tracking on and no tour group, two buttons on the debrief of the newest flight send `landed_ok` or
+    `need_pickup` with the existing `set_state` (**no Supabase change**: the states and the viewer's words "Landed
+    OK", "Needs pickup" exist since the tours). Saved at once, retried 30 min with no signal, never over an open
+    crash or SOS alert, dropped when the next recording starts (`LiveFeed.start`). A tour pilot keeps the guide's
+    buttons. Known: a recording still running after landing goes on sending "ground" and would write over it.
+  - *Tandem:* `FlightNotes.tandem` ("tandem": true in notes.json only when set), a tile in Edit flight,
+    "Tandem" in the debrief line and the logbook search. No filter chip, not in the licence PDF.
+  - *Remote buttons:* `PageKeys.step` also takes media next/previous, fast-forward/rewind, D-pad left/right and
+    page up/down, under the same setting as the volume keys. **Not tried with a remote**: whether Android hands
+    media keys to Garud while music plays is not known.
+  - *Photos on the track:* `data/FlightPhotos.kt` (`PhotoTime`, `PhotoPlace` pure; copies of at most 1,600 px in
+    `<flight>/photos/` with `photos.json`; at most 40), `ui/PhotosUi.kt` (`PhotosSection` in the debrief after the
+    XC score: Android's photo picker, no permission; a strip with time and height; tap to see or remove), white
+    dots on the debrief map (`MapMarks.photos`, `PhotoMarks`). A photo counts when taken between 10 min before
+    the first fix and 10 min after the last. The time is the camera's, with its own offset when written, else
+    the phone's present time zone. Photos are **not** in the backup zip or the cloud copy.
+  - `Step10Test` (5 tests), 968 pass. **Nothing of step 10 has been on a phone.**
 - Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
   files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
 

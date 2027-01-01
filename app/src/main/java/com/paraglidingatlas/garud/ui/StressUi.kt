@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -227,11 +228,13 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
 
     // The map, coloured by stress from pulse.
     val (path, cols) = remember(flight, stress) { stressPath(flight, stress) }
+    // Step 10: where the flight's photos were taken.
+    val photoMarks = PhotoMarks.state.collectAsStateWithLifecycle().value?.takeIf { it.first == flight.summary.id }?.second.orEmpty()
     if (path.size >= 2) {
         BTile(Modifier.fillMaxWidth(), pad = 0.dp) {
             Column {
                 FlightMap(
-                    MapMarks(path = path, takeoff = GeoPoint(s.first().lat, s.first().lon), pathColors = cols),
+                    MapMarks(path = path, takeoff = GeoPoint(s.first().lat, s.first().lon), pathColors = cols, photos = photoMarks),
                     Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
                     follow = false, zoom = zoomFor(path), centre = centreOf(path)
                 )

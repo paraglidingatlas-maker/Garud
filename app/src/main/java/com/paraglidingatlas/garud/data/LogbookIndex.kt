@@ -80,7 +80,7 @@ object LogbookIndex {
         return LogbookEntry(
             id = s.id, startMs = s.startMs, airtimeS = airtime, distanceKm = s.distanceKm, maxAltM = s.maxAltM, avgHr = s.avgHr,
             site = notes.site.orEmpty(), wing = wingName(notes, meta), text = notes.text,
-            sample = DemoFlights.isDemo(s.id), imported = imported, lat = first?.lat, lon = first?.lon
+            sample = DemoFlights.isDemo(s.id), imported = imported, lat = first?.lat, lon = first?.lon, tandem = notes.tandem
         )
     }
 

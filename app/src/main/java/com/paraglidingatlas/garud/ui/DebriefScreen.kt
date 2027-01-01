@@ -240,6 +240,7 @@ fun DebriefContent(
         FlightTaskTile(f)
 
         XcDebriefSection(f) // Wave 4, I4-score: the cross-country score
+        PhotosSection(f) // Step 10: photos on the track
 
         // Altitude.
         val alt = remember(f) { f.samples.map { it.gpsAlt.toFloat() } }
@@ -375,7 +376,7 @@ private fun shareAt(context: Context, file: java.io.File, title: String) {
 private fun LogbookLine(f: Flight, onEdit: () -> Unit) {
     val c = LocalBento.current
     val wing = f.notes.wingName ?: f.meta?.wing?.takeIf { !it.generic }?.name.orEmpty()
-    val where = listOf(f.notes.site.orEmpty(), wing).filter { it.isNotBlank() }.joinToString("  ·  ")
+    val where = listOf(f.notes.site.orEmpty(), wing, if (f.notes.tandem) tr("Tandem") else "").filter { it.isNotBlank() }.joinToString("  ·  ") // Step 10
     BTile(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

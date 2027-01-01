@@ -3125,3 +3125,25 @@ Landing fields in reach on the map	Aterrizajes al alcance en el mapa
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Tus lugares guardados y los aterrizajes de la guía de sitios: verde con altura de sobra, ámbar si va justo, gris fuera de alcance
 FAI triangle helper on the map	Ayuda para el triángulo FAI en el mapa
 After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Tras unos kilómetros: dónde girar para un triángulo FAI, y luego el círculo al que volar para cerrarlo
+Tandem	Biplaza
+Landed safe	Aterrizado bien
+Need a ride	Necesito recogida
+An alert from this phone is still open. Cancel it first.	Una alerta de este teléfono sigue abierta. Cancélala primero.
+No signal yet: Garud keeps trying to put it on your live link.	Aún sin señal: Garud sigue intentando ponerlo en tu enlace en vivo.
+Your live link shows: {0}. 	Tu enlace en vivo muestra: {0}. 
+Tell the people following your live link how it went. 	Di a quienes siguen tu enlace en vivo cómo fue. 
+Tandem flight	Vuelo biplaza
+Yes: flown with a passenger	Sí: volado con pasajero
+No: tap if you flew with a passenger	No: toca si volaste con pasajero
+A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way.	Un mando Bluetooth con botones de siguiente y anterior (o de volumen) cambia de página igual.
+A flight keeps at most {0} photos.	Un vuelo guarda como máximo {0} fotos.
+Photos	Fotos
+Add the photos you took in the air: each is placed on the track by the time it was taken.	Añade las fotos que hiciste en el aire: cada una se coloca en el track según la hora en que se tomó.
+Add photos	Añadir fotos
+Photo	Foto
+{0} photo added.	{0} foto añadida.
+{0} photos added.	{0} fotos añadidas.
+{0} was not taken during this flight.	{0} no se tomó durante este vuelo.
+{0} were not taken during this flight.	{0} no se tomaron durante este vuelo.
+{0} has no time in it and could not be placed.	{0} no tiene hora y no se pudo colocar.
+{0} have no time in them and could not be placed.	{0} no tienen hora y no se pudieron colocar.

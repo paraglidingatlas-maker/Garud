@@ -130,7 +130,9 @@ class MapMarks(
     /** Step 8: landing fields with their reach from where the pilot is. */
     val landings: List<LandingMark> = emptyList(),
     /** Step 9: the FAI triangle helper. */
-    val fai: FaiMarks? = null
+    val fai: FaiMarks? = null,
+    /** Step 10: where photos were taken (lat, lon), on the debrief map. */
+    val photos: List<DoubleArray> = emptyList()
 )
 
 /**
@@ -358,6 +360,14 @@ private class MarksOverlay : Overlay() {
             } else {
                 line.color = Track.toArgb(); line.strokeWidth = 4 * d; c.drawPath(path, line)
             }
+        }
+
+        // Step 10: photos, as white discs with a dark lens, over the track.
+        for (p in marks.photos) {
+            val q = xy(p[0], p[1]); val x = q.x.toFloat(); val y = q.y.toFloat()
+            fill.color = Ink.toArgb(); c.drawCircle(x, y, 9 * d, fill)
+            fill.color = android.graphics.Color.WHITE; c.drawCircle(x, y, 7.5f * d, fill)
+            fill.color = Ink.toArgb(); c.drawCircle(x, y, 3.5f * d, fill)
         }
 
         // Dashed line from the glider to the goal.

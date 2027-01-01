@@ -3107,3 +3107,25 @@ Landing fields in reach on the map	Erreichbare Landeplätze auf der Karte
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Deine gespeicherten Orte und die Landeplätze des Geländeführers: grün mit Höhenreserve, gelb wenn knapp, grau außer Reichweite
 FAI triangle helper on the map	FAI-Dreieck-Helfer auf der Karte
 After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Nach ein paar Kilometern: wo du für ein FAI-Dreieck wenden musst, dann der Kreis, in den du fliegst, um es zu schließen
+Tandem	Tandem
+Landed safe	Sicher gelandet
+Need a ride	Brauche Abholung
+An alert from this phone is still open. Cancel it first.	Ein Alarm von diesem Handy ist noch offen. Brich ihn zuerst ab.
+No signal yet: Garud keeps trying to put it on your live link.	Noch kein Empfang: Garud versucht weiter, es auf deinen Live-Link zu bringen.
+Your live link shows: {0}. 	Dein Live-Link zeigt: {0}. 
+Tell the people following your live link how it went. 	Sag den Leuten, die deinem Live-Link folgen, wie es lief. 
+Tandem flight	Tandemflug
+Yes: flown with a passenger	Ja: mit Passagier geflogen
+No: tap if you flew with a passenger	Nein: tippe, wenn du mit Passagier geflogen bist
+A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way.	Eine Bluetooth-Fernbedienung mit Vor- und Zurück-Tasten (oder Lautstärketasten) wechselt die Seite genauso.
+A flight keeps at most {0} photos.	Ein Flug behält höchstens {0} Fotos.
+Photos	Fotos
+Add the photos you took in the air: each is placed on the track by the time it was taken.	Füge die Fotos hinzu, die du in der Luft gemacht hast: jedes wird nach seiner Aufnahmezeit auf den Track gesetzt.
+Add photos	Fotos hinzufügen
+Photo	Foto
+{0} photo added.	{0} Foto hinzugefügt.
+{0} photos added.	{0} Fotos hinzugefügt.
+{0} was not taken during this flight.	{0} wurde nicht während dieses Flugs aufgenommen.
+{0} were not taken during this flight.	{0} wurden nicht während dieses Flugs aufgenommen.
+{0} has no time in it and could not be placed.	{0} enthält keine Zeit und konnte nicht platziert werden.
+{0} have no time in them and could not be placed.	{0} enthalten keine Zeit und konnten nicht platziert werden.

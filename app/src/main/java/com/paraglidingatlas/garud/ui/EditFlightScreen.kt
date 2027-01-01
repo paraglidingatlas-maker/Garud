@@ -86,10 +86,10 @@ fun EditFlightScreen(id: String, onBack: () -> Unit) {
     }
     EditFlightContent(
         data?.entry, missing, data?.sites.orEmpty(), data?.wings.orEmpty(), onBack,
-        onSave = { site, wing, text ->
+        onSave = { site, wing, text, tandem ->
             scope.launch {
                 withContext(Dispatchers.IO) {
-                    FlightStore.updateNotes(context, id) { it.copy(site = site.trim(), wingName = wing.trim(), text = text.trim()) }
+                    FlightStore.updateNotes(context, id) { it.copy(site = site.trim(), wingName = wing.trim(), text = text.trim(), tandem = tandem) }
                     LogbookIndex.forget(id)
                 }
                 onBack()
@@ -106,7 +106,7 @@ fun EditFlightScreen(id: String, onBack: () -> Unit) {
 @Composable
 fun EditFlightContent(
     entry: LogbookEntry?, missing: Boolean, siteSuggestions: List<String>, wingSuggestions: List<String>,
-    onBack: () -> Unit, onSave: (site: String, wing: String, text: String) -> Unit,
+    onBack: () -> Unit, onSave: (site: String, wing: String, text: String, tandem: Boolean) -> Unit,
     cut: CutData? = null, onCut: (Long) -> Unit = {}, onUndoCut: () -> Unit = {} // G0, E4
 ) {
     val c = LocalBento.current
@@ -127,6 +127,7 @@ fun EditFlightContent(
         var site by remember(entry.id) { mutableStateOf(entry.site) }
         var wing by remember(entry.id) { mutableStateOf(entry.wing) }
         var text by remember(entry.id) { mutableStateOf(entry.text) }
+        var tandem by remember(entry.id) { mutableStateOf(entry.tandem) } // Step 10
 
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -147,6 +148,16 @@ fun EditFlightContent(
                 if (!entry.imported) Kicker(tr("Also used as the glider in the IGC file you share."))
             }
         }
+        // Step 10: a tandem flight.
+        BTile(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable { tandem = !tandem }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Tandem flight"), color = c.tx, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+                    Kicker(if (tandem) tr("Yes: flown with a passenger") else tr("No: tap if you flew with a passenger"))
+                }
+                Text(if (tandem) "✓" else "", color = c.ok, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
+            }
+        }
         BTile(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Kicker(tr("Notes"))
@@ -161,7 +172,7 @@ fun EditFlightContent(
                 }
             }
         }
-        WidePill(tr("Save"), { onSave(site, wing, text) }, strong = true)
+        WidePill(tr("Save"), { onSave(site, wing, text, tandem) }, strong = true)
         if (cut != null && !entry.sample) CutRecordingTile(cut, onCut, onUndoCut) // G0, E4
         Spacer(Modifier.height(16.dp))
     }

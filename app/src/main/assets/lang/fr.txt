@@ -3097,3 +3097,25 @@ Landing fields in reach on the map	Atterrissages à portée sur la carte
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach	Tes lieux enregistrés et les atterrissages du guide des sites : vert avec de la marge, orange si c'est juste, gris hors de portée
 FAI triangle helper on the map	Aide au triangle FAI sur la carte
 After a few kilometres out: where to turn for an FAI triangle, then the circle to fly into to close it	Après quelques kilomètres : où tourner pour un triangle FAI, puis le cercle à rejoindre pour le fermer
+Tandem	Biplace
+Landed safe	Posé sans souci
+Need a ride	Besoin d'une récup
+An alert from this phone is still open. Cancel it first.	Une alerte de ce téléphone est encore ouverte. Annule-la d'abord.
+No signal yet: Garud keeps trying to put it on your live link.	Pas encore de réseau : Garud continue d'essayer de l'afficher sur ton lien live.
+Your live link shows: {0}. 	Ton lien live affiche : {0}. 
+Tell the people following your live link how it went. 	Dis à ceux qui suivent ton lien live comment ça s'est passé. 
+Tandem flight	Vol biplace
+Yes: flown with a passenger	Oui : volé avec un passager
+No: tap if you flew with a passenger	Non : touche si tu as volé avec un passager
+A Bluetooth remote with next and previous buttons (or volume buttons) changes page the same way.	Une télécommande Bluetooth avec les touches suivant et précédent (ou volume) change de page de la même façon.
+A flight keeps at most {0} photos.	Un vol garde au plus {0} photos.
+Photos	Photos
+Add the photos you took in the air: each is placed on the track by the time it was taken.	Ajoute les photos prises en l'air : chacune est placée sur la trace selon l'heure de la prise.
+Add photos	Ajouter des photos
+Photo	Photo
+{0} photo added.	{0} photo ajoutée.
+{0} photos added.	{0} photos ajoutées.
+{0} was not taken during this flight.	{0} n'a pas été prise pendant ce vol.
+{0} were not taken during this flight.	{0} n'ont pas été prises pendant ce vol.
+{0} has no time in it and could not be placed.	{0} ne contient pas d'heure et n'a pas pu être placée.
+{0} have no time in them and could not be placed.	{0} ne contiennent pas d'heure et n'ont pas pu être placées.
