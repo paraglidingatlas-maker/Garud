@@ -1668,6 +1668,11 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   his phone each map dot is stretched about three times: that is the blur. Told him the choices (sharp drawn maps
   with MapLibre, a satellite layer, or double-size tiles from a paid-tier service) and that it is a large change
   touching every map screen and the saved maps. **Waiting for his pick; not started.**
+  He then asked for pictures (sent: today's map, the same drawn finer, a drawn map, satellite) and for research on
+  the best way to show a map for flying: `docs/research/maps.md`. Finding: flight instruments draw a plain,
+  high-contrast map on the device from data kept on it (XCTrack: mapsforge files through VTM; SeeYou: terrain,
+  outdoor and light looks); detail and satellite are for the ground. Advice given: two looks, flight and ground,
+  drawn through mapsforge on the present osmdroid map; "drawn finer" as a stopgap.
 - **Next (chat 36 or this chat): wait for the owner.** His phone reports (0.1.149 holds everything since 0.1.136),
   his pick on the map, then his pick of work. Open to build without him: the four small boxes left, a page for an
   OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up, tuning A6 against the forecasts
