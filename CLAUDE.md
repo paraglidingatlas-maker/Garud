@@ -70,3 +70,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 26 | Garud Flight Companion 26 | 31 Dec 2026 (takes over from chat 25 after landing for slow loggers and the owner's 367 flights as a test set, build 0.1.113; runs the strategy review the owner asked for) |
 | 27 | Garud Flight Companion 27 | 31 Dec 2026 (takes over from chat 26 after the strategy review, the feature-gap list and the standing overview `docs/STRATEGY.md`; starts step 1, work with XCTrack. Chat 27 is at the chain limit: chat 28 must be started by the owner) |
 | 28 | Garud Flight Companion 28 | 1 Jan 2027 (started by the owner, chat 27 being at the chain limit; new chain; step 3 plain boxes, build 0.1.121; works through the night: sound, thermals on the map, kk7 hotspots) |
+| 29 | Garud Flight Companion 29 | 1 Jan 2027 (takes over from chat 28 after steps 3, 2, 4 and 11, build 0.1.124; the owner asked for work through the night: steps 5, 8, 9, 10, then release work) |

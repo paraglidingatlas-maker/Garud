@@ -1113,7 +1113,17 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
 - Known: `gradle lintDebug` reports one error in `LogbookScreen.kt` (`produceState`, a false alarm from older work);
   CI does not run lint. A flight resumed after Android killed the app starts its tally afresh.
 - Build tools: as chat 27 (`/opt/android`, mirror first). Paparazzi needs `LocalBento provides bentoColors(dark)` only.
-- **Next in this chat or the next:** step 2 sound, step 4, step 11 (kk7 layer), then 5, 8, 9, 10.
+- Builds 0.1.122 and 0.1.124 were sent to the owner as files in chat 28. Owner checklist for 0.1.124 is in the chat-28
+  reply (boxes, sounds, thermals on the map in a simulated flight, dim on glide, hotspots).
+- **Next (chat 29, started by chat 28; the owner is asleep and asked for work through the night: do not wait for him,
+  build, then report).** In this order, one build each, sent as a file, overview updated each time:
+  step 5 airspace you can trust (switch one airspace off for today; load your own OpenAir file; the "active soon"
+  notice only if the data has times), step 8 landing fields in reach on the map (saved places and the site guide's
+  landing fields; reach from `Glide.leg`), step 9 FAI triangle sectors and "close the triangle" (XC code in
+  `:shared`), step 10 small things (tandem flag, photos on the track; the "landed safe / need a ride" status on the
+  live link needs a Supabase change: he approved additions, but if the connector asks him to confirm, leave it).
+  Then release work he does not need to approve: target Android 16, privacy policy and store page drafts in `docs/`.
+  Not tonight: steps 6, 7, 12 (prepare the data-source options for him instead), 13, signing key, Play forms.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
