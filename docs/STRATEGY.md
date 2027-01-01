@@ -1,6 +1,6 @@
 # Garud strategy overview
 
-Last updated: 1 January 2027, chat 32. This is the standing overview. Every chat reads it at the start and
+Last updated: 1 January 2027, chat 33. This is the standing overview. Every chat reads it at the start and
 updates it at the end (rule in `CLAUDE.md`). The owner's page of it: https://claude.ai/artifact/B4zQ9C4YgFwuusMWptQFtg
 
 ## The aim
@@ -36,6 +36,7 @@ the same app can run on them.
 | Tested on the owner's phone | Almost nothing since 0.1.84. From 0.1.136 the build server starts every build on a virtual phone (Android 15) and checks that it opens and survives a screen rebuild: that catches a build that does not start, nothing more |
 | Play Store readiness | About half: built for Android 16 (0.1.130); privacy policy and store page drafted in `docs/release/`. Still open: Play account, release key, screenshots, email sender, the forms (list in `docs/STRATEGY_REVIEW.md`) |
 | Pilots using it | None |
+| Study of the top apps | Done 1 January 2027 (chat 33): five packs of ideas, ranked, in `docs/research/top-apps/README.md`; the owner's page: https://claude.ai/artifact/9i12pTWkaR8suXhioNpHdF. Advice: A (a forecast a new pilot can read), D (trust in the air), C (after the flight), B (flight form), E later. Waits for his pick |
 
 ## The steps
 
@@ -124,3 +125,4 @@ and paramotors, a social feed, voice chat, SafeSky as a direct link (not decided
 | 1 Jan 2027 | 31 | Owner: "Go FLARM and OGN". The 31 December decision is reversed for FLARM / FANET traffic from a carried device and for OGN; SafeSky not decided. Chat 32 starts it; a step 15 will be added there |
 | 1 Jan 2027 | 32 | Step 15 added, "Seen by others, and seeing them". Traffic from a carried FLARM or FANET device built (0.1.142). Checked: PureTrack forwards to OGN on the pilot's own switch, and SafeSky reads OGN, so no feed of Garud's own to OGN is built for now. Owner step I added (the PureTrack key). FLARM and FANET taken out of "Left out on purpose" |
 | 1 Jan 2027 | 32 | Owner: the aim now is desirability, not waiting on real flights. He asked for a study of the top sports and paragliding apps, to bring their best features in. Chat 33 runs it; steps will follow from his pick |
+| 1 Jan 2027 | 33 | Study of the top sports and paragliding apps done: a ranked list in five packs (A forecast, B flight form, C after the flight, D trust in the air, E shared knowledge). Found: every paragliding app now charges; two new apps copied "should I fly for my limits" in 2026. No step added yet: steps follow from the owner's pick |

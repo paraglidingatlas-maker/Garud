@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garud top apps study</title>
+<meta name="claude:search" content="A short study page for the Garud paragliding app: what the leading sports apps and paragliding apps do well, and five packs of ideas Garud could adopt, ranked, each with a small mock screen. Read top to bottom, then pick a pack. Also called a competitor study or feature shortlist.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{ /* layout: one reading column; each pack is a card with words left and a mock screen right, stacked on a phone */
+--bg:#f3f5f8;--card:#fff;--ink:#16202c;--muted:#5a6878;--line:#d5dce5;--accent:#d9541a;
+--ok:#1f7a4d;--okbg:#dff3e7;--warn:#8a5a00;--warnbg:#fbeccb;--bad:#a8321f;--badbg:#f8dcd6;--screen:#101923;--screenink:#eef2f6;--screenmuted:#9aa8b8;
+--display:"Archivo","Arial Narrow",Arial,sans-serif;--body:"Source Sans 3","Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#0f1620;--card:#18222f;--ink:#e8edf3;--muted:#9aa8b8;--line:#2c3a4b;--accent:#ff8246;
+--ok:#7fd9a8;--okbg:#173a29;--warn:#f1c66a;--warnbg:#3d2f0e;--bad:#ff9d8c;--badbg:#45201a;--screen:#070c12;--screenink:#eef2f6;--screenmuted:#9aa8b8}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#0f1620;--card:#18222f;--ink:#e8edf3;--muted:#9aa8b8;--line:#2c3a4b;--accent:#ff8246;
+--ok:#7fd9a8;--okbg:#173a29;--warn:#f1c66a;--warnbg:#3d2f0e;--bad:#ff9d8c;--badbg:#45201a;--screen:#070c12;--screenink:#eef2f6;--screenmuted:#9aa8b8}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body)}
+main{max-width:50rem;margin:0 auto;padding:2rem 1.1rem 4rem;display:flex;flex-direction:column;gap:1.2rem}
+.eyebrow{font:700 .8rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font:800 2.2rem/1.05 var(--display);margin:.5rem 0 .5rem;text-wrap:balance}
+h2{font:800 1.25rem/1.15 var(--display);margin:0;text-wrap:balance}
+p{margin:0}.lead{color:var(--muted);max-width:38rem}
+ul{margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:.3rem}
+.pack{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem;display:grid;grid-template-columns:1fr 15rem;gap:1.1rem;align-items:start}
+.pack>div:first-child{display:flex;flex-direction:column;gap:.6rem;min-width:0}
+.rank{font:700 .78rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.size{display:inline-block;font:700 .78rem/1 var(--display);padding:.3rem .55rem;border-radius:99px;background:var(--okbg);color:var(--ok)}
+.size.m{background:var(--warnbg);color:var(--warn)}.size.l{background:var(--badbg);color:var(--bad)}
+.from{color:var(--muted);font-size:.93rem}
+.screen{background:var(--screen);color:var(--screenink);border-radius:18px;padding:.9rem;display:flex;flex-direction:column;gap:.55rem;font-size:.86rem;line-height:1.3}
+.screen small{color:var(--screenmuted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.big{font:800 1.5rem/1.05 var(--display)}
+.g{color:#7fd9a8}.a{color:#f1c66a}.r{color:#ff9d8c}
+.row{display:flex;justify-content:space-between;gap:.5rem;border-top:1px solid #243243;padding-top:.45rem}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.strip i{height:14px;border-radius:3px;background:#2f8f5f}.strip i.a{background:#c9962c}.strip i.r{background:#b8472f}
+.wind{display:grid;grid-template-columns:3.2rem repeat(6,1fr);gap:3px;font-size:.72rem;color:var(--screenmuted);align-items:center}.wind i{height:13px;border-radius:3px;background:#2f8f5f}.wind i.a{background:#c9962c}.wind i.r{background:#b8472f}
+.photo{border-radius:12px;height:9.5rem;background:linear-gradient(180deg,#5aa2dd 0%,#a9d0ee 55%,#6f8a5a 56%,#3e5a3a 100%);position:relative;overflow:hidden}
+.photo svg{position:absolute;left:0;bottom:0;width:100%;height:60%}
+.photo b{position:absolute;left:.6rem;top:.5rem;color:#fff;font:800 1.15rem/1.05 var(--display);text-shadow:0 1px 3px #0008}
+.photo span{position:absolute;left:.6rem;top:2.9rem;color:#fff;font-size:.78rem;font-weight:700;text-shadow:0 1px 3px #0008}
+.note{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.5rem}
+@media (max-width:640px){.pack{grid-template-columns:1fr}h1{font-size:1.8rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Garud · study of the top apps · 1 January 2027</p>
+<h1>What the best apps do, and what Garud should take</h1>
+<p class="lead">Read today from current sources: Strava, Garmin, Komoot, Whoop, Oura, Zwift, Apple Fitness, and XCTrack, SeeYou Navigator, Flyskyhy, Gaggle, XContest, Burnair and the soaring forecasts. Only what Garud does not have yet is listed. Pick a pack and I build it.</p>
+</header>
+
+<section class="note">
+<h2>The three findings that matter</h2>
+<ul>
+<li><b>Every paragliding app now charges.</b> XCTrack (paid tier since 15 December), SeeYou 59 EUR a year, Gaggle 59 to 89 USD a year. Free and complete is Garud's strongest card.</li>
+<li><b>The leaders say one thing plainly,</b> then show detail on a tap. And they admit when they are still learning you.</li>
+<li><b>Two new apps copied "should I fly, for my limits" in 2026.</b> Garud's version must now be the best.</li>
+</ul>
+</section>
+
+<section class="pack">
+<div>
+<span class="rank">Pick 1 · Pack A</span>
+<h2>A forecast a new pilot can read</h2>
+<ul>
+<li>The verdict names the one thing in the way, and whose limit it is</li>
+<li>The day in one word, and how many forecasts agree</li>
+<li>Cloud base, top of lift, storm risk with a start time</li>
+<li>Wind by height as coloured rows through the day</li>
+<li>Later: forecast against what you flew; possible distance for you</li>
+</ul>
+<p class="from">From OutDare, Meteo-Parapente, XC Therm, Burnair. Free data.</p>
+<p><span class="size">Small pieces, about a week</span></p>
+</div>
+<div class="screen" aria-label="Mock screen: forecast">
+<small>Today · Sørkedalen</small>
+<div class="big a">Wait until 13:00</div>
+<div>Gusts 32 km/h. <b>Your limit is 25.</b></div>
+<div class="strip"><i class="r"></i><i class="r"></i><i class="a"></i><i></i><i></i><i></i><i class="a"></i><i class="r"></i></div>
+<div class="row"><span>Day</span><b class="g">Good · 2 of 3 agree</b></div>
+<div class="row"><span>Cloud base</span><b>1,900 m</b></div>
+<div class="row"><span>Storm risk</span><b class="a">Medium from 16:00</b></div>
+<div class="wind"><span>2,000 m</span><i class="a"></i><i class="a"></i><i class="r"></i><i class="r"></i><i class="a"></i><i class="a"></i><span>1,000 m</span><i></i><i></i><i class="a"></i><i class="a"></i><i></i><i></i><span>Launch</span><i></i><i></i><i></i><i class="a"></i><i></i><i></i></div>
+</div>
+</section>
+
+<section class="pack">
+<div>
+<span class="rank">Pick 2 · Pack D</span>
+<h2>Trust in the air</h2>
+<ul>
+<li>A warning before take-off if the vario sound is muted or low</li>
+<li>No wind shown until one steady circle; red when it is too much for the wing</li>
+<li>Tells you if Android stopped the app; the drive to launch is never a flight</li>
+<li>Airspace as a strip beside the height, with "descend to avoid"</li>
+<li>Thermal drift by height</li>
+</ul>
+<p class="from">From XCTrack, SeeYou, Flyskyhy. These are what pilots praise by name.</p>
+<p><span class="size">Small, a few days</span></p>
+</div>
+<div class="screen" aria-label="Mock screen: before take-off">
+<small>Before take-off</small>
+<div class="big r">Vario sound is low</div>
+<div>Phone volume is at 10 %. You would not hear lift.</div>
+<div class="row"><b class="a">Turn it up</b><span>Keep quiet</span></div>
+<div class="row"><span>Wind</span><b>Circle once</b></div>
+<div class="row"><span>Airspace above</span><b class="a">TMA from 1,350 m</b></div>
+</div>
+</section>
+
+<section class="pack">
+<div>
+<span class="rank">Pick 3 · Pack C</span>
+<h2>After the flight: worth showing</h2>
+<ul>
+<li>Stickers: your figures and height line over your own photo</li>
+<li>Your bests by year, and "a best today" on the debrief</li>
+<li>Year in the Air, free (Strava charges for its recap and was attacked for it)</li>
+<li>Site badges: first flight at a site, first 50 km, first triangle</li>
+</ul>
+<p class="from">From Strava, Komoot, Gaggle, Zwift.</p>
+<p><span class="size m">Medium, one to two weeks</span></p>
+</div>
+<div class="screen" aria-label="Mock screen: photo sticker">
+<small>Share</small>
+<div class="photo"><b>47 km · 3 h 12</b><span>Best climb 4.1 m/s · Garud</span>
+<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,58 15,40 28,46 45,18 60,30 78,8 95,26 115,14 135,34 155,22 175,44 200,58" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div class="row"><span>Longest flight of 2027</span><b class="g">New best</b></div>
+</div>
+</section>
+
+<section class="pack">
+<div>
+<span class="rank">Pick 4 · Pack B</span>
+<h2>Flight form, done as the leaders do it</h2>
+<ul>
+<li>Three words and a colour, the number only on a tap</li>
+<li>"Learning you: morning 3 of 7" until it knows you</li>
+<li>"Current" or "rusty", from your recent airtime; no watch needed</li>
+<li>A flight journal that finds your own patterns</li>
+<li>A morning flying report</li>
+</ul>
+<p class="from">From Whoop, Oura, Apple, Garmin, TrainingPeaks. <b>Limit:</b> no study links such a score to flying safely, so it may only add caution, never say "go".</p>
+<p><span class="size m">Medium, one to two weeks</span></p>
+</div>
+<div class="screen" aria-label="Mock screen: flight form">
+<small>This morning</small>
+<div class="big a">Take it easy</div>
+<div>Short sleep and 24 days since your last flight.</div>
+<div class="row"><span>Sleep</span><b class="a">5 h 40, below your usual</b></div>
+<div class="row"><span>Resting pulse</span><b class="g">Usual</b></div>
+<div class="row"><span>Currency</span><b class="a">Rusty</b></div>
+<div style="color:var(--screenmuted)">Learning you: morning 5 of 7</div>
+</div>
+</section>
+
+<section class="pack" style="grid-template-columns:1fr">
+<div>
+<span class="rank">Later · Pack E</span>
+<h2>What pilots know, shared</h2>
+<ul>
+<li>After landing: "rate this launch, add a tip". Only pilots who flew there can vote (Komoot's idea)</li>
+<li>Friends nearby in their own colour, a note when one lands (XCTrack)</li>
+<li>Wind and climbs from other pilots, live (SeeYou has the wind; no one clearly has the climbs)</li>
+</ul>
+<p><span class="size l">Large: needs many pilots first</span></p>
+</div>
+</section>
+
+<section class="note">
+<h2>What not to copy</h2>
+<ul>
+<li>Machine-written comments on every activity. Strava's chief: "We shouldn't have done that."</li>
+<li>A price on anything that was free.</li>
+<li>Daily streaks, rankings against others, scores sent as notifications.</li>
+</ul>
+</section>
+
+<section class="note">
+<h2>My advice</h2>
+<p>A first, then D, then C, then B. E waits for pilots. The mock screens here are sketches of the idea, with invented figures.</p>
+</section>
+</main>
+</body>
+</html>

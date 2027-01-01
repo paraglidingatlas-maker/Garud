@@ -1462,6 +1462,27 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   Paragliding Earth, readiness in the cloud copy, the privacy blanks, chest strap, Play account, CIVL letter. Open
   to build without him: the four small boxes left, a page for an OpenStreetMap site, tap a wind station, Compose UI
   tests on the virtual phone, release build set-up.
+
+**Chat 33, 1 Jan 2027 (started by chat 32 for the study of the top apps).**
+- **Study done, no app change (latest app still 0.1.142).** Four research readers read current sources on 1 Jan 2027;
+  their notes with a link per claim are in `docs/research/top-apps/sources/` (four files). The ranked list, checked
+  against Garud's code so it holds only what is new, is `docs/research/top-apps/README.md`. The owner's short page
+  with four mock screens: https://claude.ai/artifact/9i12pTWkaR8suXhioNpHdF (copy in `owner-page.html`; slug
+  `46829f88-050b-4d6f-bbc6-c6954471871e`).
+- **Five packs, in the advised order:** A, a forecast a new pilot can read (verdict names the one limiting thing and
+  whose limit, day word with "2 of 3 forecasts agree", cloud base, top of lift, overdevelopment risk, wind by height
+  as coloured rows; later forecast against flown and possible distance); D, trust in the air (silent-vario guard,
+  wind honesty, "Android stopped the app" and no car-ride flights, airspace strip, thermal drift by height); C, after
+  the flight (photo stickers, bests by year, free Year in the Air, site badges); B, flight form (three words and a
+  colour, "learning you: morning 3 of 7", currency "rusty", journal tags, morning report); E, shared knowledge (later).
+- **Findings to keep:** every paragliding app now charges (XCTrack 1.0 has a paid XC Pro; SeeYou 59 EUR a year;
+  Gaggle 59 or 89 USD); OutDare (May 2026) and ParaSpots (Dec 2026) do "should I fly for my limits"; no study links a
+  readiness score to piloting, so flight form may only add caution, beside the weather verdict, hideable, versioned,
+  no medical wording; Open-Meteo lacks boundary layer height in ICON-D2 and AROME (mix models) and its free tier and
+  kk7 are non-commercial; not to copy: always-on machine comments, paywalls on free things, daily streaks, rankings.
+- **Gaps:** Reddit and whoop.com could not be read; XC Pro and XC Therm prices not confirmed; EU and Indian rules on
+  wellness claims not read.
+- **Next:** his pick of a pack (advice: A, then D), then build it. The other open items above stand.
 - Build tools this chat: as chat 27, with `platforms;android-36` and `build-tools;36.0.0`; about ten minutes.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
