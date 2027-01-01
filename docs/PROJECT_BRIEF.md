@@ -1265,6 +1265,23 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   - `Step7Test` (8 tests, real winds.mobi and RainViewer answers in `test/resources`). 987 pass, lint clean.
     **Nothing of step 7 has been seen drawn or been on a phone.** To check first on the phone: that the radar
     layer and the arrows appear at all, and how the credits sit over the map's credit line.
+- **Step 12 not started, blocked:** on 1 Jan 2027 `paragliding.earth` (and `www.`, and `paraglidingearth.com`)
+  answered HTTP 503 with the host's page "Site en maintenance" for the site and for every API address tried
+  (`/api/geojson/getAroundLatLngSites.php`, `/api/getAroundLatLngSites.php`); the page's own date is late October
+  2026. So the answer's form could not be seen and nothing can be tested. Do not build the reader from memory.
+  Asked the owner (his step H): when is it back, or can they send a full copy of the sites as a file. If he
+  wants something meanwhile: OpenStreetMap `sport=free_flying` through the same Overpass code as the cables is a
+  thin filler. Plan once data is there: a `SiteSource` beside the Atlas guide, kept marked apart (share-alike),
+  sites within a radius saved per area, then "flyable for you" and the saved-site alert from the weather code
+  that exists (`FlyableStore`, `GoNoGo`).
+- **Owner checklist for 0.1.133, steps 6 and 7 (given in the chat-30 reply):** (1) Goal screen, "Save map for this
+  area": a line "Cables saved: N known to OpenStreetMap"; (2) the map zoomed in: magenta power lines, black dashed
+  cableways; (3) the map with signal: wind arrows with two numbers, "Wind stations: winds.mobi" bottom left;
+  (4) Settings, Airspace and terrain: switch on "Rain radar on the map", rain shows where it rains, with its credit
+  and time; (5) Goal screen: "Save a wider map: 60 km" counts up and ends with "Map saved for 60 km"; (6) Settings:
+  "Say the nearest wind station" is there under the wind-station switch.
+- **Next:** his phone report on 0.1.133 (fixes first), his word on Paragliding Earth, and the older open answers
+  (readiness in the cloud copy, the three blanks of the privacy policy, feature freeze, chest strap, Play account).
 - Build tools this chat: as chat 27, with `platforms;android-36`.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,

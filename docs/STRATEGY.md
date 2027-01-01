@@ -55,7 +55,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 | 9 | **Cross-country helper** | FAI triangle sectors on the map, "close the triangle" | Built (0.1.128): once the longest stretch flown is 3 km or more, the two violet sectors show where a third turnpoint makes an FAI triangle; when a triangle is flown but not closed, it is drawn with the circle to fly into to close it and a smaller one for the closed bonus. From the live score, so it moves once a minute. Not while a task is flown. Switch in Settings. Not yet seen on the phone |
 | 10 | **Small things** | "Landed safe / need a ride" status, tandem flag, photos on the track, Bluetooth remote buttons | Built (0.1.129): with live tracking on, two buttons after landing put "Landed OK" or "Needs pickup" on the live link (no change to the live service was needed); "Tandem flight" in Edit flight, shown in the logbook and debrief; "Add photos" in the debrief places each photo on the track by its time; a remote that sends next and previous changes page like the volume keys. Not yet tried on the phone, and not with a real remote |
 | 11 | **Thermal hotspots** | The kk7 hotspot map as a layer | Built (0.1.124): a switch in Settings, Airspace and terrain; shown on every map with kk7's credit. Off until switched on. Not yet seen on the phone: check it first |
-| 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | To do, next after step 7. The owner has Paragliding Earth's permission (1 January 2027); credit shown |
+| 12 | **Sites everywhere** | A large site database, "flyable for you" for any site, an alert when a saved site turns good | Waiting. The owner has Paragliding Earth's permission (1 January 2027), but their site and data service show "Site en maintenance" (checked 1 January 2027), so nothing can be read or tested. Needs from him: a word from them on when it is back, or a full copy of the sites as a file |
 | 13 | **Faster vario** | Climb from pressure and the motion sensor together | To do; needs real flights to tune |
 
 **Running beside the steps (release work):** build for Android 16 (done, 0.1.130, not yet run on a phone), privacy
@@ -72,13 +72,14 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 
 | # | What | State |
 |---|---|---|
-| A | Install 0.1.130 and go through the ground checklist (seven points, in the chat-29 report and the brief) | Open |
+| A | Install 0.1.133 and go through the ground checklist (seven points for 0.1.130 in the brief, plus the six for steps 6 and 7) | Open |
 | B | Buy a chest strap (Polar H10 or H9) | Open |
 | C | A walk and a car drive with Garud recording, then the first real flight beside the MipFly | Open |
 | D | Choose the Play account: through the ENK or personal | Open |
 | E | Email templates and first sign-in for the account feature | Open |
 | F | Send the CIVL letter for the signed flight file | Open |
-| G | Answer the three data-source questions (`docs/research/data-sources.md`) and the readiness-in-the-cloud question; fill the three blanks of the privacy policy | Open |
+| G | Data sources: answered 1 January 2027 (yes to all, he has the permissions). Still open: the readiness-in-the-cloud question and the three blanks of the privacy policy | Part done |
+| H | Ask Paragliding Earth when their data service is back, or for a full copy of the sites as a file (step 12 waits for it) | Open |
 
 ## Decisions that stand
 
@@ -110,3 +111,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 | 1 Jan 2027 | 29 | Data-source options written for steps 6, 7 and 12. Owner step G added. Hand-over to chat 30 |
 | 1 Jan 2027 | 30 | Owner: yes to steps 6, 7 and 12; he has the permission of the data providers, credit to be shown. Step 6, cables and power lines, built (0.1.132) |
 | 1 Jan 2027 | 30 | Step 7, the air around you, built (0.1.133): wind stations, spoken station, rain radar, wider saved map |
+| 1 Jan 2027 | 30 | Step 12 not started: Paragliding Earth's site and data service are down for maintenance. Owner step H added |
