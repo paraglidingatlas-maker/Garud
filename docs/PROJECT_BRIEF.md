@@ -1071,8 +1071,12 @@ his page: https://claude.ai/artifact/KaKrdvksmm9HddcqPpRHTg (rebuild from the fi
   Not done: the dial on the Glide page in place of the two tiles (the chat-14 proposal); say so when he asks.
 - Build tools this chat: SDK into `/opt/android`; the mirror init script must put the mirror **first**
   (`r.remove(m); r.addFirst(m)`) or Maven Central answers 429.
-- **Next (chat 28, which the owner must start: chain limit):** his phone report on 0.1.119 and his answer on the
-  parked pick-up; then the plain boxes of step 3 (sunset, highest point, thermal gain, wind by height, height
+- **Owner's answer on the parked work (1 Jan 2027): no tool for one app.** "We'll just have that option in import
+  flights." Bringing flights in stays general, in Import flights (files or a folder, any app or vario). Step 1 is
+  dropped. Branch `claude/xctrack-link` is kept only as reference: if he later wants Import flights to remember a
+  folder and look there by itself, `XctPickup` and `XctLink.fresh` are the parts to reuse, named for no single app.
+  Do not raise XCTrack pick-up or pulse-in-XCTrack again.
+- **Next (chat 28, which the owner must start: chain limit):** his phone report on 0.1.119; then the plain boxes of step 3 (sunset, highest point, thermal gain, wind by height, height
   graph, side view, turnpoint arrival), then step 2 sound.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,

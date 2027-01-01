@@ -21,7 +21,7 @@ the same app can run on them.
 
 1. **New pilots first.** They have no habit yet. The simple "starter" Garud must be the easiest instrument there is.
 2. **Experienced pilots by being better.** They switch when Garud has what they use every flight, looks better and
-   gives them what no other app does (pulse, debrief, progress). Garud brings their old flights over for them.
+   gives them what no other app does (pulse, debrief, progress). Their old flights come over through "Import flights".
 3. **Close the gaps in the order pilots feel them,** not in the order rivals list them.
 4. **Proof alongside, never after.** Each build is checked on the owner's phone; real flights as soon as weather
    allows. An untested feature counts as not done.
@@ -30,7 +30,7 @@ the same app can run on them.
 
 | Area | State |
 |---|---|
-| Latest build | 0.1.119: the wind and direction ring and the speed dial as boxes |
+| Latest build | 0.1.119 (0.1.120 is the same app): the wind and direction ring and the speed dial as boxes |
 | Features against XCTrack | About 40 gaps, listed in `docs/FEATURE_GAPS.md` |
 | Real flights with Garud | None |
 | Tested on the owner's phone | Almost nothing since 0.1.84 |
@@ -44,7 +44,7 @@ A step may be changed, added or dropped as we learn; note it in the change log b
 
 | # | Step | What the pilot gets | State |
 |---|---|---|---|
-| 1 | **Move over from XCTrack** | Garud brings in XCTrack's flights by itself, so a pilot's history comes along. (Pulse shown inside XCTrack is dropped: it helps pilots stay with XCTrack) | Parked: written and tested on a side branch, waits for the owner's word |
+| 1 | ~~Work with XCTrack~~ | Dropped as a step (owner, 1 January 2027). Flights from XCTrack or any other app or vario come in through "Import flights", which already takes files or a whole folder. No tool for one app only | Dropped |
 | 2 | **Sound** | A "near a thermal" tone, and a choice of three vario sounds | To do, after the boxes |
 | 3 | **More boxes** (now first) | The owner's own two instruments: the wind and direction ring (compass, wind, take-off, goal, climb in the middle) and the speed dial. Then the plain ones: sunset, highest point, thermal gain, wind by height, height graph, side view, turnpoint arrival time and height, and the rest | Started: ring and dial built (0.1.119), not yet seen on the phone. Plain boxes next |
 | 4 | **Thermal and automatic actions** | The last thermals marked on the map and moving with the wind. Screen dims on glide, page changes at the start gate, low-battery warning | To do |
@@ -94,3 +94,4 @@ and paramotors, a social feed, voice chat, FLARM and FANET radio (owner, 31 Dece
 |---|---|---|
 | 31 Dec 2026 | 26 | Overview started. Aim set by the owner: one app that replaces the others. Review had advised a feature freeze; the owner chose to start closing the gaps, with phone checks alongside. Steps 1 to 13 set |
 | 1 Jan 2027 | 27 | Owner: the aim is to replace XCTrack with the best of every app, not to copy it or work beside it; long aim is Garud on its own device plus the free app. Step 1 changed to "move over from XCTrack" and parked (pulse inside XCTrack dropped). Step 3, boxes, moved to the front and started with his ring and speed dial, which had only been mockups since chat 14 |
+| 1 Jan 2027 | 27 | Owner: no tool for XCTrack alone; bringing flights in stays a general option in "Import flights" for every app and vario. Step 1 dropped |
