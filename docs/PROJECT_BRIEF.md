@@ -1377,10 +1377,32 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   (3) type that code, "Load by code": the task comes back; (4) Settings, Flight pages, a custom page, add a box: the
   five racing boxes are in the list; (5) a simulated flight: "Start: early or late" counts, "Task summary" shows the
   distance.
-- **Next (chat 32 or this chat):** his phone report (0.1.140 holds everything since 0.1.136), his word on FLARM /
-  OGN / SafeSky, and the older open answers (Paragliding Earth, readiness in the cloud copy, the privacy blanks,
-  chest strap, Play account, CIVL letter). Still open to build without him: the four small boxes left, a page for
-  an OpenStreetMap site, tap a wind station, Compose UI tests on the virtual phone, release build set-up.
+- **Owner, after the racing build: "Go FLARM and OGN".** This reverses the 31 December decision for FLARM / FANET
+  and OGN (SafeSky: he asked what it needs, he did not say go; do not build it, mention it once if PureTrack turns
+  out to cover it). Nothing of it is built. Chat 31 handed over here because it was long.
+- **Next (chat 32): start on FLARM and OGN without waiting for him**, one chat, medium effort, no workflow:
+  1. *Check first, from current sources, and tell him in a few lines:* (a) whether PureTrack, which Garud already
+     feeds (`record/PureTrackFeed.kt`), passes positions on to OGN and to SafeSky: if yes, that is the shortcut and
+     may need only a setting or a line of text; (b) OGN's present rules for an app that sends positions over the
+     internet (how an identifier is asked for, what must be sent, the opt-out and device database rules). What I
+     told him was from memory: a request in his name, which I draft and he sends. Correct it if the sources differ.
+  2. *Build route 1, traffic from a device the pilot carries:* Garud reads Bluetooth varios in `record/ExtVario.kt`
+     (NMEA sentences). FLARM and FANET devices (Skytraxx, XC Tracer Maxx, SoftRF) send traffic as FLARM sentences
+     (`$PFLAA` for each aircraft, `$PFLAU` for the nearest and the alarm level): check the FLARM data port
+     specification before writing the reader, do not write it from memory. Then: a traffic list that ages out,
+     gliders and pilots on every map, the nearest one as a box, a spoken warning by alarm level, a switch in
+     Settings. Say plainly in the app that the device does the transmitting, not the phone. Tests with real
+     sentence samples from the specification.
+  3. *OGN upload (route 2)* only after step 1 shows what OGN wants: if it needs his request, draft it as him (first
+     person, British spelling, no em-dashes), give it to him with the link and steps, and build the sender so it
+     switches on once the identifier is there. Never send test positions to the real OGN network without his word.
+  4. Update `docs/STRATEGY.md` (a new step 15, "Seen by others"; move FLARM and FANET out of "Left out on purpose"
+     and out of "Decisions that stand"), refresh his page, send the build as a file, end with step done and next.
+- **Also still open:** his phone report (0.1.140 holds everything since 0.1.136; five-point racing checklist above),
+  Paragliding Earth, readiness in the cloud copy, the privacy blanks, chest strap, Play account, CIVL letter. Open
+  to build without him: the four small boxes left, a page for an OpenStreetMap site, tap a wind station, Compose UI
+  tests on the virtual phone, release build set-up.
+- Build tools this chat: as chat 27, with `platforms;android-36` and `build-tools;36.0.0`; about ten minutes.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
