@@ -72,3 +72,4 @@ Do not wait to be asked. Say in one line that you are switching and why, then:
 | 28 | Garud Flight Companion 28 | 1 Jan 2027 (started by the owner, chat 27 being at the chain limit; new chain; step 3 plain boxes, build 0.1.121; works through the night: sound, thermals on the map, kk7 hotspots) |
 | 29 | Garud Flight Companion 29 | 1 Jan 2027 (takes over from chat 28 after steps 3, 2, 4 and 11, build 0.1.124; the owner asked for work through the night: steps 5, 8, 9, 10, then release work) |
 | 30 | Garud Flight Companion 30 | 1 Jan 2027 (takes over from chat 29 after steps 5, 8, 9, 10 and the release work, build 0.1.130 for Android 16; waits for the owner: his phone report and his answers on the data sources and the privacy points) |
+| 31 | Garud Flight Companion 31 | 1 Jan 2027 (takes over from chat 30 after steps 6, 7 and 12 with the saved-site alert, build 0.1.136, and the first tests on a virtual phone; waits for the owner: his phone report) |

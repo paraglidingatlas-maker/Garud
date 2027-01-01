@@ -1292,13 +1292,40 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
     OpenStreetMap site (a row in Flyable does not open anything); the site's facing is not yet weighed against
     the forecast wind (the verdict is the pilot's limits only, as for every place).
   - `Step12Test` (7 tests, real Overpass answer in `test/resources`). 994 pass, lint clean. **Never on a phone.**
+- **Saved-site alert and more, build 0.1.136** (owner, 1 Jan 2027: "Build the saved site alert and whatever else
+  you can build without my input"):
+  - *The alert:* `data/SiteWatch.kt` (pure): `WatchedSite` (name, place, height, facing), the list in
+    `Prefs.watchedSites` (one place a line, tab between fields, at most 8), `due` (for today and tomorrow: best
+    window green and 2 h or more by `GoNoGo.days` with the pilot's limits and no readiness, wind onto the take-off
+    for half the window or more when the facing is known; "key@date" in the set `watch.told` so a day is told
+    once), `onTakeOff` (inside a named sector plus 22.5 degrees, or under 6 km/h). `record/SiteWatchWorker.kt`:
+    WorkManager 2.10.0, every 6 h with signal, and once right after a place is marked; one Open-Meteo request
+    (`FlyableStore.fetch`); channel "Site alerts"; never while recording; nothing is marked told when
+    notifications are not allowed. `SiteWatchJob.sync` from `MainActivity` and from the toggle.
+    UI: "Tell me when it turns good" on each row of Flyable for you (not in demo mode); asks for the notification
+    permission when missing. Tapping the notification opens Garud, not the Flyable screen.
+  - *Wind against the take-off:* `FlyPlace.facing` (Atlas sites: their good wind sectors; OpenStreetMap: the
+    facing), `Flyable.windNote`, an amber line on the row. The verdict itself is unchanged.
+  - *Health Connect 1.1.0* (stable; was 1.1.0-alpha12). It compiled with no change to the code. **Not run on a
+    phone: check that Readiness still reads sleep and resting pulse.**
+  - *Virtual phone:* `app/src/androidTest/.../StartUpTest.kt` (4 tests: starts and stays up 6 s, survives
+    `recreate` and a trip to the background, the watch job can be set) and `.github/workflows/phone.yml`
+    ("Virtual phone", Android 15 image, its own workflow so a failure never blocks the app file). First run
+    green on commit d569def. It does not look at any screen; adding Compose UI tests that open each screen is the
+    next step there.
+  - `SiteWatchTest` (8 tests). 1,002 pass, lint clean. **The notification itself has never been seen.**
+- **Still open to build without the owner:** a page for an OpenStreetMap site; tap a wind station for its details;
+  the notification opening the Flyable screen; Compose UI tests that open every screen on the virtual phone;
+  release build set-up (he makes and keeps the key); `web/privacy/` once he has filled the three blanks.
 - **Owner checklist for 0.1.133, steps 6 and 7 (given in the chat-30 reply):** (1) Goal screen, "Save map for this
   area": a line "Cables saved: N known to OpenStreetMap"; (2) the map zoomed in: magenta power lines, black dashed
   cableways; (3) the map with signal: wind arrows with two numbers, "Wind stations: winds.mobi" bottom left;
   (4) Settings, Airspace and terrain: switch on "Rain radar on the map", rain shows where it rains, with its credit
   and time; (5) Goal screen: "Save a wider map: 60 km" counts up and ends with "Map saved for 60 km"; (6) Settings:
   "Say the nearest wind station" is there under the wind-station switch.
-- **Next:** his phone report on 0.1.133 (fixes first), his word on Paragliding Earth, and the older open answers
+- **Next (chat 31):** his phone report on 0.1.136 (fixes first; checklists: seven points for 0.1.130, six for steps 6
+  and 7, three for step 12, and for the alert: mark a place in Flyable for you, allow notifications, a note comes
+  when it has a good window), his word on Paragliding Earth, and the older open answers
   (readiness in the cloud copy, the three blanks of the privacy policy, feature freeze, chest strap, Play account).
 - Build tools this chat: as chat 27, with `platforms;android-36`.
 
