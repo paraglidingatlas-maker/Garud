@@ -179,6 +179,40 @@ private class MarksOverlay : Overlay() {
     var hotspotCredit = false
     /** Step 5: airspaces switched off for today, drawn dashed. */
     var airspaceOff: Set<String> = emptySet()
+    /** Step 6: cables and power lines of the saved area. */
+    var cables: List<com.paraglidingatlas.garud.data.Cable> = emptyList()
+    private val cablePath = android.graphics.Path()
+    private val cableDash = android.graphics.DashPathEffect(floatArrayOf(10f, 8f), 0f)
+
+    /**
+     * Step 6: power lines in magenta, cableways in black dashes, each on a white edge so it reads on any map.
+     * Only from a zoom where a line means something, the small ones only close in, and only those in view.
+     */
+    private fun drawCables(c: android.graphics.Canvas, mv: MapView, d: Float) {
+        val z = mv.zoomLevelDouble
+        if (z < 10.5) return
+        val box = mv.boundingBox
+        val pj = mv.projection
+        for (pass in 0..1) for (cb in cables) {
+            val small = cb.kind == com.paraglidingatlas.garud.data.CableKind.MINOR || cb.kind == com.paraglidingatlas.garud.data.CableKind.DRAG
+            if (small && z < 13.0) continue
+            if (cb.north < box.latSouth || cb.south > box.latNorth || cb.east < box.lonWest || cb.west > box.lonEast) continue
+            cablePath.rewind()
+            for (i in 0 until cb.size) {
+                geo.setCoords(cb.lat(i), cb.lon(i)); pj.toPixels(geo, pt)
+                if (i == 0) cablePath.moveTo(pt.x.toFloat(), pt.y.toFloat()) else cablePath.lineTo(pt.x.toFloat(), pt.y.toFloat())
+            }
+            val w = (if (small) 1.5f else 2.5f) * d
+            if (pass == 0) { line.pathEffect = null; line.color = android.graphics.Color.argb(200, 255, 255, 255); line.strokeWidth = w + 2 * d }
+            else {
+                line.color = if (cb.kind.isPower) 0xFFC2185B.toInt() else 0xFF14171C.toInt()
+                line.strokeWidth = w
+                line.pathEffect = if (cb.kind.isPower) null else cableDash
+            }
+            c.drawPath(cablePath, line)
+        }
+        line.pathEffect = null
+    }
     private val pt = android.graphics.Point()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -238,6 +272,9 @@ private class MarksOverlay : Overlay() {
 
         // Airspace outlines (beta), under everything else.
         if (marks.airspaces.isNotEmpty()) drawAirspaces(c, mv, marks.airspaces, d, airspaceOff)
+
+        // Step 6: cables and power lines, over the airspace, under everything else.
+        if (cables.isNotEmpty()) drawCables(c, mv, d)
 
         // Wave 4, I4-task: task cylinders and the optimised line.
         marks.task?.let { drawTask(c, mv, it, d) }
@@ -514,6 +551,10 @@ fun FlightMap(
     val airOff = remember(mapPrefs.airspaceOff) {
         com.paraglidingatlas.garud.data.AirspaceOff.ids(mapPrefs.airspaceOff, com.paraglidingatlas.garud.data.AirspaceOff.day(System.currentTimeMillis()))
     }
+    // Step 6: the cables this recording checks against, else the ones last loaded for a map.
+    val flightCables by com.paraglidingatlas.garud.record.SafetyFeed.cables.collectAsStateWithLifecycle()
+    val savedCables by com.paraglidingatlas.garud.data.CableStore.near.collectAsStateWithLifecycle()
+    val cables = if (mapPrefs.cables) (flightCables ?: savedCables)?.items.orEmpty() else emptyList()
     val lastRecentre = remember { intArrayOf(-1) }
     DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
     Box(modifier) {
@@ -565,6 +606,7 @@ fun FlightMap(
                 overlay.hotspotCredit = hotLayer[0] != null
                 overlay.marks = marks
                 overlay.airspaceOff = airOff
+                overlay.cables = cables
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre
                     (marks.me ?: centre)?.let { mv.controller.animateTo(it) }

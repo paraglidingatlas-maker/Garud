@@ -42,7 +42,7 @@ import com.paraglidingatlas.garud.l10n.tr
  */
 @SuppressLint("StaticFieldLeak") // holds only the application context
 object SafetyFeed {
-    enum class Kind { AIRSPACE, TERRAIN, INFO }
+    enum class Kind { AIRSPACE, TERRAIN, INFO, CABLE }
 
     /**
      * A warning or note for the status row. [beta] is set on the first note and on the first warning of each
@@ -76,6 +76,10 @@ object SafetyFeed {
     /** The airspace this recording warns about, for the live Map page; empty when not recording or none saved. */
     val airspaces: StateFlow<List<Airspace>> = _airspaces
 
+    private val _cables = MutableStateFlow<com.paraglidingatlas.garud.data.CableStore.Loaded?>(null)
+    /** Step 6: the cables this recording checks against, for the live Map page; null when not recording or none saved. */
+    val cables: StateFlow<com.paraglidingatlas.garud.data.CableStore.Loaded?> = _cables
+
     private sealed interface In {
         class E(val e: FlightEvent) : In
         class F(val s: LiveState) : In
@@ -88,6 +92,7 @@ object SafetyFeed {
         TerrainStore.init(context)
         _banner.value = null
         _live.value = Live()
+        _cables.value = null
         // Build 2: a simulated flight shows one invented airspace on the map and in its box; it is never warned about.
         _airspaces.value = if (FlightRecorder.state.value.demo) listOf(com.paraglidingatlas.garud.data.DemoTask.airspace) else emptyList()
         val run = Run()
@@ -115,6 +120,7 @@ object SafetyFeed {
         _banner.value = null
         _live.value = Live()
         _airspaces.value = emptyList()
+        _cables.value = null
     }
 
     private fun show(text: String, kind: Kind, run: Run) {
@@ -135,6 +141,9 @@ object SafetyFeed {
         var toldAge = false
         var fixes = 0
         val geoid = HashMap<Long, Double?>()
+        // Step 6
+        val cableWarner = com.paraglidingatlas.garud.data.CableWarner()
+        var cablesAt: DoubleArray? = null
 
         fun onEvent(e: FlightEvent) {
             when (e) {
@@ -206,6 +215,28 @@ object SafetyFeed {
                 Speech.say(tr("Terrain close"), SpeechPriority.EVENT, Speech.SAFETY_KEY + "terrain")
                 show(tr("Terrain close ahead"), Kind.TERRAIN, this)
             }
+
+            // Step 6: cables. The saved copy round the pilot, read again after 20 km; a warning when one is ahead
+            // and the height over it would be small. Never quiet on a landing approach: that is where they are met.
+            if (p.cables && !s.demo) {
+                val at = cablesAt
+                if (at == null || com.paraglidingatlas.garud.data.Stats.haversine(at[0], at[1], s.lat, s.lon) > 20_000) {
+                    cablesAt = doubleArrayOf(s.lat, s.lon)
+                    _cables.value = com.paraglidingatlas.garud.data.CableStore.loadNear(ctx, s.lat, s.lon, publish = false)
+                }
+                val idx = _cables.value?.index
+                val track = s.trackDeg
+                if (idx != null && flying && track != null) {
+                    val a = com.paraglidingatlas.garud.data.CableWatch.ahead(s.lat, s.lon, msl, track.toDouble(), s.speedMs.toDouble(), s.vario.toDouble(), idx) { la, lo ->
+                        TerrainStore.heightAt(la, lo)
+                    }
+                    if (a != null && cableWarner.shouldWarn(a, s.fixMs)) {
+                        val line = if (a.cable.kind.isPower) tr("Power line ahead") else tr("Cable ahead")
+                        Speech.say(line, SpeechPriority.EVENT, Speech.SAFETY_KEY + "cable")
+                        show(if (a.cable.name.isNotEmpty() && !a.cable.kind.isPower) tr("Cable ahead: {0}", a.cable.name) else line, Kind.CABLE, this)
+                    }
+                }
+            } else if (_cables.value != null) _cables.value = null
 
             // The ground along the line to the goal, for the Glide page, every few fixes.
             val profile = if (goal == null) null else if (fixes % 5 == 1 || _live.value.goalProfile == null)

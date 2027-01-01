@@ -142,15 +142,23 @@ object AirspaceRefresh {
         TerrainStore.init(app)
         scope.launch {
             val p = Settings.state.value
-            if (!AirspaceStore.hasKey(p) && !AirspaceStore.hasOwn(app)) return@launch
             val goal = Places.goal.value
             val here = Here.lastKnown(app)
             val lat = goal?.lat ?: here?.latitude ?: return@launch
             val lon = goal?.lon ?: here?.longitude ?: return@launch
-            AirspaceStore.loadNear(app, lat, lon)
-            if (AirspaceStore.hasKey(p) && AirspaceStore.needsRefresh(app, lat, lon)) {
-                // No signal or a refused key: the saved copy stays, nothing is shown.
-                try { AirspaceStore.download(app, lat, lon, AirspaceStore.key(p)) } catch (_: Exception) {}
+            if (AirspaceStore.hasKey(p) || AirspaceStore.hasOwn(app)) {
+                AirspaceStore.loadNear(app, lat, lon)
+                if (AirspaceStore.hasKey(p) && AirspaceStore.needsRefresh(app, lat, lon)) {
+                    // No signal or a refused key: the saved copy stays, nothing is shown.
+                    try { AirspaceStore.download(app, lat, lon, AirspaceStore.key(p)) } catch (_: Exception) {}
+                }
+            }
+            // Step 6: cables for the same place, asked again after a month.
+            if (p.cables) {
+                com.paraglidingatlas.garud.data.CableStore.loadNear(app, lat, lon)
+                if (com.paraglidingatlas.garud.data.CableStore.needsRefresh(app, lat, lon)) {
+                    try { com.paraglidingatlas.garud.data.CableStore.download(app, lat, lon) } catch (_: Exception) {}
+                }
             }
         }
     }
@@ -168,6 +176,22 @@ fun saveAirspaceFor(context: Context, lat: Double, lon: Double, place: String, o
             tr("Airspace saved: {0} areas within {1} km of {2}. {3}.", n, AirspaceStore.AREA_RADIUS_M / 1000, place, SAFETY_BETA)
         } catch (e: Exception) {
             tr("Airspace not saved: {0}. The last saved copy is kept.", e.message ?: tr("no signal"))
+        }
+        launch(Dispatchers.Main) { onState(msg) }
+    }
+}
+
+/** Step 6: download cables and power lines for the area in the background; [onState] gets lines to show. */
+fun saveCablesFor(context: Context, lat: Double, lon: Double, onState: (String) -> Unit) {
+    val app = context.applicationContext
+    if (!Settings.state.value.cables) return
+    onState(tr("Saving cables and power lines…"))
+    CoroutineScope(Dispatchers.IO).launch {
+        val msg = try {
+            val n = com.paraglidingatlas.garud.data.CableStore.download(app, lat, lon)
+            tr("Cables saved: {0} known to OpenStreetMap. Many low cables are on no map.", n)
+        } catch (e: Exception) {
+            tr("Cables not saved: {0}. The last saved copy is kept.", e.message ?: tr("no signal"))
         }
         launch(Dispatchers.Main) { onState(msg) }
     }

@@ -92,6 +92,9 @@ Gear log on this phone kept.
 Battery {0}%
 , about {0} left
 Battery may run out in {0}. Low-power mode?
+no signal
+The cable server answered HTTP {0}. Try again later
+The cable server is busy. Try again later
 {0} copied up
 {0} brought down
 {0} removed from the cloud
@@ -860,6 +863,9 @@ No airspace saved for this area. Save it on the Goal screen.
 {0} goes active in {1} min, by its published hours
 Terrain close
 Terrain close ahead
+Power line ahead
+Cable ahead
+Cable ahead: {0}
 Landed
 Garud voice test. Climbing two point one.
 Final glide
@@ -1769,7 +1775,7 @@ Where past flights landed
 Map without signal
 Save the map for {0} km around {1} while you still have signal. 
 where you are
-Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it.
+Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.
 Save map for this area
 Long-press to mark a place
 Centre on me
@@ -2090,7 +2096,6 @@ Stop sharing
 Keep the link
 New link made. The old link no longer works.
 Last sent 
-no signal
 Follow my flight on Garud
 Follow my paragliding flight live on Garud (beta, not an emergency service): {0}
 Share live link
@@ -2320,6 +2325,9 @@ Airspace needs an OpenAIP key: add one in Settings.
 Saving airspace…
 Airspace saved: {0} areas within {1} km of {2}. {3}.
 Airspace not saved: {0}. The last saved copy is kept.
+Saving cables and power lines…
+Cables saved: {0} known to OpenStreetMap. Many low cables are on no map.
+Cables not saved: {0}. The last saved copy is kept.
 Saving terrain: {0} of {1}
 Terrain saved for height above ground. {0}.
 Terrain saved, but {0} tiles failed. Try again with better signal.
@@ -2448,6 +2456,9 @@ Loaded {0} airspaces from {1}.
 {0} could not be read and were left out.
 The file could not be read
 Airspace and terrain
+Cables and power lines
+Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area
+Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.
 Landing fields in reach on the map
 Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach
 FAI triangle helper on the map

@@ -3129,3 +3129,15 @@ Photo	Foto
 {0} were not taken during this flight.	{0} wurden nicht während dieses Flugs aufgenommen.
 {0} has no time in it and could not be placed.	{0} enthält keine Zeit und konnte nicht platziert werden.
 {0} have no time in them and could not be placed.	{0} enthalten keine Zeit und konnten nicht platziert werden.
+Power line ahead	Stromleitung voraus
+Cable ahead	Kabel voraus
+Cable ahead: {0}	Kabel voraus: {0}
+The cable server answered HTTP {0}. Try again later	Der Kabel-Server antwortete mit HTTP {0}. Versuch es später noch einmal
+The cable server is busy. Try again later	Der Kabel-Server ist überlastet. Versuch es später noch einmal
+Saving cables and power lines…	Kabel und Stromleitungen werden gespeichert…
+Cables saved: {0} known to OpenStreetMap. Many low cables are on no map.	Kabel gespeichert: {0}, die OpenStreetMap kennt. Viele niedrige Kabel stehen auf keiner Karte.
+Cables not saved: {0}. The last saved copy is kept.	Kabel nicht gespeichert: {0}. Die zuletzt gespeicherte Kopie bleibt.
+Cables and power lines	Kabel und Stromleitungen
+Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Auf der Karte eingezeichnet, dazu „Kabel voraus“, wenn eines in deinem Weg und knapp unter dir liegt. Wird mit der Karte eines Gebiets gespeichert
+Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Nur die Kabel, die OpenStreetMap kennt, mit aus dem Gelände geschätzten Höhen. Viele niedrige Kabel stehen auf keiner Karte: schau weiter selbst.
+Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Kartenkacheln, die du ansiehst, bleiben auch auf dem Handy. Gelände, Luftraum und Kabel werden mitgespeichert.

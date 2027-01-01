@@ -3127,3 +3127,15 @@ Photo	Bilde
 {0} were not taken during this flight.	{0} ble ikke tatt under denne turen.
 {0} has no time in it and could not be placed.	{0} mangler tidspunkt og kunne ikke plasseres.
 {0} have no time in them and could not be placed.	{0} mangler tidspunkt og kunne ikke plasseres.
+Power line ahead	Kraftlinje foran
+Cable ahead	Kabel foran
+Cable ahead: {0}	Kabel foran: {0}
+The cable server answered HTTP {0}. Try again later	Kabelserveren svarte HTTP {0}. Prøv igjen senere
+The cable server is busy. Try again later	Kabelserveren er opptatt. Prøv igjen senere
+Saving cables and power lines…	Lagrer kabler og kraftlinjer…
+Cables saved: {0} known to OpenStreetMap. Many low cables are on no map.	Kabler lagret: {0} som OpenStreetMap kjenner. Mange lave kabler står ikke på noe kart.
+Cables not saved: {0}. The last saved copy is kept.	Kabler ikke lagret: {0}. Den forrige lagrede kopien beholdes.
+Cables and power lines	Kabler og kraftlinjer
+Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Tegnet på kartet, og «Kabel foran» når en ligger i veien din og rett under deg. Lagres sammen med kartet for et område
+Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Bare kablene OpenStreetMap kjenner, med høyder anslått fra terrenget. Mange lave kabler står ikke på noe kart: fortsett å se selv.
+Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Kartfliser du ser på lagres også på telefonen. Terreng, luftrom og kabler lagres sammen med kartet.

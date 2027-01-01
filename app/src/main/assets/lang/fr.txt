@@ -3119,3 +3119,15 @@ Photo	Photo
 {0} were not taken during this flight.	{0} n'ont pas été prises pendant ce vol.
 {0} has no time in it and could not be placed.	{0} ne contient pas d'heure et n'a pas pu être placée.
 {0} have no time in them and could not be placed.	{0} ne contiennent pas d'heure et n'ont pas pu être placées.
+Power line ahead	Ligne électrique devant
+Cable ahead	Câble devant
+Cable ahead: {0}	Câble devant : {0}
+The cable server answered HTTP {0}. Try again later	Le serveur des câbles a répondu HTTP {0}. Réessaie plus tard
+The cable server is busy. Try again later	Le serveur des câbles est occupé. Réessaie plus tard
+Saving cables and power lines…	Enregistrement des câbles et lignes électriques…
+Cables saved: {0} known to OpenStreetMap. Many low cables are on no map.	Câbles enregistrés : {0} connus d’OpenStreetMap. Beaucoup de câbles bas ne figurent sur aucune carte.
+Cables not saved: {0}. The last saved copy is kept.	Câbles non enregistrés : {0}. La dernière copie enregistrée est conservée.
+Cables and power lines	Câbles et lignes électriques
+Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Dessinés sur la carte, avec « Câble devant » quand l’un est sur ta route et juste en dessous. Enregistrés avec la carte d’une zone
+Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Seulement les câbles connus d’OpenStreetMap, avec des hauteurs estimées d’après le terrain. Beaucoup de câbles bas ne figurent sur aucune carte : continue de regarder.
+Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Les tuiles de carte que tu regardes restent aussi sur le téléphone. Le terrain, l’espace aérien et les câbles sont enregistrés avec.

@@ -1222,6 +1222,30 @@ waiting for a go-ahead; he has kk7's permission (step 11 may be built); Supabase
 - Build tools this chat: as chat 27. New-text translations: a TSV (English, de, fr, it, es, nb) appended to the five
   files in `app/src/main/assets/lang/` after `python3 tools/l10n/wrap.py catalog`; `wrap.py check` shows what is missing.
 
+**Chat 30, 1 Jan 2027 (started by chat 29). Owner: "Yes to 6, 7 & 12. I have their permission, just mention credit."**
+So steps 6, 7 and 12 are open to build, no emails needed; show each source's credit.
+- **Step 6, cables and power lines, build 0.1.132** (0.1.131 was chat 29's notes push):
+  - `data/Cables.kt` (pure): `CableKind` POWER (mast 60 m), MINOR (15), LIFT (30), DRAG (10); `Cables.fromOverpass`
+    (ways with `power=line`, `power=minor_line`, `aerialway=*` but not station, pylon, magic_carpet, or anything
+    underground or in a tunnel), the saved form (`toJson` / `fromJson`, positions as whole numbers of 1e-5 degrees),
+    `CableIndex` (a grid of 0.01 degrees), `CableWatch.ahead` and `CableWarner`.
+  - The rule: look 30 s ahead along the track (250 to 900 m); a cable crossed, or passed within 40 m, counts. Its top
+    is guessed as the ground at the two ends of that stretch, joined by a straight line, plus the mast height (so a
+    cable car across a valley is high over the valley floor); the pilot's height there counts present sink, never
+    climb. Under 80 m to spare: "Power line ahead" or "Cable ahead" (`SafetyFeed`, `Kind.CABLE`, spoken like the
+    other safety lines). The same cable again after 2 min, any cable after 20 s. Not quiet on a landing approach.
+    **No saved terrain at the cable means no warning.** Not in a simulated flight.
+  - `data/CableStore.kt`: two Overpass questions per area (lines and cableways 60 km, small lines 30 km), servers
+    tried in turn (overpass-api.de, private.coffee, kumi.systems), files in `files/cables/`, refreshed after 30
+    days when the app opens (`AirspaceRefresh`), and saved with "Save map for this area" (`saveCablesFor`).
+    From this cloud box the public servers answered "too busy" (504) more often than not: on a phone this may
+    also happen; the message says so and the old copy stays.
+  - Map: `MarksOverlay.drawCables`, on every `FlightMap`, from zoom 10.5 (small lines and drag lifts from 13).
+    The OpenStreetMap credit is already in the map's credit line. `Prefs.cables` (on; Settings, Airspace and terrain).
+  - `Step6Test` (11 tests, with a real Overpass answer for Interlaken in `test/resources`). 979 pass, lint clean.
+    **Never seen drawn, never on a phone, never flown.**
+- Build tools this chat: as chat 27, with `platforms;android-36`.
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

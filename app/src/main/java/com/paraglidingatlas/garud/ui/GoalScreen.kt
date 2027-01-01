@@ -115,6 +115,7 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
     // Airspace and terrain (I2, I3, beta).
     var airState by remember { mutableStateOf<String?>(null) }
     var terrainState by remember { mutableStateOf<String?>(null) }
+    var cableState by remember { mutableStateOf<String?>(null) } // Step 6
     var airAge by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { landings = withContext(Dispatchers.IO) { landingsFrom(context) } }
@@ -147,7 +148,7 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         if (centre == null) { mapState = tr("Set a goal or mark where you are first."); return }
         // The same button saves terrain for height above ground, and airspace when there is a key.
         saveAreaOffline(context, centre.first, centre.second, goal?.name ?: "here",
-            onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it })
+            onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it }, onCables = { cableState = it })
     }
 
     // Weather (I5): a short line for the goal.
@@ -171,7 +172,7 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         onRemove = { Places.remove(context, it) },
         onClear = { Places.setGoal(context, null) },
         onSaveMap = ::saveMap,
-        terrainState = terrainState,
+        terrainState = listOfNotNull(terrainState, cableState).joinToString("\n").ifEmpty { null },
         airspaceState = airState,
         airspaceAge = airAge,
         onSaveAirspace = ::saveAirspace,
@@ -279,7 +280,7 @@ fun GoalContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Kicker(tr("Map without signal"))
                 Body(tr("Save the map for {0} km around {1} while you still have signal. ", Maps.AREA_RADIUS_KM.roundToInt(), if (goal != null) tr("the goal") else tr("where you are")) +
-                    tr("Map tiles you look at are kept on the phone too. Terrain and airspace are saved with it."), c.tx, 14.sp)
+                    tr("Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it."), c.tx, 14.sp)
                 Pill(tr("Save map for this area"), onSaveMap, Modifier.fillMaxWidth(), strong = true)
                 mapState?.let { Body(it, c.sky, 13.sp) }
                 terrainState?.let { Body(it, c.sky, 13.sp) }
@@ -325,7 +326,10 @@ fun MapScreen(onBack: () -> Unit) {
     LaunchedEffect(goal) {
         val la = goal?.lat ?: here?.latitude ?: return@LaunchedEffect
         val lo = goal?.lon ?: here?.longitude ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { com.paraglidingatlas.garud.data.AirspaceStore.loadNear(context, la, lo) }
+        withContext(Dispatchers.IO) {
+            com.paraglidingatlas.garud.data.AirspaceStore.loadNear(context, la, lo)
+            com.paraglidingatlas.garud.data.CableStore.loadNear(context, la, lo) // Step 6
+        }
     }
     Box(Modifier.fillMaxSize().background(c.bg)) {
         FlightMap(
@@ -381,9 +385,10 @@ private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave:
  */
 fun saveAreaOffline(
     context: Context, lat: Double, lon: Double, name: String,
-    onMap: (String) -> Unit, onTerrain: (String) -> Unit = {}, onAirspace: (String) -> Unit = {}
+    onMap: (String) -> Unit, onTerrain: (String) -> Unit = {}, onAirspace: (String) -> Unit = {}, onCables: (String) -> Unit = {}
 ) {
     saveTerrainFor(context, lat, lon, onTerrain)
+    saveCablesFor(context, lat, lon, onCables) // Step 6
     if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspaceFor(context, lat, lon, name, onAirspace)
     onMap(tr("Starting…"))
     Maps.saveArea(context, lat, lon,

@@ -342,6 +342,10 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
     }
     val hasKey = prefs.openAipKey.isNotBlank() || builtIn || own.isNotEmpty()
     Section(tr("Airspace and terrain")) {
+        // Step 6: cables and power lines.
+        Toggle(tr("Cables and power lines"), if (prefs.cables) tr("Drawn on the map, and \u201cCable ahead\u201d when one is in your way and close below. Saved with the map for an area")
+            else tr("Off"), prefs.cables) { v -> onChange { it.copy(cables = v) } }
+        if (prefs.cables) Note(tr("Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.") + " " + com.paraglidingatlas.garud.data.Cables.CREDIT + ".")
         // Step 8: landing fields in reach.
         Toggle(tr("Landing fields in reach on the map"), if (prefs.landingsOnMap) tr("Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach")
             else tr("Off"), prefs.landingsOnMap) { v -> onChange { it.copy(landingsOnMap = v) } }

@@ -3125,3 +3125,15 @@ Photo	Foto
 {0} were not taken during this flight.	{0} non sono state scattate durante questo volo.
 {0} has no time in it and could not be placed.	{0} non contiene l'ora e non è stata posizionata.
 {0} have no time in them and could not be placed.	{0} non contengono l'ora e non sono state posizionate.
+Power line ahead	Linea elettrica davanti
+Cable ahead	Cavo davanti
+Cable ahead: {0}	Cavo davanti: {0}
+The cable server answered HTTP {0}. Try again later	Il server dei cavi ha risposto HTTP {0}. Riprova più tardi
+The cable server is busy. Try again later	Il server dei cavi è occupato. Riprova più tardi
+Saving cables and power lines…	Salvataggio di cavi e linee elettriche…
+Cables saved: {0} known to OpenStreetMap. Many low cables are on no map.	Cavi salvati: {0} noti a OpenStreetMap. Molti cavi bassi non sono su nessuna mappa.
+Cables not saved: {0}. The last saved copy is kept.	Cavi non salvati: {0}. Resta l’ultima copia salvata.
+Cables and power lines	Cavi e linee elettriche
+Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Disegnati sulla mappa, con «Cavo davanti» quando uno è sulla tua rotta e poco sotto. Salvati con la mappa di una zona
+Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Solo i cavi noti a OpenStreetMap, con altezze stimate dal terreno. Molti cavi bassi non sono su nessuna mappa: continua a guardare.
+Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Anche i riquadri di mappa che guardi restano sul telefono. Terreno, spazio aereo e cavi vengono salvati insieme.
