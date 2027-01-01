@@ -1680,7 +1680,10 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   where the height to spare is under 350 m; a lime edge), the rest is dark, in Garud's own black, lime and orange.
   The picture was worked out from real height tiles (scratch script, not in the repo). It follows idea F of the
   edge research ("the situation in one picture"). Not checked: whether another app already lights the map this
-  way (XCSoar and XCTrack draw a glide-range line). **Waiting for his yes or no on it.**
+  way (XCSoar and XCTrack draw a glide-range line). He found it "too loud": a calmer version was sent (grey veil,
+  fine pale edge, soft amber glow, slim dark cards), then, on his word "gimme some alternatives", three more looks
+  on one sheet: Night, Paper, Height bands. Scripts and how to run them: `docs/design/reach-map/`.
+  **Waiting for his pick of look; nothing is in the app.**
 - **Next (chat 36 or this chat): wait for the owner.** His phone reports (0.1.149 holds everything since 0.1.136),
   his pick on the map, then his pick of work. Open to build without him: the four small boxes left, a page for an
   OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up, tuning A6 against the forecasts
