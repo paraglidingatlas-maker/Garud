@@ -3139,3 +3139,15 @@ Cables and power lines	Kabler og kraftlinjer
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Tegnet på kartet, og «Kabel foran» når en ligger i veien din og rett under deg. Lagres sammen med kartet for et område
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Bare kablene OpenStreetMap kjenner, med høyder anslått fra terrenget. Mange lave kabler står ikke på noe kart: fortsett å se selv.
 Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Kartfliser du ser på lagres også på telefonen. Terreng, luftrom og kabler lagres sammen med kartet.
+Saving the wider map: {0} of {1}	Lagrer det større kartet: {0} av {1}
+Save a wider map: {0} km	Lagre et større kart: {0} km
+The wider map is for cross-country: full detail near, less detail far out. About 600 map tiles, so use Wi-Fi when you can.	Det større kartet er for distanseflyging: alle detaljer nær deg, færre lenger ut. Omtrent 600 kartfliser, så bruk Wi-Fi når du kan.
+Live wind stations on the map	Vindstasjoner direkte på kartet
+An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour	En pil med vind og kast ved hver stasjon i nærheten, fra winds.mobi. Trenger dekning; grå når den er eldre enn en halv time
+Say the nearest wind station	Les opp nærmeste vindstasjon
+In flight, about every ten minutes, when a station within 15 km has a fresh reading	I lufta, omtrent hvert tiende minutt, når en stasjon innen 15 km har en fersk måling
+Rain radar on the map	Regnradar på kartet
+Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot	Hvor det har regnet de siste minuttene, fra RainViewer. Trenger dekning. Grovt: omtrent en kilometer per punkt
+Wind at {0}: calm	Vind ved {0}: stille
+Wind at {0}: {1} from {2}, gusts {3}	Vind ved {0}: {1} fra {2}, kast {3}
+Wind at {0}: {1} from {2}	Vind ved {0}: {1} fra {2}

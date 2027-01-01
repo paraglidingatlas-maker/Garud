@@ -3131,3 +3131,15 @@ Cables and power lines	Câbles et lignes électriques
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Dessinés sur la carte, avec « Câble devant » quand l’un est sur ta route et juste en dessous. Enregistrés avec la carte d’une zone
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Seulement les câbles connus d’OpenStreetMap, avec des hauteurs estimées d’après le terrain. Beaucoup de câbles bas ne figurent sur aucune carte : continue de regarder.
 Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Les tuiles de carte que tu regardes restent aussi sur le téléphone. Le terrain, l’espace aérien et les câbles sont enregistrés avec.
+Saving the wider map: {0} of {1}	Enregistrement de la carte élargie : {0} sur {1}
+Save a wider map: {0} km	Enregistrer une carte plus large : {0} km
+The wider map is for cross-country: full detail near, less detail far out. About 600 map tiles, so use Wi-Fi when you can.	La carte élargie sert au cross : tous les détails près de toi, moins au loin. Environ 600 tuiles, donc utilise le Wi-Fi si possible.
+Live wind stations on the map	Balises de vent en direct sur la carte
+An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour	Une flèche avec le vent et la rafale à chaque balise proche, de winds.mobi. Nécessite du réseau ; grise après une demi-heure
+Say the nearest wind station	Annoncer la balise de vent la plus proche
+In flight, about every ten minutes, when a station within 15 km has a fresh reading	En vol, environ toutes les dix minutes, quand une balise à moins de 15 km a une mesure récente
+Rain radar on the map	Radar de pluie sur la carte
+Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot	Où il a plu ces dernières minutes, de RainViewer. Nécessite du réseau. Grossier : environ un kilomètre par point
+Wind at {0}: calm	Vent à {0} : calme
+Wind at {0}: {1} from {2}, gusts {3}	Vent à {0} : {1} de {2}, rafales {3}
+Wind at {0}: {1} from {2}	Vent à {0} : {1} de {2}

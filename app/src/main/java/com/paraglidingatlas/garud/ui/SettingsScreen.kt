@@ -346,6 +346,13 @@ private fun AirspaceTerrainSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) ->
         Toggle(tr("Cables and power lines"), if (prefs.cables) tr("Drawn on the map, and \u201cCable ahead\u201d when one is in your way and close below. Saved with the map for an area")
             else tr("Off"), prefs.cables) { v -> onChange { it.copy(cables = v) } }
         if (prefs.cables) Note(tr("Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.") + " " + com.paraglidingatlas.garud.data.Cables.CREDIT + ".")
+        // Step 7: the air around you.
+        Toggle(tr("Live wind stations on the map"), if (prefs.windStations) tr("An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour")
+            else tr("Off"), prefs.windStations) { v -> onChange { it.copy(windStations = v) } }
+        if (prefs.windStations) Toggle(tr("Say the nearest wind station"), if (prefs.windStationVoice) tr("In flight, about every ten minutes, when a station within 15 km has a fresh reading")
+            else tr("Off"), prefs.windStationVoice) { v -> onChange { it.copy(windStationVoice = v) } }
+        Toggle(tr("Rain radar on the map"), if (prefs.rainRadar) tr("Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot")
+            else tr("Off"), prefs.rainRadar) { v -> onChange { it.copy(rainRadar = v) } }
         // Step 8: landing fields in reach.
         Toggle(tr("Landing fields in reach on the map"), if (prefs.landingsOnMap) tr("Your saved places and the site guide's landing fields: green with height to spare, amber when tight, grey out of reach")
             else tr("Off"), prefs.landingsOnMap) { v -> onChange { it.copy(landingsOnMap = v) } }

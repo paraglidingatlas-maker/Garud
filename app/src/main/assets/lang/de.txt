@@ -3141,3 +3141,15 @@ Cables and power lines	Kabel und Stromleitungen
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Auf der Karte eingezeichnet, dazu „Kabel voraus“, wenn eines in deinem Weg und knapp unter dir liegt. Wird mit der Karte eines Gebiets gespeichert
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Nur die Kabel, die OpenStreetMap kennt, mit aus dem Gelände geschätzten Höhen. Viele niedrige Kabel stehen auf keiner Karte: schau weiter selbst.
 Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Kartenkacheln, die du ansiehst, bleiben auch auf dem Handy. Gelände, Luftraum und Kabel werden mitgespeichert.
+Saving the wider map: {0} of {1}	Größere Karte wird gespeichert: {0} von {1}
+Save a wider map: {0} km	Größere Karte speichern: {0} km
+The wider map is for cross-country: full detail near, less detail far out. About 600 map tiles, so use Wi-Fi when you can.	Die größere Karte ist für Streckenflüge: in der Nähe alle Details, weiter draußen weniger. Etwa 600 Kartenkacheln, nimm also WLAN, wenn es geht.
+Live wind stations on the map	Live-Windstationen auf der Karte
+An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour	Ein Pfeil mit Wind und Böe an jeder Station in der Nähe, von winds.mobi. Braucht Netz; grau, wenn älter als eine halbe Stunde
+Say the nearest wind station	Nächste Windstation ansagen
+In flight, about every ten minutes, when a station within 15 km has a fresh reading	Im Flug etwa alle zehn Minuten, wenn eine Station im Umkreis von 15 km einen frischen Wert hat
+Rain radar on the map	Regenradar auf der Karte
+Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot	Wo es in den letzten Minuten geregnet hat, von RainViewer. Braucht Netz. Grob: etwa ein Kilometer pro Punkt
+Wind at {0}: calm	Wind bei {0}: windstill
+Wind at {0}: {1} from {2}, gusts {3}	Wind bei {0}: {1} aus {2}, Böen {3}
+Wind at {0}: {1} from {2}	Wind bei {0}: {1} aus {2}

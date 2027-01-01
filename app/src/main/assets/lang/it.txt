@@ -3137,3 +3137,15 @@ Cables and power lines	Cavi e linee elettriche
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Disegnati sulla mappa, con «Cavo davanti» quando uno è sulla tua rotta e poco sotto. Salvati con la mappa di una zona
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Solo i cavi noti a OpenStreetMap, con altezze stimate dal terreno. Molti cavi bassi non sono su nessuna mappa: continua a guardare.
 Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Anche i riquadri di mappa che guardi restano sul telefono. Terreno, spazio aereo e cavi vengono salvati insieme.
+Saving the wider map: {0} of {1}	Salvataggio della mappa più ampia: {0} di {1}
+Save a wider map: {0} km	Salva una mappa più ampia: {0} km
+The wider map is for cross-country: full detail near, less detail far out. About 600 map tiles, so use Wi-Fi when you can.	La mappa più ampia serve per il cross: tutti i dettagli vicino, meno lontano. Circa 600 riquadri, quindi usa il Wi-Fi quando puoi.
+Live wind stations on the map	Stazioni del vento in diretta sulla mappa
+An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour	Una freccia con vento e raffica per ogni stazione vicina, da winds.mobi. Serve segnale; grigia se più vecchia di mezz’ora
+Say the nearest wind station	Annuncia la stazione del vento più vicina
+In flight, about every ten minutes, when a station within 15 km has a fresh reading	In volo, circa ogni dieci minuti, quando una stazione entro 15 km ha una lettura recente
+Rain radar on the map	Radar della pioggia sulla mappa
+Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot	Dove ha piovuto negli ultimi minuti, da RainViewer. Serve segnale. Grossolano: circa un chilometro per punto
+Wind at {0}: calm	Vento a {0}: calmo
+Wind at {0}: {1} from {2}, gusts {3}	Vento a {0}: {1} da {2}, raffiche {3}
+Wind at {0}: {1} from {2}	Vento a {0}: {1} da {2}

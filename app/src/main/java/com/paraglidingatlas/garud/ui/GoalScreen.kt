@@ -143,12 +143,12 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         saveAirspaceFor(context, centre.first, centre.second, goal?.name ?: "here") { airState = it }
     }
 
-    fun saveMap() {
+    fun saveMap(wide: Boolean = false) {
         val centre = goal?.let { it.lat to it.lon } ?: here?.let { it.latitude to it.longitude }
         if (centre == null) { mapState = tr("Set a goal or mark where you are first."); return }
         // The same button saves terrain for height above ground, and airspace when there is a key.
         saveAreaOffline(context, centre.first, centre.second, goal?.name ?: "here",
-            onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it }, onCables = { cableState = it })
+            onMap = { mapState = it }, onTerrain = { terrainState = it }, onAirspace = { airState = it }, onCables = { cableState = it }, wide = wide)
     }
 
     // Weather (I5): a short line for the goal.
@@ -171,7 +171,8 @@ fun GoalScreen(onBack: () -> Unit, onMap: () -> Unit, onTask: () -> Unit = {}) {
         onPick = { Places.setGoal(context, it) },
         onRemove = { Places.remove(context, it) },
         onClear = { Places.setGoal(context, null) },
-        onSaveMap = ::saveMap,
+        onSaveMap = { saveMap() },
+        onSaveWide = { saveMap(wide = true) },
         terrainState = listOfNotNull(terrainState, cableState).joinToString("\n").ifEmpty { null },
         airspaceState = airState,
         airspaceAge = airAge,
@@ -205,6 +206,7 @@ fun GoalContent(
     onRemove: (Place) -> Unit,
     onClear: () -> Unit,
     onSaveMap: () -> Unit,
+    onSaveWide: () -> Unit = {},
     // Airspace and terrain (I2, I3, beta).
     terrainState: String? = null,
     airspaceState: String? = null,
@@ -282,6 +284,8 @@ fun GoalContent(
                 Body(tr("Save the map for {0} km around {1} while you still have signal. ", Maps.AREA_RADIUS_KM.roundToInt(), if (goal != null) tr("the goal") else tr("where you are")) +
                     tr("Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it."), c.tx, 14.sp)
                 Pill(tr("Save map for this area"), onSaveMap, Modifier.fillMaxWidth(), strong = true)
+                Pill(tr("Save a wider map: {0} km", Maps.WIDE_RADIUS_KM), onSaveWide, Modifier.fillMaxWidth())
+                Body(tr("The wider map is for cross-country: full detail near, less detail far out. About 600 map tiles, so use Wi-Fi when you can."), c.mu, 12.sp)
                 mapState?.let { Body(it, c.sky, 13.sp) }
                 terrainState?.let { Body(it, c.sky, 13.sp) }
             }
@@ -385,13 +389,22 @@ private fun AirspaceTile(hasGoal: Boolean, state: String?, age: String?, onSave:
  */
 fun saveAreaOffline(
     context: Context, lat: Double, lon: Double, name: String,
-    onMap: (String) -> Unit, onTerrain: (String) -> Unit = {}, onAirspace: (String) -> Unit = {}, onCables: (String) -> Unit = {}
+    onMap: (String) -> Unit, onTerrain: (String) -> Unit = {}, onAirspace: (String) -> Unit = {}, onCables: (String) -> Unit = {},
+    /** Step 7: after the detailed map, also the wider rings with less detail ([Maps.WIDE_RINGS]). */
+    wide: Boolean = false
 ) {
     saveTerrainFor(context, lat, lon, onTerrain)
     saveCablesFor(context, lat, lon, onCables) // Step 6
     if (com.paraglidingatlas.garud.data.AirspaceStore.hasKey(com.paraglidingatlas.garud.data.Settings.state.value)) saveAirspaceFor(context, lat, lon, name, onAirspace)
     onMap(tr("Starting…"))
+    fun done(failed: Int, km: Int) =
+        onMap(if (failed == 0) tr("Map saved for {0} km around {1}.", km, name) else tr("Saved, but {0} tiles failed. Try again with better signal.", failed))
     Maps.saveArea(context, lat, lon,
         onProgress = { done, total -> onMap(tr("Saving map tiles: {0} of {1}", done, total)) },
-        onDone = { failed -> onMap(if (failed == 0) tr("Map saved for {0} km around {1}.", Maps.AREA_RADIUS_KM.roundToInt(), name) else tr("Saved, but {0} tiles failed. Try again with better signal.", failed)) })
+        onDone = { failed ->
+            if (!wide) done(failed, Maps.AREA_RADIUS_KM.roundToInt())
+            else Maps.saveWide(context, lat, lon,
+                onProgress = { d, t -> onMap(tr("Saving the wider map: {0} of {1}", d, t)) },
+                onDone = { f -> done(failed + f, Maps.WIDE_RADIUS_KM) })
+        })
 }

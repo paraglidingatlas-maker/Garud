@@ -3159,3 +3159,15 @@ Cables and power lines	Cables y líneas eléctricas
 Drawn on the map, and “Cable ahead” when one is in your way and close below. Saved with the map for an area	Dibujados en el mapa, con «Cable delante» cuando uno está en tu camino y justo debajo. Se guardan con el mapa de una zona
 Only the cables OpenStreetMap knows, with heights guessed from the ground. Many low cables are on no map: keep looking.	Solo los cables que conoce OpenStreetMap, con alturas estimadas a partir del terreno. Muchos cables bajos no están en ningún mapa: sigue mirando.
 Map tiles you look at are kept on the phone too. Terrain, airspace and cables are saved with it.	Las teselas de mapa que miras también se quedan en el teléfono. El terreno, el espacio aéreo y los cables se guardan con él.
+Saving the wider map: {0} of {1}	Guardando el mapa ampliado: {0} de {1}
+Save a wider map: {0} km	Guardar un mapa más amplio: {0} km
+The wider map is for cross-country: full detail near, less detail far out. About 600 map tiles, so use Wi-Fi when you can.	El mapa ampliado es para el cross: todo el detalle cerca, menos a lo lejos. Unas 600 teselas, así que usa Wi-Fi cuando puedas.
+Live wind stations on the map	Estaciones de viento en directo en el mapa
+An arrow with the wind and the gust at each station nearby, from winds.mobi. Needs signal; grey when older than half an hour	Una flecha con el viento y la racha en cada estación cercana, de winds.mobi. Necesita cobertura; gris si tiene más de media hora
+Say the nearest wind station	Decir la estación de viento más cercana
+In flight, about every ten minutes, when a station within 15 km has a fresh reading	En vuelo, cada diez minutos más o menos, cuando una estación a menos de 15 km tiene una lectura reciente
+Rain radar on the map	Radar de lluvia en el mapa
+Where it rained in the last minutes, from RainViewer. Needs signal. Coarse: about a kilometre a dot	Dónde ha llovido en los últimos minutos, de RainViewer. Necesita cobertura. Basto: alrededor de un kilómetro por punto
+Wind at {0}: calm	Viento en {0}: calma
+Wind at {0}: {1} from {2}, gusts {3}	Viento en {0}: {1} del {2}, rachas {3}
+Wind at {0}: {1} from {2}	Viento en {0}: {1} del {2}

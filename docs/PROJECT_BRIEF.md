@@ -1244,6 +1244,27 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
     The OpenStreetMap credit is already in the map's credit line. `Prefs.cables` (on; Settings, Airspace and terrain).
   - `Step6Test` (11 tests, with a real Overpass answer for Interlaken in `test/resources`). 979 pass, lint clean.
     **Never seen drawn, never on a phone, never flown.**
+- **Step 7, the air around you, build 0.1.133:**
+  - *Wind stations:* `data/WindStations.kt`: `WindStations.parse` (winds.mobi API 2.3, `stations/?near-lat&near-lon&
+    near-distance&limit&keys=`; speeds are km/h, `last._id` is the reading's Unix time; status "red" is left out),
+    `level` by the gust (25 and 35 km/h), `shown` (up to 3 h old), `toSpeak` (nearest within 15 km, reading under
+    30 min, within 1,200 m of the pilot's height). `WindStationStore`: 50 km, 80 stations, asked again after 5 min or
+    15 km, last answer kept in `files/windstations.json`. Map: `MarksOverlay.drawStations` from zoom 8.5, names from
+    12; every `FlightMap` asks once a minute for its centre while open. In flight `SafetyFeed` asks once a minute
+    (the store decides) and, with `Prefs.windStationVoice`, says "Wind at X: 19 from west, gusts 23" at most every
+    10 min as a routine line (so only with voice on). Not in low-power mode, not in a simulated flight.
+    `Prefs.windStations` on, `windStationVoice` off. No tap on a station, no list on another screen yet.
+  - *Rain radar:* `data/RainRadar.kt`: the index `api.rainviewer.com/public/weather-maps.json`, newest of
+    `radar.past`, tiles `{host}{path}/256/z/x/y/2/1_1.png`, zoom 7 at most (the map stretches it closer in). One
+    osmdroid tile source per picture (`RadarSource`, named by its time), 2/3 see-through, replaced when a newer
+    picture comes (asked every 5 min). `Prefs.rainRadar`, off. No animation, no forecast (RainViewer has none now).
+  - *Credits:* `MarksOverlay.credits`, one small line each bottom left above the map's own: kk7, winds.mobi,
+    RainViewer with the picture's time.
+  - *Wider saved map:* `Maps.saveWide` after the usual 10 km: 30 km to zoom 13 and 60 km to zoom 11
+    (`WIDE_RINGS`), a second button on the Goal screen. Terrain and airspace radius unchanged.
+  - `Step7Test` (8 tests, real winds.mobi and RainViewer answers in `test/resources`). 987 pass, lint clean.
+    **Nothing of step 7 has been seen drawn or been on a phone.** To check first on the phone: that the radar
+    layer and the arrows appear at all, and how the credits sit over the map's credit line.
 - Build tools this chat: as chat 27, with `platforms;android-36`.
 
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,

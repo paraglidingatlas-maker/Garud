@@ -45,6 +45,7 @@ import org.osmdroid.views.overlay.TilesOverlay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import com.paraglidingatlas.garud.l10n.tr
 
 /** Map tiles: OpenTopoMap through osmdroid, kept in the app's own storage. */
@@ -81,6 +82,25 @@ object Maps {
 
     fun tilesInArea(context: Context, lat: Double, lon: Double): Int =
         CacheManager(headless(context)).possibleTilesInArea(area(lat, lon), AREA_MIN_ZOOM, AREA_MAX_ZOOM)
+
+    /**
+     * Step 7: a wider saved map. Beyond the detailed [AREA_RADIUS_KM], two rings with less detail, so a cross-country
+     * flight has a map all the way: each (radius km, closest zoom). About 600 tiles in all, which keeps to
+     * OpenTopoMap's request not to download in bulk.
+     */
+    val WIDE_RINGS = listOf(30.0 to 13, 60.0 to 11)
+    const val WIDE_RADIUS_KM = 60
+
+    /** Downloads the wide rings one after the other. [onProgress] gets (done, total) of the ring in work; [onDone] the tiles that failed. */
+    fun saveWide(context: Context, lat: Double, lon: Double, onProgress: (Int, Int) -> Unit, onDone: (Int) -> Unit) {
+        var failed = 0
+        fun ring(i: Int) {
+            if (i >= WIDE_RINGS.size) { onDone(failed); return }
+            val (km, zoom) = WIDE_RINGS[i]
+            saveBox(context, area(lat, lon, km), zoom, onProgress) { f -> failed += f; ring(i + 1) }
+        }
+        ring(0)
+    }
 
     /** Downloads the tiles around a point. [onProgress] gets (done, total); [onDone] gets the number that failed. */
     fun saveArea(context: Context, lat: Double, lon: Double, onProgress: (Int, Int) -> Unit, onDone: (Int) -> Unit) =
@@ -173,12 +193,58 @@ private val HotspotSource = object : org.osmdroid.tileprovider.tilesource.Online
         org.osmdroid.util.MapTileIndex.getZoom(i), org.osmdroid.util.MapTileIndex.getX(i), org.osmdroid.util.MapTileIndex.getY(i))
 }
 
+/** Step 7: one RainViewer radar picture as a tile source. Its name carries the picture's time, so tiles of an older picture are never shown for a newer one. */
+private class RadarSource(val frame: com.paraglidingatlas.garud.data.RainRadar.Frame) : org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase(
+    "rainviewer-" + frame.timeS, 0, com.paraglidingatlas.garud.data.RainRadar.MAX_ZOOM, 256, ".png", arrayOf(frame.base)) {
+    override fun getTileURLString(i: Long): String = frame.url(
+        org.osmdroid.util.MapTileIndex.getZoom(i), org.osmdroid.util.MapTileIndex.getX(i), org.osmdroid.util.MapTileIndex.getY(i))
+}
+
 private class MarksOverlay : Overlay() {
     var marks = MapMarks()
-    /** Step 11: the hotspot layer is on, so its credit is written in the corner. */
-    var hotspotCredit = false
     /** Step 5: airspaces switched off for today, drawn dashed. */
     var airspaceOff: Set<String> = emptySet()
+    /** Step 7: live wind stations, and the credits of the layers that are on (one line each, bottom left). */
+    var stations: List<com.paraglidingatlas.garud.data.WindStation> = emptyList()
+    var credits: List<String> = emptyList()
+    private val arrow = android.graphics.Path()
+
+    /**
+     * Step 7: each station as an arrow flying with the wind, with "avg/gust" in the pilot's speed unit beside it:
+     * green, amber from a 25 km/h gust, red from 35. A reading older than half an hour is grey. Names from zoom 12.
+     */
+    private fun drawStations(c: android.graphics.Canvas, mv: MapView, d: Float) {
+        val z = mv.zoomLevelDouble
+        if (z < 8.5) return
+        val box = mv.boundingBox
+        val pj = mv.projection
+        val now = System.currentTimeMillis()
+        val u = com.paraglidingatlas.garud.ui.Units(com.paraglidingatlas.garud.data.Settings.state.value)
+        text.textSize = 12 * d; text.textAlign = Paint.Align.LEFT
+        for (s in stations) {
+            if (s.lat < box.latSouth || s.lat > box.latNorth || s.lon < box.lonWest || s.lon > box.lonEast) continue
+            geo.setCoords(s.lat, s.lon); pj.toPixels(geo, pt)
+            val x = pt.x.toFloat(); val y = pt.y.toFloat()
+            val stale = s.ageMin(now) > com.paraglidingatlas.garud.data.WindStations.STALE_MIN
+            val col = if (stale) 0xFF8A8F98.toInt() else when (com.paraglidingatlas.garud.data.WindStations.level(s)) {
+                2 -> 0xFFD92D20.toInt(); 1 -> 0xFFE08600.toInt(); else -> 0xFF0E9F7E.toInt()
+            }
+            // The arrow points where the wind goes: a reading of 270 (from the west) points east.
+            c.save(); c.rotate((s.dirDeg + 180).toFloat(), x, y)
+            arrow.rewind()
+            arrow.moveTo(x, y - 13 * d); arrow.lineTo(x + 7 * d, y + 9 * d); arrow.lineTo(x, y + 4 * d); arrow.lineTo(x - 7 * d, y + 9 * d); arrow.close()
+            line.pathEffect = null; line.color = android.graphics.Color.WHITE; line.strokeWidth = 3 * d; c.drawPath(arrow, line)
+            fill.color = col; c.drawPath(arrow, fill)
+            c.restore()
+            val label = "" + u.speedOf(s.avgMs).roundToInt() + "/" + u.speedOf(s.maxMs).roundToInt() + if (z >= 12.0) "  " + s.name else ""
+            val w = text.measureText(label)
+            fill.color = android.graphics.Color.argb(215, 255, 255, 255)
+            c.drawRoundRect(x + 12 * d, y - 9 * d, x + 20 * d + w, y + 8 * d, 5 * d, 5 * d, fill)
+            text.color = if (stale) 0xFF5B616B.toInt() else Ink.toArgb()
+            c.drawText(label, x + 16 * d, y + 4 * d, text)
+        }
+    }
+
     /** Step 6: cables and power lines of the saved area. */
     var cables: List<com.paraglidingatlas.garud.data.Cable> = emptyList()
     private val cablePath = android.graphics.Path()
@@ -317,15 +383,17 @@ private class MarksOverlay : Overlay() {
         // G1, builder C: where you have flown, under the places.
         marks.flown?.let { drawFlown(c, it, d, ::xy) }
 
-        if (hotspotCredit) {
-            // In screen coordinates: bottom left, small, on a light plate so it reads on any map.
+        if (credits.isNotEmpty()) {
+            // In screen coordinates: bottom left above the map's own credit, small, on a light plate so it reads on any map.
             pj.save(c, false, false)
             text.textSize = 10 * d; text.textAlign = Paint.Align.LEFT
-            val label = com.paraglidingatlas.garud.data.Hotspots.CREDIT
-            val w = text.measureText(label)
-            fill.color = android.graphics.Color.argb(190, 255, 255, 255)
-            c.drawRect(6 * d, mv.height - 22 * d, 14 * d + w, mv.height - 6 * d, fill)
-            text.color = Ink.toArgb(); c.drawText(label, 10 * d, mv.height - 10.5f * d, text)
+            credits.forEachIndexed { i, label ->
+                val w = text.measureText(label)
+                val base = mv.height - (22 + 16 * i) * d
+                fill.color = android.graphics.Color.argb(190, 255, 255, 255)
+                c.drawRect(6 * d, base - 16 * d, 14 * d + w, base, fill)
+                text.color = Ink.toArgb(); c.drawText(label, 10 * d, base - 4.5f * d, text)
+            }
             pj.restore(c, false)
         }
 
@@ -373,6 +441,9 @@ private class MarksOverlay : Overlay() {
                 c.drawText(f.label, x, y + 26 * d, text); text.textAlign = Paint.Align.LEFT
             }
         }
+
+        // Step 7: live wind stations, under the track.
+        if (stations.isNotEmpty()) drawStations(c, mv, d)
 
         // The track flown so far.
         val cut = marks.flownTo
@@ -555,8 +626,31 @@ fun FlightMap(
     val flightCables by com.paraglidingatlas.garud.record.SafetyFeed.cables.collectAsStateWithLifecycle()
     val savedCables by com.paraglidingatlas.garud.data.CableStore.near.collectAsStateWithLifecycle()
     val cables = if (mapPrefs.cables) (flightCables ?: savedCables)?.items.orEmpty() else emptyList()
+    // Step 7: wind stations and the rain radar. Both need signal, so neither is asked for in low-power mode while
+    // recording. Asked about once a minute while a map is open; the stores decide when a new download is due.
+    val radarLayer = remember { arrayOfNulls<TilesOverlay>(1) }
+    val radarFor = remember { longArrayOf(0L) }
+    val windNear by com.paraglidingatlas.garud.data.WindStationStore.near.collectAsStateWithLifecycle()
+    val radarFrame by com.paraglidingatlas.garud.data.RainRadar.frame.collectAsStateWithLifecycle()
+    val stations = remember(windNear, mapPrefs.windStations) {
+        if (mapPrefs.windStations) com.paraglidingatlas.garud.data.WindStations.shown(windNear?.items.orEmpty(), System.currentTimeMillis()) else emptyList()
+    }
+    val mapContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(mapPrefs.windStations, mapPrefs.rainRadar) {
+        if (!mapPrefs.windStations && !mapPrefs.rainRadar) return@LaunchedEffect
+        while (true) {
+            val p = com.paraglidingatlas.garud.data.Settings.state.value
+            val online = !(p.lowPower && com.paraglidingatlas.garud.record.FlightRecorder.state.value.recording)
+            val at = holder[0]?.mapCenter
+            if (online && at != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                if (p.windStations) com.paraglidingatlas.garud.data.WindStationStore.refresh(mapContext, at.latitude, at.longitude)
+                if (p.rainRadar) com.paraglidingatlas.garud.data.RainRadar.refresh(mapContext)
+            }
+            kotlinx.coroutines.delay(if (at == null) 1_000 else 60_000)
+        }
+    }
     val lastRecentre = remember { intArrayOf(-1) }
-    DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
+    DisposableEffect(Unit) { onDispose { hotLayer[0]?.onDetach(holder[0]); radarLayer[0]?.onDetach(holder[0]); holder[0]?.onDetach() } }
     Box(modifier) {
         AndroidView(
             factory = { ctx ->
@@ -603,7 +697,30 @@ fun FlightMap(
                 } catch (_: Exception) { hotLayer[0] = null }
                 if (!hotspots && hotLayer[0] != null) { mv.overlays.remove(hotLayer[0]); hotLayer[0]?.onDetach(mv); hotLayer[0] = null }
                 hotLayer[0]?.setUseDataConnection(online)
-                overlay.hotspotCredit = hotLayer[0] != null
+                // Step 7: the rain radar, over the hotspots, under the marks. A newer picture replaces the layer.
+                val frame = if (mapPrefs.rainRadar) radarFrame else null
+                if (radarLayer[0] != null && (frame == null || frame.timeS != radarFor[0])) {
+                    mv.overlays.remove(radarLayer[0]); radarLayer[0]?.onDetach(mv); radarLayer[0] = null
+                }
+                if (frame != null && radarLayer[0] == null) try {
+                    val provider = org.osmdroid.tileprovider.MapTileProviderBasic(mv.context.applicationContext, RadarSource(frame))
+                    provider.tileRequestCompleteHandlers.add(mv.tileRequestCompleteHandler)
+                    radarLayer[0] = TilesOverlay(provider, mv.context).apply {
+                        loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+                        loadingLineColor = android.graphics.Color.TRANSPARENT
+                        setColorFilter(android.graphics.PorterDuffColorFilter(android.graphics.Color.argb(170, 255, 255, 255), android.graphics.PorterDuff.Mode.DST_IN))
+                    }
+                    radarFor[0] = frame.timeS
+                    mv.overlays.add(if (hotLayer[0] != null) 1 else 0, radarLayer[0])
+                } catch (_: Exception) { radarLayer[0] = null }
+                radarLayer[0]?.setUseDataConnection(online)
+                overlay.stations = stations
+                overlay.credits = buildList {
+                    if (hotLayer[0] != null) add(com.paraglidingatlas.garud.data.Hotspots.CREDIT)
+                    if (stations.isNotEmpty()) add(com.paraglidingatlas.garud.data.WindStations.CREDIT)
+                    if (radarLayer[0] != null && frame != null) add(com.paraglidingatlas.garud.data.RainRadar.CREDIT + " · " +
+                        java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).format(java.util.Date(frame.timeS * 1000)))
+                }
                 overlay.marks = marks
                 overlay.airspaceOff = airOff
                 overlay.cables = cables

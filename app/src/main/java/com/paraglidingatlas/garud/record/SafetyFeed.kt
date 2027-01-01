@@ -60,6 +60,17 @@ object SafetyFeed {
     data class Live(val aglM: Double? = null, val goalProfile: List<Double?>? = null, val corrected: Boolean = true)
 
     const val BANNER_MS = 10_000L
+    /** Step 7: a wind station is read out no more often than this. */
+    const val WIND_SAY_MS = 10 * 60_000L
+
+    /** Step 7: "Wind at Niesen: 19 from west, gusts 23", in the pilot's speed unit. */
+    fun stationWords(u: com.paraglidingatlas.garud.ui.Units, s: com.paraglidingatlas.garud.data.WindStation): String {
+        val avg = Math.round(u.speedOf(s.avgMs)).toInt(); val max = Math.round(u.speedOf(s.maxMs)).toInt()
+        val from = Announcer.compassWord(s.dirDeg)
+        return if (max < 1) tr("Wind at {0}: calm", s.name)
+        else if (max - avg >= 3) tr("Wind at {0}: {1} from {2}, gusts {3}", s.name, avg, from, max)
+        else tr("Wind at {0}: {1} from {2}", s.name, avg, from)
+    }
     val LEFT_AREA_TEXT: String get() = tr("Outside saved airspace area")
     private const val PROFILE_POINTS = 40
 
@@ -141,6 +152,9 @@ object SafetyFeed {
         var toldAge = false
         var fixes = 0
         val geoid = HashMap<Long, Double?>()
+        // Step 7
+        var windSaidMs = 0L
+        var windAskedMs = 0L
         // Step 6
         val cableWarner = com.paraglidingatlas.garud.data.CableWarner()
         var cablesAt: DoubleArray? = null
@@ -237,6 +251,25 @@ object SafetyFeed {
                     }
                 }
             } else if (_cables.value != null) _cables.value = null
+
+            // Step 7: live wind stations. Asked for about every five minutes with signal (not in low-power mode, not in
+            // a simulated flight); the nearest fresh one is read out at most every ten minutes when the pilot wants it.
+            if (p.windStations && !p.lowPower && !s.demo) {
+                val now = System.currentTimeMillis()
+                if (now - windAskedMs > 60_000) {
+                    windAskedMs = now
+                    val la = s.lat; val lo = s.lon
+                    scope.launch(Dispatchers.IO) { try { com.paraglidingatlas.garud.data.WindStationStore.refresh(ctx, la, lo) } catch (_: Exception) {} }
+                }
+                if (p.windStationVoice && flying && now - windSaidMs > WIND_SAY_MS) {
+                    val st = com.paraglidingatlas.garud.data.WindStations.toSpeak(
+                        com.paraglidingatlas.garud.data.WindStationStore.near.value?.items.orEmpty(), s.lat, s.lon, msl, now)
+                    if (st != null) {
+                        windSaidMs = now
+                        Speech.say(stationWords(com.paraglidingatlas.garud.ui.Units(p), st), SpeechPriority.ROUTINE, "wind.station")
+                    }
+                }
+            }
 
             // The ground along the line to the goal, for the Glide page, every few fixes.
             val profile = if (goal == null) null else if (fixes % 5 == 1 || _live.value.goalProfile == null)
