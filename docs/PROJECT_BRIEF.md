@@ -2009,7 +2009,7 @@ said "do all parts of both points and send me screenshots". Built in one go:
 ### Chat 38 (1 Jan 2027): step 25, the overdue alert "Back by"; the owner's three map looks
 
 - **0.1.158 sent** to the owner as a file at the start (Emergency page, second round).
-- **Step 25 built.** Server: `backend/supabase/schema.sql`, last section (tables `due_back`, `due_mail`; `set_due`,
+- **Step 25 built, build 0.1.159, sent to the owner as a file.** Server: `backend/supabase/schema.sql`, last section (tables `due_back`, `due_mail`; `set_due`,
   `check_in`, `_garud_due_tick` every minute by pg_cron; e-mail through Resend with `pg_net`, key and sender read from
   Supabase Vault: `garud_mail_key`, `garud_mail_from`; wording in six languages in `_garud_due_words`). Live as
   migrations `garud_due_back_tables`, `_words`, `_functions`; pg_net switched on. The live functions are byte-equal
