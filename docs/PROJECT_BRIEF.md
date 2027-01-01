@@ -1673,6 +1673,14 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   high-contrast map on the device from data kept on it (XCTrack: mapsforge files through VTM; SeeYou: terrain,
   outdoor and light looks); detail and satellite are for the ground. Advice given: two looks, flight and ground,
   drawn through mapsforge on the present osmdroid map; "drawn finer" as a stopgap.
+  He then asked how Apple would do it (a sketch was sent: pale 3D map, glass cards) and said it is "missing the
+  edge", "just another brick in the wall", SeeYou's stands out, and that this is getting frustrating. **Do not send
+  him more option lists or research rounds on this.** Answer given, one idea with one picture: **the reach map**:
+  the map lights only the ground he can reach now (glide 8, wind, ridges in the way, 100 m to spare; orange band
+  where the height to spare is under 350 m; a lime edge), the rest is dark, in Garud's own black, lime and orange.
+  The picture was worked out from real height tiles (scratch script, not in the repo). It follows idea F of the
+  edge research ("the situation in one picture"). Not checked: whether another app already lights the map this
+  way (XCSoar and XCTrack draw a glide-range line). **Waiting for his yes or no on it.**
 - **Next (chat 36 or this chat): wait for the owner.** His phone reports (0.1.149 holds everything since 0.1.136),
   his pick on the map, then his pick of work. Open to build without him: the four small boxes left, a page for an
   OpenStreetMap site, Compose UI tests on the virtual phone, release build set-up, tuning A6 against the forecasts
