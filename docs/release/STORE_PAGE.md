@@ -72,7 +72,7 @@ nothing is. All sending is encrypted in transit. Users can ask for deletion (in 
 | Health info: sleep, variability, resting pulse (Health Connect) | **Today yes, inside readiness checks, with an account and "settings" on. See the note in the privacy draft: decide first** | Yes | App functionality |
 | Fitness info (flights as an activity) | Yes, only with an account | Yes | App functionality |
 | Voice or sound recordings (voice notes) | Yes, only with an account | Yes | App functionality |
-| Photos | No (they stay on the phone) | | |
+| Photos and videos | No (they stay on the phone, also those found by themselves, step 22) | | |
 | Crash logs, diagnostics | Yes, only when the pilot agrees to send | Yes | Analytics (app stability) |
 | Other user-generated content (notes, ratings, feedback) | Yes, with an account or when feedback is sent | Yes | App functionality |
 | Device or other IDs | A random install number with a report; no advertising ID | Yes | Analytics (app stability) |
@@ -82,6 +82,13 @@ No data is used for advertising. No data is sold.
 
 ## Other declarations Play will ask for
 
+- **Photo and video permissions declaration (step 22, looked up 1 Jan 2027):** Play lets an app ask for
+  `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` only when a system picker "is not sufficient" for a core function, and
+  wants a declaration in Play Console saying why. Garud's reason: "A flight's photos and videos are found by the
+  time they were taken, without the pilot picking them one by one; a picker cannot search by time. The pilot
+  switches it on himself; the photo picker stays as the other way." Gallery apps are Play's own example, so this
+  may be refused. If it is: remove the four media lines from the manifest; the tile then offers the picker only
+  (the code handles "no access" already).
 - **Health apps declaration:** Garud reads Health Connect (sleep, heart rate variability, resting heart rate) and
   heart rate from a Bluetooth strap. Category: fitness and wellness, "activity and fitness" and "stress management,
   relaxation, mental acuity". Not a medical device; the store text makes no medical claim. Health Connect access

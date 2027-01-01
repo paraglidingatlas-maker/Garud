@@ -3664,3 +3664,26 @@ Your Atlas passport
 Your flight from an Atlas site is stamped in your passport.
 Your ground log
 Ground handling, reserve practice and gear checks count too. Log them here.
+
+{0} photo from this flight found in your gallery.
+{0} photos from this flight found in your gallery.
+{0} video from this flight found in your gallery.
+{0} videos from this flight found in your gallery.
+Without access to the gallery Garud cannot find them itself. "Add photos" still works.
+Photos and videos
+Garud can find the photos and videos you shot during this flight, also with the phone's own camera, and place each on the track.
+No photos or videos from this flight in your gallery yet. When there are, they appear here by themselves.
+Garud sees only the photos you chose. To have all of a flight found, allow all photos and videos for Garud in the phone's settings.
+Find them by themselves
+Asks for access to your gallery. Garud reads only the time each was taken; nothing leaves the phone.
+No app on this phone could play the video.
+The video stays in your gallery; the flight keeps a link to it.
+Video
+Garud is an aid. It does not replace your training, your own eyes or your judgement.
+The map, airspace, terrain, cables, landing fields, forecasts, other aircraft and advice come from sources that nobody at Garud has checked on the ground. They can be wrong, out of date or missing. A phone can also fail, freeze or lose its position in the air.
+Check airspace and weather from official sources before you fly. If what Garud shows does not match what you see, trust what you see.
+You fly at your own risk and carry the full responsibility for every decision, on the ground and in the air. Fly safe.
+Before you fly with Garud
+I understand
+Safety notice
+Read the safety notice

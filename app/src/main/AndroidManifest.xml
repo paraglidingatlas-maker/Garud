@@ -17,6 +17,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Wave 4, I4-task: reading a task QR code; asked only when the pilot taps "Scan QR". -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Step 22: photos and videos taken during a flight join it by themselves. Asked only when the pilot taps
+         "Find them by themselves" in the debrief; without it the photo picker still works. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- Wave 6, 6.7: Health Connect, read only: sleep, overnight variability and resting pulse for readiness. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />

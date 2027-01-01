@@ -3551,3 +3551,25 @@ Climbs of about {0}, wind higher up {1}.	Steigen von etwa {0}, Wind weiter oben 
 Your pace across country on such a day: about {0}.	Dein Streckentempo an so einem Tag: etwa {0}.
 Tap to see how this was worked out.	Tippe, um zu sehen, wie das berechnet wurde.
 A rough guide from the forecast with the wind behind you. It knows nothing of airspace, terrain or the way back. Not an aim: your limits decide.	Eine grobe Orientierung aus der Vorhersage, mit Rückenwind gerechnet. Sie weiß nichts von Lufträumen, Gelände oder dem Rückweg. Kein Ziel: deine Limits entscheiden.
+{0} photo from this flight found in your gallery.	{0} Foto von diesem Flug in deiner Galerie gefunden.
+{0} photos from this flight found in your gallery.	{0} Fotos von diesem Flug in deiner Galerie gefunden.
+{0} video from this flight found in your gallery.	{0} Video von diesem Flug in deiner Galerie gefunden.
+{0} videos from this flight found in your gallery.	{0} Videos von diesem Flug in deiner Galerie gefunden.
+Without access to the gallery Garud cannot find them itself. "Add photos" still works.	Ohne Zugriff auf die Galerie kann Garud sie nicht selbst finden. „Fotos hinzufügen“ geht weiterhin.
+Photos and videos	Fotos und Videos
+Garud can find the photos and videos you shot during this flight, also with the phone's own camera, and place each on the track.	Garud kann die Fotos und Videos finden, die du auf diesem Flug gemacht hast, auch mit der Kamera des Handys, und jedes auf die Spur setzen.
+No photos or videos from this flight in your gallery yet. When there are, they appear here by themselves.	Noch keine Fotos oder Videos von diesem Flug in deiner Galerie. Sobald es welche gibt, erscheinen sie hier von selbst.
+Garud sees only the photos you chose. To have all of a flight found, allow all photos and videos for Garud in the phone's settings.	Garud sieht nur die Fotos, die du ausgewählt hast. Damit alles von einem Flug gefunden wird, erlaube Garud in den Einstellungen des Handys alle Fotos und Videos.
+Find them by themselves	Von selbst finden lassen
+Asks for access to your gallery. Garud reads only the time each was taken; nothing leaves the phone.	Fragt nach Zugriff auf deine Galerie. Garud liest nur, wann jedes aufgenommen wurde; nichts verlässt das Handy.
+No app on this phone could play the video.	Keine App auf diesem Handy konnte das Video abspielen.
+The video stays in your gallery; the flight keeps a link to it.	Das Video bleibt in deiner Galerie; der Flug behält einen Verweis darauf.
+Video	Video
+Garud is an aid. It does not replace your training, your own eyes or your judgement.	Garud ist eine Hilfe. Es ersetzt nicht deine Ausbildung, deine eigenen Augen oder dein Urteil.
+The map, airspace, terrain, cables, landing fields, forecasts, other aircraft and advice come from sources that nobody at Garud has checked on the ground. They can be wrong, out of date or missing. A phone can also fail, freeze or lose its position in the air.	Karte, Luftraum, Gelände, Kabel, Landeplätze, Vorhersagen, andere Luftfahrzeuge und Ratschläge stammen aus Quellen, die bei Garud niemand vor Ort geprüft hat. Sie können falsch, veraltet oder lückenhaft sein. Ein Handy kann in der Luft auch ausfallen, einfrieren oder seine Position verlieren.
+Check airspace and weather from official sources before you fly. If what Garud shows does not match what you see, trust what you see.	Prüf Luftraum und Wetter vor dem Flug in den offiziellen Quellen. Wenn das, was Garud zeigt, nicht zu dem passt, was du siehst, vertrau dem, was du siehst.
+You fly at your own risk and carry the full responsibility for every decision, on the ground and in the air. Fly safe.	Du fliegst auf eigenes Risiko und trägst die volle Verantwortung für jede Entscheidung, am Boden und in der Luft. Flieg sicher.
+Before you fly with Garud	Bevor du mit Garud fliegst
+I understand	Ich verstehe
+Safety notice	Sicherheitshinweis
+Read the safety notice	Sicherheitshinweis lesen

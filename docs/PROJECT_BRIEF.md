@@ -1708,6 +1708,57 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   in the box. Open-Meteo's daily limit is used up from the box most days: its past-weather calls stay untested.
   **Chat 36 is at the chain limit (depth 8 of 8): chat 37 must be started by the owner.**
 
+**Chat 36, 1 Jan 2027 (started by chat 35; at the chain limit, so chat 37 is started by the owner).**
+- **Step 22, photos and videos join the flight by themselves, build 0.1.154.**
+  - **Google Play's rule, looked up 1 Jan 2027** (support.google.com/googleplay/android-developer, answers 14115180
+    and 9888170): apps may ask for `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` only when system pickers "are not
+    sufficient" for core functionality; gallery apps are the example given; others must use a picker and remove the
+    permissions; a Play Console declaration is needed; in force for all apps since 28 May 2025. **Choice made:** ask
+    for the access (a picker cannot find "everything from this flight" by time), only when the pilot taps a button,
+    with the picker kept as the other way; declare it (draft reason in `docs/release/STORE_PAGE.md`). **Play may
+    refuse.** Then: take the four media lines out of the manifest; the tile falls back to the picker by itself.
+    On the owner's test builds (installed as a file) it works either way.
+  - `data/FlightMedia.kt`. `MediaMatch` (pure): `time` (the camera's time; without one only the DCIM folder counts,
+    by the file's time, so a picture that arrived in a chat is not taken for one shot in the air; screenshots and
+    screen recordings never), `during` (10 min before the first fix to 10 min after the last; a video may be filed
+    under its end, so up to its own length later, at most an hour), `spread` (too many: evenly over the flight),
+    the index as JSON. `FlightMedia`: `access` (ALL / SOME / NONE; SOME is Android 14's "selected photos only"),
+    `gallery` (one MediaStore query each for images and videos), `sync` (what is new is added: photos through the
+    step-10 path `FlightPhotos.add`, now with the gallery's time as a hint when the camera wrote no offset; videos
+    as links), `removeVideo`, `thumb`. Index: `<flight>/photos/media.json` with `seen` (every gallery link already
+    handled, so nothing is added twice and what was removed stays removed) and `videos` (link, time, length).
+    With full access a video whose link no longer opens is dropped. Limits: 40 photos (as before), 30 videos.
+  - **Links, not copies, for videos; small copies for photos** (as step 10: they then also feed the share card,
+    the flight picture and the stickers). Nothing goes to the backup zip, the cloud copy or the web page.
+    **Still to decide with him:** whether photos should ever go to the cloud copy or the web flight page.
+  - `ui/PhotosUi.kt`: the tile is "Photos and videos"; "Find them by themselves" asks for the access; with it the
+    search runs each time a debrief opens (also for old and demo flights: his own photos of those days join them);
+    videos show a play mark, a tap opens "Play" (the phone's player), "Remove", "Close"; dots on the debrief map
+    for both. With "selected photos only" a line says so.
+  - Tests: `Step22Test` (5, pure). **`MediaTest` on the virtual phone** (`app/src/androidTest`, run by
+    `.github/workflows/phone.yml`): a photo and a video put into the gallery are found once, not doubled, stay
+    removed; a photo with a 2025 time in it joins only the flight of that day; a deleted video leaves the flight.
+    1,096 unit tests pass, lint has no errors. 14 new texts in the five languages.
+    **Not seen as a picture (the tile hides itself in preview tools) and not on his phone.** Not known: under
+    which time Samsung's camera files a video (start or end); the code accepts both.
+- **Step 23, safety notice, same build. Owner sent Suunto's "Maps and navigation" notice: "Something similar might
+  be meaningful for us as well".** `ui/SafetyNotice.kt`: "Before you fly with Garud", four paragraphs (an aid, not a
+  replacement for training and judgement; map, airspace, terrain, cables, landing fields, forecasts, traffic and
+  advice are unchecked and can be wrong or missing, a phone can fail; check official sources, trust your eyes; own
+  risk and full responsibility), button "I understand". Shown once on Home after the welcome cards (flag
+  `safety_notice_seen` in the `garud` preferences, with `SafetyNotice.VERSION` to show it again after a change of
+  substance); "Safety notice" in Settings under Language to read it again. Eight texts in the five languages.
+  **The wording is mine, not read by a lawyer.** The privacy and store drafts were brought up to date for step 22.
+- **Owner checklist for 0.1.154:** (1) on opening, "Before you fly with Garud" appears once: read, "I understand";
+  (2) open a real flight (or a demo flight of a day he took photos), scroll to "Photos and videos", tap "Find them
+  by themselves", allow all; photos and videos of that flight appear; (3) tap a video, "Play"; (4) remove one, leave
+  and come back: it stays away; (5) next flight: take a photo and a short video with the phone's camera in the air,
+  land, open the debrief: they are there.
+- **Next (chat 37, started by the owner):** his phone reports on 0.1.149 and 0.1.154, then step 21, the reach map
+  ("Height bands"), starting with one test build of a drawn map on the in-flight page. Build tools as before (this
+  chat: cmdline-tools 11076708 into `/opt/android`, `platforms;android-36`, `build-tools;36.0.0`, the mirror init
+  script; about five minutes).
+
 - **Waiting for his three answers:** (1) freeze features until the first real flights, (2) buy a chest strap,
   (3) Play account: ENK organisation if it has a D-U-N-S number, else personal; closed test either way.
 - **Next, on his word:** give him the ten-point ground checklist for 0.1.113 and fix what he reports. Offered to do

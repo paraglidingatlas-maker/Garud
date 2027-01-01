@@ -112,6 +112,10 @@ fun HomeScreen(
         if (!com.paraglidingatlas.garud.data.Settings.state.value.welcomeDone && WelcomeOnce.take()) onWelcome()
     }
 
+    // The safety notice, once, after the welcome cards (ui/SafetyNotice.kt).
+    var safetySeen by remember { mutableStateOf(SafetyNotice.seen(context)) }
+    if (set.welcomeDone && !safetySeen) SafetyNoticeDialog(mustAnswer = true) { SafetyNotice.markSeen(context); safetySeen = true }
+
     fun startFlight() {
         val lm = context.getSystemService(LocationManager::class.java)
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {

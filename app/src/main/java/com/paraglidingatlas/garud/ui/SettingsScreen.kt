@@ -201,6 +201,12 @@ fun SettingsContent(
         }
 
         LanguageSection() // Wave 8, 8.6
+        // The safety notice, to read again (ui/SafetyNotice.kt).
+        var safety by remember { mutableStateOf(false) }
+        Section(tr("Safety notice")) {
+            WidePill(tr("Read the safety notice"), { safety = true })
+        }
+        if (safety) SafetyNoticeDialog(mustAnswer = false) { safety = false }
 
         Section(tr("Units")) {
             Choice(tr("Height"), AltUnit.entries.map { it.label }, prefs.alt.ordinal) { i -> onChange { it.copy(alt = AltUnit.entries[i]) } }

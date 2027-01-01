@@ -94,7 +94,10 @@ by GitHub Pages. Both act on my instructions and do not use the data for their o
 - **Camera**, only when you scan a task QR code.
 - **Notifications**, for the recording notice and alarms.
 - **Health Connect** (sleep, heart rate variability, resting heart rate), only if you connect it.
-- Photos are chosen through the phone's own picker. Garud sees only the photos you pick.
+- **Photos and videos**, only if you tap "Find them by themselves" on a flight. Garud then looks in your gallery for
+  photos and videos taken during a flight (it reads when each was taken) and shows them with that flight. A photo
+  is copied, smaller, into the flight on your phone; a video stays where it is. None of it leaves the phone.
+  Without this, photos are chosen through the phone's own picker and Garud sees only the ones you pick.
 
 ### Your rights
 

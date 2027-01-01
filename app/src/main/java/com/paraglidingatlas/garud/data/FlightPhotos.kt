@@ -89,18 +89,20 @@ object FlightPhotos {
     }
 
     /**
-     * Copies the picked pictures that were taken during the flight into its folder. Slow (reads and shrinks each
+     * Copies the picked (or, step 22, found) pictures that were taken during the flight into its folder. Slow (reads and shrinks each
      * picture): never on the main thread.
      */
-    fun add(context: Context, flightDir: File, uris: List<Uri>, samples: List<Sample>): Added {
+    fun add(context: Context, flightDir: File, uris: List<Uri>, samples: List<Sample>, hints: Map<Uri, Long> = emptyMap()): Added {
         val have = list(flightDir).toMutableList()
         var added = 0; var outside = 0; var noTime = 0; var full = false
         for (uri in uris) {
             if (have.size >= MAX) { full = true; break }
             val exif = try { context.contentResolver.openInputStream(uri)?.use { android.media.ExifInterface(it) } } catch (_: Exception) { null }
-            val t = PhotoTime.parse(
-                exif?.getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif?.getAttribute(android.media.ExifInterface.TAG_DATETIME),
-                exif?.getAttribute("OffsetTimeOriginal") ?: exif?.getAttribute("OffsetTime"), TimeZone.getDefault())
+            val stamp = exif?.getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif?.getAttribute(android.media.ExifInterface.TAG_DATETIME)
+            val offset = exif?.getAttribute("OffsetTimeOriginal") ?: exif?.getAttribute("OffsetTime")
+            // Step 22: the gallery's own time for the picture ([hints]) stands in when the camera wrote no offset.
+            val t = (if (offset != null) PhotoTime.parse(stamp, offset, TimeZone.getDefault()) else null)
+                ?: hints[uri] ?: PhotoTime.parse(stamp, null, TimeZone.getDefault())
             if (t == null) { noTime++; continue }
             if (PhotoPlace.at(samples, t) == null) { outside++; continue }
             if (have.any { it.tMs == t }) continue // the same picture picked again

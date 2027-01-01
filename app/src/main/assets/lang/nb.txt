@@ -3549,3 +3549,25 @@ Climbs of about {0}, wind higher up {1}.	Stig på omtrent {0}, vind høyere oppe
 Your pace across country on such a day: about {0}.	Tempoet ditt på distanse en slik dag: omtrent {0}.
 Tap to see how this was worked out.	Trykk for å se hvordan dette ble regnet ut.
 A rough guide from the forecast with the wind behind you. It knows nothing of airspace, terrain or the way back. Not an aim: your limits decide.	En grov rettesnor fra varselet, med vinden i ryggen. Den vet ingenting om luftrom, terreng eller veien tilbake. Ikke et mål: grensene dine bestemmer.
+{0} photo from this flight found in your gallery.	{0} bilde fra denne turen funnet i galleriet ditt.
+{0} photos from this flight found in your gallery.	{0} bilder fra denne turen funnet i galleriet ditt.
+{0} video from this flight found in your gallery.	{0} video fra denne turen funnet i galleriet ditt.
+{0} videos from this flight found in your gallery.	{0} videoer fra denne turen funnet i galleriet ditt.
+Without access to the gallery Garud cannot find them itself. "Add photos" still works.	Uten tilgang til galleriet kan ikke Garud finne dem selv. «Legg til bilder» virker fortsatt.
+Photos and videos	Bilder og videoer
+Garud can find the photos and videos you shot during this flight, also with the phone's own camera, and place each on the track.	Garud kan finne bildene og videoene du tok på denne turen, også med telefonens eget kamera, og sette hver av dem på sporet.
+No photos or videos from this flight in your gallery yet. When there are, they appear here by themselves.	Ingen bilder eller videoer fra denne turen i galleriet ditt ennå. Når det kommer noen, dukker de opp her av seg selv.
+Garud sees only the photos you chose. To have all of a flight found, allow all photos and videos for Garud in the phone's settings.	Garud ser bare bildene du valgte. For at alt fra en tur skal bli funnet, gi Garud tilgang til alle bilder og videoer i telefonens innstillinger.
+Find them by themselves	Finn dem av seg selv
+Asks for access to your gallery. Garud reads only the time each was taken; nothing leaves the phone.	Ber om tilgang til galleriet ditt. Garud leser bare når hvert ble tatt; ingenting forlater telefonen.
+No app on this phone could play the video.	Ingen app på denne telefonen kunne spille av videoen.
+The video stays in your gallery; the flight keeps a link to it.	Videoen blir i galleriet ditt; turen beholder en lenke til den.
+Video	Video
+Garud is an aid. It does not replace your training, your own eyes or your judgement.	Garud er et hjelpemiddel. Det erstatter ikke opplæringen din, dine egne øyne eller din egen vurdering.
+The map, airspace, terrain, cables, landing fields, forecasts, other aircraft and advice come from sources that nobody at Garud has checked on the ground. They can be wrong, out of date or missing. A phone can also fail, freeze or lose its position in the air.	Kartet, luftrommet, terrenget, kablene, landingsplassene, varslene, andre luftfartøy og rådene kommer fra kilder som ingen i Garud har sjekket på stedet. De kan være feil, utdaterte eller mangle. En telefon kan også svikte, fryse eller miste posisjonen i lufta.
+Check airspace and weather from official sources before you fly. If what Garud shows does not match what you see, trust what you see.	Sjekk luftrom og vær fra offisielle kilder før du flyr. Hvis det Garud viser ikke stemmer med det du ser, stol på det du ser.
+You fly at your own risk and carry the full responsibility for every decision, on the ground and in the air. Fly safe.	Du flyr på egen risiko og har hele ansvaret for hver avgjørelse, på bakken og i lufta. Fly trygt.
+Before you fly with Garud	Før du flyr med Garud
+I understand	Jeg forstår
+Safety notice	Sikkerhetsmerknad
+Read the safety notice	Les sikkerhetsmerknaden
