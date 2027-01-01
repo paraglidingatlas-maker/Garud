@@ -89,6 +89,8 @@ and paramotors, a social feed, voice chat, SafeSky as a direct link (not decided
 - Everything stays free for now (31 December 2026).
 - FLARM and FANET traffic from a carried device, and OGN, are in (1 January 2027, reversing 31 December). A phone cannot transmit either radio: the device does. SafeSky as a direct link is not decided.
 - Speedflying and paramotor are out.
+- Desirability first: real flights are not the gate for new work (1 January 2027). A study of the top sports and paragliding apps decides what comes in next.
+- Replies to the owner: a few short lines.
 - One chat at a time, medium effort, no multi-agent runs unless the owner asks.
 - Builds are sent as a file in the chat.
 - Garud replaces XCTrack; it does not serve it. No pulse or other Garud data shown inside XCTrack (1 January 2027).
@@ -121,3 +123,4 @@ and paramotors, a social feed, voice chat, SafeSky as a direct link (not decided
 | 1 Jan 2027 | 31 | Owner asked what racing pilots miss and said yes to building it. Step 14, racing, added and built (0.1.140). He also asked how FLARM, FANET, OGN and SafeSky could be switched on; answers given, nothing built, the decision to leave them out stands until he says go |
 | 1 Jan 2027 | 31 | Owner: "Go FLARM and OGN". The 31 December decision is reversed for FLARM / FANET traffic from a carried device and for OGN; SafeSky not decided. Chat 32 starts it; a step 15 will be added there |
 | 1 Jan 2027 | 32 | Step 15 added, "Seen by others, and seeing them". Traffic from a carried FLARM or FANET device built (0.1.142). Checked: PureTrack forwards to OGN on the pilot's own switch, and SafeSky reads OGN, so no feed of Garud's own to OGN is built for now. Owner step I added (the PureTrack key). FLARM and FANET taken out of "Left out on purpose" |
+| 1 Jan 2027 | 32 | Owner: the aim now is desirability, not waiting on real flights. He asked for a study of the top sports and paragliding apps, to bring their best features in. Chat 33 runs it; steps will follow from his pick |

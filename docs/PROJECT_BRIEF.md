@@ -1443,6 +1443,21 @@ So steps 6, 7 and 12 are open to build, no emails needed; show each source's cre
   Open to build without him as before (four small boxes, a page for an OpenStreetMap site, tap a wind station,
   Compose UI tests on the virtual phone, release build set-up), plus: read `#FNF`, an alert-zone notice.
 
+- **Owner, after 0.1.142 (1 Jan 2027, afternoon):** he asked how Garud stands against the sports industry and against
+  paragliding apps. Told him: upper tier on paper in paragliding, unranked in practice, far behind sports apps in
+  how they work (reliability, one clear score, data from their own users, a calm first week, the after-activity
+  summary). **His decisions:** (1) "The point is not to get hung up on real flights. The point is to make something
+  worth desiring": do not make real flights the gate for the next work; (2) **yes to a study of the top apps**, so
+  their good features can be brought in; (3) the "flight form" score is not decided: he asked what it means
+  (answer given: one number before flying, from sleep, pulse and recent flying, like Whoop's readiness; it is not
+  a measure of Garud against the market). (4) **He finds the answers far too long: reply in a few short lines.**
+- **Next (chat 33): the study, without waiting for him.** From current sources, not memory: the five or six leading
+  sports apps (Strava, Garmin Connect, Whoop, Oura, Komoot, and one of Zwift / TrainingPeaks / Apple Fitness) and
+  the top paragliding apps (XCTrack, SeeYou Navigator, Flyskyhy, Gaggle, XContest, Burnair, and the soaring
+  forecasts). For each: what makes it desirable (look, technology, algorithms, where its data comes from). Result:
+  a ranked list of what Garud should adopt, each with what the pilot gets and a rough size, in
+  `docs/research/top-apps/`, and a short page for him with pictures where they help. One chat; research agents
+  are fine for the reading. Then his pick, then build. Keep the reply to him short.
 - **Also still open:** his phone report (0.1.140 holds everything since 0.1.136; five-point racing checklist above),
   Paragliding Earth, readiness in the cloud copy, the privacy blanks, chest strap, Play account, CIVL letter. Open
   to build without him: the four small boxes left, a page for an OpenStreetMap site, tap a wind station, Compose UI
