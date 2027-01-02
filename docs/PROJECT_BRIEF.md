@@ -2205,6 +2205,15 @@ said "do all parts of both points and send me screenshots". Built in one go:
   found. *Makers:* Naviter (Oudie N, Omni), Skytraxx, XC Tracer, Flymaster and Syride are adding ADS-L.
   *For an own device:* ADS-L Out and FANET are the must-haves, ADS-B receiving a bonus, licensed FLARM optional;
   a phone cannot send ADS-L, so the app alone needs a carried device. No step added.
+- **Owner asked (2 Jan 2027): is FLARM still needed beside FANET and ADS-L?** Yes, today. Found (FLARM's shop,
+  Helipaddy, flieger.news; secondary for the receiving part): FLARM sells "ADS-L Out" as a paid licence for
+  PowerFLARM Core, Fusion and Portable (firmware 7.24 or later): that is sending. Receiving ADS-L on those is
+  limited (FLARM says it keeps FLARM performance first); Classic FLARM, which most gliders carry, cannot do ADS-L
+  at all; a new FLARM module that hears both is announced. So a device with only FANET and ADS-L is not seen by
+  most gliders and helicopters today, and sees a glider only if its owner bought ADS-L Out. "FANET+" itself means
+  FANET with licensed FLARM. FLARM is not only gliders: rescue helicopters and many light aircraft carry it.
+  Outside Europe (USA, Australia, New Zealand, Canada): one search found nothing solid; still to look up.
+  To do when the device becomes real: ask FLARM for the licence terms and price.
 
 ## 12. Open questions for him
 
