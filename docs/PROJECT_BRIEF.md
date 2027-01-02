@@ -2133,6 +2133,44 @@ said "do all parts of both points and send me screenshots". Built in one go:
   migration (`garud_claude_lock`), compare the live `_garud_uid` with the file, then give him the clicks of step K.
   Also promised to him: one short "your clicks" list with direct links for steps E, J, I, F and K.
 
+### Chat 40 (2 Jan 2027): step 29, the new map engine on the debrief map, build 0.1.169
+
+- **Started by chat 39; the owner had agreed to the run of three without waiting. This was the third. After it: no
+  new step; refinement from his phone test (say so if he floats features).**
+- **Step 29 built, build 0.1.169, sent as a file.** `data/ReliefStyle.kt` (pure: the whole map as one MapLibre style
+  document: `range` fits the colours to the flight's heights, `stops`, `bounds`, `zoom`, `flight` makes the track
+  and marks as map data, `json`), `ui/ReliefMap.kt` (`ReliefEngine.view` makes the map view, null if the engine
+  cannot start; `DebriefMap` picks new or old, the two buttons, "Full screen" as a dialog), called from
+  `StressSection` in `ui/StressUi.kt` (the tile is 300 dp tall now). Setting `newMap` (on). `Step29Test` (6),
+  5 texts in five languages. MapLibre Android 13.9.0 (`org.maplibre.gl:android-sdk`); it is built with Kotlin 2.2,
+  so **the project moved from Kotlin 2.0.21 to 2.1.21** (one fix: `nowMs` in `shared/src/nativeMain`). 32-bit x86
+  is left out of the app file (`abiFilters`). App file about 62 MB, from 25 (engine: about 13 MB a processor kind).
+- **Data sources, both new, free, no key, credit on the map, in the privacy policy:** height data
+  `tiles.mapterhorn.com` (Terrarium, 512, webp), water, roads, names and fonts `tiles.openfreemap.org`
+  (OpenMapTiles layout; OpenFreeMap's page says commercial use is allowed and there are no limits, no guarantee
+  either). Mapterhorn's page states no usage terms beyond attribution: ask or self-host before a public release.
+- **Claude's own design calls:** colours fitted to the flight (lowest point minus 50 m to highest point, at least
+  600 m of span); multidirectional shading, kept light; no paths, no contours, few names; track with a white edge;
+  the old map one tap away, and the fallback offline or if the engine fails; texture mode so the map sits in the
+  scrolling page with rounded corners; north up, no tilt (the engine has no 3D ground in use yet).
+- **How the look was tuned:** the style document is plain MapLibre, so it opens in a browser too.
+  `Step29Test.theStyleIsAWholeDocument` leaves `app/build/relief-style.json`; it was drawn with maplibre-gl 5 in
+  headless Chromium here. The Android engine shades harder than the browser one: judge shading on the virtual
+  phone's picture, not in the browser.
+- **Proof so far:** `ReliefMapTest` (androidTest) draws the debrief style on the build server's virtual phone over
+  the network, checks that ground colours and the flight arrived, and keeps `new-map.png` (in the artifact
+  `virtual-phone-report`, folder `outputs/connected_android_test_additional_output`; `gh api
+  repos/.../actions/artifacts/ID/zip` fetches it). First picture: `docs/design/reach-map/step29-virtual-phone.jpg`.
+  If the virtual phone has no network that test fails; the app file is still built.
+- **Not tried:** his phone (sharpness, speed, the touch inside the scrolling page, full screen, the switch),
+  the fallback without signal, a flight with stress colours on a real pulse.
+- **Known limits to tell him if he asks:** the new map needs signal for an area it has not shown before; nothing is
+  saved ahead for flying (that belongs to step 21); only the track map in the debrief uses it; the Replay, moment,
+  thermal and XC route maps are still the old one.
+- **Still open with the owner:** "Apply the lock for the Claude connector?" (chat 39; on yes follow the Chat 39
+  part above). The "your clicks" list (E, J, I, F, K) was given to him with this build.
+- **Next:** his phone report on 0.1.169 and the older builds. No new step.
+
 ## 12. Open questions for him
 
 - Which concept render is closest, and what to change.

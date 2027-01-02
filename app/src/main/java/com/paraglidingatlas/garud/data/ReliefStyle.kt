@@ -148,8 +148,8 @@ object ReliefStyle {
             put("paint", JSONObject().put("fill-color", "#ffffff").put("fill-opacity", 0.7))
         }
         layer("shade", "hillshade", "dem2") {
-            put("paint", JSONObject().put("hillshade-method", "multidirectional").put("hillshade-exaggeration", 0.3)
-                .put("hillshade-shadow-color", "#44554a").put("hillshade-highlight-color", "rgba(255,255,255,0.45)")
+            put("paint", JSONObject().put("hillshade-method", "multidirectional").put("hillshade-exaggeration", 0.22)
+                .put("hillshade-shadow-color", "#55665b").put("hillshade-highlight-color", "rgba(255,255,255,0.45)")
                 .put("hillshade-accent-color", "#5a4a32"))
         }
         layer("river", "line", "osm", "waterway") {

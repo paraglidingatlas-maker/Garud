@@ -1,8 +1,9 @@
 package com.paraglidingatlas.garud.data
 
 
-@Suppress("DEPRECATION")
-actual fun nowMs(): Long = kotlin.system.getTimeMillis()
+// Kotlin 2.1 refuses the old getTimeMillis(); this is the clock of the standard library.
+@OptIn(kotlin.time.ExperimentalTime::class)
+actual fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 
 // The accented letters of the European languages, enough for a pilot's or a wing's name in an IGC header.
 private const val ACCENTED = "ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿĀāĂăĄąĆćČčĎďĒēĘęĚěĞğĪīŁłŃńŇňŌōŐőŘřŚśŞşŠšŤťŪūŮůŰűŹźŻżŽž"
