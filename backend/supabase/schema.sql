@@ -2217,3 +2217,314 @@ from public, anon, authenticated;
 grant execute on function
     public.send_help(text, text, double precision, double precision, double precision, bigint, text, text, text, int, boolean)
 to anon;
+
+
+-- ===============================================================================================================
+-- Step 28: the Claude connector.
+--
+-- A pilot who is signed in may let Claude read his flying: history, progress, one flight, sites. Nothing is read
+-- unless he switches it on in the app, and there is a second switch for body data (pulse, stress).
+--
+-- What Claude reads is not the flight files. With the first switch on, the phone sends a small summary of each
+-- flight (figures, findings, key moments, scores; at most 8000 bytes) that is kept beside the flight's row in
+-- cloud_flights. Switching off removes every summary from the server at once; switching body data off strips it
+-- from the summaries already here.
+--
+-- The connector itself is the Edge Function `claude` (backend/supabase/functions/claude). It speaks the Model
+-- Context Protocol, takes the pilot's own token from Supabase Auth's OAuth 2.1 server and calls one function here,
+-- claude_read, as that pilot. It can read, never write.
+--
+-- A token that Supabase Auth issued to an outside program (an "OAuth client", such as Claude) carries a client_id
+-- claim. Such a token may call claude_read and nothing else: _garud_uid(), through which every account function
+-- goes, refuses it, and so do the storage rules (see "Step 28, the lock" at the very end of this file).
+--
+-- New error codes: claude_off (the pilot has not switched the connector on), no_flight.
+-- ===============================================================================================================
+
+alter table public.cloud_flights add column if not exists summary jsonb null;
+-- The stamp of the flight folder the summary was made from, so the phone knows which summaries are out of date.
+alter table public.cloud_flights add column if not exists summary_stamp text null;
+
+create table if not exists public.claude_access (
+    user_id     uuid primary key references auth.users (id) on delete cascade,
+    flights     boolean not null default false,
+    body        boolean not null default false,
+    -- A few facts about the pilot from the app's settings: level, wing, units, language. Never a name or address.
+    profile     jsonb null,
+    updated_at  timestamptz not null default now()
+);
+alter table public.claude_access enable row level security;
+revoke all on table public.claude_access from public;
+revoke all on table public.claude_access from anon, authenticated;
+
+-- A summary or profile as it is kept: a JSON object within [p_max] bytes, with "body" taken out unless allowed.
+create or replace function public._garud_claude_clean(p jsonb, p_body boolean, p_max int) returns jsonb
+language plpgsql
+set search_path = public
+as $$ begin
+    if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > p_max then perform public._garud_fail('bad_input'); end if;
+    return case when p_body then p else p - 'body' end;
+end $$;
+
+-- The two switches, how many flights are listed and how many have a summary; with [p_stamps], each listed flight's
+-- id and the stamp its summary was made from (null without one), so the phone can send what is missing.
+create or replace function public.claude_state(p_stamps boolean) returns jsonb
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+        a public.claude_access;
+begin
+    select * into a from public.claude_access where user_id = u;
+    return jsonb_build_object(
+        'flights', coalesce(a.flights, false), 'body', coalesce(a.body, false),
+        'listed', (select count(*) from public.cloud_flights where user_id = u and removed_at is null),
+        'have', (select count(*) from public.cloud_flights where user_id = u and removed_at is null and summary is not null),
+        'stamps', case when coalesce(p_stamps, false) then coalesce((
+            select jsonb_agg(jsonb_build_array(c.flight_id, c.summary_stamp) order by c.start_ms desc, c.flight_id)
+            from public.cloud_flights c where c.user_id = u and c.removed_at is null), '[]'::jsonb) else null end);
+end $$;
+
+-- Sets the two switches and the pilot's profile. Off removes every summary and the profile from the server; body
+-- data off strips it from what is here.
+create or replace function public.claude_set(p_flights boolean, p_body boolean, p_profile jsonb) returns jsonb
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+        f boolean := coalesce(p_flights, false);
+        b boolean := coalesce(p_flights, false) and coalesce(p_body, false);
+        prof jsonb := null;
+begin
+    if f and p_profile is not null then prof := public._garud_claude_clean(p_profile, b, 2000); end if;
+    insert into public.claude_access (user_id, flights, body, profile) values (u, f, b, prof)
+    on conflict (user_id) do update set flights = excluded.flights, body = excluded.body, profile = excluded.profile, updated_at = now();
+    if not f then
+        update public.cloud_flights set summary = null, summary_stamp = null where user_id = u and summary is not null;
+    elsif not b then
+        update public.cloud_flights set summary = summary - 'body' where user_id = u and summary ? 'body';
+    end if;
+    return public.claude_state(false);
+end $$;
+
+-- Keeps the summaries of up to 50 flights: [{id, stamp, summary}]. Only for flights listed in the cloud, and only
+-- while the pilot has the connector switched on. Returns how many were kept.
+create or replace function public.cloud_summaries(p_items jsonb) returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare u uuid := public._garud_uid();
+        a public.claude_access;
+        it jsonb;
+        n int := 0;
+        k int;
+begin
+    select * into a from public.claude_access where user_id = u;
+    if not coalesce(a.flights, false) then perform public._garud_fail('claude_off'); end if;
+    if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 50 then perform public._garud_fail('bad_input'); end if;
+    for it in select * from jsonb_array_elements(p_items) loop
+        perform public._garud_check_flight_id(it ->> 'id');
+        if (it ->> 'stamp') is null or (it ->> 'stamp') !~ '^[0-9a-f]{8,64}$' then perform public._garud_fail('bad_input'); end if;
+        update public.cloud_flights
+            set summary = public._garud_claude_clean(it -> 'summary', a.body, 8000), summary_stamp = it ->> 'stamp'
+            where user_id = u and flight_id = it ->> 'id' and removed_at is null;
+        get diagnostics k = row_count;
+        n := n + k;
+    end loop;
+    return n;
+end $$;
+
+-- One flight as Claude sees it: the figures of the list and the summary.
+create or replace function public._garud_claude_flight(c public.cloud_flights) returns jsonb
+language sql stable
+set search_path = public
+as $$
+    select jsonb_build_object('id', c.flight_id, 'start_ms', c.start_ms, 'duration_s', c.duration_s, 'distance_km', round(c.distance_km::numeric, 1))
+           || coalesce(c.summary, '{}'::jsonb)
+$$;
+
+-- The day a flight was flown, as the phone wrote it (the pilot's own time), else from the start time in UTC.
+create or replace function public._garud_claude_day(c public.cloud_flights) returns text
+language sql stable
+set search_path = public
+as $$
+    select case when c.summary ->> 'date' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' then left(c.summary ->> 'date', 10)
+                else to_char(public._garud_ts(c.start_ms) at time zone 'UTC', 'YYYY-MM-DD') end
+$$;
+
+-- What the connector reads, as the signed-in pilot. [p_what]:
+--   profile   the pilot's profile, totals, how much he flew lately
+--   flights   a list, newest first. Args: year, site (part of the name), from_ms, to_ms, min_km, sort
+--             (date, distance or duration), limit (50, at most 200), offset
+--   flight    one flight in full. Args: id
+--   stats     totals grouped. Args: by (year, month or site)
+--   compare   up to 5 flights in full. Args: ids
+-- Only flights that have a summary are seen. claude_off until the pilot switches the connector on in the app.
+create or replace function public.claude_read(p_what text, p_args jsonb) returns jsonb
+language plpgsql security definer stable
+set search_path = public
+as $$
+declare u uuid := auth.uid();
+        a public.claude_access;
+        args jsonb := coalesce(p_args, '{}'::jsonb);
+        lim int; skip int; srt text; grp text; ids jsonb; one jsonb;
+        now_ms bigint := public._garud_ms(now());
+begin
+    if u is null or not exists (select 1 from auth.users where id = u) then perform public._garud_fail('not_signed_in'); end if;
+    select * into a from public.claude_access where user_id = u;
+    if not coalesce(a.flights, false) then perform public._garud_fail('claude_off'); end if;
+    if jsonb_typeof(args) <> 'object' then perform public._garud_fail('bad_input'); end if;
+
+    if p_what = 'profile' then
+        return (
+            with f as (select * from public.cloud_flights c where c.user_id = u and c.removed_at is null and c.summary is not null)
+            select jsonb_build_object(
+                'profile', coalesce(a.profile, '{}'::jsonb),
+                'body_data_shared', a.body,
+                'flights', count(*),
+                'hours', round(coalesce(sum(duration_s), 0) / 3600.0, 1),
+                'km', round(coalesce(sum(distance_km), 0)::numeric, 0),
+                'first_flight', min(public._garud_claude_day(f)),
+                'last_flight', max(public._garud_claude_day(f)),
+                'days_since_last_flight', case when count(*) > 0 then floor((now_ms - max(start_ms)) / 86400000.0) end,
+                'last_30_days', jsonb_build_object('flights', count(*) filter (where start_ms > now_ms - 30 * 86400000::bigint),
+                    'hours', round(coalesce(sum(duration_s) filter (where start_ms > now_ms - 30 * 86400000::bigint), 0) / 3600.0, 1)),
+                'last_90_days', jsonb_build_object('flights', count(*) filter (where start_ms > now_ms - 90 * 86400000::bigint),
+                    'hours', round(coalesce(sum(duration_s) filter (where start_ms > now_ms - 90 * 86400000::bigint), 0) / 3600.0, 1)),
+                'last_365_days', jsonb_build_object('flights', count(*) filter (where start_ms > now_ms - 365 * 86400000::bigint),
+                    'hours', round(coalesce(sum(duration_s) filter (where start_ms > now_ms - 365 * 86400000::bigint), 0) / 3600.0, 1)),
+                'not_shared', (select count(*) from public.cloud_flights c where c.user_id = u and c.removed_at is null and c.summary is null))
+            from f);
+
+    elsif p_what = 'flights' then
+        lim := least(greatest(coalesce((args ->> 'limit')::int, 50), 1), 200);
+        skip := greatest(coalesce((args ->> 'offset')::int, 0), 0);
+        srt := coalesce(args ->> 'sort', 'date');
+        if srt not in ('date', 'distance', 'duration') then perform public._garud_fail('bad_input'); end if;
+        return (
+            with f as (
+                select c.*, public._garud_claude_day(c) as day from public.cloud_flights c
+                where c.user_id = u and c.removed_at is null and c.summary is not null
+                  and (args ->> 'year' is null or left(public._garud_claude_day(c), 4) = args ->> 'year')
+                  and (args ->> 'site' is null or position(lower(args ->> 'site') in lower(coalesce(c.summary ->> 'site', ''))) > 0)
+                  and (args ->> 'from_ms' is null or c.start_ms >= (args ->> 'from_ms')::bigint)
+                  and (args ->> 'to_ms' is null or c.start_ms <= (args ->> 'to_ms')::bigint)
+                  and (args ->> 'min_km' is null or c.distance_km >= (args ->> 'min_km')::real)),
+            page as (
+                select * from f order by case srt when 'distance' then -f.distance_km when 'duration' then -f.duration_s else 0 end,
+                                         f.start_ms desc, f.flight_id
+                limit lim offset skip)
+            select jsonb_build_object('total', (select count(*) from f), 'offset', skip, 'flights', coalesce((
+                select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                    'id', p.flight_id, 'date', p.day, 'duration_s', p.duration_s, 'distance_km', round(p.distance_km::numeric, 1),
+                    'site', p.summary -> 'site', 'max_alt_m', p.summary -> 'max_alt_m', 'xc', p.summary -> 'xc',
+                    'tandem', p.summary -> 'tandem'))
+                    order by case srt when 'distance' then -p.distance_km when 'duration' then -p.duration_s else 0 end,
+                             p.start_ms desc, p.flight_id)
+                from page p), '[]'::jsonb)));
+
+    elsif p_what = 'flight' then
+        perform public._garud_check_flight_id(args ->> 'id');
+        select public._garud_claude_flight(c) into one from public.cloud_flights c
+            where c.user_id = u and c.flight_id = args ->> 'id' and c.removed_at is null and c.summary is not null;
+        if one is null then perform public._garud_fail('no_flight'); end if;
+        return one;
+
+    elsif p_what = 'stats' then
+        grp := coalesce(args ->> 'by', 'year');
+        if grp not in ('year', 'month', 'site') then perform public._garud_fail('bad_input'); end if;
+        return (
+            with f as (
+                select c.*, public._garud_claude_day(c) as day,
+                       case grp when 'year' then left(public._garud_claude_day(c), 4)
+                                    when 'month' then left(public._garud_claude_day(c), 7)
+                                    else coalesce(nullif(c.summary ->> 'site', ''), '(no site)') end as k
+                from public.cloud_flights c where c.user_id = u and c.removed_at is null and c.summary is not null),
+            g as (
+                select k, count(*) as n, sum(duration_s) as secs, sum(distance_km) as km, max(distance_km) as far,
+                       max(duration_s) as long, max((summary ->> 'max_alt_m')::numeric) as high,
+                       max((summary -> 'xc' ->> 'km')::numeric) as xc, min(f.day) as first, max(f.day) as last
+                from f group by k)
+            select jsonb_build_object('by', grp, 'groups', coalesce((
+                select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(grp, g.k, 'flights', g.n, 'hours', round(g.secs / 3600.0, 1),
+                    'km', round(g.km::numeric, 0), 'furthest_km', round(g.far::numeric, 1), 'longest_s', g.long,
+                    'highest_m', g.high, 'best_xc_km', g.xc, 'first', g.first, 'last', g.last))
+                    order by case when grp = 'site' then -g.n else 0 end, g.k desc)
+                from (select * from g order by case when grp = 'site' then -g.n else 0 end, g.k desc limit 200) g), '[]'::jsonb)));
+
+    elsif p_what = 'compare' then
+        ids := args -> 'ids';
+        if ids is null or jsonb_typeof(ids) <> 'array' or jsonb_array_length(ids) < 1 or jsonb_array_length(ids) > 5 then
+            perform public._garud_fail('bad_input');
+        end if;
+        return jsonb_build_object('flights', coalesce((
+            select jsonb_agg(public._garud_claude_flight(c) order by c.start_ms)
+            from public.cloud_flights c
+            where c.user_id = u and c.removed_at is null and c.summary is not null
+              and c.flight_id in (select jsonb_array_elements_text(ids))), '[]'::jsonb));
+    end if;
+    perform public._garud_fail('bad_input');
+    return null;
+exception when invalid_text_representation or numeric_value_out_of_range then
+    perform public._garud_fail('bad_input');
+    return null;
+end $$;
+
+revoke all on function
+    public._garud_claude_clean(jsonb, boolean, int), public._garud_claude_flight(public.cloud_flights),
+    public._garud_claude_day(public.cloud_flights), public.claude_state(boolean), public.claude_set(boolean, boolean, jsonb),
+    public.cloud_summaries(jsonb), public.claude_read(text, jsonb)
+from public, anon, authenticated;
+grant execute on function
+    public.claude_state(boolean), public.claude_set(boolean, boolean, jsonb), public.cloud_summaries(jsonb),
+    public.claude_read(text, jsonb)
+to authenticated;
+
+
+-- ===============================================================================================================
+-- Step 28, the lock. Apply BEFORE the OAuth 2.1 server is switched on in the dashboard.
+--
+-- A token issued to an outside program carries a client_id claim and is otherwise a full sign-in. These two changes
+-- make such a token good for claude_read only: _garud_uid() (every account function) refuses it, and the storage
+-- rules for the flight files refuse it. A phone's own token has no client_id, so nothing changes for the app.
+-- ===============================================================================================================
+
+create or replace function public._garud_uid() returns uuid
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare u uuid := auth.uid();
+begin
+    -- Step 28: a token issued to an outside program (OAuth client) is not the pilot's own app.
+    if auth.jwt() ->> 'client_id' is not null then
+        perform public._garud_fail('not_signed_in');
+    end if;
+    -- A sign-in token outlives a deleted account by up to an hour: the account must still exist.
+    if u is null or not exists (select 1 from auth.users where id = u) then perform public._garud_fail('not_signed_in'); end if;
+    return u;
+end $$;
+revoke all on function public._garud_uid() from public, anon, authenticated;
+
+drop policy if exists "garud cloud read own" on storage.objects;
+drop policy if exists "garud cloud add own" on storage.objects;
+drop policy if exists "garud cloud change own" on storage.objects;
+drop policy if exists "garud cloud remove own" on storage.objects;
+
+create policy "garud cloud read own" on storage.objects for select to authenticated
+using (bucket_id = 'flights' and (storage.foldername(name))[1] = (select auth.uid())::text and (select auth.jwt() ->> 'client_id') is null);
+
+create policy "garud cloud add own" on storage.objects for insert to authenticated
+with check (bucket_id = 'flights'
+            and (storage.foldername(name))[1] = (select auth.uid())::text
+            and name ~ '^[0-9a-f-]{36}/(settings\.zip|f/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.zip)$'
+            and (select auth.jwt() ->> 'client_id') is null
+            and (select public.cloud_room()));
+
+create policy "garud cloud change own" on storage.objects for update to authenticated
+using (bucket_id = 'flights' and (storage.foldername(name))[1] = (select auth.uid())::text and (select auth.jwt() ->> 'client_id') is null)
+with check (bucket_id = 'flights'
+            and (storage.foldername(name))[1] = (select auth.uid())::text
+            and name ~ '^[0-9a-f-]{36}/(settings\.zip|f/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.zip)$');
+
+create policy "garud cloud remove own" on storage.objects for delete to authenticated
+using (bucket_id = 'flights' and (storage.foldername(name))[1] = (select auth.uid())::text and (select auth.jwt() ->> 'client_id') is null);

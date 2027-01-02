@@ -33,7 +33,10 @@ alter table storage.objects enable row level security;
 create or replace function storage.foldername(name text) returns text[] language sql immutable
 as $$ select (string_to_array(name, '/'))[1 : array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant usage on schema auth, storage to anon, authenticated;
-grant execute on function auth.uid() to anon, authenticated;
+-- Step 28: the whole token as Supabase's auth.jwt() gives it.
+create or replace function auth.jwt() returns jsonb language sql stable
+as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 
 -- Step 25: small stand-ins for pg_net and Supabase Vault, so the overdue mail can be followed to the door.
@@ -121,12 +124,13 @@ declare
                         'group_flight', 'group_add_note', 'group_delete_note', 'group_sign', 'group_unsign', -- 8.3
                         'set_due', 'check_in', 'send_help']; -- steps 25 and 26
     acct text[] := array['cloud_room', 'cloud_list', 'cloud_put', 'cloud_remove', 'claim_flight', 'my_flight_pages',
-                         'delete_my_flight', 'delete_my_account']; -- Wave 8, 8.4: for a signed-in user only
+                         'delete_my_flight', 'delete_my_account', -- Wave 8, 8.4: for a signed-in user only
+                         'claude_state', 'claude_set', 'cloud_summaries', 'claude_read']; -- step 28
     seen int := 0;
     seen_acct int := 0;
 begin
     foreach t in array array['tracks', 'positions', 'groups', 'alerts', 'reports', 'flights', 'cloud_flights',
-                                  'group_flights', 'group_notes', 'group_signoffs', 'due_back', 'due_mail'] loop
+                                  'group_flights', 'group_notes', 'group_signoffs', 'due_back', 'due_mail', 'claude_access'] loop
         assert not has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
                'anon has a right on ' || t;
         assert not has_table_privilege('authenticated', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
@@ -1180,6 +1184,123 @@ delete from public.due_mail;
 delete from public.tracks where id = 'duepilot0001';
 delete from vault.decrypted_secrets;
 \echo 'overdue alert and help message ok'
+
+-- ------------------------------------------------------------- Step 28: the Claude connector
+insert into auth.users (id, email) values ('33333333-3333-3333-3333-333333333333', 'c@example.org'), ('44444444-4444-4444-4444-444444444444', 'd@example.org');
+set role anon;
+select pg_temp.expect_fail($q$select public.claude_read('profile', '{}')$q$, 'permission denied');
+reset role;
+set role authenticated;
+select pg_temp.expect_fail($q$select public.claude_read('profile', '{}')$q$, 'not_signed_in');
+select pg_temp.expect_fail('select * from public.claude_access', 'permission denied for table claude_access');
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select pg_temp.expect_fail($q$select public.claude_read('profile', '{}')$q$, 'claude_off');
+insert into storage.objects (bucket_id, name, metadata) values
+    ('flights', '33333333-3333-3333-3333-333333333333/f/f1.zip', '{"size": 1000}'),
+    ('flights', '33333333-3333-3333-3333-333333333333/f/f2.zip', '{"size": 1000}'),
+    ('flights', '33333333-3333-3333-3333-333333333333/f/f3.zip', '{"size": 1000}');
+select public.cloud_put('f1', 1782900000000, 7200, 45.2, 1000, 'abcdef12');
+select public.cloud_put('f2', 1751360000000, 1800, 6.0, 1000, 'abcdef13');
+select public.cloud_put('f3', 1783000000000, 600, 1.0, 1000, 'abcdef14');
+select pg_temp.expect_fail($q$select public.cloud_summaries('[{"id":"f1","stamp":"abcdef12","summary":{}}]')$q$, 'claude_off');
+do $$
+declare j jsonb;
+begin
+    j := public.claude_state(true);
+    assert (j->>'flights')::boolean = false and (j->>'listed')::int = 3 and (j->>'have')::int = 0 and jsonb_array_length(j->'stamps') = 3, j::text;
+    -- On, without body data: body is taken out of the profile and of every summary.
+    j := public.claude_set(true, false, '{"level":"xc","body":{"rest_hr":52}}');
+    assert (j->>'flights')::boolean and not (j->>'body')::boolean and j->'stamps' = 'null'::jsonb, j::text;
+    assert public.cloud_summaries('[
+        {"id":"f1","stamp":"abcdef12","summary":{"date":"2026-07-01T12:40","site":"Fiesch","max_alt_m":3100,"xc":{"km":45.2,"type":"free"},"body":{"avg_hr":120}}},
+        {"id":"f2","stamp":"abcdef13","summary":{"date":"2025-07-01T11:00","site":"Kerio View","max_alt_m":2600}},
+        {"id":"nope","stamp":"abcdef13","summary":{"site":"x"}}]') = 2, 'two of three are listed flights';
+    j := public.claude_state(true);
+    assert (j->>'have')::int = 2 and j->'stamps' @> '[["f1","abcdef12"]]' and j->'stamps' @> '[["f3",null]]', j::text;
+    j := public.claude_read('profile', null);
+    assert (j->>'flights')::int = 2 and j->'profile' = '{"level":"xc"}' and (j->>'hours')::numeric = 2.5 and (j->>'not_shared')::int = 1
+       and j->>'first_flight' = '2025-07-01' and j->>'last_flight' = '2026-07-01' and not (j->>'body_data_shared')::boolean, j::text;
+    j := public.claude_read('flights', '{}');
+    assert (j->>'total')::int = 2 and j->'flights'->0->>'id' = 'f1' and j->'flights'->0->>'site' = 'Fiesch'
+       and (j->'flights'->0->'xc'->>'km')::numeric = 45.2 and j->'flights'->1->'xc' is null, j::text;
+    assert (public.claude_read('flights', '{"site":"kerio"}')->>'total')::int = 1, 'by site';
+    assert (public.claude_read('flights', '{"year":"2025"}')->'flights'->0->>'id') = 'f2', 'by year';
+    assert (public.claude_read('flights', '{"min_km":10}')->>'total')::int = 1, 'by distance';
+    assert (public.claude_read('flights', '{"sort":"duration","limit":1,"offset":1}')->'flights'->0->>'id') = 'f2', 'sorted, paged';
+    j := public.claude_read('flight', '{"id":"f1"}');
+    assert j->>'site' = 'Fiesch' and (j->>'duration_s')::int = 7200 and j->'body' is null, j::text;
+    j := public.claude_read('stats', '{"by":"year"}');
+    assert jsonb_array_length(j->'groups') = 2 and j->'groups'->0->>'year' = '2026' and (j->'groups'->0->>'best_xc_km')::numeric = 45.2, j::text;
+    j := public.claude_read('stats', '{"by":"site"}');
+    assert j->'groups' @> '[{"site":"Fiesch","flights":1}]', j::text;
+    assert jsonb_array_length(public.claude_read('stats', '{"by":"month"}')->'groups') = 2, 'by month';
+    j := public.claude_read('compare', '{"ids":["f2","f1","f3","zz"]}');
+    assert jsonb_array_length(j->'flights') = 2 and j->'flights'->0->>'id' = 'f2', j::text;
+end $$;
+select pg_temp.expect_fail($q$select public.claude_read('flight', '{"id":"f3"}')$q$, 'no_flight');
+select pg_temp.expect_fail($q$select public.claude_read('flight', '{"id":"../x"}')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.claude_read('flights', '{"limit":"many"}')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.claude_read('flights', '{"sort":"height"}')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.claude_read('everything', '{}')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.claude_read('compare', '{"ids":[]}')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.claude_read('flights', '[1]')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_summaries('[{"id":"f1","stamp":"abcdef12","summary":"text"}]')$q$, 'bad_input');
+select pg_temp.expect_fail($q$select public.cloud_summaries(jsonb_build_array(jsonb_build_object('id', 'f1', 'stamp', 'abcdef12', 'summary', jsonb_build_object('x', repeat('a', 9000)))))$q$, 'bad_input');
+do $$
+declare j jsonb;
+begin
+    -- Body data on: kept. Off again: stripped from what is there.
+    perform public.claude_set(true, true, '{"level":"xc","body":{"rest_hr":52}}');
+    perform public.cloud_summaries('[{"id":"f1","stamp":"abcdef12","summary":{"site":"Fiesch","body":{"avg_hr":120}}}]');
+    assert (public.claude_read('flight', '{"id":"f1"}')->'body'->>'avg_hr')::int = 120, 'body kept';
+    assert public.claude_read('profile', '{}')->'profile'->'body'->>'rest_hr' = '52', 'profile body kept';
+    perform public.claude_set(true, false, '{"level":"xc","body":{"rest_hr":52}}');
+    assert public.claude_read('flight', '{"id":"f1"}')->'body' is null, 'body stripped';
+end $$;
+-- A token issued to an outside program (Claude): it reads through claude_read and can do nothing else.
+set request.jwt.claims = '{"client_id":"9a8b7c6d"}';
+do $$ begin
+    assert (public.claude_read('profile', '{}')->>'flights')::int = 2, 'the connector reads';
+    assert (select count(*) from storage.objects) = 0, 'the connector sees no files';
+end $$;
+select pg_temp.expect_fail('select public.cloud_list()', 'not_signed_in');
+select pg_temp.expect_fail('select public.claude_set(true, true, null)', 'not_signed_in');
+select pg_temp.expect_fail('select public.claude_state(true)', 'not_signed_in');
+select pg_temp.expect_fail($q$select public.cloud_summaries('[]')$q$, 'not_signed_in');
+select pg_temp.expect_fail('select public.delete_my_account()', 'not_signed_in');
+select pg_temp.expect_fail($q$select public.cloud_remove('f1')$q$, 'not_signed_in');
+select pg_temp.expect_fail($q$insert into storage.objects (bucket_id, name) values ('flights', '33333333-3333-3333-3333-333333333333/f/f9.zip')$q$,
+    'new row violates row-level security policy for table "objects"');
+do $$ declare n int; begin
+    delete from storage.objects where name like '33333333%'; get diagnostics n = row_count; assert n = 0, 'the connector removes no files';
+end $$;
+reset request.jwt.claims;
+-- Another pilot sees nothing of it.
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select pg_temp.expect_fail($q$select public.claude_read('flights', '{}')$q$, 'claude_off');
+do $$ begin
+    perform public.claude_set(true, false, null);
+    assert (public.claude_read('flights', '{}')->>'total')::int = 0 and (public.claude_read('profile', '{}')->>'flights')::int = 0, 'nothing of another pilot';
+    assert public.cloud_summaries('[{"id":"f1","stamp":"abcdef12","summary":{"site":"mine now"}}]') = 0, 'cannot write another pilot''s summary';
+end $$;
+select pg_temp.expect_fail($q$select public.claude_read('flight', '{"id":"f1"}')$q$, 'no_flight');
+-- Off: every summary and the profile leave the server.
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+do $$ declare j jsonb; begin
+    j := public.claude_set(false, true, '{"level":"xc"}');
+    assert not (j->>'flights')::boolean and not (j->>'body')::boolean and (j->>'have')::int = 0 and (j->>'listed')::int = 3, j::text;
+end $$;
+select pg_temp.expect_fail($q$select public.claude_read('profile', '{}')$q$, 'claude_off');
+reset role;
+do $$ begin
+    assert not exists (select 1 from public.cloud_flights where summary is not null or summary_stamp is not null), 'summaries gone';
+    assert (select profile is null from public.claude_access where user_id = '33333333-3333-3333-3333-333333333333'), 'profile gone';
+    delete from storage.objects where name like '33333333%';
+    delete from auth.users where id in ('33333333-3333-3333-3333-333333333333', '44444444-4444-4444-4444-444444444444');
+    assert not exists (select 1 from public.claude_access), 'the switches follow the user';
+end $$;
+reset request.jwt.claim.sub;
+\echo 'claude connector ok'
 
 -- ------------------------------------------------------------- tidy up
 delete from public.tracks where id in ('aaaaaaaaaaa1', 'bbbbbbbbbbb2', 'cccccccccc33', 'dddddddddd44');
