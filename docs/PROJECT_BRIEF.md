@@ -2307,7 +2307,7 @@ with the app points above, which need no new hardware beyond one X1.
   the Claude connector (step K, clicks 2 to 5) and the e-mail sender (step J): he asked to be reminded; whether
   Claude drafts the message to FLARM. No new step: the replay is refinement.
 
-### Chat 41 (2 Jan 2027): the 367 flights replayed through the in-flight logic, build 0.1.177
+### Chat 41 (2 Jan 2027): the 367 flights replayed through the in-flight logic, build 0.1.178
 
 - **Done, as a test:** `InFlightReplayTest` (skipped without `GARUD_LIBRARY_ZIP`), note
   `docs/research/inflight-replay.md` with every number. 347 flights at a fix a second, 470 h, about a minute a run.
@@ -2315,7 +2315,7 @@ with the app points above, which need no new hardware beyond one X1.
   in place); (2) the wind was estimated every second instead of once a circle (`WindEstimator`); (3) a thermal
   ended late, often only when the glider sank (`EventDetector.turning`, net turn of two 10 s halves, 60 degrees);
   (4) a glider held still by the wind "circled": the detector takes its own heading over 3 s of positions;
-  (5) take-off by speed needs 25 m covered. Tests: `InFlightFixTest` (3), all 1,144 pass.
+  (5) take-off by speed needs 25 m covered. Tests: `InFlightFixTest` (3), all 1,144 pass. Build 0.1.177 has the fixes; 0.1.178 (the naming note) is the same app and was sent as a file.
 - **Right as it was:** take-off in every flight (told 18 s in), no landing in the air, the armed recording never
   stopped early or dropped a real flight, 4 of 2,258 thermals missed, call-outs 14 an hour.
 - **Left, and why:** landing found live in 71 of 134 (the logger's wandering position reads as walking; a phone's
