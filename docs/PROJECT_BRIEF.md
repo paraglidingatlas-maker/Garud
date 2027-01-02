@@ -2167,8 +2167,10 @@ said "do all parts of both points and send me screenshots". Built in one go:
 - **Known limits to tell him if he asks:** the new map needs signal for an area it has not shown before; nothing is
   saved ahead for flying (that belongs to step 21); only the track map in the debrief uses it; the Replay, moment,
   thermal and XC route maps are still the old one.
-- **Still open with the owner:** "Apply the lock for the Claude connector?" (chat 39; on yes follow the Chat 39
-  part above). The "your clicks" list (E, J, I, F, K) was given to him with this build.
+- **The lock for the Claude connector is applied** (the owner answered "Ok" in chat 39, which applied migration
+  `garud_claude_lock` and compared the live `_garud_uid` with the file; chat 40 saw the migration in the live list).
+  Step K is now only clicks 2 to 5 of the Chat 39 part. The "your clicks" list (E, J, I, F, K) was given to him
+  with build 0.1.169. Build 0.1.170 is this notes push, the same app.
 - **Next:** his phone report on 0.1.169 and the older builds. No new step.
 
 ## 12. Open questions for him
