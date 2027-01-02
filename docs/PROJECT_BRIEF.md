@@ -2356,6 +2356,21 @@ with the app points above, which need no new hardware beyond one X1.
   planning, weather or airspace on the pages read; price not stated. Worth taking: a few telling measures Garud
   may lack (turning left against right, time low above ground, prospecting as its own phase) and the comparison
   with another pilot on the same day. Not its count of charts. Candidate with the written debrief, not a step.
+- **Volario (volario.app) looked at for him (2 Jan 2027): the closest rival of the four, the same idea as Garud.**
+  One pilot in Munich (Maurus Kienmoser). Native iPhone and Android apps plus a browser version (sign-in, logbook,
+  route planner): phone and web hand in hand already. In the air: vario (with a sensor-fusion "IMU vario"),
+  cockpit, recording, navigation, all without signal; Bluetooth varios (XC Tracer, BlueFly, Flytec and others);
+  race tasks with start gates, airspace with warnings and shortest way out, kk7 hotspots, thermal assistant,
+  offline maps by region or route corridor, live tracking with groups. After: 3D replay, "Re-Play in Cockpit",
+  flights compared side by side in 3D, logbook, season overview, photos and videos on the track, share images, 3D
+  videos, signed IGC export, QR codes for routes and tasks. 11 languages. Free without ads; Pro by subscription in
+  the stores (satellite map, offline maps, airspace warnings, task navigation, thermal assistant, sharing one's
+  position). No AI, no written debrief, no forecast, no safety alerts (crash, overdue, emergency), no school side,
+  no FLARM / FANET traffic on the pages read. What it has and Garud lacks: iPhone, the web planner, 3D replay and
+  comparison, offline maps by route, 11 languages, a store listing and real pilots. Chat 41's advice: do not race
+  it feature for feature; Garud's edge is what it keeps behind Pro being free, the safety side, the school side,
+  the own instrument, and the co-pilot that speaks (written debrief, advice in the air). Not read: its plan,
+  instruments and vario pages, the store pages, prices.
 - **Still waiting for him:** his look at the new map (0.1.169), steps K (clicks 2 to 5) and J, reminded with the
   replay report; whether Claude drafts the message to FLARM. No new step.
 
