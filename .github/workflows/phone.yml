@@ -53,4 +53,7 @@ jobs:
         if: always()
         with:
           name: virtual-phone-report
-          path: app/build/reports/androidTests/
+          # The report, and what the tests kept: the picture of the new map (step 29).
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/connected_android_test_additional_output/

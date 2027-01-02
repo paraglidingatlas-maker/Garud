@@ -3860,3 +3860,8 @@ What it reads goes to Anthropic, the maker of Claude. Switch off and the summari
 In Claude: Settings, Connectors, Add custom connector, then paste Garud's address.	Dans Claude : Paramètres, Connecteurs, Ajouter un connecteur personnalisé, puis collez l'adresse de Garud.
 Copy Garud's address for Claude	Copier l'adresse de Garud pour Claude
 See what is connected, or disconnect	Voir ce qui est connecté, ou déconnecter
+Full screen	Plein écran
+New map	Nouvelle carte
+Old map	Ancienne carte
+The new map needs signal	La nouvelle carte a besoin de réseau
+The new map did not start on this phone	La nouvelle carte n'a pas démarré sur ce téléphone

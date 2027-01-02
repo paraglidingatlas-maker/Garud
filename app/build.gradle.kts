@@ -37,6 +37,9 @@ android {
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
         buildConfigField("String", "PURETRACK_KEY", "\"$puretrackKey\"") // Wave 6, 6.6
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" // tests on a virtual phone (src/androidTest)
+        // Step 29: the map engine is native code, about 13 MB for each kind of processor. 32-bit x86 (old virtual
+        // phones only) is left out.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     signingConfigs {
@@ -84,6 +87,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Map page: OpenTopoMap tiles drawn by osmdroid, cached on the phone for flying without signal.
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Step 29: the new map engine, proved on the debrief map first. Draws the map on the phone from height data
+    // (BSD licence, no Play Services, no key).
+    implementation("org.maplibre.gl:android-sdk:13.9.0")
     // Wave 4, I4-task: reading XCTrack task QR codes (Apache 2.0, no Play Services).
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // Wave 6, 6.7: Health Connect (AndroidX, not Play Services): sleep, overnight variability and resting pulse.

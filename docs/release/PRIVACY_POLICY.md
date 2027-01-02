@@ -94,6 +94,8 @@ To show maps and conditions, Garud downloads data from other services. They rece
 your internet address and the area or point asked for, but nothing that says who you are:
 
 - OpenTopoMap, for map tiles;
+- Mapterhorn (height data) and OpenFreeMap (water, roads and names from OpenStreetMap), for the new map in the
+  debrief;
 - the public terrain tiles hosted on Amazon Web Services, for ground heights;
 - OpenAIP, for airspace round a place;
 - Open-Meteo, for the weather at a place;

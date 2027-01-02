@@ -233,10 +233,11 @@ fun StressSection(flight: Flight, body: FlightBody?, onMoment: (Long) -> Unit) {
     if (path.size >= 2) {
         BTile(Modifier.fillMaxWidth(), pad = 0.dp) {
             Column {
-                FlightMap(
-                    MapMarks(path = path, takeoff = GeoPoint(s.first().lat, s.first().lon), pathColors = cols, photos = photoMarks),
-                    Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
-                    follow = false, zoom = zoomFor(path), centre = centreOf(path)
+                // Step 29: the new map engine is proved here first; the old map is one tap away and the fallback.
+                val alts = remember(flight) { s.map { it.gpsAlt } }
+                DebriefMap(
+                    path, cols, photoMarks, alts, zoomFor(path), centreOf(path),
+                    Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 )
                 Column(Modifier.padding(14.dp)) {
                     Text(if (stress != null) tr("Where you tensed up") else tr("Track"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontFamily = InterTight)
