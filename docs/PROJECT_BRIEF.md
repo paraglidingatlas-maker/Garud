@@ -2274,6 +2274,39 @@ it is in the Chat 40 part above (secondary sources; confirm before a design is f
 first, then refinement. When the tracking work starts it becomes a numbered step in `docs/STRATEGY.md`, beginning
 with the app points above, which need no new hardware beyond one X1.
 
+### Handed over to chat 41 (2 Jan 2027, about 11:00 UTC): replay his 367 flights through the in-flight logic
+
+- **The owner's worry:** rivals' in-flight logic has been refined over years; Garud's has never flown. He said
+  **yes** to replaying his library through the in-flight logic, in a new chat, at medium effort. He watches the
+  cost ("are we just burning credits"): the replay must run as a program (a test), with the model only reading
+  results and fixing. Report in a few plain lines what was wrong and what was fixed; no long tables.
+- **What chat 25 already did** (do not repeat): after-the-flight logic over the 367 flights (`LibraryRunTest`,
+  skipped unless `GARUD_LIBRARY_ZIP` is set; note `docs/research/library-run.md`): airtime, take-offs, landings,
+  XC score, trophies.
+- **What chat 41 does:** feed each flight second by second through what runs live in the air, and measure against
+  what the whole track shows afterwards. In this order, stop when the returns fall off:
+  1. take-off and landing found live: how many seconds late, how many missed or invented;
+  2. circling and thermals: start found how late, thermals missed or invented, the core against the best climb
+     of the finished circle, the "last thermals" marks and their drift;
+  3. the wind estimate against the drift of whole circles, and how it jumps;
+  4. glide, height on arrival and final glide against what then happened;
+  5. false alarms: the crash alert, "dropped as a drive", terrain and cable warnings where saved data allows;
+  6. automatic page changes and spoken call-outs: how often they fire in a flight.
+  Fix what is wrong, replay, and keep the replay as a test that is skipped without the library.
+- **How:** attach the private `paraglidingatlas-maker/garud-flight-library` (`add_repo`, read); build the full 1 s
+  tracks with `tools/demo/build_demo.py <library> <zip outside the repo> 1`; nothing from the library goes into
+  this public repository. Build tools: SDK to `/opt/android` (`platforms;android-36`, `build-tools;36.0.0`), the
+  mirror init script, Kotlin is 2.1.21 now.
+- **What the files cannot fix, say so if he asks:** the vario's speed and sound (files hold one height a second),
+  GPS, battery and Android on his phone. Those need his step C.
+- **His first phone evidence since 0.1.84 (2 Jan 2027):** a 33-minute simulated flight on his phone; he sent the
+  samples CSV: 1,989 samples in 1,991 s, one a second, no gap over 1.013 s, all columns filled. The recorder
+  survives half an hour on his phone. Asked, not answered: which build, battery at start and end, the sound, his
+  three biggest annoyances.
+- **Still waiting for him:** his look at the new map in 0.1.169 (checklist in the Chat 40 part); the clicks for
+  the Claude connector (step K, clicks 2 to 5) and the e-mail sender (step J): he asked to be reminded; whether
+  Claude drafts the message to FLARM. No new step: the replay is refinement.
+
 ## 12. Open questions for him
 
 - Which concept render is closest, and what to change.
