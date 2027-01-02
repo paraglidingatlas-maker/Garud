@@ -2053,7 +2053,22 @@ said "do all parts of both points and send me screenshots". Built in one go:
   map. **Asked him, not answered:** what hurts most (blurry, cluttered, or shows nothing a pilot needs), and where he
   looks at a map more (air or ground). A voice call runs beside this chat; its assistant told him the e-mails work:
   corrected in chat (they wait for step J).
-- **Next:** go on with the maps talk (his two answers), then his pick; step 21 follows from it.
+- **The owner's worry (2 Jan 2027, late): "This is going to be an endless build... giving me a lot of anxiety."** He
+  fears idle nights and sees maps, connector and competition all open and nothing refined. Claude's answer: the
+  feeling comes from steps being added faster than they are tested (27 steps built, almost none seen on his phone);
+  the cure is a finish line, not more speed. Agreed for the night: **steps 27, 28, 29 in that order, without
+  waiting for him** (details in `docs/STRATEGY.md`). Advice given: after these three, no new step until he has done
+  one phone session; then refinement from his reports. Hold to that and say so if he floats new features.
+- **Maps talk, where it ended:** he said XCTrack is all about the map and competitions are flown on it; Garud misses
+  that. Checked: the in-flight map already draws cylinders, the optimised line and the goal line (`ui/FlightMap.kt`,
+  `TaskMarks`), but the task figures sit in boxes on other pages. His answer on which numbers: "the most important
+  ones that are task related". Claude's set by phase is in step 27.
+- **Claude connector:** he wants it for any pilot. Supabase has the OAuth 2.1 server for MCP (checked in its docs).
+  Scope in step 28. A voice call runs beside the chat; treat what its assistant says as unconfirmed.
+- **Next (chat 39, started by chat 38): build step 27, then 28, then 29, through the night.** Send each build as a
+  file with a short checklist. Build tools: SDK in `/opt/android` via `sdkmanager` (`platforms;android-36`,
+  `build-tools;36.0.0`), `~/.gradle/init.d/mirror.gradle` with the mirror first; local Postgres 16 for
+  `backend/supabase/test.sql` (`pg_ctlcluster 16 main start`, copy the folder to `/var/tmp` so user postgres can read).
 
 ## 12. Open questions for him
 
