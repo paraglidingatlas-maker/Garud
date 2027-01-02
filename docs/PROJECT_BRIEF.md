@@ -2124,6 +2124,14 @@ said "do all parts of both points and send me screenshots". Built in one go:
   paraglidingatlas.com); the grant list's exact shape (`getUserGrants`); Claude's dynamic registration against it.
 - **Next: step 29,** the map engine proved on the debrief map only (MapLibre, light relief look). Then no new step:
   refinement from his phone test.
+- **Handed over to chat 40 (2 Jan 2027, about 07:30 UTC).** Chat 40 builds step 29 without waiting for him (it
+  is the third piece of the agreed run): MapLibre on the debrief map only, light relief look
+  (`docs/design/reach-map/owner-refs/light-relief.webp`), read `docs/research/maps.md` first; the old map stays
+  everywhere else and as the fallback. Send the build as a file with a short checklist. After it: add no step.
+  **Open with the owner, asked in chat 39's last message:** "Apply the lock for the Claude connector?" If he says
+  yes in chat 40: apply the section "Step 28, the lock" from the end of `backend/supabase/schema.sql` as one
+  migration (`garud_claude_lock`), compare the live `_garud_uid` with the file, then give him the clicks of step K.
+  Also promised to him: one short "your clicks" list with direct links for steps E, J, I, F and K.
 
 ## 12. Open questions for him
 
