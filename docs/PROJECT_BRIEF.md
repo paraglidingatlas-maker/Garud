@@ -2193,6 +2193,18 @@ said "do all parts of both points and send me screenshots". Built in one go:
   case design, radio approval for Europe (CE RED) in the range of EUR 5 000 to 15 000 per model, tooling for a
   case of several thousand, and a first batch paid up front; in all tens of thousands of euros before the first
   sale. Get real quotes before relying on any of these.
+- **Owner asked (2 Jan 2027) about a Swiss ADS-L law for 2027 or 2028, and what else is coming.** Web search
+  only, secondary sources, no official text read; check with the authority before a design is fixed.
+  *Switzerland:* FOCA (BAZL) plans a duty to be electronically visible in class E and G airspace, by ADS-B Out or
+  ADS-L; for paragliders and hang gliders ADS-L Out, sending only. Dates moved: 1 Jan 2027 in the May 2025 white
+  paper, then publication mid-2027 and in force mid-2028; FlyVisible reports the Swiss free-flight association
+  saying on 13 Nov 2026 that the ordinance is put back, so free flight about 2029. Nothing is in force.
+  *EU:* EASA says no ADS-L mandate is foreseen; ADS-L is one accepted way to be visible inside U-space
+  (SERA.6005(c)). *UK:* the CAA consulted until 22 Sep 2026 on ADS-B Out for most aircraft below FL100 (ADS-B,
+  not ADS-L); the gliding and free-flight bodies oppose it. *France, Germany, Austria, Netherlands:* nothing
+  found. *Makers:* Naviter (Oudie N, Omni), Skytraxx, XC Tracer, Flymaster and Syride are adding ADS-L.
+  *For an own device:* ADS-L Out and FANET are the must-haves, ADS-B receiving a bonus, licensed FLARM optional;
+  a phone cannot send ADS-L, so the app alone needs a carried device. No step added.
 
 ## 12. Open questions for him
 
