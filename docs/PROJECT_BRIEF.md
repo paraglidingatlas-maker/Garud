@@ -2214,6 +2214,20 @@ said "do all parts of both points and send me screenshots". Built in one go:
   FANET with licensed FLARM. FLARM is not only gliders: rescue helicopters and many light aircraft carry it.
   Outside Europe (USA, Australia, New Zealand, Canada): one search found nothing solid; still to look up.
   To do when the device becomes real: ask FLARM for the licence terms and price.
+- **Europe, country by country (2 Jan 2027, searches in English, German, French, Norwegian, Italian; secondary
+  sources).** Only Switzerland has a dated plan that touches free flight. Nothing found for Germany (DHV, DFS),
+  France (FFVL, DGAC), Austria, Italy, Norway, Spain, Slovenia, Netherlands, Czechia, Poland: "nothing found" is
+  not "no rule"; ask the national free-flight body before selling there. UK: ADS-B proposal, outcome not found.
+  EU: ADS-L accepted in U-space only. *ADS-L itself is still moving:* Issue 2 published 1 Dec 2025; Issue 3 is
+  in work (first draft to makers early 2027, reported as not backwards compatible with Issue 2), and "ADS-L
+  Mobile" (over the phone network) is being specified by EASA, not in use. So a device must take firmware
+  updates, and ADS-L Mobile could one day let the phone app alone count in U-space: watch it. FOCA's own advice:
+  keep FLARM and add ADS-L until ADS-L users are the large majority. Cheap ADS-L senders exist (skyBlip Go from
+  EUR 68, a vendor's own article). *Hardware (Claude's view, from what makers already sell):* all of it fits a
+  pocket instrument. FANET, FLARM and ADS-L share one low-power 868 MHz radio; receiving ADS-B needs a small
+  second receiver (the X1's radio does it under SoftRF). Only sending ADS-B or Mode S is sailplane territory
+  (certified transponder, watts of power, four-figure price): leave it out. Skytraxx 5 already ships
+  FANET, FLARM and ADS-L in a paraglider instrument.
 
 ## 12. Open questions for him
 
