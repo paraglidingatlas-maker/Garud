@@ -199,3 +199,30 @@ Then run `schema.sql` again for a clean start. To delete only the data and keep 
 ```sql
 truncate public.alerts, public.positions, public.tracks, public.groups, public.flights;
 ```
+
+## The Claude connector (step 28)
+
+A signed-in pilot may let Claude read his flying. The phone sends a small summary of each flight (at most 8000 bytes)
+into `cloud_flights.summary`; the Edge Function `claude` (`functions/claude/index.ts`, deployed with `verify_jwt`
+off) is a Model Context Protocol server at `https://<project>.supabase.co/functions/v1/claude` that calls
+`claude_read` as the pilot. Its five tools only read: `get_profile`, `list_flights`, `get_flight`, `get_stats`,
+`compare_flights`.
+
+| Function | Who | What |
+|---|---|---|
+| `claude_state(p_stamps)` | signed-in phone | The two switches, flights listed and flights with a summary; with `p_stamps`, each flight's summary stamp. |
+| `claude_set(p_flights, p_body, p_profile)` | signed-in phone | Sets the switches and the profile. Off removes every summary and the profile; body off strips `body` from what is there. |
+| `cloud_summaries(p_items)` | signed-in phone | Up to 50 `{id, stamp, summary}`; only for listed flights, only while switched on (`claude_off`). |
+| `claude_read(p_what, p_args)` | the pilot's token, also one issued to Claude | `profile`, `flights`, `flight`, `stats`, `compare`. `claude_off` until switched on. |
+
+**To open it (the owner, in the dashboard), in this order:**
+
+1. Apply "Step 28, the lock" from the end of `schema.sql` (a token issued to an outside program then reaches
+   `claude_read` and nothing else).
+2. Nothing to do: the project already signs with an asymmetric key (ES256, checked 2 Jan 2027), which the function needs.
+3. Authentication, URL Configuration: Site URL `https://paraglidingatlas-maker.github.io/Garud`.
+4. Authentication, OAuth Server: enable it, Authorization Path `/claude/`, allow dynamic client registration.
+
+The consent page is `web/claude/index.html`: sign-in by e-mail code (existing accounts only), the question, and a
+list of what is connected with "Disconnect".
+

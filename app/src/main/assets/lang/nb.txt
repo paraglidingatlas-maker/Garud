@@ -3852,3 +3852,19 @@ Zoom out	Zoom ut
 wind	vind
 Task map	Oppgavekart
 Race	Race
+Off. Nothing about your flying is kept for Claude.	Av. Ingenting om flygingen din lagres for Claude.
+On. Flights are sent after the next copy to the cloud.	På. Turene sendes etter neste kopi til skyen.
+On. {0} of {1} flights are ready for Claude.	På. {0} av {1} turer er klare for Claude.
+Preparing flights for Claude…	Gjør turene klare for Claude…
+Copied. Paste it in Claude: Settings, Connectors, Add custom connector.	Kopiert. Lim den inn i Claude: Innstillinger, Koblinger, Legg til egen kobling.
+Ask Claude about your flying	Spør Claude om flygingen din
+Let Claude read my flights	La Claude lese turene mine
+Body data too	Kroppsdata også
+Pulse and your own stress rating are included	Puls og din egen stressvurdering er med
+Pulse and stress stay on this phone	Puls og stress blir på denne telefonen
+Not open yet: Garud's sign-in for Claude is not switched on. Your choice is kept for when it is.	Ikke åpent ennå: Garuds innlogging for Claude er ikke slått på. Valget ditt er lagret til den er det.
+Claude reads a summary of each flight: date, site, time, distance, heights, climbs, wind, score, Garud's findings and your note. Not the track, not your position, not your contact. It cannot change anything. 	Claude leser et sammendrag av hver tur: dato, sted, tid, distanse, høyder, stig, vind, poeng, Garuds funn og notatet ditt. Ikke sporet, ikke posisjonen din, ikke kontakten din. Den kan ikke endre noe. 
+What it reads goes to Anthropic, the maker of Claude. Switch off and the summaries are removed from Garud's server at once.	Det den leser går til Anthropic, som lager Claude. Slår du av, fjernes sammendragene fra Garuds server med en gang.
+In Claude: Settings, Connectors, Add custom connector, then paste Garud's address.	I Claude: Innstillinger, Koblinger, Legg til egen kobling, og lim inn Garuds adresse.
+Copy Garud's address for Claude	Kopier Garuds adresse for Claude
+See what is connected, or disconnect	Se hva som er koblet til, eller koble fra

@@ -3872,3 +3872,19 @@ Zoom out	Alejar
 wind	viento
 Task map	Mapa de manga
 Race	Carrera
+Off. Nothing about your flying is kept for Claude.	Apagado. No se guarda nada de tus vuelos para Claude.
+On. Flights are sent after the next copy to the cloud.	Activado. Los vuelos se envían tras la próxima copia a la nube.
+On. {0} of {1} flights are ready for Claude.	Activado. {0} de {1} vuelos están listos para Claude.
+Preparing flights for Claude…	Preparando los vuelos para Claude…
+Copied. Paste it in Claude: Settings, Connectors, Add custom connector.	Copiado. Pégala en Claude: Ajustes, Conectores, Añadir conector personalizado.
+Ask Claude about your flying	Pregunta a Claude por tus vuelos
+Let Claude read my flights	Dejar que Claude lea mis vuelos
+Body data too	También datos corporales
+Pulse and your own stress rating are included	Se incluyen el pulso y tu propia valoración del estrés
+Pulse and stress stay on this phone	El pulso y el estrés se quedan en este teléfono
+Not open yet: Garud's sign-in for Claude is not switched on. Your choice is kept for when it is.	Aún no está abierto: el acceso de Garud para Claude no está activado. Tu elección se guarda.
+Claude reads a summary of each flight: date, site, time, distance, heights, climbs, wind, score, Garud's findings and your note. Not the track, not your position, not your contact. It cannot change anything. 	Claude lee un resumen de cada vuelo: fecha, zona, tiempo, distancia, alturas, ascensos, viento, puntuación, los hallazgos de Garud y tu nota. No el track, ni tu posición, ni tu contacto. No puede cambiar nada. 
+What it reads goes to Anthropic, the maker of Claude. Switch off and the summaries are removed from Garud's server at once.	Lo que lee va a Anthropic, el creador de Claude. Al apagarlo, los resúmenes se eliminan enseguida del servidor de Garud.
+In Claude: Settings, Connectors, Add custom connector, then paste Garud's address.	En Claude: Ajustes, Conectores, Añadir conector personalizado, y pega la dirección de Garud.
+Copy Garud's address for Claude	Copiar la dirección de Garud para Claude
+See what is connected, or disconnect	Ver qué está conectado, o desconectar

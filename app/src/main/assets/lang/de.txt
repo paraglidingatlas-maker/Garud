@@ -3854,3 +3854,19 @@ Zoom out	Verkleinern
 wind	Wind
 Task map	Aufgabenkarte
 Race	Rennen
+Off. Nothing about your flying is kept for Claude.	Aus. Für Claude wird nichts über dein Fliegen gespeichert.
+On. Flights are sent after the next copy to the cloud.	An. Die Flüge werden nach der nächsten Kopie in die Cloud gesendet.
+On. {0} of {1} flights are ready for Claude.	An. {0} von {1} Flügen sind für Claude bereit.
+Preparing flights for Claude…	Flüge für Claude werden vorbereitet…
+Copied. Paste it in Claude: Settings, Connectors, Add custom connector.	Kopiert. In Claude einfügen: Einstellungen, Konnektoren, Eigenen Konnektor hinzufügen.
+Ask Claude about your flying	Frag Claude nach deinem Fliegen
+Let Claude read my flights	Claude darf meine Flüge lesen
+Body data too	Auch Körperdaten
+Pulse and your own stress rating are included	Puls und deine eigene Stressbewertung sind dabei
+Pulse and stress stay on this phone	Puls und Stress bleiben auf diesem Telefon
+Not open yet: Garud's sign-in for Claude is not switched on. Your choice is kept for when it is.	Noch nicht offen: Garuds Anmeldung für Claude ist nicht eingeschaltet. Deine Wahl bleibt gespeichert.
+Claude reads a summary of each flight: date, site, time, distance, heights, climbs, wind, score, Garud's findings and your note. Not the track, not your position, not your contact. It cannot change anything. 	Claude liest eine Zusammenfassung jedes Flugs: Datum, Fluggebiet, Zeit, Strecke, Höhen, Steigen, Wind, Wertung, Garuds Erkenntnisse und deine Notiz. Nicht den Track, nicht deine Position, nicht deinen Kontakt. Es kann nichts ändern. 
+What it reads goes to Anthropic, the maker of Claude. Switch off and the summaries are removed from Garud's server at once.	Was es liest, geht an Anthropic, den Hersteller von Claude. Beim Ausschalten werden die Zusammenfassungen sofort von Garuds Server entfernt.
+In Claude: Settings, Connectors, Add custom connector, then paste Garud's address.	In Claude: Einstellungen, Konnektoren, Eigenen Konnektor hinzufügen, dann Garuds Adresse einfügen.
+Copy Garud's address for Claude	Garuds Adresse für Claude kopieren
+See what is connected, or disconnect	Sehen, was verbunden ist, oder trennen

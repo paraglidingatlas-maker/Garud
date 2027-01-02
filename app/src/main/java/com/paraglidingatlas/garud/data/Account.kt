@@ -63,6 +63,15 @@ interface AccountApi {
     suspend fun deleteMyPage(access: String, id: String): LiveResult<Unit>
     /** Removes the list, the pages and the account. Refuses with [Account.FILES_LEFT] while a file remains. */
     suspend fun deleteAccount(access: String): LiveResult<Unit>
+
+    // Step 28: the Claude connector.
+    /** The two switches and the counts; with [stamps], each listed flight's summary stamp. */
+    suspend fun claudeState(access: String, stamps: Boolean): LiveResult<ClaudeState> = LiveResult.Failed(SupabaseLiveApi.BAD_RESPONSE)
+    suspend fun claudeSet(access: String, flights: Boolean, body: Boolean, profile: JSONObject?): LiveResult<ClaudeState> = LiveResult.Failed(SupabaseLiveApi.BAD_RESPONSE)
+    /** Sends up to 50 summaries: [{id, stamp, summary}]. */
+    suspend fun putSummaries(access: String, items: JSONArray): LiveResult<Unit> = LiveResult.Failed(SupabaseLiveApi.BAD_RESPONSE)
+    /** True when Garud's sign-in for outside programs is switched on, so Claude can connect at all. */
+    suspend fun claudeOpen(): Boolean = false
 }
 
 /** Names, paths and the words for refusals. Pure. */
@@ -236,6 +245,19 @@ class SupabaseAccountApi(baseUrl: String, private val key: String) : AccountApi 
 
     override suspend fun deleteAccount(access: String): LiveResult<Unit> = rpc("delete_my_account", access, JSONObject()) { }
 
+    override suspend fun claudeState(access: String, stamps: Boolean): LiveResult<ClaudeState> =
+        rpc("claude_state", access, LiveJson.args("p_stamps" to stamps)) { ClaudeLink.stateFrom(it) }
+
+    override suspend fun claudeSet(access: String, flights: Boolean, body: Boolean, profile: JSONObject?): LiveResult<ClaudeState> =
+        rpc("claude_set", access, LiveJson.args("p_flights" to flights, "p_body" to body, "p_profile" to profile)) { ClaudeLink.stateFrom(it) }
+
+    override suspend fun putSummaries(access: String, items: JSONArray): LiveResult<Unit> =
+        rpc("cloud_summaries", access, JSONObject().put("p_items", items)) { }
+
+    override suspend fun claudeOpen(): Boolean =
+        json("GET", "/.well-known/oauth-authorization-server/auth/v1", null, null) { JSONObject(it).has("authorization_endpoint") }
+            .let { it is LiveResult.Ok && it.value }
+
     override suspend fun removeFiles(access: String, paths: List<String>): LiveResult<Unit> {
         for (part in paths.chunked(100)) {
             val r = json("DELETE", "/storage/v1/object/${Account.BUCKET}", access, JSONObject().put("prefixes", JSONArray(part))) { }
@@ -353,7 +375,9 @@ data class AccountState(
     val note: String = "",
     val cloudFlights: Int = 0, val cloudBytes: Long = 0, val cloudMaxBytes: Long = 0,
     /** Real flights on this phone not in the cloud after the last run (too big, or the cloud was full). */
-    val leftOut: Int = 0
+    val leftOut: Int = 0,
+    /** Step 28: the Claude connector's two switches as last set or heard, and its counts. */
+    val claude: ClaudeState = ClaudeState()
 ) {
     val signedIn: Boolean get() = session != null
 }
@@ -379,6 +403,10 @@ object AccountStore {
     private const val K_CLAIMED = "claimed"
     private const val K_SETTINGS_STAMP = "settingsStamp"
     private const val P_UP = "up."
+    private const val K_CLAUDE = "claude"
+    private const val K_CLAUDE_BODY = "claudeBody"
+    private const val K_CLAUDE_LISTED = "claudeListed"
+    private const val K_CLAUDE_HAVE = "claudeHave"
 
     private val _state = MutableStateFlow(AccountState())
     val state: StateFlow<AccountState> = _state
@@ -407,7 +435,8 @@ object AccountStore {
                 wifiOnly = p.getBoolean(K_WIFI, true), syncSettings = p.getBoolean(K_SETTINGS, true),
                 lastSyncMs = p.getLong(K_LAST, 0), note = p.getString(K_NOTE, "") ?: "",
                 cloudFlights = p.getInt(K_COUNT, 0), cloudBytes = p.getLong(K_BYTES, 0), cloudMaxBytes = p.getLong(K_MAX, 0),
-                leftOut = p.getInt(K_LEFT, 0)
+                leftOut = p.getInt(K_LEFT, 0),
+                claude = ClaudeState(p.getBoolean(K_CLAUDE, false), p.getBoolean(K_CLAUDE_BODY, false), p.getInt(K_CLAUDE_LISTED, 0), p.getInt(K_CLAUDE_HAVE, 0))
             )
             loaded = true
         }
@@ -445,6 +474,13 @@ object AccountStore {
 
     fun setWifiOnly(context: Context, on: Boolean) {
         load(context); prefs(context).edit().putBoolean(K_WIFI, on).apply(); _state.value = _state.value.copy(wifiOnly = on)
+    }
+
+    /** Step 28: what the server last said about the Claude connector (the stamps are not kept). */
+    fun setClaude(context: Context, c: ClaudeState) {
+        load(context)
+        prefs(context).edit().putBoolean(K_CLAUDE, c.flights).putBoolean(K_CLAUDE_BODY, c.body).putInt(K_CLAUDE_LISTED, c.listed).putInt(K_CLAUDE_HAVE, c.have).apply()
+        _state.value = _state.value.copy(claude = c.copy(stamps = null))
     }
 
     fun setSyncSettings(context: Context, on: Boolean) {

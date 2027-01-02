@@ -2091,6 +2091,39 @@ said "do all parts of both points and send me screenshots". Built in one go:
   map, faster vario, the CIVL letter, sign-in (step E), the e-mail sender (J), the PureTrack key (I), more sites (H),
   the Play Store half done, ideas A, B, D and Pro shelved on his word. Biggest: nothing tested on his phone since
   0.1.84. Promised him one short "your clicks" list with direct links after the night's three pieces.
+- **The night lost six and a half hours.** A Supabase call hung from about 00:40 to 07:13 UTC and the chat stood
+  still; nothing was damaged. Told him plainly. Step 29 was therefore not reached in the night.
+- **Step 28, the Claude connector, built on both sides, build 0.1.166, sent as a file. Closed until owner step K.**
+  *Server* (`backend/supabase/schema.sql`, section "Step 28"; README section): `cloud_flights.summary` and
+  `summary_stamp`, table `claude_access`, `claude_state`, `claude_set`, `cloud_summaries`, `claude_read` (profile,
+  flights, flight, stats, compare). Live as migrations `garud_claude_tables_and_switches` and `garud_claude_read`;
+  the live functions are equal to the file (hashes compared). Edge Function `claude`
+  (`backend/supabase/functions/claude/index.ts`, verify_jwt off, version 1): the docs' own pattern
+  (`@supabase/server` `withOAuthProtectedResource` + `withSupabase({auth:'user'})`, `@modelcontextprotocol/server`
+  `createMcpHandler`), five read-only tools. Tried with curl: 401 with the sign-in challenge, and the metadata
+  document. `test.sql` has the cases (stand-in `auth.jwt()`), all pass on local Postgres 16.
+  *The lock* (end of `schema.sql`, "Step 28, the lock"): `_garud_uid()` and the four storage rules refuse a token
+  with a `client_id` claim, so a token given to Claude reaches `claude_read` only. Tested locally. **Not applied
+  live: it changes existing functions, and his standing yes covers additions only. Ask him; apply it (one
+  migration, text in the file) before he flips the switch.**
+  *Website:* `web/claude/index.html` (supabase-js from a CDN: sign-in by code for existing accounts, the question,
+  grants with Disconnect). Opened in a browser here; the OAuth calls cannot be tried until the switch is on.
+  *App:* `data/ClaudeLink.kt` (summary, profile, due list), `AccountApi.claudeState/claudeSet/putSummaries/
+  claudeOpen`, `CloudSync.syncClaude` and `setClaude`, `AccountState.claude`, the tile in `ui/AccountScreen.kt`.
+  `Step28Test` (6), 16 texts in five languages. Privacy policy paragraph in `docs/release/PRIVACY_POLICY.md`.
+- **Owner step K, the exact clicks (given to him):** (1) say "yes, apply the lock"; (2)
+  https://supabase.com/dashboard/project/iwkmnclwmyhbbgifigvv/auth/url-configuration , Site URL
+  `https://paraglidingatlas-maker.github.io/Garud`, Save; (3) same project, Authentication, OAuth Server: switch
+  on, Authorization Path `/claude/`, "Allow dynamic client registration" on, Save; (4) in the app: Account, sign in,
+  switch on "Let Claude read my flights", "Sync now"; (5) in Claude: Settings, Connectors, Add custom connector,
+  name Garud, address `https://iwkmnclwmyhbbgifigvv.supabase.co/functions/v1/claude`. The project already signs
+  with ES256. Sign-in by e-mail needs step E or J to be dependable (Supabase's own sender is limited to a few
+  mails an hour).
+- **Unknowns to check at the first real try:** whether Supabase joins a Site URL that has a path with the
+  authorization path as hoped (else the consent page must move to a domain root, e.g. a subdomain of
+  paraglidingatlas.com); the grant list's exact shape (`getUserGrants`); Claude's dynamic registration against it.
+- **Next: step 29,** the map engine proved on the debrief map only (MapLibre, light relief look). Then no new step:
+  refinement from his phone test.
 
 ## 12. Open questions for him
 

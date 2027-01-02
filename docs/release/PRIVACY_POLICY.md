@@ -59,6 +59,16 @@ tasks, emergency contact and readiness checks are copied too. Your email address
 can delete the account and everything in it in the app (Account, "Delete my account and cloud data") or on the web
 at https://paraglidingatlas-maker.github.io/Garud/account/ without the app.
 
+**Claude (optional, off until you switch it on).** With an account you can let Claude, the assistant made by
+Anthropic, read your flying, so you can ask it about your flights and your progress. Only when you switch on "Let
+Claude read my flights" does Garud keep a short summary of each flight on its server: date, site, time, distance,
+heights, climbs, wind, score, Garud's findings and your own note. Not the track, not your live position, not your
+contact. Pulse figures and your own stress rating are included only if you also switch on "Body data too". Claude
+can read these summaries after you have signed in and pressed "Allow" on Garud's page; it cannot change or delete
+anything. What Claude reads is handled by Anthropic under your own agreement with them. Switch it off in the app and
+the summaries are removed from Garud's server at once; you can also disconnect Claude on Garud's page
+(paraglidingatlas-maker.github.io/Garud/claude/).
+
 **Problem reports and feedback.** If Garud closes unexpectedly it asks whether to send a report. A report holds the
 technical error text, the app version, the Android version and the phone model, with a random number for the
 install. It holds no location, name or phone number. Feedback you write is sent the same way. Reports are deleted

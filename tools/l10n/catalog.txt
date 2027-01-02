@@ -90,6 +90,9 @@ Gear log on this phone kept.
 Battery {0}%
 , about {0} left
 Battery may run out in {0}. Low-power mode?
+Off. Nothing about your flying is kept for Claude.
+On. Flights are sent after the next copy to the cloud.
+On. {0} of {1} flights are ready for Claude.
 {0} copied up
 {0} brought down
 {0} removed from the cloud
@@ -108,6 +111,7 @@ Removing from the cloud…
 Copying up {0} of {1}…
 Bringing down {0} of {1}…
 Copying your settings…
+Preparing flights for Claude…
 Sign in first.
 Not while a flight is being recorded.
 The settings in the cloud could not be read.
@@ -1219,6 +1223,7 @@ Tour group (beta): do not rely on it
 Check the email address.
 Type the code from the email: digits only.
 No browser on this phone could open the page.
+Copied. Paste it in Claude: Settings, Connectors, Add custom connector.
 Remove this page from the web?
 {0}, {1}. The link stops working for everyone who has it. The flight stays in your logbook.
 Flight
@@ -1269,6 +1274,17 @@ Only flights are copied
 Copies when Garud is open, never while a flight is being recorded. A flight you delete here while signed in is removed from the cloud at the next copy. 
 Sample flights are never copied.
 Get my settings from the cloud
+Ask Claude about your flying
+Let Claude read my flights
+Body data too
+Pulse and your own stress rating are included
+Pulse and stress stay on this phone
+Not open yet: Garud's sign-in for Claude is not switched on. Your choice is kept for when it is.
+Claude reads a summary of each flight: date, site, time, distance, heights, climbs, wind, score, Garud's findings and your note. Not the track, not your position, not your contact. It cannot change anything. 
+What it reads goes to Anthropic, the maker of Claude. Switch off and the summaries are removed from Garud's server at once.
+In Claude: Settings, Connectors, Add custom connector, then paste Garud's address.
+Copy Garud's address for Claude
+See what is connected, or disconnect
 Your flight pages on the web
 On the web until {0}
 Open the page

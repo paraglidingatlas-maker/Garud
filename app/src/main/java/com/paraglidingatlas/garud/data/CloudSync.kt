@@ -370,6 +370,7 @@ object CloudSync {
 
         syncSettings(app, api, uid, tmp)
         claimPages(app, api)
+        syncClaude(app, api, dirs, stamps)
 
         val after = if (up + down + removed == 0) list else (authed(app, api) { api.list(it) } as? LiveResult.Ok)?.value
         val note = Cloud.outcome(up, down, removed, leftOut, full, serviceFull)
@@ -393,6 +394,50 @@ object CloudSync {
             } finally {
                 zip.delete()
             }
+        }
+    }
+
+    /**
+     * Step 28: sends the summaries Claude reads, for flights in the cloud whose summary is missing or out of date.
+     * Only with "Let Claude read my flights" on. A failure here never stops the run.
+     */
+    private suspend fun syncClaude(app: Context, api: AccountApi, dirs: Map<String, File>, stamps: Map<String, String>) {
+        if (inAir()) return
+        runCatching {
+            // The server has the switches: another phone of the same pilot may have set them.
+            val first = (authed(app, api) { api.claudeState(it, AccountStore.state.value.claude.flights) } as? LiveResult.Ok)?.value ?: return
+            AccountStore.setClaude(app, first)
+            if (!first.flights) return
+            val st = if (first.stamps != null) first else (authed(app, api) { api.claudeState(it, true) } as? LiveResult.Ok)?.value ?: return
+            val due = ClaudeLink.due(stamps, st.stamps.orEmpty()).take(ClaudeLink.MAX_A_RUN)
+            var sent = 0
+            for (ids in due.chunked(ClaudeLink.BATCH)) {
+                if (inAir()) break
+                say(tr("Preparing flights for Claude…"))
+                val items = org.json.JSONArray()
+                for (id in ids) {
+                    val dir = dirs[id] ?: continue
+                    val f = FlightFiles.read(dir) ?: continue
+                    items.put(JSONObject().put("id", id).put("stamp", stamps[id])
+                        .put("summary", ClaudeLink.summary(f, XcStore.cached(app, id), FlightFiles.readTask(dir), java.util.TimeZone.getDefault(), st.body)))
+                }
+                if (items.length() == 0) continue
+                if (!authed(app, api) { api.putSummaries(it, items) }.ok) break
+                sent += items.length()
+            }
+            if (sent > 0) (authed(app, api) { api.claudeState(it, false) } as? LiveResult.Ok)?.value?.let { AccountStore.setClaude(app, it) }
+        }
+    }
+
+    /** Step 28: sets the two Claude switches on the server, then sends or removes the summaries. Returns a line on failure. */
+    suspend fun setClaude(context: Context, flights: Boolean, body: Boolean): String? {
+        val app = context.applicationContext
+        val api = AccountStore.api ?: return tr("Accounts are not set up in this build.")
+        AccountStore.session(app) ?: return null
+        val profile = if (flights) ClaudeLink.profile(Settings.state.value) else null
+        return when (val r = authed(app, api) { api.claudeSet(it, flights, flights && body, profile) }) {
+            is LiveResult.Ok -> { AccountStore.setClaude(app, r.value); if (flights) now(app); null }
+            is LiveResult.Failed -> Account.words(r)
         }
     }
 

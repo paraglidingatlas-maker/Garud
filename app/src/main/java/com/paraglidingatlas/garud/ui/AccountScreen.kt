@@ -66,6 +66,9 @@ fun AccountScreen(onBack: () -> Unit) {
     var removePage by remember { mutableStateOf<AccountPage?>(null) }
 
     val uid = state.session?.userId
+    // Step 28: whether Claude can connect at all yet (Garud's sign-in for outside programs is a switch on the server).
+    var claudeOpen by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(uid) { if (uid != null) claudeOpen = AccountStore.api?.claudeOpen() }
     LaunchedEffect(uid, state.lastSyncMs) {
         pages = if (uid == null) emptyList() else (CloudSync.pages(context) as? LiveResult.Ok)?.value ?: pages
     }
@@ -122,7 +125,17 @@ fun AccountScreen(onBack: () -> Unit) {
         onRemovePage = { removePage = it },
         onSignOut = { confirmSignOut = true },
         onDelete = { confirmDelete = true },
-        onWeb = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Account.WEB_URL))) } }
+        onWeb = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Account.WEB_URL))) } },
+        claudeOpen = claudeOpen,
+        onClaude = { flights, body ->
+            if (!busy) { busy = true; note = ""; scope.launch { note = CloudSync.setClaude(context, flights, body).orEmpty(); busy = false } }
+        },
+        onClaudeAddress = {
+            val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+            cm?.setPrimaryClip(android.content.ClipData.newPlainText("Garud", com.paraglidingatlas.garud.data.ClaudeLink.address(com.paraglidingatlas.garud.BuildConfig.SUPABASE_URL)))
+            note = tr("Copied. Paste it in Claude: Settings, Connectors, Add custom connector.")
+        },
+        onClaudePage = { if (!openLink(context, Account.WEB_URL.replace("/account/", "/claude/"))) note = tr("No browser on this phone could open the page.") }
     )
 
     removePage?.let { p ->
@@ -177,7 +190,9 @@ fun AccountContent(
     onBack: () -> Unit, onEmail: (String) -> Unit, onCode: (String) -> Unit, onSendCode: () -> Unit, onSignIn: () -> Unit,
     onOtherEmail: () -> Unit, onSyncNow: () -> Unit, onWifiOnly: (Boolean) -> Unit, onSyncSettings: (Boolean) -> Unit,
     onFetchSettings: () -> Unit, onOpenPage: (AccountPage) -> Unit, onRemovePage: (AccountPage) -> Unit,
-    onSignOut: () -> Unit, onDelete: () -> Unit, onWeb: () -> Unit
+    onSignOut: () -> Unit, onDelete: () -> Unit, onWeb: () -> Unit,
+    /** Step 28: the Claude connector. [claudeOpen] null: not known yet. */
+    claudeOpen: Boolean? = null, onClaude: (Boolean, Boolean) -> Unit = { _, _ -> }, onClaudeAddress: () -> Unit = {}, onClaudePage: () -> Unit = {}
 ) {
     val c = LocalBento.current
     Column(
@@ -189,7 +204,7 @@ fun AccountContent(
         val s = state.session
         if (s == null) SignedOut(state, step, busy, note, configured, onEmail, onCode, onSendCode, onSignIn, onOtherEmail)
         else SignedIn(state, s.email, sync, busy, note, pages, onSyncNow, onWifiOnly, onSyncSettings, onFetchSettings,
-            onOpenPage, onRemovePage, onSignOut, onDelete, onWeb)
+            onOpenPage, onRemovePage, onSignOut, onDelete, onWeb, claudeOpen, onClaude, onClaudeAddress, onClaudePage)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -242,7 +257,8 @@ private fun SignedOut(
 private fun SignedIn(
     state: AccountState, email: String, sync: SyncStatus, busy: Boolean, note: String, pages: List<AccountPage>,
     onSyncNow: () -> Unit, onWifiOnly: (Boolean) -> Unit, onSyncSettings: (Boolean) -> Unit, onFetchSettings: () -> Unit,
-    onOpenPage: (AccountPage) -> Unit, onRemovePage: (AccountPage) -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit, onWeb: () -> Unit
+    onOpenPage: (AccountPage) -> Unit, onRemovePage: (AccountPage) -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit, onWeb: () -> Unit,
+    claudeOpen: Boolean? = null, onClaude: (Boolean, Boolean) -> Unit = { _, _ -> }, onClaudeAddress: () -> Unit = {}, onClaudePage: () -> Unit = {}
 ) {
     val c = LocalBento.current
     BTile(Modifier.fillMaxWidth(), bg = c.hero, fg = c.heroTx, pad = 18.dp) {
@@ -279,6 +295,24 @@ private fun SignedIn(
         }
     }
     if (!sync.running && !busy) WidePill(tr("Get my settings from the cloud"), onFetchSettings)
+
+    // Step 28: the Claude connector. Off until the pilot switches it on; body data has its own switch.
+    BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Kicker(tr("Ask Claude about your flying"))
+            val cl = state.claude
+            Toggle(tr("Let Claude read my flights"), com.paraglidingatlas.garud.data.ClaudeLink.words(cl.flights, cl.listed, cl.have), cl.flights) { onClaude(it, cl.body && it) }
+            if (cl.flights) Toggle(tr("Body data too"), if (cl.body) tr("Pulse and your own stress rating are included") else tr("Pulse and stress stay on this phone"), cl.body) { onClaude(true, it) }
+            if (claudeOpen == false) Body(tr("Not open yet: Garud's sign-in for Claude is not switched on. Your choice is kept for when it is."), c.warn, 14.sp, FontWeight.Bold)
+            Body(tr("Claude reads a summary of each flight: date, site, time, distance, heights, climbs, wind, score, Garud's findings and your note. Not the track, not your position, not your contact. It cannot change anything. ") +
+                tr("What it reads goes to Anthropic, the maker of Claude. Switch off and the summaries are removed from Garud's server at once."), c.mu, 13.sp)
+            if (cl.flights) {
+                Body(tr("In Claude: Settings, Connectors, Add custom connector, then paste Garud's address."), c.tx, 14.sp, FontWeight.SemiBold)
+                Pill(tr("Copy Garud's address for Claude"), onClaudeAddress, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+                Pill(tr("See what is connected, or disconnect"), onClaudePage, Modifier.fillMaxWidth().border(1.dp, c.ln, RoundedCornerShape(18.dp)))
+            }
+        }
+    }
 
     if (pages.isNotEmpty()) {
         BTile(Modifier.fillMaxWidth(), pad = 16.dp) {
