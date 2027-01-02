@@ -2348,6 +2348,14 @@ with the app points above, which need no new hardware beyond one X1.
   planning, no airspace, no tasks. Garud already computes the same things in the debrief; what it lacks is the
   written debrief in plain words. Chat 41's advice: that is the natural use of the Claude connector (step 28) and
   later a debrief written in the app; candidate after the phone test, not a step yet.
+- **XC Analytics (xcanalytics.fr) looked at for him (2 Jan 2027):** a French company's Android app for after the
+  flight; reads IGC files on the device, nothing uploaded (privacy page of 2019). Splits a flight into phases
+  (lift, gliding, floating, prospecting), "79 statistics and 37 charts" (left/right ratio, turning radius, time
+  below 300 m above ground, efficiency spider chart), a Thermal Coach (9 measures) and Gliding Coach (6), by fixed
+  rules, no AI; comparison with other pilots' tracks and group flights; FAI circuit found. No in-flight use, map,
+  planning, weather or airspace on the pages read; price not stated. Worth taking: a few telling measures Garud
+  may lack (turning left against right, time low above ground, prospecting as its own phase) and the comparison
+  with another pilot on the same day. Not its count of charts. Candidate with the written debrief, not a step.
 - **Still waiting for him:** his look at the new map (0.1.169), steps K (clicks 2 to 5) and J, reminded with the
   replay report; whether Claude drafts the message to FLARM. No new step.
 
