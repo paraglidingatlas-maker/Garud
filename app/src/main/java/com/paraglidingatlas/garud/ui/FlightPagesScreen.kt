@@ -185,6 +185,7 @@ private fun pageNote(p: FlightPage, boxes: Int): String = when (p) {
     FlightPage.THERMAL -> tr("Climb, vario ring or thermal assistant, pulse")
     FlightPage.GLIDE -> tr("Glide ratio, speed to fly, goal or take-off")
     FlightPage.TASK -> tr("Only while a task is set")
+    FlightPage.RACE_MAP -> tr("The map with the task figures on it. Only while a task is set")
     FlightPage.MAP -> tr("Map with track, goal and airspace")
     FlightPage.VARIO -> tr("One huge climb number, 30 s average, altitude")
     FlightPage.SIMPLE -> tr("Climb, height, speed, the way back, time and wind")
@@ -395,7 +396,7 @@ fun FlightPagesSection(prefs: Prefs, onChange: ((Prefs) -> Prefs) -> Unit, onFli
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.tile).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Body(setup.pages.filter { it.on }.joinToString(", ") { it.page.label + if (it.page == FlightPage.TASK) tr(" (with a task)") else "" },
+        Body(setup.pages.filter { it.on }.joinToString(", ") { it.page.label + if (it.page.taskOnly) tr(" (with a task)") else "" },
             c.tx, 15.sp, FontWeight.Bold)
         WidePill(tr("Choose flight pages"), onFlightPages)
         Kicker(tr("Thermal assistant"))

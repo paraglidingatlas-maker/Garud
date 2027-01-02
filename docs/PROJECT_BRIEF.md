@@ -2070,6 +2070,28 @@ said "do all parts of both points and send me screenshots". Built in one go:
   `build-tools;36.0.0`), `~/.gradle/init.d/mirror.gradle` with the mirror first; local Postgres 16 for
   `backend/supabase/test.sql` (`pg_ctlcluster 16 main start`, copy the folder to `/var/tmp` so user postgres can read).
 
+### Chat 39 (2 Jan 2027): the overnight run. Step 27, the task map, build 0.1.164
+
+- **Started by chat 38 with the owner asleep; he agreed to the overnight run (27, 28, 29, no waiting).** After the
+  three: no new step, refinement from his phone test (say so if he floats features).
+- **Step 27 built, build 0.1.164, sent as a file.** New page `FlightPage.RACE_MAP` (id `racemap`, code 9, tab "Race",
+  `taskOnly` like Task). `data/RaceMap.kt` (pure: `RacePhase`, `phase`, `aim`, `startHint`, `frame`, `zoom`),
+  `ui/RaceMapUi.kt` (`RaceMapPage`, `raceFigures`, `raceHeader`), `FlightMap` got `fit` and `zoomBias` (the map
+  zooms to a frame) and `TaskMarks.aimFrom/aim` (the solid line and ring). A setup saved before the page existed
+  gets it after Task with Task's on or off (`FlightPagesCodec.decode`). `AutoPage.onStart` opens it. `Step27Test`
+  (6); four old page tests updated for the extra page. 30 texts in five languages. Looked at as pictures (Paparazzi,
+  needs `-x checkDebugAarMetadata` with compileSdk 35 now that Health Connect asks for 36; removed again).
+- **Claude's own design calls:** a flight page, not a screen of its own, so SOS, lock, sound and land stay; north up
+  (a turning map is a later refinement if he asks); the zoom moves in half steps; final glide holds through a 100 m
+  dip; the start is said in words, not only drawn.
+- **Not tried:** anything on a phone (the zoom to a frame uses osmdroid's own sum; the 12 s snap back; the buttons
+  under the lock). Phone checklist given to him with the build.
+- **The owner asked (mid-build): "what things got missing, that we started and then forgot?"** Answer given: the
+  original body-and-brain idea has never been seen working (no strap), the watch app, the game after G1, the reach
+  map, faster vario, the CIVL letter, sign-in (step E), the e-mail sender (J), the PureTrack key (I), more sites (H),
+  the Play Store half done, ideas A, B, D and Pro shelved on his word. Biggest: nothing tested on his phone since
+  0.1.84. Promised him one short "your clicks" list with direct links after the night's three pieces.
+
 ## 12. Open questions for him
 
 - Which concept render is closest, and what to change.

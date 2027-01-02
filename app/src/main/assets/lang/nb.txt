@@ -3826,3 +3826,29 @@ Send "I need help, here"	Send «Jeg trenger hjelp, her»
 Text someone	Send melding til noen
 I have moved: take a new position	Jeg har flyttet meg: ta en ny posisjon
 Leave stranded mode	Gå ut av strandet-modus
+Inside: good. Wait for the gate	Inne: bra. Vent på startporten
+Be inside when the gate opens	Vær inne når porten åpner
+Gate open: fly out to start	Porten er åpen: fly ut for å starte
+Go back inside, then fly out	Fly inn igjen, så ut
+Outside: good. Wait for the gate	Ute: bra. Vent på startporten
+Be outside when the gate opens	Vær ute når porten åpner
+Gate open: fly in to start	Porten er åpen: fly inn for å starte
+Go back outside, then fly in	Fly ut igjen, så inn
+The map with the task figures on it. Only while a task is set	Kartet med oppgavetallene på. Bare når en oppgave er satt
+TP {0} of {1}	VP {0} av {1}
+Start opens in	Start åpner om
+To the start edge	Til startkanten
+At the start	Ved start
+To the edge	Til kanten
+Height there	Høyde der
+Task left	Igjen av oppgaven
+Over goal	Over mål
+Over goal, no wind yet	Over mål, ingen vind ennå
+Glide need / made	Glidetall trengs / fløyet
+Time to goal	Tid til mål
+In goal at	I mål kl.
+Zoom in	Zoom inn
+Zoom out	Zoom ut
+wind	vind
+Task map	Oppgavekart
+Race	Race

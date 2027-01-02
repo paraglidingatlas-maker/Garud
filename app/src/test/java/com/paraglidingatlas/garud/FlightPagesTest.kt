@@ -162,9 +162,9 @@ class FlightPagesTest {
     @Test fun defaultsAreTheStandardPages() {
         val d = FlightPagesSetup.DEFAULT
         assertEquals(listOf(FlightPage.THERMAL, FlightPage.GLIDE, FlightPage.MAP), d.visible(hasTask = false))
-        assertEquals(listOf(FlightPage.THERMAL, FlightPage.GLIDE, FlightPage.TASK, FlightPage.MAP), d.visible(hasTask = true))
-        // The page codes the start page has always used.
-        assertEquals(listOf(0, 1, 3, 2), d.visible(true).map { it.code })
+        assertEquals(listOf(FlightPage.THERMAL, FlightPage.GLIDE, FlightPage.TASK, FlightPage.RACE_MAP, FlightPage.MAP), d.visible(hasTask = true))
+        // The page codes the start page has always used; step 27's task map is 9.
+        assertEquals(listOf(0, 1, 3, 9, 2), d.visible(true).map { it.code })
         assertEquals(d, FlightPagesSetup.decode(""))
         assertEquals(d, FlightPagesSetup.decode(null))
         assertEquals(d, FlightPagesSetup.decode(Prefs().flightPages))
@@ -173,7 +173,7 @@ class FlightPagesTest {
 
     @Test fun encodeAndDecode() {
         val s = FlightPagesSetup.DEFAULT
-            .switch(FlightPage.VARIO, true).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1)
+            .switch(FlightPage.VARIO, true).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1).move(FlightPage.VARIO, -1)
             .switch(FlightPage.CUSTOM2, true).switch(FlightPage.GLIDE, false)
             .withBoxes(FlightPage.CUSTOM2, listOf(PageBox(BoxValue.BATTERY, wide = true), PageBox(BoxValue.CLIMB), PageBox(BoxValue.CLOCK)))
             .withBoxes(FlightPage.CUSTOM3, emptyList())
@@ -206,8 +206,8 @@ class FlightPagesTest {
         // Only Task on is not allowed: Thermal comes back so there is always a page.
         assertTrue(onlyTask.isOn(FlightPage.THERMAL))
         assertEquals(listOf(FlightPage.THERMAL), onlyTask.visible(false))
-        assertEquals(listOf(FlightPage.TASK, FlightPage.THERMAL), onlyTask.visible(true))
-        val noTask = FlightPagesSetup.DEFAULT.switch(FlightPage.TASK, false)
+        assertEquals(listOf(FlightPage.TASK, FlightPage.RACE_MAP, FlightPage.THERMAL), onlyTask.visible(true)) // step 27: the task map comes with Task
+        val noTask = FlightPagesSetup.DEFAULT.switch(FlightPage.TASK, false).switch(FlightPage.RACE_MAP, false)
         assertEquals(noTask.visible(false), noTask.visible(true))
     }
 

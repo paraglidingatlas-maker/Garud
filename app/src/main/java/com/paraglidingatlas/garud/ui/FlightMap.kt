@@ -175,7 +175,9 @@ class ThermalMark(val lat: Double, val lon: Double, val label: String, val stren
 class FlownMarks(val takeoffs: List<DoubleArray>, val stamps: List<Pair<DoubleArray, String>>)
 
 /** Wave 4, I4-task: a task drawn on the map. [line] is the optimised route, [goalLine] a goal line's two ends. */
-class TaskMarks(val cylinders: List<TaskCircle>, val line: List<DoubleArray>, val goalLine: Pair<DoubleArray, DoubleArray>? = null)
+class TaskMarks(val cylinders: List<TaskCircle>, val line: List<DoubleArray>, val goalLine: Pair<DoubleArray, DoubleArray>? = null,
+    /** Step 27, the task map: a solid line from the glider ([aimFrom]) to the point to fly at on the next cylinder ([aim]). */
+    val aimFrom: DoubleArray? = null, val aim: DoubleArray? = null)
 class TaskCircle(val lat: Double, val lon: Double, val radiusM: Double, val tagged: Boolean = false, val next: Boolean = false)
 
 private val Track = Color(0xFFFF6A1A)
@@ -669,6 +671,19 @@ private fun drawTask(c: android.graphics.Canvas, mv: MapView, t: TaskMarks, d: F
         c.drawPath(path, stroke)
         stroke.pathEffect = null
     }
+    // Step 27: the line to fly, white under orange so it reads on any ground, and a ring on the point to aim for.
+    if (t.aimFrom != null && t.aim != null) {
+        geo.setCoords(t.aimFrom[0], t.aimFrom[1]); pj.toPixels(geo, pt); val ax = pt.x.toFloat(); val ay = pt.y.toFloat()
+        geo.setCoords(t.aim[0], t.aim[1]); pj.toPixels(geo, pt); val bx = pt.x.toFloat(); val by = pt.y.toFloat()
+        stroke.color = android.graphics.Color.WHITE; stroke.strokeWidth = 9 * d; stroke.strokeCap = Paint.Cap.ROUND
+        c.drawLine(ax, ay, bx, by, stroke)
+        stroke.color = Track.toArgb(); stroke.strokeWidth = 5 * d
+        c.drawLine(ax, ay, bx, by, stroke)
+        stroke.strokeCap = Paint.Cap.BUTT
+        fill.color = android.graphics.Color.WHITE; c.drawCircle(bx, by, 9 * d, fill)
+        stroke.strokeWidth = 4 * d; c.drawCircle(bx, by, 9 * d, stroke)
+        fill.color = Track.toArgb(); c.drawCircle(bx, by, 3.5f * d, fill)
+    }
 }
 
 /**
@@ -685,9 +700,17 @@ fun FlightMap(
     centre: GeoPoint? = null,
     recentre: Int = 0,
     onDrag: () -> Unit = {},
-    onLongPress: ((Double, Double) -> Unit)? = null
+    onLongPress: ((Double, Double) -> Unit)? = null,
+    /**
+     * Step 27, the task map: the ground to keep on screen while following (north, south, east, west), from
+     * [com.paraglidingatlas.garud.data.RaceMap.frame]. The map then sets its own zoom; [zoomBias] is the pilot's steps
+     * in or out.
+     */
+    fit: DoubleArray? = null,
+    zoomBias: Int = 0
 ) {
     if (LocalInspectionMode.current) { MapPreview(marks, modifier); return }
+    val fitZoom = remember { arrayOfNulls<Double>(1) }
     val overlay = remember { MarksOverlay() }
     // The airspace tapped last (I2): its name and limits are shown over the map until tapped away.
     var tapped by remember { mutableStateOf<List<com.paraglidingatlas.garud.data.Airspace>>(emptyList()) }
@@ -815,7 +838,18 @@ fun FlightMap(
                 if (lastRecentre[0] != recentre) {
                     lastRecentre[0] = recentre
                     (marks.me ?: centre)?.let { mv.controller.animateTo(it) }
-                } else if (follow) marks.me?.let { mv.controller.setCenter(it) }
+                } else if (follow && fit != null && mv.width > 0 && mv.height > 0) try {
+                    // Step 27: zoom so the glider and the point to aim for are both on screen.
+                    val rm = com.paraglidingatlas.garud.data.RaceMap
+                    val box = org.osmdroid.util.BoundingBox(fit[0], fit[2], fit[1], fit[3])
+                    val fits = MapView.getTileSystem().getBoundingBoxZoom(box, mv.width, mv.height)
+                    val z = rm.zoom(fits, fitZoom[0], zoomBias)
+                    fitZoom[0] = z
+                    if (kotlin.math.abs(mv.zoomLevelDouble - z) > 0.01) mv.controller.setZoom(z)
+                    val at = if (rm.showsFrame(fits, z)) rm.centre(fit).let { GeoPoint(it[0], it[1]) } else marks.me
+                    at?.let { mv.controller.setCenter(it) }
+                } catch (_: Exception) { marks.me?.let { mv.controller.setCenter(it) } }
+                else if (follow) marks.me?.let { mv.controller.setCenter(it) }
                 mv.invalidate()
             },
             modifier = Modifier.fillMaxSize()

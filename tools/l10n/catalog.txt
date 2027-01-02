@@ -628,6 +628,14 @@ Altimeter
 All green
 PureTrack is not set up in this build yet
 Shared with PureTrack: your device id, name, position, height, climb, speed and battery, only while a real flight is being recorded with this switched on. Anyone viewing PureTrack's public map can see it. Simulated flights are never sent.
+Inside: good. Wait for the gate
+Be inside when the gate opens
+Gate open: fly out to start
+Go back inside, then fly out
+Outside: good. Wait for the gate
+Be outside when the gate opens
+Gate open: fly in to start
+Go back outside, then fly in
 Better than usual
 Usual
 Worse than usual
@@ -1981,6 +1989,7 @@ Edit boxes
 Climb, vario ring or thermal assistant, pulse
 Glide ratio, speed to fly, goal or take-off
 Only while a task is set
+The map with the task figures on it. Only while a task is set
 Map with track, goal and airspace
 One huge climb number, 30 s average, altitude
 Climb, height, speed, the way back, time and wind
@@ -2836,6 +2845,25 @@ Decisions, routines and an honest log. Private, never compared.
 Places and milestones, noticed after they happen.
 {0} earned
 Next · 
+TP {0} of {1}
+In goal
+Start opens in
+To the start edge
+At the start
+To the edge
+Height there
+Task left
+Over goal
+No progress
+Over goal, no wind yet
+Glide need / made
+Time to goal
+Speed section
+Task speed
+In goal at
+Zoom in
+Zoom out
+wind
 Before launch
 Before launch · step {0} of 3
 Sleep last night
@@ -3401,7 +3429,6 @@ Added {0} waypoint to saved places.
 Added {0} waypoints to saved places.
 First: {0}
 Task complete
-In goal
 to the goal line
 out to the start edge
 to the cylinder edge
@@ -3414,14 +3441,12 @@ In goal.
 Goal height unknown.
 Final glide shows after the start.
 No glide estimate yet.
-No progress
 into this wind
 short of
  goal + {0}
  · no wind yet
 Task · {0}
 Not in goal
-Speed section
 short of goal, along the optimised route from where the track ends
 not reached
 Set one up
@@ -3738,6 +3763,8 @@ Boxes 2
 Custom 3
 Boxes 3
 Simple
+Task map
+Race
 Height above ground
 Airspeed (estimate)
 Glide ratio
@@ -3754,7 +3781,6 @@ Time to start
 Distance to end of speed
 Task distance left
 Glide needed to goal
-Task speed
 Last thermal
 Nearest airspace
 Wind and direction ring
@@ -3798,7 +3824,6 @@ Exit
 Enter
 Cylinder
 Line
-Race
 Elapsed time
 WGS84
 FAI sphere

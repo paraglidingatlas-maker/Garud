@@ -412,6 +412,8 @@ fun LiveContent(
                 PAGE_GLIDE -> GlidePage(live, trends, nav.goal, trimSink, stf)
                 PAGE_TASK -> TaskPage(live, task, taskFlown) // Wave 4, I4-task
                 PAGE_MAP -> MapPage(live, trends, nav, trimSink, task)
+                // Step 27: the task map
+                PAGE_RACE_MAP -> RaceMapPage(live, nav, task, taskFlown, rememberBoxInputs(live, trends, nav, task, elapsedS, trimSink, stf), glove)
                 // Wave 6, 6.3: the Vario page and the custom pages of boxes (ui/FlightPagesUi.kt)
                 PAGE_VARIO -> VarioPage(live, trends, glove)
                 else -> {
@@ -483,6 +485,7 @@ private const val PAGE_THERMAL = 0
 private const val PAGE_GLIDE = 1
 private const val PAGE_MAP = 2
 private const val PAGE_TASK = 3
+private const val PAGE_RACE_MAP = 9 // Step 27
 private const val PAGE_VARIO = 4 // Wave 6, 6.3; 5 to 7 are the custom pages (data/FlightPagesSetup.kt)
 
 /** Review fix (screenshots): the in-flight status row's words on narrow phones. */

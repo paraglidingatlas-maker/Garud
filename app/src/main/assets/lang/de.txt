@@ -3828,3 +3828,29 @@ Send "I need help, here"	„Ich brauche Hilfe, hier“ senden
 Text someone	Jemandem schreiben
 I have moved: take a new position	Ich bin weitergegangen: neue Position nehmen
 Leave stranded mode	Gestrandet-Modus verlassen
+Inside: good. Wait for the gate	Drinnen: gut. Auf das Startfenster warten
+Be inside when the gate opens	Sei drinnen, wenn das Startfenster öffnet
+Gate open: fly out to start	Startfenster offen: hinausfliegen
+Go back inside, then fly out	Zurück hinein, dann hinausfliegen
+Outside: good. Wait for the gate	Draußen: gut. Auf das Startfenster warten
+Be outside when the gate opens	Sei draußen, wenn das Startfenster öffnet
+Gate open: fly in to start	Startfenster offen: hineinfliegen
+Go back outside, then fly in	Zurück hinaus, dann hineinfliegen
+The map with the task figures on it. Only while a task is set	Die Karte mit den Aufgabenwerten darauf. Nur solange eine Aufgabe gesetzt ist
+TP {0} of {1}	WP {0} von {1}
+Start opens in	Start öffnet in
+To the start edge	Zum Startrand
+At the start	Am Start
+To the edge	Zum Rand
+Height there	Höhe dort
+Task left	Aufgabe übrig
+Over goal	Über dem Ziel
+Over goal, no wind yet	Über dem Ziel, noch kein Wind
+Glide need / made	Gleitzahl nötig / geflogen
+Time to goal	Zeit bis zum Ziel
+In goal at	Im Ziel um
+Zoom in	Vergrößern
+Zoom out	Verkleinern
+wind	Wind
+Task map	Aufgabenkarte
+Race	Rennen

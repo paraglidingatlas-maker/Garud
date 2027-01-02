@@ -3846,3 +3846,29 @@ Send "I need help, here"	Enviar «Necesito ayuda, aquí»
 Text someone	Escribir a alguien
 I have moved: take a new position	Me he movido: tomar una nueva posición
 Leave stranded mode	Salir del modo aislado
+Inside: good. Wait for the gate	Dentro: bien. Espera la apertura
+Be inside when the gate opens	Estate dentro cuando se abra
+Gate open: fly out to start	Abierto: sal para empezar
+Go back inside, then fly out	Vuelve a entrar y sal
+Outside: good. Wait for the gate	Fuera: bien. Espera la apertura
+Be outside when the gate opens	Estate fuera cuando se abra
+Gate open: fly in to start	Abierto: entra para empezar
+Go back outside, then fly in	Vuelve a salir y entra
+The map with the task figures on it. Only while a task is set	El mapa con las cifras de la manga. Solo con una manga definida
+TP {0} of {1}	Baliza {0} de {1}
+Start opens in	Salida en
+To the start edge	Al borde de salida
+At the start	En la salida
+To the edge	Al borde
+Height there	Altura allí
+Task left	Manga restante
+Over goal	Sobre el gol
+Over goal, no wind yet	Sobre el gol, aún sin viento
+Glide need / made	Planeo necesario / hecho
+Time to goal	Tiempo al gol
+In goal at	En gol a las
+Zoom in	Acercar
+Zoom out	Alejar
+wind	viento
+Task map	Mapa de manga
+Race	Carrera

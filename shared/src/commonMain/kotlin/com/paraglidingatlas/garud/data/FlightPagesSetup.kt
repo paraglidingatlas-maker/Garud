@@ -19,7 +19,12 @@ enum class FlightPage(val id: String, val label: String, val tab: String, val co
     CUSTOM2("custom2", tr("Custom 2"), tr("Boxes 2"), 6),
     CUSTOM3("custom3", tr("Custom 3"), tr("Boxes 3"), 7),
     /** Starter Garud: one simple page of fixed boxes ([FlightPagesSetup.SIMPLE_BOXES]) for student and new pilots. */
-    SIMPLE("simple", tr("Simple"), tr("Flight"), 8);
+    SIMPLE("simple", tr("Simple"), tr("Flight"), 8),
+    /** Step 27: the task map, a racing pilot's map with the task figures on it. Only while a task is set, like [TASK]. */
+    RACE_MAP("racemap", tr("Task map"), tr("Race"), 9);
+
+    /** A page that only shows while a task is set. */
+    val taskOnly: Boolean get() = this == TASK || this == RACE_MAP
 
     val custom: Boolean get() = this == CUSTOM1 || this == CUSTOM2 || this == CUSTOM3
     /** 0 to 2 for the custom pages, -1 for the others. */
@@ -149,7 +154,7 @@ data class FlightPagesSetup(
 
     /** The pages to show, in order. Task only while a task is set; never none (Thermal then). */
     fun visible(hasTask: Boolean): List<FlightPage> {
-        val v = pages.filter { it.on && (it.page != FlightPage.TASK || hasTask) }.map { it.page }
+        val v = pages.filter { it.on && (!it.page.taskOnly || hasTask) }.map { it.page }
         return v.ifEmpty { listOf(FlightPage.THERMAL) }
     }
 
@@ -167,7 +172,7 @@ data class FlightPagesSetup(
      */
     fun switch(p: FlightPage, on: Boolean): FlightPagesSetup {
         val next = copy(pages = pages.map { if (it.page == p) it.copy(on = on) else it })
-        return if (next.pages.none { it.on && it.page != FlightPage.TASK }) this else next
+        return if (next.pages.none { it.on && !it.page.taskOnly }) this else next
     }
 
     /** True when [p] may be switched off now. */
@@ -204,7 +209,7 @@ data class FlightPagesSetup(
 
         val DEFAULT_PAGES = listOf(
             PageSlot(FlightPage.THERMAL, true), PageSlot(FlightPage.GLIDE, true), PageSlot(FlightPage.TASK, true),
-            PageSlot(FlightPage.MAP, true), PageSlot(FlightPage.VARIO, false),
+            PageSlot(FlightPage.RACE_MAP, true), PageSlot(FlightPage.MAP, true), PageSlot(FlightPage.VARIO, false),
             PageSlot(FlightPage.CUSTOM1, false), PageSlot(FlightPage.CUSTOM2, false), PageSlot(FlightPage.CUSTOM3, false),
             PageSlot(FlightPage.SIMPLE, false)
         )
@@ -237,7 +242,7 @@ data class FlightPagesSetup(
         )
         val COMPETITION = FlightPagesSetup(
             pages = listOf(
-                PageSlot(FlightPage.TASK, true), PageSlot(FlightPage.CUSTOM1, true), PageSlot(FlightPage.THERMAL, true),
+                PageSlot(FlightPage.RACE_MAP, true), PageSlot(FlightPage.TASK, true), PageSlot(FlightPage.CUSTOM1, true), PageSlot(FlightPage.THERMAL, true),
                 PageSlot(FlightPage.GLIDE, true), PageSlot(FlightPage.MAP, true), PageSlot(FlightPage.VARIO, false),
                 PageSlot(FlightPage.CUSTOM2, false), PageSlot(FlightPage.CUSTOM3, false), PageSlot(FlightPage.SIMPLE, false)
             ),
@@ -356,8 +361,13 @@ object FlightPagesCodec {
         }
         val names = namesOf(sections)
         if (pages.isEmpty()) return FlightPagesSetup.DEFAULT.copy(boxes = boxesOf(sections), names = names)
+        // Step 27: a setup saved before the task map existed gets it beside its Task page, on when that page is on.
+        if (pages.none { it.page == FlightPage.RACE_MAP }) {
+            val i = pages.indexOfFirst { it.page == FlightPage.TASK }
+            if (i >= 0) pages.add(i + 1, PageSlot(FlightPage.RACE_MAP, pages[i].on))
+        }
         for (d in FlightPagesSetup.DEFAULT_PAGES) if (pages.none { it.page == d.page }) pages += PageSlot(d.page, false)
-        if (pages.none { it.on && it.page != FlightPage.TASK }) {
+        if (pages.none { it.on && !it.page.taskOnly }) {
             val i = pages.indexOfFirst { it.page == FlightPage.THERMAL }
             pages[i] = pages[i].copy(on = true)
         }
@@ -398,8 +408,10 @@ object AutoPage {
     /** Step 4: how long a glide lasts before the screen is dimmed (when the pilot asked for that). */
     const val DIM_AFTER_MS = 60_000L
 
-    /** Step 4: the page to go to when the start of a task is taken: the Task page, or null to stay. */
-    fun onStart(current: Int, pages: List<Int>): Int? = FlightPage.TASK.code.takeIf { it != current && it in pages }
+    /** Step 4: the page to go to when the start of a task is taken: the task map, else the Task page, or null to stay. */
+    fun onStart(current: Int, pages: List<Int>): Int? =
+        if (current == FlightPage.TASK.code || current == FlightPage.RACE_MAP.code) null
+        else FlightPage.RACE_MAP.code.takeIf { it in pages } ?: FlightPage.TASK.code.takeIf { it in pages }
 
     /** The page to go to when circling starts on page [current], or null to stay. */
     fun onClimb(current: Int, pages: List<Int>): Int? =

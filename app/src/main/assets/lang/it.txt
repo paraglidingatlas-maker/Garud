@@ -3824,3 +3824,30 @@ Send "I need help, here"	Invia «Ho bisogno di aiuto, qui»
 Text someone	Scrivi a qualcuno
 I have moved: take a new position	Mi sono spostato: prendi una nuova posizione
 Leave stranded mode	Esci dalla modalità isolato
+Inside: good. Wait for the gate	Dentro: bene. Aspetta l'apertura
+Be inside when the gate opens	Stai dentro all'apertura
+Gate open: fly out to start	Aperto: esci per partire
+Go back inside, then fly out	Rientra, poi esci
+Outside: good. Wait for the gate	Fuori: bene. Aspetta l'apertura
+Be outside when the gate opens	Stai fuori all'apertura
+Gate open: fly in to start	Aperto: entra per partire
+Go back outside, then fly in	Esci, poi rientra
+The map with the task figures on it. Only while a task is set	La mappa con i valori del task. Solo quando è impostato un task
+TP {0} of {1}	Boa {0} di {1}
+In goal	In goal
+Start opens in	Start tra
+To the start edge	Al bordo dello start
+At the start	Allo start
+To the edge	Al bordo
+Height there	Quota all'arrivo
+Task left	Task rimanente
+Over goal	Sopra il goal
+Over goal, no wind yet	Sopra il goal, ancora senza vento
+Glide need / made	Efficienza necessaria / fatta
+Time to goal	Tempo al goal
+In goal at	In goal alle
+Zoom in	Ingrandisci
+Zoom out	Riduci
+wind	vento
+Task map	Mappa del task
+Race	Gara

@@ -104,7 +104,7 @@ class CompetitionSetupTest {
     fun aCompetitionPilotStartsWithTheRacePages() {
         val s = FlightPagesSetup.decode("", "comp")
         assertEquals(listOf(FlightPage.CUSTOM1, FlightPage.THERMAL, FlightPage.GLIDE, FlightPage.MAP), s.visible(hasTask = false))
-        assertEquals(FlightPage.TASK, s.visible(hasTask = true).first())
+        assertEquals(listOf(FlightPage.RACE_MAP, FlightPage.TASK), s.visible(hasTask = true).take(2)) // step 27: the task map first
         assertEquals(FlightPage.entries.size, s.pages.size)
         assertEquals(FlightPagesSetup.COMPETITION_BOXES, s.boxesOf(FlightPage.CUSTOM1))
         assertEquals(FlightPagesSetup.COMPETITION_BOXES, PageGrid.fit(FlightPagesSetup.COMPETITION_BOXES))

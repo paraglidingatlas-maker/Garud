@@ -3818,3 +3818,29 @@ Send "I need help, here"	Envoyer « J'ai besoin d'aide, ici »
 Text someone	Envoyer un SMS à quelqu'un
 I have moved: take a new position	J'ai bougé : prendre une nouvelle position
 Leave stranded mode	Quitter le mode isolé
+Inside: good. Wait for the gate	Dedans : bien. Attendez l'ouverture
+Be inside when the gate opens	Soyez dedans à l'ouverture
+Gate open: fly out to start	Ouvert : sortez pour partir
+Go back inside, then fly out	Rentrez, puis ressortez
+Outside: good. Wait for the gate	Dehors : bien. Attendez l'ouverture
+Be outside when the gate opens	Soyez dehors à l'ouverture
+Gate open: fly in to start	Ouvert : entrez pour partir
+Go back outside, then fly in	Ressortez, puis rentrez
+The map with the task figures on it. Only while a task is set	La carte avec les chiffres de la manche. Seulement quand une manche est définie
+TP {0} of {1}	B {0} sur {1}
+Start opens in	Départ dans
+To the start edge	Au bord du départ
+At the start	Au départ
+To the edge	Au bord
+Height there	Hauteur là-bas
+Task left	Reste à voler
+Over goal	Au-dessus du goal
+Over goal, no wind yet	Au-dessus du goal, pas encore de vent
+Glide need / made	Finesse requise / faite
+Time to goal	Temps au goal
+In goal at	Au goal à
+Zoom in	Zoom avant
+Zoom out	Zoom arrière
+wind	vent
+Task map	Carte de manche
+Race	Course
