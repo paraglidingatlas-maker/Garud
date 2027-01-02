@@ -2324,6 +2324,11 @@ with the app points above, which need no new hardware beyond one X1.
   terrain, cables, vario sound.
 - **After-flight numbers moved a little:** more, shorter thermals in old flights when they are read in again
   (about 4,400 against 3,800 over the library); airtime 476 h (was 477). Nothing is re-read on the phone by itself.
+- **Names, the owner's thinking so far (2 Jan 2027, "for your information, note this in the brief"; not final,
+  nothing renamed):** **Atlas Flight Agent** is the platform and probably the app, named **AFA** in the Play Store.
+  The instruments to come are **Griffin**, the beginner-friendly, smaller one, the size of a mobile phone, and
+  **Garud**, the tablet one. "That is how we're going to launch this product." So "Garud" moves from the app's
+  name to the larger instrument's. Do not rename the app, the package, the repository or the pages until he says so.
 - **Still waiting for him:** his look at the new map (0.1.169), steps K (clicks 2 to 5) and J, reminded with the
   replay report; whether Claude drafts the message to FLARM. No new step.
 
@@ -2331,7 +2336,7 @@ with the app points above, which need no new hardware beyond one X1.
 
 - Which concept render is closest, and what to change.
 - Adopt the October in-flight designs, or keep the new direction.
-- Final app name and whether it sits under the Paragliding Atlas brand.
+- Final app name and whether it sits under the Paragliding Atlas brand. His thinking on 2 Jan 2027: app and platform "Atlas Flight Agent" (AFA in the Play Store), instruments "Griffin" (phone size, beginners) and "Garud" (tablet); see the Chat 41 part.
 - Play developer account: personal, or organisation through the ENK.
 - Which watch he will buy (decides the Wear OS target).
 - Whether blood oxygen and skin temperature are worth pursuing given the uncertainty.
