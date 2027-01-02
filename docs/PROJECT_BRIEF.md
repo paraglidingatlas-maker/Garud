@@ -2172,6 +2172,27 @@ said "do all parts of both points and send me screenshots". Built in one go:
   Step K is now only clicks 2 to 5 of the Chat 39 part. The "your clicks" list (E, J, I, F, K) was given to him
   with build 0.1.169. Build 0.1.170 is this notes push, the same app.
 - **Next:** his phone report on 0.1.169 and the older builds. No new step.
+- **Owner asked (2 Jan 2027): the Seeed "X1", does its chip do all the tracking, can it serve a standalone
+  device later, and "save the costs".** Looked up, nothing built, no step added.
+  *What it is:* Seeed SenseCAP MeshTracker X1, a card (90 x 57 x 8 mm, 45 g, IP66, no screen): Nordic nRF52840,
+  Semtech LR2021 radio (863 to 928 MHz, 22 dBm), two-band GNSS (L1 + L5), barometer, buzzer, Bluetooth 5,
+  1100 mAh, CE and FCC. Sold with Meshtastic firmware, which does no aviation tracking.
+  *Tracking:* with the free SoftRF firmware ("Card Edition Mk III", its wiki, July 2026: no critical hardware
+  issues) the table lists FANET+, OGN tracker, ADS-L, FLARM (air protocol V7), P3I, and receiving ADS-B and UAT.
+  It never sends ADS-B. SoftRF says it implements "a reasonable minimum" of each protocol. The FLARM part is
+  not FLARM's own and not licensed: for a product of ours use FANET, ADS-L and OGN only. Not tried by us.
+  *For Garud now:* SoftRF devices are among those step 15 reads over Bluetooth, so one X1 is the cheapest way to
+  try step 15 for real.
+  *For an own device:* the chip can be used; the X1 has no screen, so it is the radio part, not the instrument.
+  SoftRF is GPL v3: firmware built on it must be published. Seeed's product page has a "Customization" link
+  (its Fusion service); what it offers for this board was not checked.
+  *Costs saved here.* Known: X1 USD 49.90 at seeedstudio.com (SKU 100093876) plus shipping and Norwegian import
+  VAT of 25 %. **Claude's rough estimates, not quotes:** route 1, Garud app plus an X1 sold or recommended as it
+  is: no development cost beyond our time. Route 2, X1 with our own SoftRF settings or branding through Seeed:
+  a minimum order, price to be asked. Route 3, an own Android instrument with this radio inside: electronics and
+  case design, radio approval for Europe (CE RED) in the range of EUR 5 000 to 15 000 per model, tooling for a
+  case of several thousand, and a first batch paid up front; in all tens of thousands of euros before the first
+  sale. Get real quotes before relying on any of these.
 
 ## 12. Open questions for him
 
