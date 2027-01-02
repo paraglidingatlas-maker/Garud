@@ -75,8 +75,10 @@ class WindEstimator(private val windowMs: Long = 90_000) {
         latest = if (prev != null && tMs - prev.atMs < 600_000)
             Wind((prev.east + cx) / 2, (prev.north + cy) / 2, tMs)
         else Wind(cx, cy, tMs)
-        // Start the next circle afresh, so each estimate rests on its own turn.
-        repeat(start + 1) { fixes.removeFirst() }
+        // Start the next circle afresh, so each estimate rests on its own turn. (Before chat 41 only the fixes before
+        // the circle were dropped: the next fix closed a "new" circle, so there was an estimate every second, each
+        // halving the weight of the last, and the average over circles was no average at all.)
+        fixes.clear()
         return latest
     }
 

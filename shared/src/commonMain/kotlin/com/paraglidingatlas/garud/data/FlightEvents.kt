@@ -37,7 +37,7 @@ enum class FlightPhase { ON_GROUND, CLIMBING, GLIDING }
 /**
  * Finds take-off, landing, thermals and glides from the fixes of a flight, one fix at a time.
  * Pure, so it can be run on recorded and simulated flights in tests. Thresholds:
- * - Take-off: ground speed over 15 km/h for 10 s, or the height (5 s average) more than 15 m away
+ * - Take-off: ground speed over 15 km/h for 10 s with 25 m covered in them, or the height (5 s average) more than 15 m away
  *   from what it was 30 s earlier. The height rule needs a barometer, or GPS height together with
  *   ground speed over 8 km/h, because GPS height alone drifts by tens of metres on a still phone.
  * - Landing (after take-off), all over the last 60 s: average ground speed under 3 km/h with no fix over
@@ -47,12 +47,13 @@ enum class FlightPhase { ON_GROUND, CLIMBING, GLIDING }
  *   The 60 s must be covered by fixes: 20 or more, or for a slow logger at least 4 with no gap over 15 s and
  *   the height staying within 3 m.
  * - Thermal entered: the track turned more than 300° over the last 45 s and the 20 s average climb
- *   is over +0.3 m/s. Left: hardly turning for 20 s (under 90° in all) or the 20 s average under −0.5 m/s.
+ *   is over +0.3 m/s. Left: hardly turning for 20 s (under 60°, see [turning]) or the 20 s average under −0.5 m/s.
+ *   Turns are counted on the heading over the last 3 s of positions, not the track handed in.
  * - Glide started: 30 s after leaving a thermal, once not turning.
  */
 class EventDetector {
 
-    private class Fix(val t: Long, val alt: Double, val vario: Double, val turn: Double, val speed: Float)
+    private class Fix(val t: Long, val alt: Double, val vario: Double, val turn: Double, val speed: Float, val lat: Double, val lon: Double)
 
     private val fixes = ArrayDeque<Fix>()
     private val peaks = ArrayDeque<AccelPeak>()
@@ -77,10 +78,14 @@ class EventDetector {
     fun add(s: Sample, trackDeg: Double?): List<FlightEvent> {
         val t = s.t
         val alt = s.baroAlt ?: s.gpsAlt
+        // The heading for counting turns is taken over the last 3 s of positions and only once the glider has moved
+        // 6 m in them: from one fix to the next, a glider held near still by the wind gives headings that swing at
+        // random, which added up to a "circle" (653 of 3,789 thermals on the owner's flights, chat 41).
+        val heading = headingNow(s) ?: trackDeg.takeIf { fixes.isEmpty() || s.lat == fixes.last().lat && s.lon == fixes.last().lon && s.speed > 1f }
         val prevTrack = lastTrack
-        val turn = if (prevTrack != null && trackDeg != null) WindEstimator.angleDiff(prevTrack, trackDeg) else 0.0
-        if (trackDeg != null) lastTrack = trackDeg
-        val fix = Fix(t, alt, s.vario.toDouble(), turn, s.speed)
+        val turn = if (prevTrack != null && heading != null) WindEstimator.angleDiff(prevTrack, heading) else 0.0
+        if (heading != null) lastTrack = heading
+        val fix = Fix(t, alt, s.vario.toDouble(), turn, s.speed, s.lat, s.lon)
         fixes.addLast(fix)
         while (fixes.isNotEmpty() && t - fixes.first().t > KEEP_MS) fixes.removeFirst()
 
@@ -131,9 +136,24 @@ class EventDetector {
         return out
     }
 
+    /** The way the glider went over the last [HEADING_MS] (the newest fix at least that old, at most 15 s old), or null when it hardly moved. */
+    private fun headingNow(s: Sample): Double? {
+        val from = fixes.lastOrNull { s.t - it.t >= HEADING_MS } ?: return null
+        if (s.t - from.t > SLOW_GAP_MS) return null
+        if (Stats.haversine(from.lat, from.lon, s.lat, s.lon) < HEADING_MIN_M) return null
+        return WindEstimator.bearing(from.lat, from.lon, s.lat, s.lon)
+    }
+
     private fun takeOff(s: Sample, t: Long): Long? {
         fastSince = if (s.speed > TAKEOFF_SPEED) fastSince ?: t else null
-        fastSince?.let { if (t - it >= 10_000) return it }
+        // ... and the glider must have gone somewhere in those 10 s: a position that wanders while the GPS settles
+        // reads as speed (8 take-offs minutes early in the owner's files, chat 41).
+        fastSince?.let { since ->
+            if (t - since >= 10_000) {
+                val from = fixes.firstOrNull { it.t >= since }
+                if (from == null || Stats.haversine(from.lat, from.lon, s.lat, s.lon) >= TAKEOFF_MOVED_M) return since
+            }
+        }
         // A clear height change: the last 5 s against the 5 s half a minute earlier. Only with a barometer,
         // or with GPS height while moving, as GPS height wanders on a still phone.
         if (span() >= 35_000 && (s.baroAlt != null || s.speed > MOVING_SPEED)) {
@@ -182,8 +202,17 @@ class EventDetector {
         return t - prev <= SLOW_GAP_MS
     }
 
-    /** Hardly turning: under 90° of track change, either way, over the last 20 s. */
-    private fun turning(t: Long): Boolean = sumSince(t - 20_000) { kotlin.math.abs(it.turn) } >= STRAIGHT_TURN
+    /**
+     * Turning: 60° or more of track change over the last 20 s, counted as the net turn of each 10 s half (so a change
+     * of circling direction still counts). Adding up every fix's change whichever way, as before chat 41, let the
+     * wobble of a straight track pass for turning, and a thermal then ended only once the glider sank: a third of
+     * the owner's thermals were ended over half a minute late.
+     */
+    private fun turning(t: Long): Boolean {
+        var a = 0.0; var b = 0.0
+        for (x in fixes) if (x.t > t - 20_000) { if (x.t > t - 10_000) b += x.turn else a += x.turn }
+        return kotlin.math.abs(a) + kotlin.math.abs(b) >= STRAIGHT_TURN
+    }
 
     private fun span(): Long = if (fixes.isEmpty()) 0 else fixes.last().t - fixes.first().t
 
@@ -205,6 +234,7 @@ class EventDetector {
     companion object {
         const val TAKEOFF_SPEED = 15f / 3.6f
         const val TAKEOFF_HEIGHT_M = 15.0
+        const val TAKEOFF_MOVED_M = 25.0
         const val LANDED_SPEED = 3.0 / 3.6
         const val MOVING_SPEED = 8f / 3.6f
         const val LEVEL_CLIMB = 0.3
@@ -214,10 +244,12 @@ class EventDetector {
         const val SLOW_STILL_M = 3.0
         const val STILL_CLIMB_SPREAD = 0.15
         const val STILL_G = 0.08f
+        const val HEADING_MS = 3_000L
+        const val HEADING_MIN_M = 6.0
         const val THERMAL_TURN = 300.0
         const val THERMAL_CLIMB = 0.3
         const val LEAVE_SINK = -0.5
-        const val STRAIGHT_TURN = 90.0
+        const val STRAIGHT_TURN = 60.0
         const val GLIDE_AFTER_MS = 30_000L
         private const val KEEP_MS = 70_000L
 

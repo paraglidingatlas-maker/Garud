@@ -204,13 +204,10 @@ class Step4Test {
         assertEquals(1, spots.shown(listOf(spot(0), spot(40 * 60_000L)), 41 * 60_000L).size)
     }
 
-    @Test fun aThermalDriftsWithItsWindButNotForEver() {
+    @Test fun aThermalMarkStaysWhereItWasCircledAndFades() {
         val s = spot(0, east = 5.0) // 5 m/s towards the east
-        val at = spots.at(s, 100_000) // 500 m on
-        assertEquals(46.0, at[0], 1e-9)
-        assertEquals(500.0, (at[1] - 8.0) * 111_320.0 * Math.cos(Math.toRadians(46.0)), 1.0)
-        val far = spots.at(s, 3_600_000)
-        assertEquals(spots.MAX_DRIFT_M, (far[1] - 8.0) * 111_320.0 * Math.cos(Math.toRadians(46.0)), 1.0)
+        val at = spots.at(s, 3_600_000)
+        assertEquals(46.0, at[0], 1e-9); assertEquals(8.0, at[1], 1e-9)
         assertEquals(1f, spots.strength(s, 0), 0.001f); assertEquals(0.25f, spots.strength(s, spots.MAX_AGE_MS), 0.001f)
     }
 

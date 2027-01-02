@@ -145,7 +145,7 @@ class MapMarks(
     val task: TaskMarks? = null,
     /** G1, builder C: "Where you have flown" on the ground map only (never set by the in-flight map). */
     val flown: FlownMarks? = null,
-    /** Step 4: the last thermals, already moved with the wind. */
+    /** Step 4: the last thermals, where they were circled. */
     val thermals: List<ThermalMark> = emptyList(),
     /** Step 8: landing fields with their reach from where the pilot is. */
     val landings: List<LandingMark> = emptyList(),
