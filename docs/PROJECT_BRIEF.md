@@ -2329,6 +2329,15 @@ with the app points above, which need no new hardware beyond one X1.
   The instruments to come are **Griffin**, the beginner-friendly, smaller one, the size of a mobile phone, and
   **Garud**, the tablet one. "That is how we're going to launch this product." So "Garud" moves from the app's
   name to the larger instrument's. Do not rename the app, the package, the repository or the pages until he says so.
+- **XCviewer (xcviewer.org) looked at for him (2 Jan 2027):** a Swiss one-man web app for after the flight and
+  planning only (nothing in the air): 3D replay with 4K video export, up to 10 pilots side by side, route planner
+  with FAI triangles, route optimiser, hike-and-fly planner, forecast models for the Alps (thermal model, valley
+  breeze, foehn, flyability), a simulator. Free plan with limits, Pro 5.90 CHF a month; keeps a copy of uploads to
+  train its models unless switched off. **Owner's decision:** 3D replay comes later; **planning tools and forecast
+  models are to be built, he had planned them anyway and sees them as a necessity for an instrument in
+  competition.** Not yet a numbered step: order and scope to be agreed with him after the phone test. Chat 41's
+  advice: planning first (route and triangle planner on the task map, then an optimiser), forecasts from existing
+  sources (wind by height, cloud base, lift along the route) before any model of our own.
 - **Still waiting for him:** his look at the new map (0.1.169), steps K (clicks 2 to 5) and J, reminded with the
   replay report; whether Claude drafts the message to FLARM. No new step.
 
