@@ -17,6 +17,13 @@ dedicated device pilots can buy, with the free app for those who want it free. W
 on: it must work sideways, with buttons instead of touch, and be readable in full sun. Such devices run Android, so
 the same app can run on them.
 
+**The instrument's radio and tracking** (owner, 2 January 2027: to be worked on without fail, in the app as well).
+In: FANET, ADS-L (sending and receiving), licensed FLARM, ADS-B receiving only. Out: sending ADS-B or Mode S. Kept
+current by firmware the app can update. For the app: show ADS-L and ADS-B traffic too, say what the pilot sends and
+what he hears, set up and update the device from Garud, a sending check before take-off. Recorded in the brief
+("The instrument's radio and tracking"); not a step until the phone test is done. First open point: FLARM's licence
+terms and price.
+
 ## How we get there
 
 1. **New pilots first.** They have no habit yet. The simple "starter" Garud must be the easiest instrument there is.
@@ -160,3 +167,4 @@ and paramotors, a social feed, voice chat, SafeSky as a direct link (not decided
 | 2 Jan 2027 | 39 | Step 28, the Claude connector, built on both sides (0.1.166): app switches and summaries, the server functions and the connector live, the consent page, the privacy paragraph. It stays closed until the owner says yes to the lock and flips the dashboard switch: owner step K added. The night run lost about six hours to a stalled tool call between 00:40 and 07:13 UTC; said to the owner plainly |
 | 2 Jan 2027 | 40 | Step 29, the new map engine proved small, built (0.1.169) without waiting, as the third piece of the agreed run. MapLibre on the debrief's track map in the light relief look, colours fitted to each flight, "New map / Old map" and "Full screen" on the map, the old map as fallback. The build server now draws the new map on a virtual phone with every change. No step added: next is the owner's phone test, then refinement |
 | 2 Jan 2027 | 40 | The owner said "Ok" to the lock for the Claude connector in chat 39, which applied it (migration `garud_claude_lock`, seen in the live list). Owner step K is now only his dashboard clicks, the sign-in and adding the connector in Claude |
+| 2 Jan 2027 | 40 | Owner asked about the Seeed MeshTracker X1, the tracking systems and the rules in Europe, and said the result must be worked on without fail, in the app as well. Recorded as the plan for the instrument's radio (FANET, ADS-L, licensed FLARM, ADS-B receiving; no ADS-B or Mode S sending) with what it asks of the app. No step added: it becomes one after his phone test |

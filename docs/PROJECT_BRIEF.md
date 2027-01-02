@@ -2229,6 +2229,51 @@ said "do all parts of both points and send me screenshots". Built in one go:
   (certified transponder, watts of power, four-figure price): leave it out. Skytraxx 5 already ships
   FANET, FLARM and ADS-L in a paraglider instrument.
 
+### The instrument's radio and tracking: the plan of record (owner, 2 Jan 2027: "has to be worked upon without fail, in the app as well")
+
+Aim: a paragliding instrument that leads on tracking today and stays current. Europe first. The research behind
+it is in the Chat 40 part above (secondary sources; confirm before a design is fixed).
+
+**In the instrument**
+1. FANET, sending and receiving: how paragliders see each other.
+2. ADS-L, sending and receiving: where Europe is heading (Swiss duty planned, about 2029 for free flight).
+3. Licensed FLARM, sending and receiving: gliders, rescue helicopters and many light aircraft still depend on it.
+   Never the unlicensed SoftRF kind in a product of ours.
+4. ADS-B, receiving only: to see larger aircraft.
+5. OGN comes with 1 to 3: its ground stations hear them.
+
+**Left out:** sending ADS-B or Mode S (certified transponder, heavy, costly: sailplane equipment).
+
+**What keeps it current**
+- Firmware that the app can update: ADS-L Issue 3 is in work and reported as not compatible with Issue 2.
+- The app and the instrument as one thing: set up, shown and updated from Garud. Most rivals do not have this.
+- Watch ADS-L Mobile (ADS-L over the phone network, being specified by EASA): it could let the phone app alone
+  count in U-space.
+
+**What this asks of the app (none of it built; no step yet, see below)**
+- Show ADS-L and ADS-B traffic as well as FLARM and FANET. Step 15 already reads a device's traffic sentences
+  over Bluetooth; check that ADS-L and ADS-B aircraft arrive through the same sentences and are named rightly
+  (kind of aircraft, source) on the map and in "Nearest aircraft".
+- Say plainly what the pilot is sending and what he can hear ("You send FANET and ADS-L. You hear FLARM"), since
+  sending and hearing differ by device. ADS-L Issue 3 plans a label for exactly this.
+- Set up the device from Garud (aircraft kind, identity, which systems are on) and update its firmware from Garud.
+- A check before take-off that the device is linked and sending.
+- By country: tell the pilot what is required where he flies, once rules exist (Switzerland first).
+- A first real try with one Seeed MeshTracker X1 on SoftRF (USD 49.90): the cheapest test of step 15.
+
+**Open, in this order**
+1. FLARM's licence terms and price (decides point 3). The owner asks FLARM; Claude drafts the message.
+2. The rules confirmed with the national free-flight associations (Switzerland, then Germany, France, Austria,
+   Italy, Norway).
+3. Battery and weight targets for the instrument.
+4. Satellite SOS as a paid extra: a different job (help without coverage, no collision warning). Not decided.
+
+**Costs:** kept in the Chat 40 part above (X1 price known; the rest are Claude's rough estimates, not quotes).
+
+**Standing of this work:** recorded, not a step. The agreed order holds: the owner's phone test of 0.1.169
+first, then refinement. When the tracking work starts it becomes a numbered step in `docs/STRATEGY.md`, beginning
+with the app points above, which need no new hardware beyond one X1.
+
 ## 12. Open questions for him
 
 - Which concept render is closest, and what to change.
