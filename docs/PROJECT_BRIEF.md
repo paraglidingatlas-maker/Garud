@@ -2338,6 +2338,16 @@ with the app points above, which need no new hardware beyond one X1.
   competition.** Not yet a numbered step: order and scope to be agreed with him after the phone test. Chat 41's
   advice: planning first (route and triangle planner on the task map, then an optimiser), forecasts from existing
   sources (wind by height, cloud base, lift along the route) before any model of our own.
+- **Owner's decision (2 Jan 2027): "phone and web has to go hand in hand, like Strava does."** The planner, and
+  what follows it, is built for both: plan at a desk on the web, fly it on the phone, see it again on the web. The
+  shared module (8.8) and accounts with cloud sync (8.4) are the base for this.
+- **XCBrain (xcbrain.com) looked at for him (2 Jan 2027):** a browser-only app for after the flight, maker not
+  named on the pages read. Upload an IGC, get a written AI debrief built on computed thermals, glides between
+  climbs, score and past weather; thermal coach (entry, centring, drift, exit height), progression across flights,
+  private library. English, French, German. Free in beta, then Pro at CHF 39 a year. Nothing in the air, no
+  planning, no airspace, no tasks. Garud already computes the same things in the debrief; what it lacks is the
+  written debrief in plain words. Chat 41's advice: that is the natural use of the Claude connector (step 28) and
+  later a debrief written in the app; candidate after the phone test, not a step yet.
 - **Still waiting for him:** his look at the new map (0.1.169), steps K (clicks 2 to 5) and J, reminded with the
   replay report; whether Claude drafts the message to FLARM. No new step.
 
