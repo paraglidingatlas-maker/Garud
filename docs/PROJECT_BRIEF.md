@@ -2371,6 +2371,16 @@ with the app points above, which need no new hardware beyond one X1.
   it feature for feature; Garud's edge is what it keeps behind Pro being free, the safety side, the school side,
   the own instrument, and the co-pilot that speaks (written debrief, advice in the air). Not read: its plan,
   instruments and vario pages, the store pages, prices.
+- **XCTrack's new site and the XContest airspace service looked at, and all six sites set against Garud in one
+  table (2 Jan 2027): `docs/research/rivals-jan-2027.md`.** XCTrack is at 1.0.10 (21 Dec 2026): 70+ widgets, 30+
+  devices incl. ADS-L receivers, airspace for 60+ countries with daily activations, XC Pro (premium maps, SkySight,
+  rain radar, seasonal thermal map, spoken alerts). **airspace.xcontest.org has a documented service for other
+  apps** (airspace data, activations, obstacles): only from one's own server, at a low rate, named in every
+  request, and terms must be agreed with the operator first (airspace@xcontest.org). It would fill Garud's gap
+  "by NOTAM: Garud cannot know". Nothing downloaded from it. **Open with the owner:** whether Claude drafts the
+  message to XContest asking for terms (he sends it). Candidates after the phone test, in chat 41's order: planner
+  on phone and web, airspace active today, written debrief with a few new measures, forecast along the route,
+  another pilot beside you, 3D replay, iPhone. Ignore: own forecast models, simulator, walls of charts, paid tier.
 - **Still waiting for him:** his look at the new map (0.1.169), steps K (clicks 2 to 5) and J, reminded with the
   replay report; whether Claude drafts the message to FLARM. No new step.
 
