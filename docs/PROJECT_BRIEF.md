@@ -2040,7 +2040,7 @@ said "do all parts of both points and send me screenshots". Built in one go:
   the relief must go pale under the height bands in flight; the dark map is for the ground, not full sun; the poster
   look is for the debrief and the share picture. **He wants to talk about maps openly next, before step 26.** Do not
   build; think with him (rule in `CLAUDE.md`). Read `docs/research/maps.md` first.
-- **Step 26, stranded mode, built (2 Jan 2027; owner: "build the stranded mode and let's talk about the maps").**
+- **Step 26, stranded mode, built, build 0.1.161, sent to the owner as a file (2 Jan 2027; owner: "build the stranded mode and let's talk about the maps").**
   `data/Stranded.kt` (state, `StrandedLogic`, send with a WorkManager retry), `ui/StrandedScreen.kt`, the hourly buzz
   in `record/DueAlarm.kt` (`ACTION_HOUR`), server `send_help` (migration `garud_send_help`, live, equal to the file).
   `EmergencyContent` has `startFull` (true for pictures and old callers) and opens on three choices from the app.
